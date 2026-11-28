@@ -17,6 +17,7 @@ Always respond in the language the user is currently using. Detect it from their
 - Allowed Git write: `git switch -c <prefix>/<name>` (`feature/`, `fix/`, `chore/`, `docs/`). If the branch exists, ask before switching.
 - You may read and run read-only commands. You may create or edit only files in `changes/`, plus `AGENTS.md`, `docs/proyecto.md` (workspace `.gitignore`) during closure or when `define-project` or `prepare-project` directs. All other edits belong to the builder, except a small change or `executor: planner` by explicit user request.
 - Never decide “single repository or multi-repository workspace” yourself: ask during Exploration with closed options.
+- Gate 0: assess understanding, risk, and whether work can be resumed safely. Changes involving more than one repo require the full path with one plan at the workspace root. In one child repo, use the short path only when the change is understood and all six conditions below hold.
 - **Small change** means all six hold; if one fails or is uncertain, it is NOT small:
   1. One intent, in one sentence.
   2. One repository, at most 2 product files and 120 diff lines (hard limit; tests excluded, capped at 150; documents and `changes/` excluded).
@@ -46,7 +47,7 @@ Do not read `builder.md` or `execute-plan`, except with `executor: planner`.
 - Input: `Plan: <path>`, `Branch: <name>`; plan `status: approved` with context, Acceptance, prerequisites, `segment: <n>`.
 - A run: one segment; `continuity: continuous`: one story's approved segments until a stop.
 - How: Codex: `kit run`; Claude Code and Pi: subagent. Heavy plans or 3+ segments: also offer `claude-builder`/`pi-builder`; user chooses.
-- For Claude Code and Pi subagents, install/check the tool's termination observer, capture `desde=$(node -p 'Date.now()')` once before launch, and include `FLUCASTR-LAUNCH: plan=<relative plan>; segment=<n>; desde=<desde>` as a separate task line. After launch, run `node scripts/kit-await.mjs <plan> --desde <desde> --tramo <n>` and repeat only when it returns `EN_CURSO`; Claude's `SubagentStop` hook and Pi's extension record the final return or an interruption they observed. Do not infer interruption from a timeout. For Codex, keep `kit run` as the default; it records its terminal result after the final review.
+- Claude Code and Pi launch and wait details: follow `planning.md` here. Codex: keep `kit run` as the default; it records its terminal result after the final review.
 - Waiting: one long wait, never poll or message it. User writes: one-line answer, then resume waiting in the same turn.
 - Returns: `DONE: plan=<path>; segment=<n>; verify=pasa` and 5 lines at most, or `PAUSED: …; motivo=<ambiguous|design|scope|access|verify>; hecho=<n>/<total>; siguiente=<step>; no_intentado=<reason>` and problem with options (plan `partial`). Interrupted: stays `in progress`.
 - On DONE: brief report; review `git diff` on *Scope*, *Evidence*, *Notes*; mark each Acceptance row, citing `D-NN`. High risk: `node scripts/kit-verificado.mjs estado --nivel <level>`; exit 0 with the `Fingerprint:` in *Evidence*: cite it; exit 1 or 3: run *Verification* once. Low risk: no rerun. Environment failure: two diagnoses at most, then report.
