@@ -15,7 +15,7 @@ const CONTRATO = {
   execute_plan: "core/skills/execute-plan/SKILL.md",
 };
 // adapters/ va en la copia porque `kit run` lo importa (scripts/resolver.mjs); D-26.
-const COPIAS = ["core", "scripts", "tools", "adapters", "guardrails", "observability", "models.json"];
+const COPIAS = ["core", "scripts", "tools", "adapters", "guardrails", "observability", "memory", "models.json"];
 const CAMPOS = ["contrato", "nivel", "esfuerzo", "ventana"];
 const NOMBRE = /^[a-z0-9][a-z0-9-]*$/;
 
@@ -158,7 +158,11 @@ export function prepararVariante({
   let home;
   try {
     mkdirSync(destino, { recursive: true });
-    for (const r of COPIAS) cpSync(join(raiz, r), join(destino, r), { recursive: true, filter: filtrarCopia });
+    for (const r of COPIAS) {
+      const origen = join(raiz, r);
+      if (r === "memory" && !existsSync(origen)) continue;
+      cpSync(origen, join(destino, r), { recursive: true, filter: filtrarCopia });
+    }
 
     for (const clave of Object.keys(contratoLeido)) {
       const dest = join(destino, CONTRATO[clave]);

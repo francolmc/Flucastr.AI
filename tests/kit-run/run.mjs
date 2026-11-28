@@ -787,6 +787,7 @@ caso("puerta-preflight: sin una herramienta de la puerta el kit sale con 2 antes
   mkdirSync(copia);
   cpSync(join(KIT_RAIZ, "scripts"), join(copia, "scripts"), { recursive: true });
   cpSync(join(KIT_RAIZ, "tools"), join(copia, "tools"), { recursive: true });
+  cpSync(join(KIT_RAIZ, "memory"), join(copia, "memory"), { recursive: true });
   cpSync(join(KIT_RAIZ, "observability"), join(copia, "observability"), { recursive: true });
   cpSync(join(KIT_RAIZ, "adapters"), join(copia, "adapters"), { recursive: true });
   cpSync(join(KIT_RAIZ, "guardrails"), join(copia, "guardrails"), { recursive: true });

@@ -230,3 +230,16 @@ test("variante base: solo nombre; la copia queda con los mismos valores del kit 
       p.limpiar();
     }
   }));
+
+test("variante: solo memory puede faltar; las demás copias son obligatorias", () =>
+  conTemporal((raiz) => {
+    const kit = kitFalso(join(raiz, "kit"));
+    const codex = codexFalso(join(raiz, "codex"));
+    const ruta = variante(join(raiz, "variantes"), "base");
+    const destino = join(raiz, "copia");
+    const p = prepararVariante({ variante: ruta, destino, raiz: kit, codexReal: codex });
+    p.limpiar();
+    rmSync(join(kit, "guardrails"), { recursive: true });
+    assert.throws(() => prepararVariante({ variante: ruta, destino, raiz: kit, codexReal: codex }), { code: "ENOENT" });
+    assert.equal(existsSync(destino), false);
+  }));
