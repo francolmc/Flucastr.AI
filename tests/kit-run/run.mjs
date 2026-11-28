@@ -787,6 +787,7 @@ caso("puerta-preflight: sin una herramienta de la puerta el kit sale con 2 antes
   cpSync(join(KIT_RAIZ, "scripts"), join(copia, "scripts"), { recursive: true });
   cpSync(join(KIT_RAIZ, "tools"), join(copia, "tools"), { recursive: true });
   cpSync(join(KIT_RAIZ, "adapters"), join(copia, "adapters"), { recursive: true });
+  cpSync(join(KIT_RAIZ, "guardrails"), join(copia, "guardrails"), { recursive: true });
   cpSync(join(KIT_RAIZ, "models.json"), join(copia, "models.json"));
   rmSync(join(copia, "scripts", "kit-close.mjs"));
   const r = correr("puerta-preflight", { kit: join(copia, "scripts", "kit-run.mjs") });

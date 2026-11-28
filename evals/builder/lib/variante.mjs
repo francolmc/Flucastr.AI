@@ -15,7 +15,7 @@ const CONTRATO = {
   execute_plan: "core/skills/execute-plan/SKILL.md",
 };
 // adapters/ va en la copia porque `kit run` lo importa (scripts/resolver.mjs); D-26.
-const COPIAS = ["core", "scripts", "tools", "adapters", "models.json"];
+const COPIAS = ["core", "scripts", "tools", "adapters", "guardrails", "models.json"];
 const CAMPOS = ["contrato", "nivel", "esfuerzo", "ventana"];
 const NOMBRE = /^[a-z0-9][a-z0-9-]*$/;
 
