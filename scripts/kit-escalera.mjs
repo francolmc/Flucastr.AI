@@ -109,6 +109,7 @@ async function main() {
   const ruta = join(dirname(planPath), "runs.jsonl");
   const h = historial(lineasRegistro(ruta), a.plan, numTramo);
   const base = (campos) => ({
+    ruta: "completa",
     plan: a.plan, tramo: numTramo, fecha: new Date().toISOString(), herramienta: a.herramienta, builder_modelo: null,
     builder_ms: null, verify_ms: null, revisor_ms: null, resultado: null, motivo_relanzamiento: null, relanzamientos: h.usados,
     huella_inicio: null, huella_fin: null, puerta: null, puerta_ms: null, clase: null, paso: h.paso, resuelto_por: null, senal: null,

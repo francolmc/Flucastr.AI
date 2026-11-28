@@ -538,7 +538,7 @@ caso("V5 la nota del plan lleva revisor=<modelo>:<esfuerzo>", () => {
 });
 
 // Registro de intentos (changes/prueba/runs.jsonl): una línea por intento; solo el intento final tiene terminacion.
-const CAMPOS_REGISTRO = ["plan", "tramo", "fecha", "herramienta", "builder_modelo", "builder_ms", "verify_ms", "puerta", "puerta_ms", "revisor_ms", "resultado", "motivo_relanzamiento", "relanzamientos", "huella_inicio", "huella_fin", "clase", "paso", "resuelto_por", "senal", "terminacion"];
+const CAMPOS_REGISTRO = ["ruta", "plan", "tramo", "fecha", "herramienta", "builder_modelo", "builder_ms", "verify_ms", "puerta", "puerta_ms", "revisor_ms", "resultado", "motivo_relanzamiento", "relanzamientos", "huella_inicio", "huella_fin", "clase", "paso", "resuelto_por", "senal", "terminacion"];
 function leerRuns(raiz) {
   const ruta = join(raiz, "changes/prueba/runs.jsonl");
   return existsSync(ruta) ? readFileSync(ruta, "utf8").split("\n").filter(Boolean).map(l => JSON.parse(l)) : null;
@@ -552,6 +552,7 @@ caso("R1 registro: una corrida aprobada deja 1 línea con término y duraciones 
   assert.equal(runs.length, 1, `líneas: ${runs?.length}`);
   const x = runs[0];
   assert.deepEqual(Object.keys(x).sort(), [...CAMPOS_REGISTRO].sort());
+  assert.equal(x.ruta, "completa");
   assert.equal(x.plan, PLAN_REL);
   assert.equal(x.tramo, 1);
   assert.match(x.fecha, /^\d{4}-\d{2}-\d{2}T/);
@@ -786,6 +787,7 @@ caso("puerta-preflight: sin una herramienta de la puerta el kit sale con 2 antes
   mkdirSync(copia);
   cpSync(join(KIT_RAIZ, "scripts"), join(copia, "scripts"), { recursive: true });
   cpSync(join(KIT_RAIZ, "tools"), join(copia, "tools"), { recursive: true });
+  cpSync(join(KIT_RAIZ, "observability"), join(copia, "observability"), { recursive: true });
   cpSync(join(KIT_RAIZ, "adapters"), join(copia, "adapters"), { recursive: true });
   cpSync(join(KIT_RAIZ, "guardrails"), join(copia, "guardrails"), { recursive: true });
   cpSync(join(KIT_RAIZ, "models.json"), join(copia, "models.json"));

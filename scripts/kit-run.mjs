@@ -274,7 +274,7 @@ async function main() {
   let intento = null;
   const volcarIntento = () => { if (intento !== null) { registrar(rutaRegistro, intento); intento = null; } };
   // Intento nuevo: clase null, paso en curso (0 al empezar; un relanzamiento por infraestructura no lo avanza) y resuelto_por null hasta una línea DONE.
-  const nuevoIntento = () => ({ plan: planRel, tramo: tramo ? Number(tramo) : null, fecha: new Date().toISOString(), herramienta: a.herramienta, builder_modelo: builderModelo, builder_ms: null, verify_ms: null, revisor_ms: null, resultado: null, motivo_relanzamiento: null, relanzamientos, huella_inicio: fingerprintTree(raiz), huella_fin: null, puerta: null, puerta_ms: null, clase: null, senal: null, paso: pasoActual, resuelto_por: null });
+  const nuevoIntento = () => ({ ruta: "completa", plan: planRel, tramo: tramo ? Number(tramo) : null, fecha: new Date().toISOString(), herramienta: a.herramienta, builder_modelo: builderModelo, builder_ms: null, verify_ms: null, revisor_ms: null, resultado: null, motivo_relanzamiento: null, relanzamientos, huella_inicio: fingerprintTree(raiz), huella_fin: null, puerta: null, puerta_ms: null, clase: null, senal: null, paso: pasoActual, resuelto_por: null });
   // Falla de tarea (verificación, puerta o revisor): la primera relanza con handoff (paso 1); la segunda deja `final`
   // pidiendo consejo; sin cupo se agota. Devuelve true si relanza.
   const fallaTarea = ({ cuerpo, motivoRelanzamiento, motivo, msg, senal }) => {
