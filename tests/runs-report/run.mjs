@@ -5,7 +5,7 @@
 
 import assert from "node:assert/strict";
 import { spawnSyncSeguro } from "../../tools/spawn/sync-seguro.mjs";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -50,6 +50,42 @@ caso("A6: fixture con 4 intentos da mediana 25, p90 100, tasa 25 % y motivo veri
   assert.match(r.out, /1 de 4 intentos \(25 %\)/);
   assert.match(r.out, /motivos: verify 1, revisor 0/);
   assert.match(r.out, /revisor_ms\s+2\s+600\s+700/);
+});
+
+caso("A22: desglose ruta/tipo conserva el informe previo, separa intentos de tareas y omite duraciones faltantes", () => {
+  const raizTemporal = mkdtempSync(join(tmpdir(), "runs-ruta-tipo-"));
+  const dir = join(raizTemporal, "changes", "demo");
+  mkdirSync(dir, { recursive: true });
+  const base = { plan: "changes/demo/plan.md", tramo: 1, fecha: "2026-11-23T12:00:00.000Z", herramienta: "codex", builder_modelo: "modelo:medio", builder_ms: null, verify_ms: null, revisor_ms: null, resultado: null, motivo_relanzamiento: null };
+  const filas = [
+    { ...base, ruta: "completa", resultado: "DONE", builder_ms: 20 },
+    { ...base, ruta: "corta", tipo: "tarea local", resultado: "exito", duracion_ms: 10, builder_ms: 10 },
+    { ...base, ruta: "corta", tipo: "tarea local", resultado: "fallo", duracion_ms: 100, builder_ms: 100 },
+    { ...base, resultado: "PAUSED" },
+  ];
+  writeFileSync(join(dir, "runs.jsonl"), filas.map((fila) => JSON.stringify(fila)).join("\n") + "\n");
+  try {
+    const r = correr(["--raiz", raizTemporal]);
+    assert.equal(r.status, 0, r.err);
+    const previo = [
+      "Corridas de kit run: 2 intentos en 1 archivo(s) runs.jsonl.",
+      "Fase        n    mediana  p90",
+      "builder_ms  1    20       20",
+      "verify_ms   0    sin datos",
+      "revisor_ms  0    sin datos",
+      "Relanzamiento: 0 de 2 intentos (0 %); motivos: verify 0, revisor 0, puerta 0, infra 0.",
+      "Devoluciones manuales (origen manual, aparte del registro): defecto 0, omision 0, verify 0, otro 0.",
+    ].join("\n");
+    assert.ok(r.out.startsWith(previo), `se alteró el informe previo:\n${r.out}`);
+    assert.match(r.out, /completa \/ sin especificar: n=1; resultados DONE 1; mediana duración=sin datos/);
+    assert.match(r.out, /corta \/ tarea local: n=2; resultados exito 1, fallo 1; mediana duración=55 ms/);
+    assert.match(r.out, /sin especificar \/ sin especificar: n=1; resultados PAUSED 1; mediana duración=sin datos/);
+    const corrupto = correr(["--raiz", join(fixtures, "ruta-invalida")]);
+    assert.equal(corrupto.status, 1);
+    assert.match(corrupto.err, /ruta debe ser completa o corta/);
+  } finally {
+    rmSync(raizTemporal, { recursive: true, force: true });
+  }
 });
 
 caso("A7: log vacío dice «sin registros» y sale con 0", () => {

@@ -58,7 +58,9 @@ const primeraLinea = (texto) => texto.split("\n")[0];
 function registros(raiz) {
   const ruta = join(raiz, "changes", "prueba", "runs.jsonl");
   if (!existsSync(ruta)) return [];
-  return readFileSync(ruta, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
+  const filas = readFileSync(ruta, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
+  for (const fila of filas) assert.equal(fila.ruta, "completa");
+  return filas;
 }
 
 describe("A8: escalera del flujo por subagente", () => {

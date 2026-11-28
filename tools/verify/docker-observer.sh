@@ -13,9 +13,10 @@ esperado=$(sed -n '/^--- salida esperada ---$/,/^--- fin ---$/p' "$FIX/datos/REA
 obtenido=$(node scripts/observe.mjs report --data "$FIX/datos") || fallo "8r: el informe del fixture salió con error"
 [ "$obtenido" = "$esperado" ] || { diff <(printf '%s\n' "$esperado") <(printf '%s\n' "$obtenido") >&2 || true; fallo "8r: el informe no coincide con README.txt (A1 a A3)"; }
 echo "ok 8r A1-A3: el informe del fixture coincide con README.txt (medianas, máximos, caché, OOM, solape y pico)"
-mkdir -p "$T8R/kit con espacios/scripts" "$T8R/kit con espacios/tools"
+mkdir -p "$T8R/kit con espacios/scripts" "$T8R/kit con espacios/tools" "$T8R/kit con espacios/observability"
 cp scripts/observe.mjs "$T8R/kit con espacios/scripts/"
-cp -R tools/observe "$T8R/kit con espacios/tools/"
+cp observability/observe.mjs "$T8R/kit con espacios/observability/"
+cp -R observability/observe "$T8R/kit con espacios/observability/"
 cp -R tools/spawn "$T8R/kit con espacios/tools/"
 cp -R "$FIX/datos" "$T8R/datos con espacios"
 comparar_observador() {
@@ -45,8 +46,8 @@ comparar_observador report --data "$T8R/datos con espacios" --since invalida
 grep -Fq 'observar: --since debe ser AAAA-MM-DD' "$T8R/es.err" || fallo "8r: falta error de fecha inválida"
 ingles=(report --desconocida)
 comparar_observador report --desconocida
-sed -i 's/\["--data", "--since"\]/["--data", "--removed"]/' "$T8R/kit con espacios/scripts/observe.mjs"
-grep -q '"--removed"' "$T8R/kit con espacios/scripts/observe.mjs" || fallo "8r: la mutación no cambió observe.mjs"
+sed -i 's/\["--data", "--since"\]/["--data", "--removed"]/' "$T8R/kit con espacios/observability/observe.mjs"
+grep -q '"--removed"' "$T8R/kit con espacios/observability/observe.mjs" || fallo "8r: la mutación no cambió observe.mjs"
 if node "$T8R/kit con espacios/scripts/observe.mjs" report --data "$T8R/datos con espacios" --since 2026-01-01 > /dev/null 2>&1; then fallo "8r: cambiar una opción no fue detectado"; fi
 echo "ok 8r idioma: informes, mezcla, errores y mutación de opción equivalentes con datos aislados"
 mkdir -p "$T8R/sinoom"

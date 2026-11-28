@@ -67,6 +67,9 @@ prueba("idioma", "Opciones en inglés, rechazo de las formas en español y error
   cpSync(join(raiz, "scripts", "usage.mjs"), join(copia, "scripts", "usage.mjs"));
   cpSync(join(raiz, "scripts", "rates.json"), join(copia, "scripts", "rates.json"));
   cpSync(join(raiz, "tools", "usage"), join(copia, "tools", "usage"), { recursive: true });
+  cpSync(join(raiz, "observability", "usage"), join(copia, "observability", "usage"), { recursive: true });
+  cpSync(join(raiz, "observability", "usage.mjs"), join(copia, "observability", "usage.mjs"));
+  cpSync(join(raiz, "scripts", "rates.json"), join(copia, "scripts", "rates.json"));
   const datos = join(tmp, "datos con espacios");
   cpSync(fixtures, datos, { recursive: true });
   const dirs = ["--claude-dir", join(datos, "claude"), "--codex-dir", join(datos, "codex"), "--pi-dir", join(datos, "pi")];

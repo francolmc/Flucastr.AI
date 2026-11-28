@@ -29,7 +29,7 @@ function json(ruta, objeto) {
   escribir(ruta, JSON.stringify(objeto, null, 2));
 }
 
-// Kit falso: solo lo que la variante copia (core/, scripts/, tools/, adapters/, guardrails/, models.json).
+// Kit falso: solo lo que la variante copia.
 function kitFalso(raiz) {
   escribir(join(raiz, "adapters/codex/adapter.mjs"), "adapter codex");
   escribir(join(raiz, "guardrails/hook-shell.mjs"), "hook-shell guardrails");
@@ -39,6 +39,8 @@ function kitFalso(raiz) {
   escribir(join(raiz, "core/skills/plan-change/SKILL.md"), "plan-change base");
   escribir(join(raiz, "scripts/kit-run.mjs"), "// kit-run");
   escribir(join(raiz, "tools/run/prompts.mjs"), "// prompts");
+  escribir(join(raiz, "observability/observe.mjs"), "// observador");
+  escribir(join(raiz, "observability/node_modules/omitido.mjs"), "// omitido");
   json(join(raiz, "models.json"), MODELOS);
   return raiz;
 }
@@ -220,6 +222,10 @@ test("variante base: solo nombre; la copia queda con los mismos valores del kit 
       assert.deepEqual(JSON.parse(readFileSync(join(p.destino, "models.json"), "utf8")), MODELOS);
       assert.equal(readFileSync(join(p.destino, "core/agents/builder.md"), "utf8"), "builder base");
       assert.equal(readFileSync(join(p.destino, "guardrails/hook-shell.mjs"), "utf8"), "hook-shell guardrails");
+      assert.equal(readFileSync(join(p.destino, "observability/observe.mjs"), "utf8"), "// observador");
+      assert.equal(existsSync(join(p.destino, "observability/node_modules")), false);
+      escribir(join(p.destino, "observability/observe.mjs"), "// copia modificada");
+      assert.equal(readFileSync(join(kit, "observability/observe.mjs"), "utf8"), "// observador");
     } finally {
       p.limpiar();
     }
