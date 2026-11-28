@@ -15,7 +15,7 @@ El detalle por tema está en `docs/como-funciona.md`: lee solo la entrada del te
 - Ritmo: plan ≤ 8 KB y 3 tramos (salvo `Excepción de tamaño:`), corto por defecto (`format: 2`), una revisión final, `./verify` una vez (segundo fallo: pausa) y `kit run` por defecto solo en Codex.
 - Si el builder no termina: escalera de recuperación (`kit run`; con subagentes, `scripts/kit-escalera.mjs`). Subir de nivel y el relevo del planner exigen el sí de la persona. Ante un bloqueo se ofrece una salida; clase plan: corregir en `changes/`, mostrar el cambio y pedir sí para relanzar.
 - Estructura: agentes en `core/agents/` (`planner`, `builder`), skills en `core/skills/`, referencias del planner en `core/references/planner/`, contratos en `core/contracts/` (coherencia: `tests/contracts/`), lo propio de un stack en `core/recipes/`, adaptadores por herramienta en `adapters/`, modelos, esfuerzo y ventanas en `models.json`.
-- Observabilidad en `observability/`; rutas anteriores conservan envoltorios. Registro y límites: `docs/como-funciona.md`.
+- Memoria en `memory/`; observabilidad en `observability/`; rutas anteriores conservan envoltorios. Detalle: `docs/como-funciona.md`.
 - Traspaso: `changes/<nombre>/plan.md`; decisiones por ID en `decisions.md` y avance (≤ 15 líneas) en `notes.md`, junto al plan; cerrados en `changes/done/`.
 - Permisos: la lógica vive en `guardrails/`; las rutas anteriores en `scripts/` y `adapters/` son envoltorios. El hook de Claude solo levanta un bloqueo textual si toda la línea es inerte. Límites: `docs/reglas-deny.md`.
 - Término del builder: contrato en `core/contracts/termination.md`; Claude y Pi usan `kit-await`, Codex usa `kit run`. Lanzamientos reales pendientes: `changes/done/P01-runtime-lanzamiento/evidencia-real.md`.
