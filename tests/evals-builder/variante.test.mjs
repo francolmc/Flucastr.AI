@@ -29,9 +29,10 @@ function json(ruta, objeto) {
   escribir(ruta, JSON.stringify(objeto, null, 2));
 }
 
-// Kit falso: solo lo que la variante copia (core/, scripts/, tools/, adapters/, models.json).
+// Kit falso: solo lo que la variante copia (core/, scripts/, tools/, adapters/, guardrails/, models.json).
 function kitFalso(raiz) {
   escribir(join(raiz, "adapters/codex/adapter.mjs"), "adapter codex");
+  escribir(join(raiz, "guardrails/hook-shell.mjs"), "hook-shell guardrails");
   escribir(join(raiz, "core/agents/builder.md"), "builder base");
   escribir(join(raiz, "core/agents/planner.md"), "planner base");
   escribir(join(raiz, "core/skills/execute-plan/SKILL.md"), "execute-plan base");
@@ -218,6 +219,7 @@ test("variante base: solo nombre; la copia queda con los mismos valores del kit 
     try {
       assert.deepEqual(JSON.parse(readFileSync(join(p.destino, "models.json"), "utf8")), MODELOS);
       assert.equal(readFileSync(join(p.destino, "core/agents/builder.md"), "utf8"), "builder base");
+      assert.equal(readFileSync(join(p.destino, "guardrails/hook-shell.mjs"), "utf8"), "hook-shell guardrails");
     } finally {
       p.limpiar();
     }
