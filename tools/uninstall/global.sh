@@ -81,6 +81,22 @@ while IFS=$'\t' read -r tipo ruta extra; do
         rmdir "$(dirname "$ruta")" 2>/dev/null || true # .claude del proyecto, solo si quedó vacía
       fi
       ;;
+    hook-termino)
+      # hook de término (SubagentStop) de un proyecto, salvo --keep-settings; si el proyecto ya no existe, se omite
+      if [ "$CONSERVAR_AJUSTES" = 1 ]; then continue; fi
+      proyecto_hook="${ruta%/.claude/settings.local.json}"
+      if [ "$proyecto_hook" = "$ruta" ]; then
+        decir "  omitido (hook de término desconocido): $ruta"
+      elif [ ! -d "$proyecto_hook" ]; then
+        decir "  omitido (el proyecto ya no existe): $ruta"
+      elif [ "$SIMULAR" = 1 ]; then
+        decir "  quitaría el hook de término (SubagentStop) de: $ruta"
+      else
+        resultado="$(bash "$RAIZ/adapters/claude-code/install-subagent-stop-hook.sh" quitar "$proyecto_hook" < /dev/null 2>&1)" || resultado="error"
+        decir "  hook de término (SubagentStop) ($resultado): $ruta"
+        rmdir "$(dirname "$ruta")" 2>/dev/null || true # .claude del proyecto, solo si quedó vacía
+      fi
+      ;;
     hook-compact)
       # hook de compactación de un proyecto (Claude Code o Codex), salvo --keep-settings (A10)
       if [ "$CONSERVAR_AJUSTES" = 1 ]; then continue; fi

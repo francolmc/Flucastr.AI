@@ -11,8 +11,10 @@ mkdir -p "$pneg/core/skills/prepare-project/references" "$pneg/core/agents"
 cp core/agents/planner.md core/agents/builder.md "$pneg/core/agents/"
 sed 's/VERIFY_RAPIDO/VERIFY_X/g' core/skills/prepare-project/references/reference.md > "$pneg/core/skills/prepare-project/references/reference.md"
 if textos_plazos "$pneg"; then fallo "8e: una copia sin VERIFY_RAPIDO pasó la comprobación"; fi
-node scripts/resolver.mjs agente-claude core/agents/builder.md | grep -q '^timeoutMs: ' || fallo "8e: el agente de Claude no resuelve con timeoutMs"
-echo "ok 8e: VERIFY_RAPIDO, docker system prune prohibido y timeoutMs presentes; el agente de Claude resuelve; copia sin VERIFY_RAPIDO falla"
+node scripts/resolver.mjs agente-pi core/agents/builder.md | grep -q '^timeoutMs: ' || fallo "8e: el agente de Pi no resuelve con timeoutMs"
+node scripts/resolver.mjs agente-claude core/agents/builder.md | grep -q '^maxTurns: 150$' || fallo "8e: el agente de Claude no resuelve con maxTurns 150"
+if node scripts/resolver.mjs agente-claude core/agents/builder.md | grep -q '^timeoutMs:'; then fallo "8e: el agente de Claude no debe llevar timeoutMs"; fi
+echo "ok 8e: VERIFY_RAPIDO, docker system prune prohibido y timeoutMs presentes; el agente de Pi conserva timeoutMs y el de Claude lleva maxTurns 150; copia sin VERIFY_RAPIDO falla"
 
 # 8f. closure ceremony y base limpia: planner, builder y execute-plan; una copia de planner sin «closure ceremony» debe fallar
 textos_cierre() { # $1: raíz del kit

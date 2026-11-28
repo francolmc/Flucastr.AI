@@ -265,6 +265,9 @@ source "$RAIZ/adapters/claude-code/install-compaction.sh"
 
 source "$RAIZ/adapters/claude-code/install-permission-hook.sh"
 
+# Hook de término del builder (SubagentStop, matcher builder) de Claude Code en el proyecto; solo con --project; registro hook-termino.
+source "$RAIZ/adapters/claude-code/install-termination-hook.sh"
+
 # Hook de compactación (SessionStart matcher compact) de Claude Code y Codex en el proyecto; solo con --project.
 source "$RAIZ/tools/install/compact-hook.sh"
 
@@ -333,6 +336,7 @@ if [ "$SIMULAR" = 0 ] && [ -f "$MANIFIESTO" ]; then
   grep -E "^sandbox-claude$(printf '\t')" "$MANIFIESTO" >> "$NUEVO" || true
   grep -E "^codex-reglas$(printf '\t')" "$MANIFIESTO" >> "$NUEVO" || true
   grep -E "^hook-compact$(printf '\t')" "$MANIFIESTO" >> "$NUEVO" || true
+  grep -E "^hook-termino$(printf '\t')" "$MANIFIESTO" >> "$NUEVO" || true
   bash "$RAIZ/uninstall.sh" --quiet --keep-settings
 fi
 
@@ -368,6 +372,7 @@ if [ "$INSTALAR_CLAUDE" = 1 ]; then
     instalar_sandbox_claude
     instalar_compactacion_claude
     instalar_hook_permisos_claude
+    instalar_hook_termino_claude
     instalar_hook_compact claude
     # v2: sin hook del validador de tareas (era de v1; ver legacy/v1/).
   fi

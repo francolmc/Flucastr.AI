@@ -159,6 +159,16 @@ bash adapters/claude-code/install-subagent-stop-hook.sh comprobar <proyecto>
 
 `quitar` retira solo su entrada y conserva los ajustes ajenos. El hook atiende a `builder`: un retorno válido se registra; uno inválido pide corrección con salida 2 y, si se repite con `stop_hook_active`, registra INVALIDO. Sin un plan inequívoco informa error sin atribuirlo a otro plan. SubagentStop no demuestra por sí solo una muerte abrupta sin retorno observable.
 
+`install.sh --project` instala ese hook solo en el proyecto indicado, y lo registra como `hook-termino`; `uninstall.sh` lo retira sin tocar los ajustes ajenos. Si la instalación del hook falla, avisa y sigue.
+
+Modos y tope del builder en Claude Code (no verificado: sin lanzamientos reales; revisión manual en `changes/done/P08a-adapters-claude-code/evidencia-real.md`):
+
+- Predeterminado: el builder se lanza como subagente sin variables de entorno. El kit no fija `CLAUDE_CODE_FORK_SUBAGENT`.
+- Alternativa: en `.claude/settings.local.json` del proyecto, `"env": { "CLAUDE_CODE_FORK_SUBAGENT": "0" }`. La documentación oficial dice que apaga el modo fork para que Claude espere al subagente; no dice que fuerce primer plano. El kit no la instala; si el predeterminado no continúa solo, se agrega en otro cambio.
+- Tope: el builder de Claude lleva `maxTurns: 150`; al alcanzarlo, la salida sale marcada como parcial. No consta si eso dispara SubagentStop: si no lo dispara, la espera queda en EN_CURSO.
+- `timeoutMs` (60 min) sigue solo en Pi; el agente de Claude no lo recibe.
+- Referencias oficiales: https://code.claude.com/docs/en/sub-agents y https://code.claude.com/docs/en/env-vars.
+
 En Pi, el instalador de agentes (`adapters/pi/install-agent.sh`) añade la extensión de término al perfil builder generado; el manifiesto existente permite retirarla junto al agente. Incluye como línea propia en la tarea:
 
 ```text

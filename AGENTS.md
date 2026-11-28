@@ -18,7 +18,7 @@ El detalle por tema está en `docs/como-funciona.md`: lee solo la entrada del te
 - Memoria en `memory/`; observabilidad en `observability/`; rutas anteriores conservan envoltorios. Detalle: `docs/como-funciona.md`.
 - Traspaso: `changes/<nombre>/plan.md`; decisiones por ID en `decisions.md` y avance (≤ 15 líneas) en `notes.md`, junto al plan; cerrados en `changes/done/`.
 - Permisos: la lógica vive en `guardrails/`; las rutas anteriores en `scripts/` y `adapters/` son envoltorios. El hook de Claude solo levanta un bloqueo textual si toda la línea es inerte. Límites: `docs/reglas-deny.md`.
-- Término del builder: contrato en `core/contracts/termination.md`; Claude y Pi usan `kit-await`, Codex usa `kit run`. Lanzamientos reales pendientes: `changes/done/P01-runtime-lanzamiento/evidencia-real.md`.
+- Término del builder (`core/contracts/termination.md`): Claude y Pi, `kit-await`; Codex, `kit run`. Hook de Claude: quizá no registra (`SubagentHandback`). Pendientes: `changes/done/P0{1,8a}-*/evidencia-real.md`.
 - Captura de subprocesos: `tools/spawn/sync-seguro.mjs` usa `tools/spawn/mediador.py` cuando fallan los pipes nativos; requiere Python 3.9+ en esa ruta. Detalle y plataformas verificadas en `docs/spawn-seguro.md`.
 - Banco del builder: `evals/builder/` (uso en su `README.md`) mide `kit run` sobre tramos históricos. Aún no sirve para decidir un A/B: el plan reconstruido pierde contexto y `repos:`, y `calibrar` no ve el sandbox de Codex (`changes/done/evals-builder/linea-base.md`).
 

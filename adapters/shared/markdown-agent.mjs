@@ -1,4 +1,5 @@
 import { fallar } from "../../tools/resolver/errors.mjs";
+import { adaptarCabeceraClaude } from "../claude-code/agent-header.mjs";
 
 export function generarAgenteMarkdown({
   archivo,
@@ -29,6 +30,6 @@ export function generarAgenteMarkdown({
   const lineaEsfuerzo = !esfuerzo ? "" : herramienta === "pi" ? `thinking: ${esfuerzo}\n` : `effort: ${esfuerzo}\n`;
   // autoCompactWindow solo en Claude Code y solo si viene una ventana (el agente es menor que el planner).
   const lineaVentana = ventana === undefined || herramienta === "pi" ? "" : `autoCompactWindow: ${ventana}\n`;
-  const cabeceraSalida = herramienta === "pi" ? adaptarCabeceraPi(cabecera) : cabecera;
+  const cabeceraSalida = herramienta === "pi" ? adaptarCabeceraPi(cabecera) : adaptarCabeceraClaude(cabecera, agente);
   return `---\n${cabeceraSalida}\n${lineaEsfuerzo}${lineaVentana}model: ${modelo}\n# flucastr-ai:generado - no editar; se regenera con install.sh\n---\n${lineaIdentidad(herramienta, agente)}\n${cuerpo}`;
 }

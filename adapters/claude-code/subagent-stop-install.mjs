@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const MARCA = "subagent-stop-hook.mjs";
 const MATCHER = "builder";
@@ -79,7 +80,7 @@ export function administrarHook(accion, proyecto, hook) {
   return "quitado";
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === new URL(import.meta.url).pathname) {
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [accion, proyecto, hook] = process.argv.slice(2);
   try {
     process.stdout.write(`${administrarHook(accion, proyecto, hook)}\n`);

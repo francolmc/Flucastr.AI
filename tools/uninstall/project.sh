@@ -128,6 +128,20 @@ if [ -n "$PROYECTO" ]; then
           fi
         fi
         ;;
+      hook-termino)
+        # hook de término (SubagentStop) de este proyecto: solo la entrada del kit en su settings.local.json
+        if [ "$ruta" = "$AJUSTES" ] && [ "${extra:-}" = claude ]; then
+          quitar=1
+          hallados=$((hallados + 1))
+          if [ "$SIMULAR" = 1 ]; then
+            decir "SIMULACIÓN: quitaría el hook de término (SubagentStop) de: $AJUSTES"
+          else
+            resultado="$(bash "$RAIZ/adapters/claude-code/install-subagent-stop-hook.sh" quitar "$PROYECTO" < /dev/null 2>&1)" || resultado="error"
+            decir "  hook de término (SubagentStop) ($resultado): $AJUSTES"
+            rmdir "$PROYECTO/.claude" 2>/dev/null || true # solo si quedó vacía
+          fi
+        fi
+        ;;
       hook-compact)
         # hook de compactación de este proyecto (A10): solo la entrada del kit en su archivo, según la herramienta registrada
         archivo_hook=""

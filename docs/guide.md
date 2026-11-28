@@ -86,7 +86,7 @@ Primer mensaje: `Plan: <ruta>` y `Rama: <rama>` (por ejemplo `Plan: changes/mi-c
 
 ## Plazos en Pi (opcional)
 
-El agente `builder` declara `timeoutMs: 3600000` (60 min); Pi lo respeta (probado: con 60 s el subagente se corta; con 3 600 000 completa) y Claude Code lo ignora. Sin él, Pi corta a los 30 minutos. Para que Pi avise antes de cortar, `~/.pi/agent/extensions/subagent/config.json` admite `checkpointBeforeDeadlineMs` (solo corridas asíncronas de un agente); el kit no instala ni edita ese archivo. Para iterar rápido, `VERIFY_RAPIDO=1 ./verify` construye con caché; la corrida final va sin la variable.
+El agente `builder` declara `timeoutMs: 3600000` (60 min) en su fuente; Pi lo respeta (probado: con 60 s el subagente se corta; con 3 600 000 completa) y el agente generado para Claude Code no lo recibe: en Claude el tope es `maxTurns: 150` (solo `builder`). Sin `timeoutMs`, Pi corta a los 30 minutos. Para que Pi avise antes de cortar, `~/.pi/agent/extensions/subagent/config.json` admite `checkpointBeforeDeadlineMs` (solo corridas asíncronas de un agente); el kit no instala ni edita ese archivo. Para iterar rápido, `VERIFY_RAPIDO=1 ./verify` construye con caché; la corrida final va sin la variable.
 
 ## Revisor de kit run
 
