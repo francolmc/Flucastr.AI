@@ -4,6 +4,8 @@ Kit de agentes y skills para trabajar con IA en Claude Code, Pi y Codex. Un solo
 
 ## Cómo funciona (v2)
 
+- Puerta 0: comprensión, riesgo y capacidad de retomar (`planner.md`).
+
 El detalle por tema está en `docs/como-funciona.md`: lee solo la entrada del tema que tocas.
 
 - Aceptación: `node --test tests/acceptance/*.test.mjs` corre un archivo por flujo (`builder-contract`, `kit-run`, `uso`); filtro por flujo con `--test-name-pattern=<flujo>`. Los envoltorios están en `tests/acceptance/` y no cambian las suites que envuelven.
