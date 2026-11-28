@@ -6,10 +6,10 @@
 // estado: 0 ya verificado; 1 verificar (motivo=...); 3 el mismo árbol ya falló; 2 uso.
 // iniciar: borra el resultado anterior y muestra la huella de inicio (0), o 1 si no hay huella.
 // cerrar: escribe pruebas/.temporales/resultado.json solo si el árbol no cambió desde iniciar (0).
-// Contrato: core/contracts/verification.md, «Verificación ya hecha». La huella es core/skills/diagnose/fingerprint.mjs.
+// Contrato: core/contracts/verification.md, «Verificación ya hecha». La huella es core/skills/diagnose/scripts/fingerprint.mjs.
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
-import { fingerprintCurrent } from '../core/skills/diagnose/fingerprint.mjs';
+import { fingerprintCurrent } from '../core/skills/diagnose/scripts/fingerprint.mjs';
 
 const NIVELES = ['rapida', 'servicio', 'aceptacion'];
 const FALLOS = ['ninguno', 'entorno', 'dependencia', 'prueba', 'tiempo'];

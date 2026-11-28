@@ -31,7 +31,7 @@ El detalle por tema está en `docs/como-funciona.md`: lee solo la entrada del te
 - `spawnSync`, `execFileSync` y `execSync` no usan stdin como pipe: usa `tools/spawn/sync-seguro.mjs` o `stdio` `ignore`/`inherit` (paso 19 de `./verify`).
 - Un script nuevo que cree temporales los limpia también al fallar (`tests/temporales/estatico.test.mjs`, paso 24).
 - Antes de pedir aprobación de un plan: `node scripts/review-plan.mjs <plan>`.
-- Skills: `core/skills/*/SKILL.md` con `name` igual a la carpeta; en Pi, las de un subagente se declaran en su frontmatter con `inheritProjectContext: true`.
+- Skills: `core/skills/*/SKILL.md`, `name` igual a carpeta; auxiliares en `scripts/` o `references/`.
 
 ## Reglas
 

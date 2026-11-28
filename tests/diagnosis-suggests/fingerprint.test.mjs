@@ -9,7 +9,7 @@ import test from 'node:test';
 import { fingerprint } from './fingerprint-reference.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const diagnoseScript = path.join(root, 'core/skills/diagnose/diagnose.mjs');
+const diagnoseScript = path.join(root, 'core/skills/diagnose/scripts/diagnose.mjs');
 const contrato = readFileSync(path.join(root, 'core/contracts/verification.md'), 'utf8');
 function git(dir, args) {
   return execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });

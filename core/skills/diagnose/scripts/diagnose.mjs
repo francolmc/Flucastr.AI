@@ -7,8 +7,7 @@ import { existsSync, readFileSync, readdirSync, statSync, realpathSync, accessSy
 import { builtinModules } from "node:module";
 import { join, resolve, relative, sep } from "node:path";
 import { homedir } from "node:os";
-import { recorrer, fingerprintCurrent } from "./fingerprint.mjs";
-import { leerResultado } from "./result.mjs";
+import { recorrer, fingerprintCurrent, leerResultado } from "./result.mjs";
 
 const CAPACIDADES = [
   { id: "Rápida", clave: "comprobacion rapida" },

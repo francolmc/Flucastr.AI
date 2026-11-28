@@ -63,7 +63,7 @@ Design rules:
 - **Run only when requested**, never as a side effect of planning.
 - Print a heading for each stage and `VERIFY OK` at the end.
 
-An adaptable skeleton is provided in `reference.md`, next to this skill. Treat it as a starting point: adjust names, ports, and the workflow to your project.
+An adaptable skeleton is provided in `references/reference.md`. Treat it as a starting point: adjust names, ports, and the workflow to your project.
 
 ## 3. Verify
 

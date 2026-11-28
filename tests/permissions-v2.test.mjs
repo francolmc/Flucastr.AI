@@ -149,7 +149,7 @@ test("instalador y diagnóstico advierten si falta una dependencia del sandbox L
     readFileSync(join(KIT, "install.sh"), "utf8"),
     readFileSync(join(KIT, "adapters/claude-code/install-sandbox.sh"), "utf8"),
   ].join("\n");
-  const diagnose = readFileSync(join(KIT, "core/skills/diagnose/diagnose.mjs"), "utf8");
+  const diagnose = readFileSync(join(KIT, "core/skills/diagnose/scripts/diagnose.mjs"), "utf8");
   for (const dependencia of ["bwrap", "socat"]) {
     assert.ok(instalar.includes(`command -v ${dependencia}`), `instalador no revisa ${dependencia}`);
     assert.ok(diagnose.includes(`"${dependencia}"`), `diagnose no revisa ${dependencia}`);

@@ -4,7 +4,7 @@ import { lstatSync, readFileSync, readlinkSync } from 'node:fs';
 import path from 'node:path';
 
 // Referencia independiente de la huella del contrato (core/contracts/verification.md, «Fingerprint»).
-// Debe dar lo mismo que core/skills/diagnose/fingerprint.mjs; las pruebas comparan ambas.
+// Debe dar lo mismo que core/skills/diagnose/scripts/fingerprint.mjs; las pruebas comparan ambas.
 function git(dir, args) {
   return execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 }
