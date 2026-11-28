@@ -147,7 +147,7 @@ Si preguntas «¿cómo va?», el planner responde en hasta cuatro líneas con la
 | `define-project` | Proyecto nuevo y vacío: hasta 5 preguntas cerradas, escribe `AGENTS.md` y `docs/proyecto.md`, y se detiene. |
 | `migrate-project` | Termina la migración de un proyecto de la v1 a la v2 tras `install.sh --migrate`. |
 | `design-experience` | Antes de planificar una UI: boceto ASCII que apruebas en la terminal (`docs/experiencia.md` y `changes/<nombre>/pantallas.md`). |
-| `diagnose` | A pedido («diagnostica»): solo lectura, dice qué falta, cuánto cuesta hoy y una mejora. Usa `core/skills/diagnose/diagnose.mjs`. |
+| `diagnose` | A pedido («diagnostica»): solo lectura, dice qué falta, cuánto cuesta hoy y una mejora. Usa `core/skills/diagnose/scripts/diagnose.mjs`. |
 
 ## 5. Verificación
 

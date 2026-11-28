@@ -41,7 +41,7 @@ Reglas de la lista:
 
 ### Esperar a la base con `service_healthy`
 - Práctica: `depends_on` con `condition: service_healthy` y un `healthcheck` con `pg_isready` antes de migrar o arrancar la API.
-- Fuente: [docs de Docker Compose, orden de arranque](https://docs.docker.com/compose/how-tos/startup-order.md); uso en `core/skills/prepare-project/reference.md`.
+- Fuente: [docs de Docker Compose, orden de arranque](https://docs.docker.com/compose/how-tos/startup-order.md); uso en `core/skills/prepare-project/references/reference.md`.
 - Nivel: oficial
 
 ### Logs antes de limpiar

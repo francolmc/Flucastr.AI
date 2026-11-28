@@ -29,8 +29,8 @@ textos_clave() { # $1: raíz del kit
   grep -q 'repo o un workspace' "$r/core/skills/define-project/SKILL.md" || return 1
   grep -q 'docs/proyecto.md' "$r/core/skills/define-project/SKILL.md" || return 1
   grep -q 'Fuera de alcance' "$r/core/skills/define-project/SKILL.md" || return 1
-  grep -q 'VERIFY_TARGET' "$r/core/skills/prepare-project/reference.md" || return 1
-  grep -q 'VERIFY_PERMITIR_ESCRITURA' "$r/core/skills/prepare-project/reference.md" || return 1
+  grep -q 'VERIFY_TARGET' "$r/core/skills/prepare-project/references/reference.md" || return 1
+  grep -q 'VERIFY_PERMITIR_ESCRITURA' "$r/core/skills/prepare-project/references/reference.md" || return 1
   grep -q 'Despliegue' "$r/core/skills/prepare-project/SKILL.md" || return 1
   grep -q 'Despliegue' "$r/core/skills/define-project/SKILL.md" || return 1
   grep -q 'prepare deployment' "$r/core/agents/planner.md" || return 1
@@ -53,7 +53,7 @@ neg3="$T8/neg3"; fixture_workspace "$neg3"
 rm "$neg3/core/skills/define-project/SKILL.md"
 if textos_clave "$neg3" 2>/dev/null; then fallo "8b: una copia sin define-project pasó la comprobación"; fi
 neg4="$T8/neg4"; fixture_workspace "$neg4"
-sed '/VERIFY_TARGET/d' core/skills/prepare-project/reference.md > "$neg4/core/skills/prepare-project/reference.md"
+sed '/VERIFY_TARGET/d' core/skills/prepare-project/references/reference.md > "$neg4/core/skills/prepare-project/references/reference.md"
 if textos_clave "$neg4"; then fallo "8b: una copia sin VERIFY_TARGET pasó la comprobación"; fi
 echo "ok 8b: textos clave presentes (incluido el modo remoto y Despliegue); copias sin repos:, sin «Descartado», sin define-project o sin VERIFY_TARGET fallan la comprobación"
 

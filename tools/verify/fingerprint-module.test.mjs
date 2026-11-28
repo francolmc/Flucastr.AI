@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { fingerprint } from '../../tests/diagnosis-suggests/fingerprint-reference.mjs';
-import { fingerprintCurrent, recorrer } from '../../core/skills/diagnose/fingerprint.mjs';
+import { fingerprintCurrent, recorrer } from '../../core/skills/diagnose/scripts/fingerprint.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -35,7 +35,7 @@ function temporaryRepo(callback, { commit = true } = {}) {
 }
 
 test('fingerprint module import has no output or diagnostic execution', () => {
-  const moduleUrl = new URL('../../core/skills/diagnose/fingerprint.mjs', import.meta.url).href;
+  const moduleUrl = new URL('../../core/skills/diagnose/scripts/fingerprint.mjs', import.meta.url).href;
   const result = spawnSyncSeguro(process.execPath, ['--input-type=module', '-e', 'await import(process.argv[1])', moduleUrl], { encoding: 'utf8' });
   assert.equal(result.error, undefined, `module import did not start: ${result.error}`);
   assert.equal(result.status, 0, result.stderr);

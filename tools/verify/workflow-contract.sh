@@ -1,15 +1,15 @@
-# 8e. plazos: VERIFY_RAPIDO en reference.md, prohibición de docker system prune en planner.md, timeoutMs en builder.md; una copia sin VERIFY_RAPIDO debe fallar
+# 8e. plazos: VERIFY_RAPIDO en prepare-project/references/reference.md, prohibición de docker system prune en planner.md, timeoutMs en builder.md; una copia sin VERIFY_RAPIDO debe fallar
 textos_plazos() { # $1: raíz del kit
   local r=$1
-  grep -qF 'VERIFY_RAPIDO' "$r/core/skills/prepare-project/reference.md" || return 1
+  grep -qF 'VERIFY_RAPIDO' "$r/core/skills/prepare-project/references/reference.md" || return 1
   grep -qF 'docker system prune' "$r/core/agents/planner.md" || return 1
   grep -qF 'timeoutMs' "$r/core/agents/builder.md" || return 1
 }
 textos_plazos . || fallo "8e: falta algún texto de plazos"
 pneg="$T8/pneg"
-mkdir -p "$pneg/core/skills/prepare-project" "$pneg/core/agents"
+mkdir -p "$pneg/core/skills/prepare-project/references" "$pneg/core/agents"
 cp core/agents/planner.md core/agents/builder.md "$pneg/core/agents/"
-sed 's/VERIFY_RAPIDO/VERIFY_X/g' core/skills/prepare-project/reference.md > "$pneg/core/skills/prepare-project/reference.md"
+sed 's/VERIFY_RAPIDO/VERIFY_X/g' core/skills/prepare-project/references/reference.md > "$pneg/core/skills/prepare-project/references/reference.md"
 if textos_plazos "$pneg"; then fallo "8e: una copia sin VERIFY_RAPIDO pasó la comprobación"; fi
 node scripts/resolver.mjs agente-claude core/agents/builder.md | grep -q '^timeoutMs: ' || fallo "8e: el agente de Claude no resuelve con timeoutMs"
 echo "ok 8e: VERIFY_RAPIDO, docker system prune prohibido y timeoutMs presentes; el agente de Claude resuelve; copia sin VERIFY_RAPIDO falla"

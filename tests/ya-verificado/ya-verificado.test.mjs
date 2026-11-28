@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
-import { fingerprintCurrent } from '../../core/skills/diagnose/fingerprint.mjs';
+import { fingerprintCurrent } from '../../core/skills/diagnose/scripts/fingerprint.mjs';
 import { fingerprint as referencia } from '../diagnosis-suggests/fingerprint-reference.mjs';
 
 const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');

@@ -2,6 +2,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fingerprintCurrent } from "./fingerprint.mjs";
 
+export { recorrer, fingerprintCurrent } from "./fingerprint.mjs";
+
 const NIVELES = ["rapida", "servicio", "aceptacion"];
 const FALLOS = ["ninguno", "entorno", "dependencia", "prueba", "tiempo"];
 
