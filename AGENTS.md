@@ -20,7 +20,7 @@ El detalle por tema está en `docs/como-funciona.md`: lee solo la entrada del te
 - Permisos: la lógica vive en `guardrails/`; las rutas anteriores en `scripts/` y `adapters/` son envoltorios. El hook de Claude solo levanta un bloqueo textual si toda la línea es inerte. Límites: `docs/reglas-deny.md`.
 - Término (`core/contracts/termination.md`): Claude/Pi, `kit-await`; Codex, `kit run` o `kit-await` manual. Pi: corrección única; continuación real no verificada. Hook Claude quizá no registra.
 - Captura de subprocesos: `tools/spawn/sync-seguro.mjs` usa `tools/spawn/mediador.py` cuando fallan los pipes nativos; requiere Python 3.9+ en esa ruta. Detalle y plataformas verificadas en `docs/spawn-seguro.md`.
-- Banco del builder: `evals/builder/` (uso en su `README.md`) mide `kit run` sobre tramos históricos. Aún no sirve para decidir un A/B: el plan reconstruido pierde contexto y `repos:`, y `calibrar` no ve el sandbox de Codex (`changes/done/evals-builder/linea-base.md`).
+- Evaluaciones: `evals/builder/` mide tramos históricos, aún no para decidir A/B (`changes/done/evals-builder/linea-base.md`); `evals/lanzamiento/` prueba cuatro casos offline, sin mediciones reales de modelos.
 
 ## Invariantes
 
