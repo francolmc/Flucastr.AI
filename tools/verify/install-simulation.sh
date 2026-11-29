@@ -55,6 +55,37 @@ echo "ok instantánea sin cambios ($(printf '%s\n' "$despues" | grep -c .) líne
   }
   comparar_entrada simulacion --dry-run --copy --only pi --project "$T/mi proyecto" --agent builder --project-skills
   comparar_entrada instalacion --copy --only pi --project "$T/mi proyecto" --agent builder --project-skills
+  plantillas_legibles() {
+    local base=$1 archivo especificacion skill ruta plantilla
+    for archivo in AGENTS.project.md proyecto.md plan.md verify.md; do
+      [ -r "$base/templates/$archivo" ] || return 1
+      cmp -s "templates/$archivo" "$base/templates/$archivo" || return 1
+    done
+    for especificacion in \
+      'define-project:AGENTS.project.md' 'define-project:proyecto.md' \
+      'prepare-project:AGENTS.project.md' 'prepare-project:verify.md' \
+      'plan-change:plan.md'; do
+      skill=${especificacion%%:*}
+      plantilla=${especificacion#*:}
+      ruta="templates/$plantilla"
+      [ -d "$base/$skill" ] || return 1
+      grep -Fq "\`$ruta\`" "$base/$skill/SKILL.md" || return 1
+      [ -r "$base/$skill/$ruta" ] || return 1
+      cmp -s "templates/$plantilla" "$base/$skill/$ruta" || return 1
+    done
+    cmp -s "$base/templates/plan.md" "$base/plan-change/references/template.md" || return 1
+    cmp -s "$base/templates/verify.md" "$base/prepare-project/references/reference.md" || return 1
+  }
+  plantillas_legibles "$T/home/.pi/agent/skills" || fallo '5c: faltan plantillas o referencias compatibles en la instalación global en copia'
+  plantillas_legibles "$T/mi proyecto/.pi/skills" || fallo '5c: faltan plantillas o referencias compatibles en skills de proyecto en copia'
+  rm "$T/mi proyecto/.pi/skills/define-project/templates/proyecto.md"
+  if plantillas_legibles "$T/mi proyecto/.pi/skills"; then fallo '5c: una copia sin una plantilla pasó la comprobación'; fi
+  preparar_entrada
+  ( unset PI_CODING_AGENT_DIR CODEX_HOME FLUCASTR_MODELOS; export HOME="$T/home"; bash install.sh --only pi ) > "$T/enlace.salida" 2>&1 || fallo '5c: instalación en modo enlace falló'
+  [ -L "$T/home/.pi/agent/skills/templates" ] || fallo '5c: templates/ no se enlazó en modo repo'
+  plantillas_legibles "$T/home/.pi/agent/skills" || fallo '5c: rutas de plantillas o referencias incompatibles en modo enlace'
+  node --input-type=module -e 'import { fingerprintTree } from "./tools/run/tree-fingerprint.mjs"; if (!fingerprintTree(process.cwd())) process.exit(1)' || fallo '5c: la huella falla con enlaces a plantillas de skills'
+  echo 'ok 5c: cuatro plantillas legibles en copia y enlace; referencias antiguas equivalentes; la plantilla ausente falla; fingerprintTree soporta enlaces de archivos'
   comparar_entrada migracion --migrate "$T/mi proyecto"
   comparar_entrada mezclado --dry-run --only pi --project "$T/mi proyecto" --agent builder --project-skills
   comparar_entrada faltante --project

@@ -19,6 +19,8 @@ Work in two stages. Do not combine them.
 
 ## Second stage: write (using the answers)
 
+Use `templates/AGENTS.project.md` and `templates/proyecto.md` relative to this skill's directory as the starting formats. Replace placeholders with the user's answers, preserving the `idioma` and `repos` fields in `AGENTS.md` and the required project sections.
+
 Write only these items at the root:
 
 - **`AGENTS.md`**: use the format and limit (about 40 lines) from section 1 of `prepare-project`. Mark `./verify` as pending: “(pendiente: lo crea el plan del esqueleto)”. List the kit skills on one line without descriptions.

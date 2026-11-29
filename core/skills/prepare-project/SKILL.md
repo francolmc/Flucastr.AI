@@ -9,6 +9,8 @@ Two deliverables: `AGENTS.md` and `verify`. Without them, there is no reliable w
 
 ## 1. AGENTS.md (about 40 lines maximum)
 
+Start from `templates/AGENTS.project.md` relative to this skill's directory; replace its placeholders and keep the `idioma` and `repos` fields. For `repos`, map each child repository to its own declared verification command.
+
 Include only information an agent cannot infer by reading the code:
 
 ```markdown
@@ -63,7 +65,7 @@ Design rules:
 - **Run only when requested**, never as a side effect of planning.
 - Print a heading for each stage and `VERIFY OK` at the end.
 
-An adaptable skeleton is provided in `references/reference.md`. Treat it as a starting point: adjust names, ports, and the workflow to your project.
+An adaptable skeleton is provided in `templates/verify.md` relative to this skill's directory. Treat it as a starting point: adjust names, ports, and the workflow to your project. `references/reference.md` remains an equivalent compatibility copy.
 
 ## 3. Verify
 
