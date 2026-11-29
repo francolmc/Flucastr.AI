@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "nota": "Todos los datos de métricas de esta evaluación son simulados; no representan modelos reales.",
+  "casos": [
+    {
+      "id": "retorno-valido",
+      "descripcion": "Un intento termina con un retorno DONE válido.",
+      "retorno": "DONE: plan=changes/fixture/plan.md; segment=1; verify=pasa",
+      "terminal": "DONE",
+      "codigo": 0,
+      "metricas": {
+        "origen": "simulado",
+        "continuoSolo": "sí",
+        "donePrimera": "sí",
+        "relanzamientos": 0,
+        "tokens": null,
+        "noDisponibles": ["tokens", "medición real por modelo"]
+      }
+    },
+    {
+      "id": "retorno-invalido",
+      "descripcion": "Un retorno que no cumple el contrato se registra INVALIDO.",
+      "retorno": "DONE sin los campos contractuales",
+      "terminal": "INVALIDO",
+      "codigo": 1,
+      "metricas": {
+        "origen": "simulado",
+        "continuoSolo": "no",
+        "donePrimera": "no",
+        "relanzamientos": 1,
+        "tokens": null,
+        "noDisponibles": ["tokens", "medición real por modelo"]
+      }
+    },
+    {
+      "id": "sin-retorno",
+      "descripcion": "No hay registro terminal ni patrón de pegado; vence el límite de espera.",
+      "retorno": null,
+      "terminal": null,
+      "codigo": 3,
+      "metricas": {
+        "origen": "simulado",
+        "continuoSolo": "no",
+        "donePrimera": "no",
+        "relanzamientos": 0,
+        "tokens": null,
+        "noDisponibles": ["tokens", "medición real por modelo"]
+      }
+    },
+    {
+      "id": "builder-pegado",
+      "descripcion": "El progreso contiene diez sondeos seguidos y kit-await identifica PEGADO.",
+      "retorno": null,
+      "terminal": null,
+      "codigo": 4,
+      "metricas": {
+        "origen": "simulado",
+        "continuoSolo": "no",
+        "donePrimera": "no",
+        "relanzamientos": 0,
+        "tokens": null,
+        "noDisponibles": ["tokens", "medición real por modelo"]
+      }
+    }
+  ]
+}
