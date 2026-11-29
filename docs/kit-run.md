@@ -175,7 +175,7 @@ En Pi, el instalador de agentes (`adapters/pi/install-agent.sh`) añade la exten
 FLUCASTR-LAUNCH: plan=changes/mi-cambio/plan.md; segment=1; desde=<epoch-ms>
 ```
 
-La extensión correlaciona el retorno y registra INTERRUMPIDO solo al observar `agent_settled.aborted`. Las pruebas locales usan un proveedor faux; el uso real de Pi sigue no verificado hasta disponer de datos de lanzamientos reales.
+La extensión observa `agent_before_settle` para validar el retorno contra el marcador: si es inválido o corresponde a otro plan/tramo, solicita una única corrección con `continue: true`; tras ella, `agent_settled` registra `INVALIDO` si persiste el defecto. Un retorno válido se registra normalmente, e `INTERRUMPIDO` solo al observar `agent_settled.aborted`. La medición real A3 en Pi 1.5.2 confirmó la carga y el retorno en dos builders mediante subagent nativo; las correlaciones y límites están en `changes/P08c-adapters-pi/sonda.md`. No se verificó una continuación correctiva real ni se generaliza a otras versiones/configuraciones. Las pruebas del adaptador incluyen proveedor faux para control local, no sustituyen esa evidencia real.
 
 ### Compatibilidad del registro
 

@@ -4,7 +4,7 @@ import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync
 import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
-import { registrarCierre, leerMarcador } from "../../adapters/pi/termination.mjs";
+import terminationExtension, { crearSolicitudCorreccion, registrarCierre, leerMarcador } from "../../adapters/pi/termination.mjs";
 import { incluirExtension } from "../../adapters/pi/install-termination.mjs";
 
 const raiz = resolve(new URL("../..", import.meta.url).pathname);
@@ -41,6 +41,45 @@ test("Pi observer correlates final return and observed abort", (t) => {
   assert.ok(registros.every((registro) => registro.plan === "changes/prueba/plan.md" && registro.tramo === 4));
 });
 
+test("Pi termination asks once to correct invalid or mismatched returns, but accepts matching returns", (t) => {
+  const marker = entradas("changes/prueba/plan.md", "");
+  const matching = "PAUSED: plan=changes/prueba/plan.md; segment=4; motivo=access; hecho=0/1; siguiente=validar; no_intentado=sin acceso";
+  assert.equal(crearSolicitudCorreccion({ entradas: marker, retorno: matching }), null);
+
+  const invalid = crearSolicitudCorreccion({ entradas: marker, retorno: "PAUSED: retorno incompleto" });
+  assert.equal(invalid.continue, true);
+  assert.equal(invalid.entries[0].display, false);
+  assert.match(invalid.entries[0].content, /Corrígelo una sola vez/);
+  assert.equal(crearSolicitudCorreccion({ entradas: marker, retorno: "PAUSED: retorno incompleto", correccionSolicitada: true }), null);
+
+  const otherPlan = "DONE: plan=changes/otro/plan.md; segment=4; verify=pasa";
+  assert.ok(crearSolicitudCorreccion({ entradas: marker, retorno: otherPlan }));
+  const otherSegment = "DONE: plan=changes/prueba/plan.md; segment=5; verify=pasa";
+  assert.ok(crearSolicitudCorreccion({ entradas: marker, retorno: otherSegment }));
+
+  const dir = mkdtempSync(join(tmpdir(), "flucastr-pi-invalid-return-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  mkdirSync(join(dir, "changes/prueba"), { recursive: true });
+  writeFileSync(join(dir, "changes/prueba/plan.md"), "---\nsegment: 4\n---\n");
+  registrarCierre({ cwd: dir, entradas: marker, aborted: false });
+  const record = JSON.parse(readFileSync(join(dir, "changes/prueba/runs.jsonl"), "utf8"));
+  assert.equal(record.terminacion.resultado, "INVALIDO");
+  assert.match(record.terminacion.detalle, /no cumple el contrato/);
+});
+
+test("Pi termination correction limit resets at each session_start", async () => {
+  const handlers = new Map();
+  terminationExtension({ on: (event, handler) => handlers.set(event, handler) });
+  const context = { contextMessages: entradas("changes/prueba/plan.md", "").map((entry) => entry.message) };
+  const event = { context, entries: [] };
+  const session = handlers.get("session_start");
+  await session({}, { sessionManager: { getSessionId: () => "session-a" } });
+  assert.ok(handlers.get("agent_before_settle")(event));
+  assert.equal(handlers.get("agent_before_settle")(event), undefined);
+  await session({}, { sessionManager: { getSessionId: () => "session-b" } });
+  assert.ok(handlers.get("agent_before_settle")(event));
+});
+
 test("Pi installer adds only its marked builder extension and is idempotent", (t) => {
   const dir = mkdtempSync(join(tmpdir(), "flucastr-pi-agent-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
@@ -75,8 +114,8 @@ test("actual Pi subagent records DONE and interruption without external provider
   profileText = profileText.replace("extensions:\n", `extensions:\n  - '${faux}'\n`);
   writeFileSync(profile, profileText);
 
-  function run(abort) {
-    const cwd = join(dir, abort ? "abort-project" : "done-project");
+  function run({ abort = false, mode = "valid" } = {}) {
+    const cwd = join(dir, `${abort ? "abort" : mode}-project`);
     mkdirSync(join(cwd, "changes/prueba"), { recursive: true });
     writeFileSync(join(cwd, "changes/prueba/plan.md"), "---\nstatus: approved\nsegment: 4\n---\n");
     const env = {
@@ -86,6 +125,7 @@ test("actual Pi subagent records DONE and interruption without external provider
       PI_CODING_AGENT_DIR: agentDir,
       PI_OFFLINE: "1",
       FLUCASTR_PI_E2E_ABORT: abort ? "1" : "0",
+      FLUCASTR_PI_E2E_MODE: mode,
     };
     const result = spawnSync(pi, [
       "--offline", "--no-context-files", "--no-skills",
@@ -100,8 +140,10 @@ test("actual Pi subagent records DONE and interruption without external provider
     return runs.map((item) => item.terminacion.resultado);
   }
 
-  const terminado = run(false);
+  const terminado = run({ mode: "valid" });
   if (!terminado) return;
   assert.deepEqual(terminado, ["DONE"]);
-  assert.deepEqual(run(true), ["INTERRUMPIDO"]);
+  assert.deepEqual(run({ abort: true }), ["INTERRUMPIDO"]);
+  assert.deepEqual(run({ mode: "corrected" }), ["DONE"]);
+  assert.deepEqual(run({ mode: "persistent-invalid" }), ["INVALIDO"]);
 });

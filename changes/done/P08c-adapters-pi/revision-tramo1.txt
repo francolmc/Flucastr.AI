@@ -1,0 +1,1 @@
+PAUSED: plan=changes/P08c-adapters-pi/plan.md; segment=1; motivo=verify; hecho=1/3; siguiente=Preparar inyección al subagente builder real; no_intentado=pi directo con rol no acredita subagente real

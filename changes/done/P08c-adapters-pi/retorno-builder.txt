@@ -1,0 +1,1 @@
+PAUSED: plan=changes/P08c-adapters-pi/plan.md; segment=1; motivo=access; hecho=3/3; siguiente=ejecutar la medición A3 con el tool nativo subagent y el agente builder; no_intentado=esta sesión no dispone de ese tool y no se sustituirá por Pi directo
