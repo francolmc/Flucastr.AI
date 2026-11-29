@@ -3,6 +3,9 @@ paso 3f "Codex: TOML y lanzadores con modelo y esfuerzo; reinstalar refresca; --
 # chequear_codex: el TOML trae 'model' y 'model_reasoning_effort' iguales a lo que imprime el resolver; sin esfuerzo, ninguna línea de esfuerzo
 chequear_codex() { # $1: nombre del agente; $2: archivo TOML
   local nombre=$1 toml=$2 modelo esfuerzo
+  grep -qxF "name = \"$nombre\"" "$toml" || { echo "$toml: falta name = \"$nombre\""; return 1; }
+  grep -Eq '^description = ".+"$' "$toml" || { echo "$toml: falta description no vacía"; return 1; }
+  grep -Eq '^developer_instructions = ".+"$' "$toml" || { echo "$toml: falta developer_instructions no vacío"; return 1; }
   modelo=$(node scripts/resolver.mjs modelo "$nombre" codex) || return 1
   esfuerzo=$(node scripts/resolver.mjs effort "$nombre" codex) || return 1
   grep -qxF "model = \"$modelo\"" "$toml" || { echo "$toml: falta model = \"$modelo\""; return 1; }
@@ -42,8 +45,19 @@ prueba_codex() (
   # (1) instalar con max: TOML y lanzador con xhigh, reglas del proyecto
   poner_esfuerzo max
   correr "$H" install.sh --only codex --copy --project "$P"
+  for nombre in builder planner; do
+    [ -f "$H/.codex/agents/$nombre.toml" ] || { echo "FALLO: falta el agente personal $H/.codex/agents/$nombre.toml" >&2; exit 1; }
+  done
   ( export FLUCASTR_MODELOS="$M"; chequear_codex builder "$H/.codex/agents/builder.toml" && chequear_codex planner "$H/.codex/agents/planner.toml" ) \
     || { echo "FALLO: el TOML de Codex instalado no coincide con models.json" >&2; exit 1; }
+  for skill in core/skills/*/; do
+    [ -f "${skill}SKILL.md" ] || continue
+    nombre=$(basename "$skill")
+    destino="$H/.agents/skills/$nombre/SKILL.md"
+    [ -f "$destino" ] && cmp -s "${skill}SKILL.md" "$destino" \
+      || { echo "FALLO: falta o difiere la skill personal documentada $destino" >&2; exit 1; }
+  done
+  echo "ok 3f: agentes en ~/.codex/agents y skills en ~/.agents/skills; TOML con name, description y developer_instructions"
   esf=$(FLUCASTR_MODELOS="$M" node scripts/resolver.mjs effort builder codex) || exit 1
   [ "$esf" = xhigh ] || { echo "FALLO: max no se tradujo a xhigh para Codex (salió «$esf»)" >&2; exit 1; }
   modelo=$(FLUCASTR_MODELOS="$M" node scripts/resolver.mjs modelo builder codex) || exit 1
