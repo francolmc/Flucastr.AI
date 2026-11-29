@@ -1,0 +1,1 @@
+PAUSED: plan=changes/P08c-adapters-pi/plan.md; segment=2; motivo=verify; hecho=0/1; siguiente=Corregir custom_message.display y probar la frontera real de Pi; no_intentado=propuesta usa cadena donde API exige boolean

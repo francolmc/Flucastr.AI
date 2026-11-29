@@ -1,0 +1,2 @@
+{"t":"2026-11-29T12:36:59.053Z","seg":1,"tipo":"bloqueo","o":"builder","texto":"access: esta ejecución no puede lanzar ni instrumentar una sesión Pi con subagente builder real; prohibido sustituirla por faux"}
+{"t":"2026-11-29T12:53:43.298Z","seg":1,"tipo":"bloqueo","o":"builder","texto":"No tengo acceso al tool nativo subagent en esta sesión; no se puede ejecutar ni validar la medición con el builder real, sin sustituirla por Pi directo."}

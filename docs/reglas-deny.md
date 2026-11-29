@@ -14,7 +14,7 @@ Las reglas viven en `<proyecto>/.claude/settings.json` (compartido, va a git). S
 - Subagentes: según los docs, los integrados heredan las reglas (lo leí en un resumen, no literal). No se garantiza que un `permissionMode` de subagente no la salte.
 - Los arrays `deny` de varios archivos de ajustes se combinan.
 - También bloquean los commits que la persona usuaria haga con Claude en ese proyecto; es lo esperado.
-- Pi no tiene equivalente conocido: en Pi rige solo el prompt del agente.
+- Pi no tiene reglas deny equivalentes en este kit: rige solo el prompt del agente. Una prueba real de builder instrumentado verificó el comportamiento de término en Pi 1.5.2; no prueba que el prompt sea una barrera de seguridad ni añade protección de permisos. Claude Code y Codex mantienen sus mecanismos descritos arriba sin cambios.
 - Codex (experimental; `<proyecto>/.codex/rules/flucastr.rules`, solo con `--project`): Codex solo carga las reglas en proyectos de confianza (trusted) y son experimentales. Bloquean por prefijo `git commit`, `git push`, `git merge`, `gh pr create`, `gh pr merge`, `git -C`, `git -c`, `bash -c`, `sh -c` y `zsh -c`; `git -C` y `git -c` quedan bloqueados aunque no sean commit; el kit no los usa, y el mensaje de rechazo indica ejecutar git con el repo como directorio de trabajo del comando (workdir). No bloquean `bash -lc` ni `sh -lc`, porque Codex ejecuta así sus comandos y bloquearlo rompería todo. No hay regla para leer `.env`: una sesión real leyó un `.env` ficticio; rechazó tres comandos Git por instrucciones del proyecto, no por una regla observada. También se comprobó la política con `codex execpolicy check`.
 
 ## Sandbox y modos de trabajo

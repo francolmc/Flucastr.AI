@@ -1,0 +1,16 @@
+{"at":"2026-11-29T13:09:55.257Z","kind":"extension-loaded","sessionId":"01a2276d-29b0-7107-b22a-db989c0f65a9"}
+{"at":"2026-11-29T13:10:23.224Z","kind":"agent_end","sessionId":"01a2276d-29b0-7107-b22a-db989c0f65a9","assistantMessageCount":3,"finalAssistantRole":"assistant","finalAssistantTextLength":1602,"matchingProbeToken":null}
+{"at":"2026-11-29T13:10:23.226Z","kind":"agent_before_settle","sessionId":"01a2276d-29b0-7107-b22a-db989c0f65a9","outcome":"completed","assistantMessageCount":3,"finalAssistantRole":"assistant","finalAssistantTextLength":1602,"matchingProbeToken":null}
+{"at":"2026-11-29T13:10:23.227Z","kind":"agent_settled","sessionId":"01a2276d-29b0-7107-b22a-db989c0f65a9","aborted":false}
+{"at":"2026-11-29T13:10:54.982Z","kind":"extension-loaded","sessionId":"01a2276e-12fe-7040-a929-36ebf8380a08"}
+{"at":"2026-11-29T13:11:35.218Z","kind":"agent_end","sessionId":"01a2276e-12fe-7040-a929-36ebf8380a08","assistantMessageCount":4,"finalAssistantRole":"assistant","finalAssistantTextLength":2044,"matchingProbeToken":"P08C-A3-40FEA86B-1998-4F07-A0A7-D41328A93302"}
+{"at":"2026-11-29T13:11:35.220Z","kind":"agent_before_settle","sessionId":"01a2276e-12fe-7040-a929-36ebf8380a08","outcome":"completed","assistantMessageCount":4,"finalAssistantRole":"assistant","finalAssistantTextLength":2044,"matchingProbeToken":"P08C-A3-40FEA86B-1998-4F07-A0A7-D41328A93302"}
+{"at":"2026-11-29T13:11:35.221Z","kind":"agent_settled","sessionId":"01a2276e-12fe-7040-a929-36ebf8380a08","aborted":false}
+{"at":"2026-11-29T13:11:50.598Z","kind":"extension-loaded","sessionId":"01a2276e-ec3d-7692-8f89-da7335ab74d8"}
+{"at":"2026-11-29T13:12:35.580Z","kind":"agent_end","sessionId":"01a2276e-ec3d-7692-8f89-da7335ab74d8","assistantMessageCount":4,"finalAssistantRole":"assistant","finalAssistantTextLength":2117,"matchingProbeToken":"P08C-A3-0AA7D0C8-9B49-4FEA-A80B-4D279781AC10"}
+{"at":"2026-11-29T13:12:35.583Z","kind":"agent_before_settle","sessionId":"01a2276e-ec3d-7692-8f89-da7335ab74d8","outcome":"completed","assistantMessageCount":4,"finalAssistantRole":"assistant","finalAssistantTextLength":2117,"matchingProbeToken":"P08C-A3-0AA7D0C8-9B49-4FEA-A80B-4D279781AC10"}
+{"at":"2026-11-29T13:12:35.586Z","kind":"agent_settled","sessionId":"01a2276e-ec3d-7692-8f89-da7335ab74d8","aborted":false}
+{"at":"2026-11-29T13:13:11.838Z","kind":"extension-loaded","sessionId":"01a22770-2992-73eb-88f5-1d21e42f08f0"}
+{"at":"2026-11-29T13:20:55.992Z","kind":"agent_end","sessionId":"01a22770-2992-73eb-88f5-1d21e42f08f0","assistantMessageCount":23,"finalAssistantRole":"assistant","finalAssistantTextLength":3024,"matchingProbeToken":null}
+{"at":"2026-11-29T13:20:55.997Z","kind":"agent_before_settle","sessionId":"01a22770-2992-73eb-88f5-1d21e42f08f0","outcome":"completed","assistantMessageCount":23,"finalAssistantRole":"assistant","finalAssistantTextLength":3024,"matchingProbeToken":null}
+{"at":"2026-11-29T13:20:55.998Z","kind":"agent_settled","sessionId":"01a22770-2992-73eb-88f5-1d21e42f08f0","aborted":false}

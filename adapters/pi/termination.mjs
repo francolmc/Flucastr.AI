@@ -30,6 +30,22 @@ function resolverPlan(cwd, plan) {
   return existsSync(absoluto) ? { absoluto, relativo: normalizado } : null;
 }
 
+export function crearSolicitudCorreccion({ entradas, retorno, correccionSolicitada = false }) {
+  const marca = leerMarcador(entradas);
+  if (!marca || correccionSolicitada) return null;
+  const validado = validarRetorno(retorno);
+  if (validado.ok && validado.plan === marca.plan && validado.tramo === marca.tramo) return null;
+  return {
+    entries: [{
+      type: "custom_message",
+      customType: "flucastr-pi-termination-correction",
+      content: `El primer renglón de tu retorno no cumple el contrato de terminación o no coincide con el marcador de lanzamiento (plan=${marca.plan}; segment=${marca.tramo}). Corrígelo una sola vez y devuelve exactamente un primer renglón válido DONE o PAUSED para ese plan y tramo; conserva el resto de tu respuesta.`,
+      display: false,
+    }],
+    continue: true,
+  };
+}
+
 export function registrarCierre({ cwd, entradas, aborted, fecha }) {
   const marca = leerMarcador(entradas);
   if (!marca) return { ok: false, motivo: "sin marcador" };
@@ -54,7 +70,9 @@ export function registrarCierre({ cwd, entradas, aborted, fecha }) {
 export default function (pi) {
   const mensajes = [];
   let registroHijos;
+  let correccionSolicitada = false;
   pi.on("session_start", async (_event, ctx) => {
+    correccionSolicitada = false;
     const sessionId = ctx.sessionManager.getSessionId();
     if (!sessionId) return;
     const agentDir = process.env.PI_MANAGED_INSTALL_ROOT
@@ -79,6 +97,18 @@ export default function (pi) {
   });
   pi.on("message_end", (event) => {
     mensajes.push(event.message);
+  });
+  pi.on("agent_before_settle", (event) => {
+    const contexto = event.context?.contextMessages ?? [];
+    const entradas = contexto.map((message) => ({ type: "message", message }));
+    const marcador = leerMarcador(entradas);
+    if (!marcador) return;
+    const retorno = extraerTexto([...contexto].reverse().find((message) => message?.role === "assistant"));
+    const solicitud = crearSolicitudCorreccion({ entradas, retorno, correccionSolicitada });
+    if (solicitud) {
+      correccionSolicitada = true;
+      return { ...solicitud, entries: [...(event.entries ?? []), ...solicitud.entries] };
+    }
   });
   pi.on("agent_settled", (event, ctx) => {
     try {

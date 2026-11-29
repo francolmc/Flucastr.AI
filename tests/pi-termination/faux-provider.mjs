@@ -27,7 +27,19 @@ export default function (pi) {
       }
       const marker = transcript.match(/FLUCASTR-LAUNCH: plan=([^;\"]+); segment=(\d+); desde=(\d+)/);
       if (!marker) return fauxAssistantMessage("INVALIDO: marcador ausente");
-      return fauxAssistantMessage(`DONE: plan=${marker[1]}; segment=${marker[2]}; verify=pasa`);
+      const result = `DONE: plan=${marker[1]}; segment=${marker[2]}; verify=pasa`;
+      const mode = process.env.FLUCASTR_PI_E2E_MODE;
+      const correction = transcript.includes("Corrígelo una sola vez");
+      if (mode === "persistent-invalid" || (mode === "corrected" && !correction)) {
+        return fauxAssistantMessage("PAUSED: retorno incompleto");
+      }
+      if (mode === "corrected" && correction) {
+        if (!transcript.includes("Keep this earlier boundary decision.")) {
+          throw new Error("the earlier boundary entry was not preserved in the continuation context");
+        }
+        return fauxAssistantMessage(result);
+      }
+      return fauxAssistantMessage(result);
     }
     if (state.callCount === 1) {
       const abort = process.env.FLUCASTR_PI_E2E_ABORT === "1" ? "FLUCASTR-TEST-ABORT\n" : "";
@@ -42,6 +54,19 @@ export default function (pi) {
   };
   faux.setResponses(Array.from({ length: 12 }, () => responder));
   pi.registerProvider(faux.provider);
+  pi.on("agent_before_settle", (event) => {
+    const context = JSON.stringify(event.context?.contextMessages ?? []);
+    if (!context.includes("FLUCASTR-LAUNCH:")) return;
+    return {
+      entries: [...(event.entries ?? []), {
+        type: "custom_message",
+        customType: "flucastr-pi-previous-decision",
+        content: "Keep this earlier boundary decision.",
+        display: false,
+      }],
+      continue: event.continue,
+    };
+  });
   pi.on("message_end", (event, ctx) => {
     const content = event.message?.content;
     const text = Array.isArray(content) ? content.map((part) => part.type === "text" ? part.text : "").join(" ") : typeof content === "string" ? content : "";
