@@ -1,0 +1,2 @@
+PAUSED: plan=changes/P11-docs/plan.md; segment=1; motivo=verify; hecho=3/3; siguiente=corregir A1 y A3; no_intentado=revisión final
+Defecto: docs/glosario.md describe registros en vez de rutas corta/completa; README.md indica que guardrails/, observability/, memory/ y templates/ faltan aunque existen.

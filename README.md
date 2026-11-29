@@ -11,15 +11,22 @@ Kit de agentes y skills para Claude Code, Pi y Codex. Esta es la versión 2.
 
 ## Mapa de estructura
 
-- `core/`: contratos compartidos y lógica central.
-- `adapters/`: integración con Claude Code, Pi y Codex.
-- `tools/`: herramientas de instalación, ejecución y verificación.
-- `core/agents/` y `core/skills/`: instrucciones instalables.
-- `tests/`: pruebas del kit.
-- `evals/`: evaluaciones y protocolos.
-- `docs/`: decisiones y documentación vigente.
-- `changes/`: planes de trabajo y evidencia.
-- `archive/`: archivo histórico del repositorio.
+Rutas del mapa objetivo propuesto en [docs/decisions/estructura-objetivo.md](docs/decisions/estructura-objetivo.md). «Destino» describe la estructura deseada, no garantiza que la carpeta exista hoy; el estado actual se indica en cada viñeta de esta sección. En particular, `harness/` y `runtime/` son destinos propuestos, no carpetas existentes confirmadas.
+
+- `harness/`: destino para el punto de entrada del kit; hoy el punto de entrada está en la raíz.
+- `core/contracts/`: destino para contratos; existe parcialmente.
+- `core/agents/`: destino para instrucciones de agentes; existe.
+- `core/skills/`: destino para skills y recursos; existe.
+- `runtime/`: destino para ejecución y coordinación; la carpeta destino falta.
+- `guardrails/`: destino para permisos y límites; la carpeta existe.
+- `observability/`: destino para informes y observación; la carpeta existe.
+- `memory/`: destino para memoria del trabajo; la carpeta existe.
+- `adapters/`: destino para integraciones de herramientas; existe.
+- `templates/`: destino para plantillas instalables; la carpeta existe.
+- `evals/`: destino para evaluaciones; existe.
+- `docs/`: destino para documentación y decisiones; existe.
+- `tests/`: destino para pruebas; existe.
+- `scripts/`: destino para entradas CLI y scripts; existe, con módulos operativos compartidos también en `tools/`.
 
 ## Entradas principales
 
