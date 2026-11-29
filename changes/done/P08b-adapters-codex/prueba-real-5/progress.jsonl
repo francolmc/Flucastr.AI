@@ -1,0 +1,1 @@
+{"t":"2026-11-29T00:51:09.151Z","seg":1,"tipo":"bloqueo","o":"builder","texto":"El contrato de execute-plan exige git status y git diff limpios fuera de changes/prueba-real-5; este checkout contiene cambios preexistentes del cambio padre."}
