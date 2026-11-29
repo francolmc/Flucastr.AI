@@ -34,6 +34,7 @@ excluir_en_git() { # nombre de la skill
 instalar_skills_proyecto() { # usa $PROYECTO
   local base="$PROYECTO/.pi/skills" s n destino
   if [ "$SIMULAR" = 0 ]; then copiar_skills "$base"; fi
+  instalar_plantillas "$base" descarga
   for s in "$RAIZ"/core/skills/*/; do
     [ -f "${s}SKILL.md" ] || continue
     n="$(basename "$s")"

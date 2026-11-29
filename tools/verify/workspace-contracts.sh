@@ -31,6 +31,8 @@ textos_clave() { # $1: raíz del kit
   grep -q 'Fuera de alcance' "$r/core/skills/define-project/SKILL.md" || return 1
   grep -q 'VERIFY_TARGET' "$r/core/skills/prepare-project/references/reference.md" || return 1
   grep -q 'VERIFY_PERMITIR_ESCRITURA' "$r/core/skills/prepare-project/references/reference.md" || return 1
+  cmp -s "$r/templates/verify.md" "$r/core/skills/prepare-project/references/reference.md" || return 1
+  cmp -s "$r/templates/plan.md" "$r/core/skills/plan-change/references/template.md" || return 1
   grep -q 'Despliegue' "$r/core/skills/prepare-project/SKILL.md" || return 1
   grep -q 'Despliegue' "$r/core/skills/define-project/SKILL.md" || return 1
   grep -q 'prepare deployment' "$r/core/agents/planner.md" || return 1
@@ -38,9 +40,10 @@ textos_clave() { # $1: raíz del kit
 textos_clave . || fallo "8b: falta algún texto clave en los archivos del cambio"
 fixture_workspace() {
   local dir=$1
-  mkdir -p "$dir/core/skills" "$dir/core/agents"
+  mkdir -p "$dir/core/skills" "$dir/core/agents" "$dir/templates"
   cp -R core/skills/plan-change core/skills/execute-plan core/skills/prepare-project core/skills/migrate-project core/skills/define-project "$dir/core/skills/"
   cp core/agents/planner.md "$dir/core/agents/"
+  cp templates/verify.md templates/plan.md "$dir/templates/"
   textos_clave "$dir" || fallo "8b: baseline positivo de la copia temporal falló"
 }
 neg="$T8/neg"; fixture_workspace "$neg"

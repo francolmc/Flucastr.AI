@@ -1,0 +1,1 @@
+../../../../templates/AGENTS.project.md

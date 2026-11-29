@@ -9,7 +9,7 @@ The plan is the whole handoff to a small builder that did not see your conversat
 
 ## Template
 
-`changes/<name>/plan.md`. Field guidance: `references/template.md`.
+`changes/<name>/plan.md`. Start from the distributed `templates/plan.md` relative to this skill's directory; `references/template.md` remains an equivalent compatibility copy. Field guidance: `references/template.md`.
 
 ```markdown
 ---

@@ -136,6 +136,7 @@ fi
 
 command -v node >/dev/null 2>&1 || { echo "Falta node: se usa para leer models.json." >&2; exit 1; }
 [ -f "$RAIZ/models.json" ] || { echo "No encuentro models.json en $RAIZ" >&2; exit 1; }
+[ -d "$RAIZ/templates" ] || { echo "No encuentro templates/ en $RAIZ" >&2; exit 1; }
 [ -f "$RAIZ/core/agents/$AGENTE.md" ] || { echo "No existe el agente '$AGENTE' en core/agents/" >&2; exit 1; }
 
 # --- Migración v1 -> v2 (--migrate <ruta>): ver changes/migrar-v1-v2/plan.md ---
