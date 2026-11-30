@@ -97,4 +97,8 @@ node --test tests/evals-builder/*.test.mjs || fallo "26: pruebas del banco del b
 paso 27 "coherencia de contratos centrales: tests/contracts/*.test.mjs"
 node --test tests/contracts/*.test.mjs || fallo "27: pruebas de coherencia de contratos no pasaron"
 
+# 28. punto de entrada único scripts/kit: paridad con las rutas viejas, uso, señales (changes/P13-scripts, segmento 3)
+paso 28 "punto de entrada único: tests/kit/*.test.mjs (scripts/kit y sus subcomandos)"
+node --test tests/kit/*.test.mjs || fallo "28: pruebas del punto de entrada único no pasaron"
+
 echo "VERIFY OK"

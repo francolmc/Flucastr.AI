@@ -17,7 +17,7 @@ import { describe, test } from 'node:test';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const PROPIA = 'tests/temporales/estatico.test.mjs';
-const RAICES = ['verify', 'install.sh', 'install-remote.sh', 'uninstall.sh', 'tools', 'scripts', 'tests', 'adapters', 'core'];
+const RAICES = ['verify', 'install.sh', 'install-remote.sh', 'uninstall.sh', 'tools', 'scripts', 'runtime', 'tests', 'adapters', 'core'];
 const OMITIDOS = new Set(['node_modules', '.git', 'pruebas', '.temporales']);
 
 // Excepciones declaradas: cada una es un sitio de creación que la regla no ve, con su motivo.

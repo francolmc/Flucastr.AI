@@ -147,7 +147,7 @@ describe("kit run: umbral de compactación de Codex por rol (A8)", () => {
 
   test("kit-run.mjs conecta resolverCompactacion al crear el comando", () => {
     // Comprobación de cableado: el entrypoint pasa el resolutor a crearComando (no hay API para invocarlo sin correr kit run).
-    const fuente = readFileSync(join(raiz, "scripts", "kit-run.mjs"), "utf8");
+    const fuente = readFileSync(join(raiz, "runtime", "kit-run.mjs"), "utf8");
     assert.match(fuente, /crearComando\(\{ resolverAgente, resolverRevisorKit, resolverCompactacion \}\)/);
   });
 });

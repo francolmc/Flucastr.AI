@@ -11,13 +11,13 @@ Kit de agentes y skills para Claude Code, Pi y Codex. Esta es la versión 2.
 
 ## Mapa de estructura
 
-Rutas del mapa objetivo propuesto en [docs/decisions/estructura-objetivo.md](docs/decisions/estructura-objetivo.md). «Destino» describe la estructura deseada, no garantiza que la carpeta exista hoy; el estado actual se indica en cada viñeta de esta sección. En particular, `harness/` y `runtime/` son destinos propuestos, no carpetas existentes confirmadas.
+Rutas del mapa objetivo propuesto en [docs/decisions/estructura-objetivo.md](docs/decisions/estructura-objetivo.md). «Destino» describe la estructura deseada, no garantiza que la carpeta exista hoy; el estado actual se indica en cada viñeta de esta sección. En particular, `harness/` es un destino propuesto, no una carpeta existente confirmada.
 
 - `harness/`: destino para el punto de entrada del kit; hoy el punto de entrada está en la raíz.
 - `core/contracts/`: destino para contratos; existe parcialmente.
 - `core/agents/`: destino para instrucciones de agentes; existe.
 - `core/skills/`: destino para skills y recursos; existe.
-- `runtime/`: destino para ejecución y coordinación; la carpeta destino falta.
+- `runtime/`: ejecución y coordinación; existe desde P13 con las implementaciones de `kit run`, `await`, `check`, `scope`, `close` y `escalera`. Las rutas `scripts/kit-*.mjs` son envoltorios.
 - `guardrails/`: destino para permisos y límites; la carpeta existe.
 - `observability/`: destino para informes y observación; la carpeta existe.
 - `memory/`: destino para memoria del trabajo; la carpeta existe.
@@ -30,6 +30,7 @@ Rutas del mapa objetivo propuesto en [docs/decisions/estructura-objetivo.md](doc
 
 ## Entradas principales
 
+- Entrada única del kit: `scripts/kit <subcomando> [argumentos…]`, con `run`, `await`, `check`, `scope`, `close`, `escalera`, `report` (informe de corridas) y `ventanas`. Reenvía al destino con sus argumentos, salida y código; `scripts/kit --help` los lista. Las rutas viejas (`scripts/kit-check.mjs`, `scripts/runs-report.mjs`, etc.) siguen funcionando.
 - Instalar: `bash install.sh`.
 - Simular la instalación: `bash install.sh --dry-run`.
 - Verificar: `./verify`.

@@ -31,7 +31,7 @@ El árbol expresa la forma de destino; la tabla detalla el estado actual de cada
 | `core/contracts/` | Existe, parcial | `core/contracts/verification.md` | P02 |
 | `core/agents/` | Existe | `core/agents/planner.md`, `core/agents/builder.md` | P03 |
 | `core/skills/` | Existe | `core/skills/*/SKILL.md` y recursos de cada skill | P04 |
-| `runtime/` | Falta como carpeta | `scripts/kit-run.mjs`, `scripts/kit-escalera.mjs`, módulos en `tools/run/` y `tools/spawn/` | P01 |
+| `runtime/` | Existe (P13) | Implementaciones de `kit run`, `await`, `check`, `scope`, `close` y `escalera`; `scripts/kit-*.mjs` son envoltorios; `scripts/kit.mjs` las despacha; módulos en `tools/run/` y `tools/spawn/` | P01 |
 | `guardrails/` | Falta como carpeta | `scripts/permissions-hook.mjs`, `scripts/hook-shell.mjs`, `scripts/hook-decidir.mjs`, `adapters/*/*deny*`, `adapters/claude-code/sandbox.mjs`, `tools/verify/` | P05 |
 | `observability/` | Falta como carpeta | `scripts/observe.mjs`, `scripts/usage.mjs`, `scripts/runs-report.mjs`, `scripts/progress-watch.mjs`, `tools/observe/`, `tools/progress/`, `tools/usage/` | P06 |
 | `memory/` | Falta como carpeta | `changes/<nombre>/notes.md`, `decisions.md`, `progress.jsonl`; `scripts/after-compact.mjs` | P07 |

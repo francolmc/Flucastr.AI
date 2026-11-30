@@ -1,6 +1,6 @@
 # Flucastr.AI
 
-Kit de agentes y skills para trabajar con IA en Claude Code, Pi y Codex. Un solo repo (remoto: `francolmc/Flucastr.AI`). **Versión 2 en `main`** (en uso real; pendientes en `TODO.md`). La v1 está en `old/v1/` y en el tag `kit-v1`; no se ejecuta.
+Kit de agentes y skills para trabajar con IA en Claude Code, Pi y Codex. Un solo repo (remoto: `francolmc/Flucastr.AI`). **Versión 2 en `main`** (en uso real; pendientes en `TODO.md`).
 
 ## Cómo funciona (v2)
 
@@ -8,19 +8,19 @@ Kit de agentes y skills para trabajar con IA en Claude Code, Pi y Codex. Un solo
 
 El detalle por tema está en `docs/como-funciona.md`: lee solo la entrada del tema que tocas.
 
-- Aceptación: `node --test tests/acceptance/*.test.mjs` corre un archivo por flujo (`builder-contract`, `kit-run`, `uso`, `structure`); filtro por flujo con `--test-name-pattern=<flujo>`. Los envoltorios están en `tests/acceptance/` y no cambian las suites que envuelven.
+- Aceptación: `node --test tests/acceptance/*.test.mjs` corre un archivo por flujo (`builder-contract`, `kit-run`, `uso`, `structure`); filtro por flujo con `--test-name-pattern=<flujo>`.
 - Comando `verify`: `./verify`; qué comprueba, en `README.md` («Verificación»). Modo remoto: `VERIFY_TARGET=<url> ./verify`, solo lectura salvo `VERIFY_PERMITIR_ESCRITURA=1`.
-- Salida de `./verify`: solo un resumen (en rojo, la cola del paso que falló); detalle en `pruebas/.temporales/verify.log`: lee su cola o filtra. Cada corrida usa un temporal propio que se borra al salir (`docs/implementacion.md`).
+- Salida de `./verify`: solo un resumen (en rojo, la cola del paso que falló); detalle en `pruebas/.temporales/verify.log`: lee su cola o filtra. Cada corrida usa un temporal propio que se borra al salir (`docs/implementacion.md`). En el sandbox de Claude Code puede caer en el paso 5 (`EACCES` en `.bash_profile`): córrelo fuera.
 - Rama base: `main`. Liberar a `main` lo hace la persona usuaria a mano.
 - Ritmo: plan ≤ 8 KB y 3 tramos (salvo `Excepción de tamaño:`), corto por defecto (`format: 2`), una revisión final, `./verify` una vez (segundo fallo: pausa) y `kit run` por defecto solo en Codex.
 - Si el builder no termina: escalera de recuperación (`kit run`; con subagentes, `scripts/kit-escalera.mjs`). Subir de nivel y el relevo del planner exigen el sí de la persona. Ante un bloqueo se ofrece una salida; clase plan: corregir en `changes/`, mostrar el cambio y pedir sí para relanzar.
 - Estructura: agentes en `core/agents/` (`planner`, `builder`), skills en `core/skills/`, plantillas en `templates/`, referencias del planner en `core/references/planner/`, contratos en `core/contracts/` (`tests/contracts/`), lo propio de un stack en `core/recipes/`, adaptadores por herramienta en `adapters/`, modelos, esfuerzo y ventanas en `models.json`.
-- Memoria en `memory/`; observabilidad en `observability/`; rutas anteriores conservan envoltorios. Detalle: `docs/como-funciona.md`.
+- Ejecución en `runtime/` (entrada única `scripts/kit <subcomando>`), memoria en `memory/`, observabilidad en `observability/`; rutas anteriores conservan envoltorios.
 - Glosario: `docs/glosario.md`; ADR: `docs/decisions/`.
 - Traspaso: `changes/<nombre>/plan.md`; decisiones por ID en `decisions.md` y avance (≤ 15 líneas) en `notes.md`, junto al plan; cerrados en `changes/done/`.
-- Permisos: la lógica vive en `guardrails/`; las rutas anteriores en `scripts/` y `adapters/` son envoltorios. El hook de Claude solo levanta un bloqueo textual si toda la línea es inerte. Límites: `docs/reglas-deny.md`.
+- Permisos: la lógica vive en `guardrails/`; las rutas anteriores en `scripts/` y `adapters/` son envoltorios. El hook de Claude solo levanta un bloqueo textual si toda la línea es inerte.
 - Término (`core/contracts/termination.md`): Claude/Pi, `kit-await`; Codex, `kit run` o `kit-await` manual. Pi: corrección única; continuación real no verificada. Hook Claude quizá no registra.
-- Captura de subprocesos: `tools/spawn/sync-seguro.mjs` usa `tools/spawn/mediador.py` cuando fallan los pipes nativos; requiere Python 3.9+ en esa ruta. Detalle y plataformas verificadas en `docs/spawn-seguro.md`.
+- Captura de subprocesos: `tools/spawn/sync-seguro.mjs` usa `tools/spawn/mediador.py` cuando fallan los pipes nativos; requiere Python 3.9+ en esa ruta. Plataformas: `docs/spawn-seguro.md`.
 - Evaluaciones: `evals/builder/` mide tramos históricos, aún no para decidir A/B (`changes/done/evals-builder/linea-base.md`); `evals/lanzamiento/` prueba cuatro casos offline, sin mediciones reales de modelos.
 
 ## Invariantes
@@ -47,4 +47,4 @@ El detalle por tema está en `docs/como-funciona.md`: lee solo la entrada del te
 
 Las deny: barrera, no frontera. Cobertura y límites para Claude Code, Codex y Pi: `docs/reglas-deny.md`.
 
-v1 sigue en `old/v1/`; borrar `old/` requiere uso en 2 o 3 proyectos y decisión de la persona. No leer `old/v1/registro/` ni borrar/mover `pruebas/.temporales/` sin pedido explícito.
+v1 sigue en `old/v1/` (tag `kit-v1`; no se ejecuta); borrar `old/` requiere uso en 2 o 3 proyectos y decisión de la persona. No leer `old/v1/registro/` ni borrar/mover `pruebas/.temporales/` sin pedido explícito.

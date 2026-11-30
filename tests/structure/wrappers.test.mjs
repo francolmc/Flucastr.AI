@@ -39,8 +39,8 @@ function sinComentarios(texto) {
   return salida;
 }
 
-// Huella independiente del inventario revisado de 32 pares, sin depender del módulo cargado.
-const HUELLA_INVENTARIO = "fae3be806324cd8174031adcca2b44636fa2947d2a970f4749e1aea8e79d6909";
+// Huella independiente del inventario revisado de 38 pares, sin depender del módulo cargado.
+const HUELLA_INVENTARIO = "9f5ee3b2c0d3170cfcd72ed5e742dc653d217850009b1a319985f0dd1e52f8e2";
 
 function comprobarInventario(inventario) {
   const canonico = JSON.stringify(inventario.map(par => JSON.stringify(par)).sort());

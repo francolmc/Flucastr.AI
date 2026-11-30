@@ -9,9 +9,9 @@ import { fileURLToPath } from "node:url";
 import { correr, topeMs } from "./process.mjs";
 
 export const HERRAMIENTAS = ["kit-check.mjs", "kit-scope.mjs", "kit-close.mjs"];
-const DIR_POR_OMISION = fileURLToPath(new URL("../../scripts/", import.meta.url));
+const DIR_POR_OMISION = fileURLToPath(new URL("../../runtime/", import.meta.url));
 
-// Nombres de las herramientas que no están en `dir` (por omisión, scripts/ del kit).
+// Nombres de las herramientas que no están en `dir` (por omisión, runtime/ del kit).
 export function herramientasFaltantes(dir = DIR_POR_OMISION) {
   return HERRAMIENTAS.filter(h => !existsSync(join(dir, h)));
 }

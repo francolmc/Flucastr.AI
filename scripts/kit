@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Punto de entrada único del kit: `scripts/kit <subcomando> [argumentos…]`. Delega en kit.mjs con los mismos argumentos.
+set -euo pipefail
+# Resuelve enlaces simbólicos (en cadena, con destino relativo y con rutas con espacios) hasta el archivo real.
+# Solo readlink sin opciones y dirname/pwd de POSIX: sin readlink -f ni otras opciones exclusivas de GNU.
+ORIGEN="${BASH_SOURCE[0]}"
+saltos=0
+while [ -L "$ORIGEN" ]; do
+  saltos=$((saltos + 1))
+  if [ "$saltos" -gt 40 ]; then echo "kit: demasiados enlaces simbólicos: ${BASH_SOURCE[0]}" >&2; exit 1; fi
+  DESTINO="$(readlink "$ORIGEN")"
+  case "$DESTINO" in
+    /*) ORIGEN="$DESTINO" ;;
+    *) ORIGEN="$(dirname "$ORIGEN")/$DESTINO" ;;
+  esac
+done
+DIR="$(cd "$(dirname "$ORIGEN")" && pwd -P)"
+exec node "$DIR/kit.mjs" "$@"

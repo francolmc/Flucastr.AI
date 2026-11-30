@@ -7,7 +7,7 @@ import test from "node:test";
 
 const RAIZ = fileURLToPath(new URL("../..", import.meta.url));
 const MAPA = "docs/decisions/estructura-objetivo.md";
-const EXCEPCIONES = new Set(["harness/", "runtime/"]);
+const EXCEPCIONES = new Set(["harness/"]);
 
 function extraerCarpetas(mapa) {
   const filas = mapa.match(/^\|[^\n]*\|$/gm) ?? [];
@@ -55,7 +55,7 @@ test("lee estrictamente la primera columna y exige cada destino salvo excepcione
   const mapa = readFileSync(path.join(RAIZ, MAPA), "utf8");
   const rutas = extraerCarpetas(mapa);
   assert.ok(rutas.includes("core/agents/"));
-  assert.ok(EXCEPCIONES.has("harness/") && EXCEPCIONES.has("runtime/"));
+  assert.ok(EXCEPCIONES.has("harness/") && !EXCEPCIONES.has("runtime/"));
   comprobarEstructura(RAIZ, mapa);
 });
 
