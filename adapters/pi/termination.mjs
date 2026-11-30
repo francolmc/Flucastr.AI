@@ -10,7 +10,7 @@ export function extraerTexto(mensaje) {
   const contenido = mensaje?.content;
   if (typeof contenido === "string") return contenido;
   if (!Array.isArray(contenido)) return "";
-  return contenido.map((bloque) => bloque?.type === "text" ? bloque.text : "").join("\n");
+  return contenido.filter((bloque) => bloque?.type === "text").map((bloque) => bloque.text).join("\n");
 }
 
 export function leerMarcador(entradas) {

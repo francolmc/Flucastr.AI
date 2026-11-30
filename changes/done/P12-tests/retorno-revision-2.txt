@@ -1,0 +1,2 @@
+PAUSED: plan=changes/P12-tests/plan.md; segment=2; motivo=verify; hecho=0/1; siguiente=corregir A2; no_intentado=revision final pendiente
+A2: tests/structure/wrappers.test.mjs solo exige inventario no vacío; eliminar un par de WRAPPERS pasa, pese al criterio de fallar si falta un par.

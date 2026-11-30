@@ -72,9 +72,9 @@ Pasos para `tarea`:
 1. Primera falla: relanza con un handoff (último error, archivos cambiados y estado de las casillas).
 2. Segunda falla: pide consejo. El planner escribe `Consejo (tramo N): …` en *Notes* (hasta 500 tokens, 2000 caracteres) y `kit run` relanza con ese consejo. Es el segundo relanzamiento.
 3. Escalera agotada (dos relanzamientos y al menos una falla de tarea): subir el nivel del builder un tramo solo con tu sí en cada caso. Claude Code lo hace con el parámetro `model` del subagente, solo en ese lanzamiento; Codex usa `kit run --paso 3`; en Pi no hay mecanismo de un solo lanzamiento (`kit run` solo mapea Codex), así que es tu decisión. Si falla por tarea, no se repite.
-4. Relevo al planner, solo tras un paso 3 que falló por tarea y con tu sí: la pregunta muestra el costo estimado con `--tokens entrada,caché,salida`. Sin respuesta explícita no se ejecuta. Si el relevo termina DONE, se cierra con `--resuelto --paso 4`.
+4. Relevo al planner, solo tras un paso 3 que falló por tarea y con tu sí: la pregunta muestra el costo estimado con `--tokens entrada,caché,salida`. Sin respuesta explícita no se ejecuta. Si el relevo termina DONE, se cierra con `--resuelto --revision-aprobada --paso 4`. La declaración es explícita de quien ejecuta y no demuestra por sí sola que se haya revisado.
 
-`--resuelto` (con `--paso 3` o `--paso 4` si el DONE viene de esos pasos) cierra el tramo tras la revisión. La escalera no cambia los motivos de `PAUSED` ni el límite de dos relanzamientos.
+`--resuelto --revision-aprobada` (con `--paso 3` o `--paso 4` si el DONE viene de esos pasos) cierra el tramo tras la revisión. `--revision-aprobada` declara explícitamente que quien ejecuta ha revisado; el programa no puede comprobarlo. La escalera no cambia los motivos de `PAUSED` ni el límite de dos relanzamientos. Para rectificar un cierre DONE prematuro, `--rectificar <fecha-ISO-UTC-completa>` (por ejemplo, `--rectificar 2026-11-30T01:11:21.981Z`) agrega un evento al registro, sin modificar bytes anteriores; exige la marca temporal exacta para distinguir cierres del mismo día y solo permite un único cierre DONE más reciente no rectificado del plan y tramo activos. La fecha selecciona, no autoriza, y los registros históricos sin rectificación conservan su significado.
 
 ## Builder pegado
 

@@ -1,6 +1,6 @@
 # Paused and interrupted builder
 
-When the builder does not finish (`PAUSED`, a crash, or an interruption), follow this ladder. Take the cheapest step that works; the first step that applies is the next one. `kit run` runs it by itself. In the subagent flow, the planner runs `node "<kit-root>/scripts/kit-escalera.mjs" <plan> --salida <file> --herramienta <claude|pi|codex> --raiz <project>` with the builder's return or error; the command prints class, action and step, and records the attempt in `changes/<name>/runs.jsonl`. Pass a reviewer's return as `PAUSED: …; motivo=verify; <defecto>`. After review, close the segment with `--resuelto`, plus `--paso 3` or `--paso 4` when the DONE comes from that step. `kit run` writes `resuelto_por` on its DONE line; in the subagent flow, `--resuelto` writes it.
+When the builder does not finish (`PAUSED`, a crash, or an interruption), follow this ladder. Take the cheapest step that works; the first step that applies is the next one. `kit run` runs it by itself. In the subagent flow, the planner runs `node "<kit-root>/scripts/kit-escalera.mjs" <plan> --salida <file> --herramienta <claude|pi|codex> --raiz <project>` with the builder's return or error; the command prints class, action and step, and records the attempt in `changes/<name>/runs.jsonl`. Pass a reviewer's return as `PAUSED: …; motivo=verify; <defecto>`. After review, close the segment with `--resuelto --revision-aprobada`, plus `--paso 3` or `--paso 4` when the DONE comes from that step. The flag is an explicit declaration by the person running the command; it does not prove that a review happened. `kit run` writes `resuelto_por` on its DONE line; in the subagent flow, `--resuelto` writes it. To correct a premature latest DONE close without rewriting history, use `--rectificar <fecha-ISO-UTC-completa>` with the exact close timestamp (for example, `--rectificar 2026-11-30T01:11:21.981Z`). It appends an auditable event targeting that DONE for the plan and active segment, so separate closes on the same day remain distinguishable. It refuses absent, ambiguous, already rectified, or non-latest closes; the timestamp is a selector, not authorization.
 
 ## Classes
 
@@ -33,7 +33,7 @@ After two relaunches are used, including any counted `infra` relaunches, continu
 
 ### Step 4: relief to the planner (needs a yes)
 
-Only after a step 3 that failed by task. The planner takes the remaining work. Ask one closed question offering step 4 with the estimate from `--tokens entrada,caché,salida` (builder and planner, labeled as estimate; «sin tarifa» when there is no rate), or `partial`. Do not offer step 4 before that failure. Without an explicit yes to step 4, nothing runs. If the relief finishes DONE, close with `--resuelto --paso 4`.
+Only after a step 3 that failed by task. The planner takes the remaining work. Ask one closed question offering step 4 with the estimate from `--tokens entrada,caché,salida` (builder and planner, labeled as estimate; «sin tarifa» when there is no rate), or `partial`. Do not offer step 4 before that failure. Without an explicit yes to step 4, nothing runs. If the relief finishes DONE, close with `--resuelto --revision-aprobada --paso 4`.
 
 `infra`, `entorno`, `plan` and `decision` never get relief.
 

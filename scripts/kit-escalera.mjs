@@ -1,11 +1,11 @@
 // Escalera de recuperación para el flujo por subagente (A8 de changes/escalera-recuperacion/plan.md). El planner pasa el
 // retorno o el error de un subagente builder; el comando imprime clase, acción y paso, y registra el intento en
 // changes/<nombre>/runs.jsonl. No lanza procesos de modelos: reutiliza las funciones de tools/run/ que usa kit run.
-// uso: node scripts/kit-escalera.mjs <plan.md> (--salida <archivo> | --resuelto) [--paso 3|4] [--herramienta claude|pi|codex]
+// uso: node scripts/kit-escalera.mjs <plan.md> (--salida <archivo> | --resuelto --revision-aprobada | --rectificar <fecha-ISO-UTC-completa>) [--paso 3|4] [--herramienta claude|pi|codex]
 //      [--tokens entrada,caché,salida] [--raiz <dir>]
 // Salida: 0 con acción; 2 por uso o por una combinación no permitida.
 
-import { existsSync, readFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { frontmatter } from "../tools/run/plan.mjs";
@@ -24,8 +24,8 @@ const HERRAMIENTAS = ["codex", "claude", "pi"];
 // Herramienta → perfil de models.json (igual que kit run).
 const MODELO_HERRAMIENTA = { codex: "codex", claude: "claude-code", pi: "pi" };
 const MODELOS = crearResolucionModelos(RAIZ_KIT);
-const USO = "uso: node scripts/kit-escalera.mjs <plan.md> (--salida <archivo> | --resuelto) [--paso 3|4] [--herramienta claude|pi|codex] [--tokens entrada,caché,salida] [--raiz <dir>]";
-// Paso 3 (y su cierre con --resuelto --paso 3): escalera agotada y sin un paso 3 previo con falla de tarea.
+const USO = "uso: node scripts/kit-escalera.mjs <plan.md> (--salida <archivo> | --resuelto --revision-aprobada | --rectificar <fecha-ISO-UTC-completa>) [--paso 3|4] [--herramienta claude|pi|codex] [--tokens entrada,caché,salida] [--raiz <dir>]";
+// Paso 3 (y su cierre con --resuelto --revision-aprobada --paso 3): escalera agotada y sin un paso 3 previo con falla de tarea.
 const pasoTresPermitido = (h) => h.usados >= MAX_RELANZAMIENTOS && h.fallasTarea >= 1 && !h.pasoTresTarea;
 const mensajePasoTres = (plan, h) => `--paso 3 solo vale con la escalera de ${plan} agotada (${h.usados} relanzamientos y ${h.fallasTarea} fallas de tarea en runs.jsonl) y sin paso 3 previo con tarea`;
 
@@ -36,11 +36,13 @@ function fallar(mensaje, { conUso = false } = {}) {
 }
 
 function leerArgs(argv) {
-  const a = { plan: null, salida: null, resuelto: false, paso: null, herramienta: "codex", tokens: null, raiz: RAIZ_KIT };
+  const a = { plan: null, salida: null, resuelto: false, revisionAprobada: false, rectificar: null, paso: null, herramienta: "codex", tokens: null, raiz: RAIZ_KIT };
   for (let i = 0; i < argv.length; i++) {
     const x = argv[i];
     if (x === "--salida") a.salida = argv[++i] ?? "";
     else if (x === "--resuelto") a.resuelto = true;
+    else if (x === "--revision-aprobada") a.revisionAprobada = true;
+    else if (x === "--rectificar") a.rectificar = argv[++i] ?? "";
     else if (x === "--paso") {
       const v = argv[++i];
       if (v !== "3" && v !== "4") fallar("--paso solo admite 3 (nivel superior del builder) o 4 (relevo, con --resuelto)", { conUso: true });
@@ -54,7 +56,12 @@ function leerArgs(argv) {
     else fallar(`sobra el argumento ${x}`, { conUso: true });
   }
   if (!a.plan) fallar("falta el plan", { conUso: true });
-  if (a.resuelto === (a.salida !== null)) fallar("indica --salida <archivo> o --resuelto, uno de los dos", { conUso: true });
+  const modos = Number(a.salida !== null) + Number(a.resuelto) + Number(a.rectificar !== null);
+  if (modos !== 1) fallar("indica exactamente --salida, --resuelto o --rectificar", { conUso: true });
+  if (a.resuelto && !a.revisionAprobada) fallar("--resuelto requiere --revision-aprobada (declaración de quien ejecuta)", { conUso: true });
+  if (a.revisionAprobada && !a.resuelto) fallar("--revision-aprobada solo vale con --resuelto", { conUso: true });
+  if (a.rectificar !== null && (a.paso !== null || a.revisionAprobada || a.tokens !== null)) fallar("--rectificar no se combina con --paso, --revision-aprobada ni --tokens", { conUso: true });
+  if (a.rectificar !== null && (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(a.rectificar) || Number.isNaN(Date.parse(a.rectificar)) || new Date(a.rectificar).toISOString() !== a.rectificar)) fallar("--rectificar espera una fecha ISO UTC completa (YYYY-MM-DDTHH:mm:ss.sssZ)", { conUso: true });
   if (!a.resuelto && a.paso === 4) fallar("--paso 4 solo vale con --resuelto (relevo que termina DONE)", { conUso: true });
   if (!HERRAMIENTAS.includes(a.herramienta)) fallar(`herramienta «${a.herramienta}» no existe`, { conUso: true });
   if (a.tokens !== null) {
@@ -107,7 +114,23 @@ async function main() {
   const tramo = frontmatter(texto).segment;
   const numTramo = tramo ? Number(tramo) : null;
   const ruta = join(dirname(planPath), "runs.jsonl");
-  const h = historial(lineasRegistro(ruta), a.plan, numTramo);
+  const registroLineas = lineasRegistro(ruta);
+  const h = historial(registroLineas, a.plan, numTramo);
+  if (a.rectificar !== null) {
+    const filas = [];
+    for (const linea of registroLineas) { try { const r = JSON.parse(linea); if (r?.plan === a.plan && (r.tramo ?? null) === (numTramo ?? null)) filas.push(r); } catch {} }
+    const rectificadas = new Set(filas.filter((r) => r.resultado === "RECTIFICACION").map((r) => r.rectifica_fecha));
+    const candidatos = filas.filter((r) => r.resultado === "DONE" && r.fecha === a.rectificar);
+    if (candidatos.length !== 1) fallar(candidatos.length ? `--rectificar ${a.rectificar} es ambiguo: hay más de un cierre DONE` : `no hay un cierre DONE del plan y tramo para ${a.rectificar}`);
+    const objetivo = candidatos[0];
+    if (rectificadas.has(objetivo.fecha)) fallar(`el cierre DONE ${objetivo.fecha} ya está rectificado`);
+    const cierresActivos = filas.filter((r) => r.resultado === "DONE" && !rectificadas.has(r.fecha));
+    if (cierresActivos.at(-1)?.fecha !== objetivo.fecha) fallar(`el cierre ${objetivo.fecha} no es el último cierre DONE no rectificado`);
+    const evento = { ruta: "completa", plan: a.plan, tramo: numTramo, fecha: new Date().toISOString(), resultado: "RECTIFICACION", rectifica_fecha: objetivo.fecha };
+    appendFileSync(ruta, `${JSON.stringify(evento)}\n`, { encoding: "utf8", flag: "a" });
+    console.log(`accion=rectificada; rectifica_fecha=${objetivo.fecha}`);
+    return;
+  }
   const base = (campos) => ({
     ruta: "completa",
     plan: a.plan, tramo: numTramo, fecha: new Date().toISOString(), herramienta: a.herramienta, builder_modelo: null,
@@ -176,7 +199,7 @@ async function main() {
   // Falla de tarea agotada sin paso 3 previo: se propone el paso 3 con el nivel superior, solo con el sí de la persona.
   if (!relanza && !pasoTres && clas.clase === "tarea" && !h.pasoTresTarea) {
     const sup = await nivelSuperior(a.herramienta);
-    if (sup) lineas.push(`propuesta: paso 3 con el nivel ${sup.nivel} (modelo ${sup.modelo}); solo con tu sí. Si lo das, corre el builder en ese nivel: si termina DONE, cierra con \`--resuelto --paso 3\`; si falla, vuelve a llamar con --paso 3 y el mismo --salida.`);
+    if (sup) lineas.push(`propuesta: paso 3 con el nivel ${sup.nivel} (modelo ${sup.modelo}); solo con tu sí. Si lo das, corre el builder en ese nivel: si termina DONE, cierra con \`--resuelto --revision-aprobada --paso 3\`; si falla, vuelve a llamar con --paso 3 y el mismo --salida.`);
   }
   // Paso 3 que falló por tarea: nota paso 4 con los créditos estimados y la pregunta de relevo. Otras clases no la llevan.
   if (pasoTres && clas.clase === "tarea") {
@@ -188,7 +211,7 @@ async function main() {
       modeloPlanner: modeloDe("planner", a.herramienta),
       tokens: a.tokens,
       tarifas: tarifasDelKit(),
-      cierre: "si el relevo termina DONE, cierra con `--resuelto --paso 4`.",
+      cierre: "si el relevo termina DONE, cierra con `--resuelto --revision-aprobada --paso 4`.",
     }));
   }
   for (const l of lineas) console.log(l);

@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { after, describe, test } from "node:test";
 import { spawnSyncSeguro } from "../../tools/spawn/sync-seguro.mjs";
+import { historial } from "../../tools/run/escalera.mjs";
 
 const RAIZ = fileURLToPath(new URL("../../", import.meta.url));
 const ESCALERA = join(RAIZ, "scripts", "kit-escalera.mjs");
@@ -133,6 +134,7 @@ describe("A8: escalera del flujo por subagente", () => {
     const tres = escalera(raiz, ["--salida", verify]);
     assert.equal(primeraLinea(tres.salida), "clase=tarea; accion=devolver; paso=2");
     assert.match(tres.salida, /propuesta: paso 3 con el nivel high \(modelo gpt-6-astra\)/);
+    assert.match(tres.salida, /si termina DONE, cierra con `--resuelto --revision-aprobada --paso 3`/);
     assert.doesNotMatch(tres.salida, /paso 4:/);
 
     // Paso 3 con el nivel superior: su falla de tarea imprime la nota paso 4 con créditos estimados y la pregunta.
@@ -149,7 +151,7 @@ describe("A8: escalera del flujo por subagente", () => {
     assert.match(otra.error, /--paso 3 solo vale/);
 
     // Resuelto a mano: la línea DONE cierra el tramo y atribuye la solución al paso 3.
-    const resuelto = escalera(raiz, ["--resuelto"]);
+    const resuelto = escalera(raiz, ["--resuelto", "--revision-aprobada"]);
     assert.equal(resuelto.status, 0, resuelto.error);
     assert.equal(primeraLinea(resuelto.salida), "accion=resuelto; resuelto_por=3");
     const ultimo = registros(raiz).at(-1);
@@ -168,12 +170,12 @@ describe("A8: escalera del flujo por subagente", () => {
   test("--resuelto --paso 3 cierra el tramo con el paso 3 y exige la escalera agotada", () => {
     const raiz = proyecto();
     // Sin escalera agotada no se cierra con --paso 3 ni se registra nada.
-    assert.equal(escalera(raiz, ["--resuelto", "--paso", "3"]).status, 2);
+    assert.equal(escalera(raiz, ["--resuelto", "--revision-aprobada", "--paso", "3"]).status, 2);
     assert.equal(registros(raiz).length, 0);
 
     // Paso 3 hecho por la persona: su DONE se cierra con --resuelto --paso 3 y queda como resuelto_por 3.
     agotarEscalera(raiz);
-    const tres = escalera(raiz, ["--resuelto", "--paso", "3"]);
+    const tres = escalera(raiz, ["--resuelto", "--revision-aprobada", "--paso", "3"]);
     assert.equal(tres.status, 0, tres.error);
     assert.equal(primeraLinea(tres.salida), "accion=resuelto; resuelto_por=3");
     const ultimo = registros(raiz).at(-1);
@@ -187,18 +189,18 @@ describe("A8: escalera del flujo por subagente", () => {
     const verify = fixture("salida-verify.txt");
     agotarEscalera(raiz);
     // Sin paso 3 fallido por tarea no hay relevo que cerrar.
-    assert.equal(escalera(raiz, ["--resuelto", "--paso", "4"]).status, 2);
+    assert.equal(escalera(raiz, ["--resuelto", "--revision-aprobada", "--paso", "4"]).status, 2);
     assert.equal(registros(raiz).length, 3);
 
     // El paso 3 falla por tarea: la nota paso 4 dice cómo cerrar el relevo.
     const tres = escalera(raiz, ["--paso", "3", "--salida", verify]);
     assert.equal(tres.status, 0, tres.error);
     assert.match(tres.salida, /Pregunta de relevo/);
-    assert.match(tres.salida, /si el relevo termina DONE, cierra con `--resuelto --paso 4`/);
+    assert.match(tres.salida, /si el relevo termina DONE, cierra con `--resuelto --revision-aprobada --paso 4`/);
 
     // Con ese paso 3 fallido, otro --resuelto --paso 3 no se permite; el relevo exitoso sí se cierra con 4.
-    assert.equal(escalera(raiz, ["--resuelto", "--paso", "3"]).status, 2);
-    const cuatro = escalera(raiz, ["--resuelto", "--paso", "4"]);
+    assert.equal(escalera(raiz, ["--resuelto", "--revision-aprobada", "--paso", "3"]).status, 2);
+    const cuatro = escalera(raiz, ["--resuelto", "--revision-aprobada", "--paso", "4"]);
     assert.equal(cuatro.status, 0, cuatro.error);
     assert.equal(primeraLinea(cuatro.salida), "accion=resuelto; resuelto_por=4");
     const ultimo = registros(raiz).at(-1);
@@ -221,6 +223,141 @@ describe("A8: escalera del flujo por subagente", () => {
     assert.equal(registros(raiz).length, 0);
   });
 
+  test("--resuelto exige declaración de revisión, y la declaración sin --resuelto no escribe", () => {
+    const raiz = proyecto();
+    const before = registros(raiz);
+    const sinDeclarar = escalera(raiz, ["--resuelto"]);
+    assert.equal(sinDeclarar.status, 2);
+    assert.match(sinDeclarar.error, /--revision-aprobada/);
+    assert.deepEqual(registros(raiz), before);
+
+    const soloDeclaracion = escalera(raiz, ["--revision-aprobada", "--salida", fixture("salida-infra.txt")]);
+    assert.equal(soloDeclaracion.status, 2);
+    assert.deepEqual(registros(raiz), before);
+
+    agotarEscalera(raiz);
+    const bytes = readFileSync(join(raiz, "changes", "prueba", "runs.jsonl"));
+    const cerrado = escalera(raiz, ["--resuelto", "--revision-aprobada"]);
+    assert.equal(cerrado.status, 0, cerrado.error);
+    assert.equal(registros(raiz).at(-1).resultado, "DONE");
+    assert.ok(readFileSync(join(raiz, "changes", "prueba", "runs.jsonl")).byteLength > bytes.byteLength);
+  });
+
+  test("--rectificar solo revierte el último DONE único, conserva bytes y reinicia historial", () => {
+    const raiz = proyecto();
+    const ruta = join(raiz, "changes", "prueba", "runs.jsonl");
+    agotarEscalera(raiz);
+    const cierre = escalera(raiz, ["--resuelto", "--revision-aprobada"]);
+    assert.equal(cierre.status, 0, cierre.error);
+    const before = readFileSync(ruta);
+    const done = registros(raiz).at(-1);
+    const fecha = done.fecha;
+    const rectifica = escalera(raiz, ["--rectificar", fecha]);
+    assert.equal(rectifica.status, 0, rectifica.error);
+    const after = readFileSync(ruta);
+    assert.ok(after.subarray(0, before.length).equals(before));
+    const eventos = registros(raiz);
+    assert.equal(eventos.at(-1).resultado, "RECTIFICACION");
+    assert.equal(eventos.at(-1).rectifica_fecha, done.fecha);
+    assert.match(eventos.at(-1).fecha, /^\d{4}-\d{2}-\d{2}T/);
+
+    const duplicadaAntes = readFileSync(ruta);
+    const duplicada = escalera(raiz, ["--rectificar", fecha]);
+    assert.equal(duplicada.status, 2);
+    assert.ok(readFileSync(ruta).equals(duplicadaAntes));
+
+    // El DONE rectificado no reinicia la ventana: el intento nuevo conserva el conteo previo.
+    const infra = escalera(raiz, ["--salida", fixture("salida-infra.txt")]);
+    assert.equal(infra.status, 0, infra.error);
+    assert.equal(registros(raiz).at(-1).relanzamientos, 2);
+
+    // Un cierre posterior válido vuelve a iniciar la ventana histórica.
+    const posterior = escalera(raiz, ["--resuelto", "--revision-aprobada"]);
+    assert.equal(posterior.status, 0, posterior.error);
+    assert.equal(registros(raiz).at(-1).resultado, "DONE");
+  });
+
+  test("rectificación reconstruye contadores reiniciados antes y después del cierre sin duplicar registros posteriores", () => {
+    const raiz = proyecto();
+    const ruta = join(raiz, "changes", "prueba", "runs.jsonl");
+    const verify = fixture("salida-verify.txt");
+    assert.equal(escalera(raiz, ["--salida", verify]).status, 0);
+    assert.equal(escalera(raiz, ["--resuelto", "--revision-aprobada"]).status, 0);
+    const fecha = registros(raiz).at(-1).fecha;
+    assert.equal(escalera(raiz, ["--salida", verify]).status, 0);
+    assert.deepEqual(registros(raiz).filter((r) => r.clase === "tarea").map((r) => r.relanzamientos), [1, 1]);
+    const antes = readFileSync(ruta);
+    assert.equal(escalera(raiz, ["--rectificar", fecha]).status, 0);
+    assert.ok(readFileSync(ruta).subarray(0, antes.length).equals(antes));
+    const h = () => historial(readFileSync(ruta, "utf8").split("\n"), PLAN, 1);
+    assert.equal(h().usados, 2);
+    assert.equal(h().fallasTarea, 2);
+    const agotada = escalera(raiz, ["--salida", fixture("salida-infra.txt")]);
+    assert.match(agotada.salida, /accion=devolver/);
+    assert.equal(h().usados, 2);
+    const tres = escalera(raiz, ["--paso", "3", "--salida", verify]);
+    assert.equal(tres.status, 0, tres.error);
+    assert.equal(h().usados, 3);
+    assert.equal(escalera(raiz, ["--resuelto", "--revision-aprobada"]).status, 0);
+    assert.equal(h().usados, 0);
+    assert.equal(h().fallasTarea, 0);
+
+    // Con rectificación inmediata, un nuevo contador acumulado no suma dos veces lo anterior.
+    const otra = proyecto();
+    const otraRuta = join(otra, "changes", "prueba", "runs.jsonl");
+    assert.equal(escalera(otra, ["--salida", verify]).status, 0);
+    assert.equal(escalera(otra, ["--resuelto", "--revision-aprobada"]).status, 0);
+    assert.equal(escalera(otra, ["--rectificar", registros(otra).at(-1).fecha]).status, 0);
+    assert.match(escalera(otra, ["--salida", fixture("salida-infra.txt")]).salida, /accion=relanzar/);
+    assert.equal(historial(readFileSync(otraRuta, "utf8").split("\n"), PLAN, 1).usados, 2);
+  });
+
+  test("--rectificar rechaza fechas inexistentes, ambiguas y cierres que ya no son el último sin escribir", () => {
+    const raiz = proyecto();
+    const ruta = join(raiz, "changes", "prueba", "runs.jsonl");
+    const sinRegistro = escalera(raiz, ["--rectificar", "2025-01-01T00:00:00.000Z"]);
+    assert.equal(sinRegistro.status, 2);
+    assert.equal(registros(raiz).length, 0);
+
+    const cierre = escalera(raiz, ["--resuelto", "--revision-aprobada"]);
+    assert.equal(cierre.status, 0, cierre.error);
+    const primero = registros(raiz).at(-1);
+    const tam = readFileSync(ruta).length;
+    const segundo = { ...primero, fecha: new Date(Date.parse(primero.fecha) + 1000).toISOString() };
+    writeFileSync(ruta, `${readFileSync(ruta, "utf8")}${JSON.stringify(segundo)}\n`);
+    const noUltimo = escalera(raiz, ["--rectificar", primero.fecha]);
+    assert.equal(noUltimo.status, 2);
+    assert.equal(readFileSync(ruta).length, tam + Buffer.byteLength(`${JSON.stringify(segundo)}\n`));
+
+    const ambiguo = proyecto();
+    const a = escalera(ambiguo, ["--resuelto", "--revision-aprobada"]);
+    assert.equal(a.status, 0, a.error);
+    const fila = registros(ambiguo).at(-1);
+    writeFileSync(join(ambiguo, "changes", "prueba", "runs.jsonl"), `${JSON.stringify(fila)}\n${JSON.stringify(fila)}\n`);
+    const respuesta = escalera(ambiguo, ["--rectificar", fila.fecha]);
+    assert.equal(respuesta.status, 2);
+    assert.equal(registros(ambiguo).length, 2);
+  });
+
+  test("--rectificar selecciona el cierre exacto entre varios del mismo día", () => {
+    const raiz = proyecto();
+    const ruta = join(raiz, "changes", "prueba", "runs.jsonl");
+    const cierre = escalera(raiz, ["--resuelto", "--revision-aprobada"]);
+    assert.equal(cierre.status, 0, cierre.error);
+    const primero = registros(raiz).at(-1);
+    const segundo = { ...primero, fecha: new Date(Date.parse(primero.fecha) + 1000).toISOString() };
+    writeFileSync(ruta, `${readFileSync(ruta, "utf8")}${JSON.stringify(segundo)}\n`);
+
+    const bytes = readFileSync(ruta);
+    const objetivo = escalera(raiz, ["--rectificar", segundo.fecha]);
+    assert.equal(objetivo.status, 0, objetivo.error);
+    const posteriores = registros(raiz);
+    assert.ok(readFileSync(ruta).subarray(0, bytes.length).equals(bytes));
+    assert.equal(posteriores.at(-1).rectifica_fecha, segundo.fecha);
+    assert.notEqual(primero.fecha, segundo.fecha);
+    assert.equal(primero.fecha.slice(0, 10), segundo.fecha.slice(0, 10));
+  });
+
   test("uso: opciones incompatibles o valores inválidos salen con 2", () => {
     const raiz = proyecto();
     const infra = fixture("salida-infra.txt");
@@ -229,6 +366,9 @@ describe("A8: escalera del flujo por subagente", () => {
     assert.equal(escalera(raiz, ["--salida", infra, "--herramienta", "otra"]).status, 2);
     assert.equal(escalera(raiz, ["--resuelto", "--paso", "3"]).status, 2);
     assert.equal(escalera(raiz, ["--salida", infra, "--tokens", "1,2"]).status, 2);
+    assert.equal(escalera(raiz, ["--rectificar", "2026-11-30"]).status, 2);
+    assert.equal(escalera(raiz, ["--rectificar", "2026-11-30T01:11:21Z"]).status, 2);
+    assert.equal(escalera(raiz, ["--rectificar", "2026-02-30T01:11:21.981Z"]).status, 2);
     assert.equal(registros(raiz).length, 0);
   });
 });

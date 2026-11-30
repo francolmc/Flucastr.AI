@@ -1,0 +1,2 @@
+PAUSED: plan=changes/P12-tests/plan.md; segment=3; motivo=verify; hecho=0/1; siguiente=corregir reconstruccion A6; no_intentado=retomar A2
+A6: historial rectificado real de P12 informa usados=1 aunque hubo dos relanzamientos de tarea: ambos quedaron registrados con contador 1 a causa del cierre prematuro.
