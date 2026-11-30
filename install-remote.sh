@@ -172,7 +172,7 @@ comprobar_contenido() { # carpeta extraída
 # Solo las rutas de la lista permitida; tests/, definitions/, features/ y README.md no se copian.
 copiar_permitidas() { # origen destino
   local o="$1" d="$2" f
-  for f in scripts tools adapters core; do
+  for f in scripts tools adapters core runtime guardrails observability memory templates; do
     if [ -d "$o/$f" ]; then cp -R "$o/$f" "$d/$f"; fi
   done
   for f in install.sh uninstall.sh install-remote.sh models.json; do

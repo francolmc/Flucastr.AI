@@ -33,4 +33,10 @@ export const WRAPPERS = [
   ["tools/usage/claude.mjs", "observability/usage/claude.mjs"],
   ["tools/usage/jsonl.mjs", "observability/usage/jsonl.mjs"],
   ["tools/run/informe.mjs", "observability/runs-report/informe.mjs"],
+  ["scripts/kit-check.mjs", "runtime/kit-check.mjs"],
+  ["scripts/kit-scope.mjs", "runtime/kit-scope.mjs"],
+  ["scripts/kit-close.mjs", "runtime/kit-close.mjs"],
+  ["scripts/kit-run.mjs", "runtime/kit-run.mjs"],
+  ["scripts/kit-await.mjs", "runtime/kit-await.mjs"],
+  ["scripts/kit-escalera.mjs", "runtime/kit-escalera.mjs"],
 ];

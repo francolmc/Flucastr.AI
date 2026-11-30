@@ -15,7 +15,7 @@ import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const CARPETAS = ["tools", "scripts", "core", "tests", "adapters"];
+const CARPETAS = ["tools", "scripts", "runtime", "core", "tests", "adapters"];
 const EXTENSIONES = [".mjs", ".js", ".cjs"];
 const OMITIDAS = new Set(["node_modules", ".git"]);
 // El helper decide el stdio dentro de prepararStdio (A1 a A3); su llamada cruda es la que envuelve.

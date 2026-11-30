@@ -15,6 +15,7 @@ import { ESQUEMA_VEREDICTO } from "../../tools/run/verdict.mjs";
 import { ejecutarPuerta, filasCheck, herramientasFaltantes, textoParaBuilder, textoParaRevisor } from "../../tools/run/puerta.mjs";
 
 const KIT = fileURLToPath(new URL("../../scripts/kit-run.mjs", import.meta.url));
+const KIT_RUNTIME = fileURLToPath(new URL("../../runtime/kit-run.mjs", import.meta.url));
 const KIT_RAIZ = fileURLToPath(new URL("../../", import.meta.url));
 const PLAN_REL = "changes/prueba/plan.md";
 const PLAN = `---
@@ -359,8 +360,8 @@ caso("A8 continuidad: segunda falla idéntica detiene relanzamientos y deja nota
 });
 
 caso("M1 mutación sensible: quitar la parada por causa repetida es rechazado", () => {
-  const mutado = join(fileURLToPath(new URL("../../scripts/", import.meta.url)), ".kit-run-sin-parada.mjs");
-  const original = readFileSync(KIT, "utf8");
+  const mutado = join(fileURLToPath(new URL("../../runtime/", import.meta.url)), ".kit-run-sin-parada.mjs");
+  const original = readFileSync(KIT_RUNTIME, "utf8");
   const guardia = "if (continuidad && fallosVerificacion.has(causa)) {";
   assert.ok(original.includes(guardia), "la mutación debe encontrar la guarda de continuidad");
   writeFileSync(mutado, original.replace(guardia, "if (false && continuidad && fallosVerificacion.has(causa)) {"));
@@ -786,16 +787,17 @@ caso("puerta-preflight: sin una herramienta de la puerta el kit sale con 2 antes
   const copia = join(dir, "kit-sin-kit-close");
   mkdirSync(copia);
   cpSync(join(KIT_RAIZ, "scripts"), join(copia, "scripts"), { recursive: true });
+  cpSync(join(KIT_RAIZ, "runtime"), join(copia, "runtime"), { recursive: true });
   cpSync(join(KIT_RAIZ, "tools"), join(copia, "tools"), { recursive: true });
   cpSync(join(KIT_RAIZ, "memory"), join(copia, "memory"), { recursive: true });
   cpSync(join(KIT_RAIZ, "observability"), join(copia, "observability"), { recursive: true });
   cpSync(join(KIT_RAIZ, "adapters"), join(copia, "adapters"), { recursive: true });
   cpSync(join(KIT_RAIZ, "guardrails"), join(copia, "guardrails"), { recursive: true });
   cpSync(join(KIT_RAIZ, "models.json"), join(copia, "models.json"));
-  rmSync(join(copia, "scripts", "kit-close.mjs"));
+  rmSync(join(copia, "runtime", "kit-close.mjs"));
   const r = correr("puerta-preflight", { kit: join(copia, "scripts", "kit-run.mjs") });
   assert.equal(r.status, 2, r.stdout + r.stderr);
-  assert.match(r.stderr, /faltan herramientas de la puerta mecánica en scripts\/: kit-close\.mjs/);
+  assert.match(r.stderr, /faltan herramientas de la puerta mecánica en runtime\/: kit-close\.mjs/);
   assert.equal(r.cuenta("builder"), 0);
   assert.equal(r.estado, "approved");
 });
@@ -930,8 +932,8 @@ caso("D5 KIT_RUN_PEGADO=0: no se evalúa nada aunque haya bucle de sondeos", () 
 
 // M2: quitar la compuerta de la puerta hace que la roja no relance; puerta-roja-relanza debe fallar.
 caso("M2 mutación sensible: sin la compuerta de la puerta la roja-relanza falla", () => {
-  const mutado = join(KIT_RAIZ, "scripts", ".kit-run-sin-puerta.mjs");
-  const original = readFileSync(KIT, "utf8");
+  const mutado = join(KIT_RAIZ, "runtime", ".kit-run-sin-puerta.mjs");
+  const original = readFileSync(KIT_RUNTIME, "utf8");
   const guardia = "if (puerta.bloquea) {";
   assert.equal(original.split(guardia).length - 1, 1, "la mutación debe encontrar una sola guarda de la puerta");
   writeFileSync(mutado, original.replace(guardia, "if (false && puerta.bloquea) {"));

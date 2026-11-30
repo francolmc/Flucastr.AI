@@ -38,6 +38,7 @@ function kitFalso(raiz) {
   escribir(join(raiz, "core/skills/execute-plan/SKILL.md"), "execute-plan base");
   escribir(join(raiz, "core/skills/plan-change/SKILL.md"), "plan-change base");
   escribir(join(raiz, "scripts/kit-run.mjs"), "// kit-run");
+  escribir(join(raiz, "runtime/kit-check.mjs"), "// runtime");
   escribir(join(raiz, "tools/run/prompts.mjs"), "// prompts");
   escribir(join(raiz, "observability/observe.mjs"), "// observador");
   escribir(join(raiz, "observability/node_modules/omitido.mjs"), "// omitido");
