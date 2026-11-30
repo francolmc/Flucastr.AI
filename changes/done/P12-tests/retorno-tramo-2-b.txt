@@ -1,0 +1,1 @@
+INVALIDO: plan=changes/P12-tests/plan.md; segment=2; detalle=primera línea termina con dos espacios y no cumple contrato

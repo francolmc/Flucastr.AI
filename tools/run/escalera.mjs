@@ -23,8 +23,8 @@ export function consejoDelPlan(texto, tramo) {
   return ultimo && ultimo !== "…" && ultimo.length <= MAX_CONSEJO ? ultimo : null;
 }
 
-// Historial del tramo desde el último DONE de runs.jsonl. usados = relanzamientos ya consumidos (máximo de la columna
-// relanzamientos), fallasTarea = intentos con clase tarea, paso = mayor paso alcanzado. Líneas ilegibles se saltan.
+// Historial desde el último DONE vigente. Los cierres rectificados dividen contadores que se reiniciaron;
+// al llegar a la rectificación se consolida el total, pues los registros nuevos usan ese total. Líneas ilegibles se saltan.
 export function historial(lineas, plan, tramo) {
   const registros = [];
   for (const linea of lineas ?? []) {
@@ -32,12 +32,22 @@ export function historial(lineas, plan, tramo) {
     try { r = JSON.parse(linea); } catch { continue; }
     if (r && r.plan === plan && (r.tramo ?? null) === (tramo ?? null)) registros.push(r);
   }
-  let inicio = 0;
-  registros.forEach((r, i) => { if (r.resultado === "DONE") inicio = i + 1; });
-  const ventana = registros.slice(inicio);
-  const maximo = (campo) => Math.max(0, ...ventana.map((r) => Number(r[campo]) || 0));
-  // pasoTresTarea: un paso 3 ya falló por tarea (solo ese caso impide repetir --paso 3; tras entorno sí se puede).
-  return { usados: maximo("relanzamientos"), fallasTarea: ventana.filter((r) => r.clase === "tarea").length, paso: maximo("paso"), pasoTresTarea: ventana.some((r) => r.paso === 3 && r.clase === "tarea") };
+  const rectificadas = new Set(registros.filter((r) => r.resultado === "RECTIFICACION").map((r) => r.rectifica_fecha));
+  let base = 0, local = 0, fallasTarea = 0, paso = 0, pasoTresTarea = false;
+  for (const r of registros) {
+    if (r.resultado === "DONE") {
+      if (rectificadas.has(r.fecha)) { base += local; local = 0; }
+      else { base = 0; local = 0; fallasTarea = 0; paso = 0; pasoTresTarea = false; }
+    } else if (r.resultado === "RECTIFICACION") {
+      local += base; base = 0;
+    } else {
+      local = Math.max(local, Number(r.relanzamientos) || 0);
+      paso = Math.max(paso, Number(r.paso) || 0);
+      if (r.clase === "tarea") fallasTarea++;
+      if (r.paso === 3 && r.clase === "tarea") pasoTresTarea = true;
+    }
+  }
+  return { usados: base + local, fallasTarea, paso, pasoTresTarea };
 }
 
 // Clase → acción. Infra relanza solo si quedan cupos (usados < limite); el contador es el mismo de los relanzamientos de tarea (D3).

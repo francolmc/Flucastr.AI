@@ -1,6 +1,6 @@
 # Pruebas del kit
 
-Este índice mantiene visible qué comprueba cada suite, cómo ejecutarla y dónde viven sus datos. Todas las suites y sus fixtures viven bajo `tests/`; algunas pruebas localizan recursos relativos a su directorio, por eso las rutas de cada carpeta importan. Los tres flujos de aceptación viven en `tests/acceptance/`; cada uno envuelve la suite de `tests/` que le corresponde.
+Este índice mantiene visible qué comprueba cada suite, cómo ejecutarla y dónde viven sus datos. Todas las suites y sus fixtures viven bajo `tests/`; algunas pruebas localizan recursos relativos a su directorio, por eso las rutas de cada carpeta importan. Los cuatro flujos de aceptación viven en `tests/acceptance/`; cada uno envuelve la suite de `tests/` que le corresponde.
 
 ## Flujos de aceptación
 
@@ -15,8 +15,9 @@ node --test tests/acceptance/*.test.mjs
 | [builder-contract](acceptance/builder-contract.test.mjs) | `tests/builder-contract.mjs` | `node tests/builder-contract.mjs` | Lee los contratos vigentes del builder y del planificador; crea casos temporales. |
 | [kit-run](acceptance/kit-run.test.mjs) | `tests/kit-run/run.mjs` | `node tests/kit-run/run.mjs` | Cada caso prepara un repo Git temporal y ejecutables simulados; no usa CLIs reales. |
 | [uso](acceptance/usage.test.mjs) | `tests/usage/run.mjs` | `node tests/usage/run.mjs` | Usa fixtures sintéticos locales de Claude Code, Codex y Pi, incluidos casos de cuota y sesiones; los datos de fixture no se copian. La suite acepta rutas alternativas para sus pruebas de sensibilidad. |
+| [structure](acceptance/structure.test.mjs) | `tests/structure/*.test.mjs` | `node --test tests/structure/*.test.mjs` | Verifica las carpetas declaradas en la primera columna de `docs/decisions/estructura-objetivo.md` y la delegación estática de wrappers inventariados; excluye únicamente `harness/` y `runtime/`. |
 
-Para filtrar un flujo: `node --test --test-name-pattern=uso tests/acceptance/` (sustituir `uso` por `kit-run` o `builder-contract`).
+Para filtrar un flujo: `node --test --test-name-pattern=uso tests/acceptance/` (sustituir `uso` por `kit-run`, `builder-contract` o `structure`).
 
 ## Otras suites vigentes
 
@@ -38,4 +39,10 @@ Para filtrar un flujo: `node --test --test-name-pattern=uso tests/acceptance/` (
 | `tests/ya-verificado/ya-verificado.test.mjs` | `node --test tests/ya-verificado/ya-verificado.test.mjs` | Repositorios temporales con `git init` y commits con plumbing (`git write-tree`, `git commit-tree`, `git update-ref`); ejecuta `scripts/kit-verificado.mjs` (`iniciar`, `cerrar`, `estado`) sobre `pruebas/.temporales/resultado.json`. Cubre archivos sin seguimiento, fallos que nunca cuentan como verificados, resultados corruptos en tabla, repo sin `HEAD`, escritura atómica y cierre con árbol cambiado. | Paso 20 de `./verify`. Huella de `core/skills/diagnose/scripts/fingerprint.mjs`: `status -uall` más sha256 de cada archivo sin seguimiento no ignorado (los enlaces se leen con `readlink`; FIFO, sockets y dispositivos se omiten). Sale 0 (ya verificado), 1 (verificar, con `motivo=`), 3 (el mismo árbol ya falló) o 2 (uso). |
 | `tests/spawn-seguro/estatico.mjs` | `node tests/spawn-seguro/estatico.mjs [--fixture-mala \| --vacio]` | Sin fixtures en disco por defecto: recorre el repo (`tools/`, `scripts/`, `core/`, `tests/`, `adapters/`); `--fixture-mala` crea un archivo temporal con una llamada cruda con stdin pipe y `--vacio` un directorio sin llamadas, ambos bajo `mkdtemp` en `$TMPDIR` y borrados al terminar. | Paso 19 de `./verify`. Sale 0 (todas las llamadas dejan stdin fuera de pipe, con al menos una), 1 (llamada con stdin pipe, sin llamadas descubiertas o paréntesis sin cerrar), 2 (uso). Ignora comentarios y contenido de cadenas; `tools/spawn/sync-seguro.mjs` está exento por ruta y las llamadas con `estatico: control-crudo` en su línea. |
 
-Los archivos de `tests/acceptance/` son envoltorios de los tres flujos, no suites adicionales: cada uno ejecuta la suite de `tests/` que le corresponde. Por eso el comando de aceptación descubre exactamente tres pruebas y no ejecuta los flujos dos veces.
+Los archivos de `tests/acceptance/` son envoltorios de los cuatro flujos, no suites adicionales: cada uno ejecuta la suite de `tests/` que le corresponde. Por eso el comando de aceptación descubre exactamente cuatro pruebas y no ejecuta los flujos dos veces.
+
+## Comprobación de estructura
+
+`node --test tests/structure/*.test.mjs` valida que cada ruta de la primera columna de la tabla en `docs/decisions/estructura-objetivo.md` exista como directorio, salvo las excepciones exactas `harness/` y `runtime/` mientras no existan sus destinos. Al añadir filas al mapa, las carpetas nuevas se exigen por defecto; cualquier excepción requiere una decisión aprobada y debe actualizarse explícitamente en `tests/structure/structure.test.mjs`.
+
+`tests/structure/wrappers.mjs` inventaría los pares de compatibilidad actuales en `scripts/`, `adapters/`, `observability/` y `tools/`. Mantener cada ruta pública y su destino real allí cuando se añada o retire un wrapper. La huella SHA-256 independiente en `tests/structure/wrappers.test.mjs` protege el inventario revisado frente a omisiones o cambios accidentales; tras revisar un cambio intencional de pares, actualizarla con `node --input-type=module -e 'import {createHash} from "node:crypto"; import {WRAPPERS} from "./tests/structure/wrappers.mjs"; console.log(createHash("sha256").update(JSON.stringify(WRAPPERS.map(p => JSON.stringify(p)).sort())).digest("hex"))'`. La prueba comprueba existencia y delegación estática (import/reexport); no demuestra equivalencia de comportamiento ni descubre wrappers nuevos fuera del inventario.

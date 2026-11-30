@@ -4,7 +4,7 @@ import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync
 import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
-import terminationExtension, { crearSolicitudCorreccion, registrarCierre, leerMarcador } from "../../adapters/pi/termination.mjs";
+import terminationExtension, { crearSolicitudCorreccion, extraerTexto, registrarCierre, leerMarcador } from "../../adapters/pi/termination.mjs";
 import { incluirExtension } from "../../adapters/pi/install-termination.mjs";
 
 const raiz = resolve(new URL("../..", import.meta.url).pathname);
@@ -65,6 +65,33 @@ test("Pi termination asks once to correct invalid or mismatched returns, but acc
   const record = JSON.parse(readFileSync(join(dir, "changes/prueba/runs.jsonl"), "utf8"));
   assert.equal(record.terminacion.resultado, "INVALIDO");
   assert.match(record.terminacion.detalle, /no cumple el contrato/);
+});
+
+test("Pi termination extracts only text blocks and records valid and invalid returns", (t) => {
+  const done = "DONE: plan=changes/prueba/plan.md; segment=4; verify=pasa";
+  assert.equal(extraerTexto({ content: [{ type: "thinking" }, { type: "text", text: done }] }), done);
+  assert.equal(extraerTexto({ content: [
+    { type: "text", text: "primero" },
+    { type: "thinking", text: "ignorado" },
+    { type: "text", text: "segundo" },
+  ] }), "primero\nsegundo");
+  assert.equal(extraerTexto({ content: done }), done);
+
+  const dir = mkdtempSync(join(tmpdir(), "flucastr-pi-extracted-return-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  mkdirSync(join(dir, "changes/prueba"), { recursive: true });
+  writeFileSync(join(dir, "changes/prueba/plan.md"), "---\nsegment: 4\n---\n");
+  const lanzamiento = entradas("changes/prueba/plan.md", "")[0];
+  const assistant = (content) => ({ type: "message", message: { role: "assistant", content } });
+
+  registrarCierre({ cwd: dir, entradas: [lanzamiento, assistant([{ type: "thinking" }, { type: "text", text: done }])], aborted: false });
+  registrarCierre({ cwd: dir, entradas: [lanzamiento, assistant([{ type: "thinking" }, { type: "text", text: "\n" + done }])], aborted: false });
+  registrarCierre({ cwd: dir, entradas: [lanzamiento, assistant([{ type: "text", text: "DONE: retorno incompleto" }])], aborted: false });
+  registrarCierre({ cwd: dir, entradas: [lanzamiento, assistant(done)], aborted: false });
+  const registros = readFileSync(join(dir, "changes/prueba/runs.jsonl"), "utf8").trim().split("\n").map(JSON.parse);
+  assert.deepEqual(registros.map((registro) => registro.terminacion.resultado), ["DONE", "INVALIDO", "INVALIDO", "DONE"]);
+  assert.equal(registros[1].terminacion.retorno, "\n" + done);
+  assert.equal(registros[2].terminacion.retorno, "DONE: retorno incompleto");
 });
 
 test("Pi termination correction limit resets at each session_start", async () => {

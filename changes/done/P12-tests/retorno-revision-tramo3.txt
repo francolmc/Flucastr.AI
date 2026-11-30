@@ -1,0 +1,2 @@
+PAUSED: plan=changes/P12-tests/plan.md; segment=3; motivo=verify; hecho=0/1; siguiente=corregir A6; no_intentado=revision completa
+A6: scripts/kit-escalera.mjs acepta solo fecha YYYY-MM-DD y no la fecha ISO completa del cierre; no permite identificarlo si hay dos cierres el mismo día.
