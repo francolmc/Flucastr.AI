@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSyncSeguro, spawnSyncSeguro } from "../tools/spawn/sync-seguro.mjs";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -101,6 +101,129 @@ test("instalar, reinstalar y desinstalar Claude preserva valores sandbox ajenos"
   assert.equal(quitar.status, 0, `uninstall.sh falló: ${quitar.stderr}\n${quitar.stdout}`);
   assert.deepEqual(JSON.parse(readFileSync(archivo, "utf8")), original);
   console.log("Integración instalar/reinstalar/desinstalar en HOME y proyecto ficticios: sandbox y deny del kit retirados; ajustes propios conservados.");
+});
+
+test("uninstall retira solo reglas allow agregadas, aunque cambien los comandos y haya duplicados previos", () => {
+  const base = join(temporal, "propiedad-allow");
+  const home = join(base, "home");
+  const raiz = join(base, "proyecto");
+  const local = join(raiz, ".claude", "settings.local.json");
+  mkdirSync(join(home, ".claude"), { recursive: true });
+  mkdirSync(join(raiz, ".claude"), { recursive: true });
+  writeFileSync(join(raiz, "AGENTS.md"), [
+    "- Comprobación rápida: `pnpm test`",
+    "- Aceptación: `node tests/run.mjs`",
+  ].join("\n") + "\n");
+  const original = { permissions: { allow: ["Bash(pnpm test)"] }, sandbox: { autoAllowBashIfSandboxed: true, other: "conservar" }, theme: "dark" };
+  writeFileSync(local, JSON.stringify(original, null, 2) + "\n");
+  const env = { ...process.env, HOME: home, PI_CODING_AGENT_DIR: join(home, ".pi", "agent") };
+  const instalar = () => spawnSyncSeguro("bash", [INSTALL, "--only", "claude", "--project", raiz], { encoding: "utf8", env, cwd: KIT, timeout: 30000 });
+  const primera = instalar();
+  assert.equal(primera.status, 0, primera.stdout + primera.stderr);
+  const manifiesto = join(home, ".flucastr-ai", "manifiesto.txt");
+  const propiedadInicial = readFileSync(manifiesto, "utf8").split("\n").filter(linea => linea.startsWith(`allow-claude\t${local}\t`));
+  const reinstalada = instalar();
+  assert.equal(reinstalada.status, 0, reinstalada.stdout + reinstalada.stderr);
+  const propiedadReinstalada = readFileSync(manifiesto, "utf8").split("\n").filter(linea => linea.startsWith(`allow-claude\t${local}\t`));
+  assert.deepEqual(propiedadReinstalada, propiedadInicial, "la reinstalación conserva propiedad única e idempotente");
+  const instalado = JSON.parse(readFileSync(local, "utf8"));
+  assert.ok(instalado.permissions.allow.includes("Bash(pnpm test)"));
+  assert.ok(instalado.permissions.allow.includes("Bash(node tests/run.mjs)"));
+  const registros = readFileSync(join(home, ".flucastr-ai", "manifiesto.txt"), "utf8");
+  assert.ok(registros.split("\n").includes(`allow-claude\t${local}\tBash(node tests/run.mjs)`));
+  assert.equal(registros.split("\n").some(linea => linea === `allow-claude\t${local}\tBash(pnpm test)`), false, "la regla idéntica preexistente no pertenece al kit");
+  writeFileSync(join(raiz, "AGENTS.md"), "- Comprobación rápida: `pnpm lint`\n");
+  const quitar = spawnSyncSeguro("bash", [UNINSTALL, "--project", raiz], { encoding: "utf8", env, cwd: KIT, timeout: 30000 });
+  assert.equal(quitar.status, 0, quitar.stdout + quitar.stderr);
+  const despues = JSON.parse(readFileSync(local, "utf8"));
+  assert.deepEqual(despues, original);
+});
+
+test("desinstalar conserva settings.local.json vacío que ya existía antes", () => {
+  const base = join(temporal, "local-vacio-preexistente");
+  const home = join(base, "home");
+  const raiz = join(base, "proyecto");
+  const local = join(raiz, ".claude", "settings.local.json");
+  mkdirSync(join(home, ".claude"), { recursive: true });
+  mkdirSync(join(raiz, ".claude"), { recursive: true });
+  writeFileSync(local, "{}\n");
+  const env = { ...process.env, HOME: home, PI_CODING_AGENT_DIR: join(home, ".pi", "agent") };
+  const instalar = spawnSyncSeguro("bash", [INSTALL, "--only", "claude", "--project", raiz], { encoding: "utf8", env, cwd: KIT, timeout: 30000 });
+  assert.equal(instalar.status, 0, instalar.stdout + instalar.stderr);
+  const desinstalar = spawnSyncSeguro("bash", [UNINSTALL, "--project", raiz], { encoding: "utf8", env, cwd: KIT, timeout: 30000 });
+  assert.equal(desinstalar.status, 0, desinstalar.stdout + desinstalar.stderr);
+  assert.equal(existsSync(local), true, "el archivo vacío preexistente no pertenece al kit y no debe borrarse");
+});
+
+test("--dry-run de permisos no crea settings ni registros de propiedad", () => {
+  const base = join(temporal, "dry-run-allow");
+  const home = join(base, "home");
+  const raiz = join(base, "proyecto");
+  mkdirSync(join(home, ".claude"), { recursive: true });
+  mkdirSync(raiz, { recursive: true });
+  writeFileSync(join(raiz, "AGENTS.md"), "- Comprobación rápida: `pnpm test`\n");
+  const env = { ...process.env, HOME: home, PI_CODING_AGENT_DIR: join(home, ".pi", "agent") };
+  const r = spawnSyncSeguro("bash", [INSTALL, "--dry-run", "--only", "claude", "--project", raiz], { encoding: "utf8", env, cwd: KIT, timeout: 30000 });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.equal(existsSync(join(raiz, ".claude", "settings.local.json")), false);
+  assert.equal(existsSync(join(home, ".flucastr-ai", "manifiesto.txt")), false);
+});
+
+test("--sandbox-exclude-docker es opt-in, se conserva al reinstalar y se retira solo si pertenece al kit", () => {
+  const base = join(temporal, "exclusion-docker");
+  const home = join(base, "home");
+  const raiz = join(base, "proyecto");
+  const archivo = join(raiz, ".claude", "settings.json");
+  mkdirSync(join(home, ".claude"), { recursive: true });
+  mkdirSync(join(raiz, ".claude"), { recursive: true });
+  const original = { own: "keep", sandbox: { enabled: true, filesystem: { denyRead: ["/tmp/keep"] }, excludedCommands: ["git"] } };
+  writeFileSync(archivo, JSON.stringify(original, null, 2) + "\n");
+  const env = { ...process.env, HOME: home, PI_CODING_AGENT_DIR: join(home, ".pi", "agent") };
+  const instalar = () => spawnSyncSeguro("bash", [INSTALL, "--only", "claude", "--project", raiz, "--sandbox-exclude-docker"], { encoding: "utf8", env, cwd: KIT, timeout: 30000 });
+  const validar = resultado => assert.equal(resultado.status, 0, resultado.stdout + resultado.stderr);
+  validar(instalar());
+  const primera = JSON.parse(readFileSync(archivo, "utf8"));
+  assert.deepEqual(primera.sandbox.excludedCommands, ["git", "docker"]);
+  assert.equal(primera.sandbox.allowUnsandboxedCommands, false);
+  assert.ok(primera.sandbox.filesystem.denyRead.includes("/tmp/keep"));
+  const manifiesto = readFileSync(join(home, ".flucastr-ai", "manifiesto.txt"), "utf8");
+  assert.ok(manifiesto.split("\n").includes(`sandbox-excluded\t${archivo}\tdocker`));
+  validar(instalar());
+  assert.deepEqual(JSON.parse(readFileSync(archivo, "utf8")).sandbox.excludedCommands, ["git", "docker"]);
+  const quitar = spawnSyncSeguro("bash", [UNINSTALL, "--project", raiz], { encoding: "utf8", env, cwd: KIT, timeout: 30000 });
+  validar(quitar);
+  assert.deepEqual(JSON.parse(readFileSync(archivo, "utf8")), original);
+
+  const dryHome = join(base, "dry-home");
+  const dryRaiz = join(base, "dry-proyecto");
+  mkdirSync(join(dryHome, ".claude"), { recursive: true });
+  mkdirSync(join(dryRaiz, ".claude"), { recursive: true });
+  const drySettings = join(dryRaiz, ".claude", "settings.json");
+  writeFileSync(drySettings, JSON.stringify({ sandbox: { excludedCommands: ["git"] } }));
+  const dryEnv = { ...env, HOME: dryHome };
+  const dry = spawnSyncSeguro("bash", [INSTALL, "--dry-run", "--only", "claude", "--project", dryRaiz, "--sandbox-exclude-docker"], { encoding: "utf8", env: dryEnv, cwd: KIT, timeout: 30000 });
+  assert.equal(dry.status, 0, dry.stdout + dry.stderr);
+  assert.deepEqual(JSON.parse(readFileSync(drySettings, "utf8")), { sandbox: { excludedCommands: ["git"] } });
+  assert.equal(existsSync(join(dryHome, ".flucastr-ai", "manifiesto.txt")), false);
+
+  const preexistenteHome = join(base, "preexistente-home");
+  const preexistenteRaiz = join(base, "preexistente-proyecto");
+  mkdirSync(join(preexistenteHome, ".claude"), { recursive: true });
+  mkdirSync(join(preexistenteRaiz, ".claude"), { recursive: true });
+  const preexistenteSettings = join(preexistenteRaiz, ".claude", "settings.json");
+  const preexistente = { sandbox: { enabled: true, allowUnsandboxedCommands: false, excludedCommands: ["docker", "git"] } };
+  writeFileSync(preexistenteSettings, JSON.stringify(preexistente));
+  const preexistenteEnv = { ...env, HOME: preexistenteHome };
+  const instalarPreexistente = spawnSyncSeguro("bash", [INSTALL, "--only", "claude", "--project", preexistenteRaiz, "--sandbox-exclude-docker"], { encoding: "utf8", env: preexistenteEnv, cwd: KIT, timeout: 30000 });
+  validar(instalarPreexistente);
+  assert.equal(readFileSync(join(preexistenteHome, ".flucastr-ai", "manifiesto.txt"), "utf8").includes("sandbox-excluded"), false);
+  const desinstalarPreexistente = spawnSyncSeguro("bash", [UNINSTALL, "--project", preexistenteRaiz], { encoding: "utf8", env: preexistenteEnv, cwd: KIT, timeout: 30000 });
+  validar(desinstalarPreexistente);
+  assert.deepEqual(JSON.parse(readFileSync(preexistenteSettings, "utf8")), preexistente);
+
+  const sinProyecto = spawnSyncSeguro("bash", [INSTALL, "--sandbox-exclude-docker"], { encoding: "utf8", env, cwd: KIT, timeout: 30000 });
+  assert.notEqual(sinProyecto.status, 0);
+  assert.match(sinProyecto.stderr, /necesita --project/);
 });
 
 test("Codex evalúa reglas directas y registra el límite de lectura de archivos", t => {

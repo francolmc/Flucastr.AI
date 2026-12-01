@@ -110,6 +110,33 @@ node -e 'const fs = require("fs"); const r = (f) => JSON.stringify(JSON.parse(fs
   || fallo "escenario 7: desinstalar no dejó las 7 reglas del usuario"
 echo "ok escenario 7: las 7 del usuario sin manifiesto -> se agregan 21; desinstalar deja las 7"
 
+# escenario 8: hook y allow reales, scripts/argumentos/acciones negativas y retiro con AGENTS cambiado
+e="$T6/s8"; nuevo_escenario s8
+printf '%s\n' '- Comprobación rápida: `pnpm test`' > "$e/proj/AGENTS.md"
+printf '%s\n' '{"scripts":{"test":"node test.mjs"}}' > "$e/proj/package.json"
+printf '%s\n' '#!/bin/sh' 'exit 0' > "$e/proj/verify"
+printf '%s\n' 'console.log("ok")' > "$e/proj/test.mjs"
+( cd "$e/proj" && git init -q && git config user.email test@example.invalid && git config user.name Test && git config commit.gpgsign false && git add AGENTS.md package.json verify test.mjs && git commit -qm fixture ) \
+  || fallo "escenario 8: no se pudo preparar el proyecto temporal"
+k6_instalar "$e"
+node -e 'const fs=require("fs"); const f=process.argv[1]; const j=JSON.parse(fs.readFileSync(f,"utf8")); process.exit(j.permissions?.allow?.includes("Bash(pnpm test)") && j.hooks?.PreToolUse?.some(h=>h.matcher==="Bash") ? 0 : 1)' "$e/proj/.claude/settings.local.json" \
+  || fallo "escenario 8: no se instaló hook y regla Bash(pnpm test)"
+decision8() { printf '%s\n' "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"$1\"}}" | node scripts/permissions-hook.mjs decision --project "$e/proj"; }
+printf '%s\n' "$(decision8 'pnpm test')" | grep -q '"permissionDecision":"allow"' || fallo "escenario 8: pnpm test no se autorizó"
+resultado="$(decision8 'pnpm test -- --extra')"
+[ -z "$resultado" ] || fallo "escenario 8: se autorizó un argumento no declarado"
+for cmd in 'git commit -m test' 'git push' 'git merge main' 'gh pr create' 'cat .env' 'rm -rf /tmp/externo'; do
+  printf '%s\n' "$(decision8 "$cmd")" | grep -q '"permissionDecision":"deny"' || fallo "escenario 8: acción protegida no denegada: $cmd"
+done
+printf '%s\n' '{"scripts":{"test":"git push"}}' > "$e/proj/package.json"
+resultado="$(decision8 'pnpm test')"
+[ -z "$resultado" ] || fallo "escenario 8: package.json alterado recibió allow"
+printf '%s\n' '- Comprobación rápida: `pnpm lint`' > "$e/proj/AGENTS.md"
+k6_desinstalar "$e"
+[ ! -e "$e/proj/.claude/settings.local.json" ] || fallo "escenario 8: quedó settings.local.json del kit tras retirar"
+! grep -q '^allow-claude' "$e/home/.flucastr-ai/manifiesto.txt" || fallo "escenario 8: quedó propiedad allow registrada tras retirar"
+echo "ok escenario 8: instalación/retiro del hook, allow exacto, scripts y acciones negativas"
+
 paso 6b "matriz negativa de permisos v2 con archivos y reglas ficticios"
 node --test tests/permissions-v2.test.mjs || fallo "matriz de permisos v2 falló"
 

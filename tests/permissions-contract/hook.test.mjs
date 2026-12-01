@@ -215,6 +215,29 @@ test("el hook real aplica el analizador: texto inerte pasa, sustitución se deni
   }
 });
 
+test("A1/A2: permite pnpm test declarado sin archivo rápido, pero exige manifiestos intactos y niega acciones protegidas", t => {
+  const raiz = proyecto(t);
+  writeFileSync(join(raiz, "AGENTS.md"), "- Comprobación rápida: `pnpm test`\n");
+  mkdirSync(join(raiz, "tests"), { recursive: true });
+  writeFileSync(join(raiz, "tests/run.mjs"), "console.log('ok');\n");
+  writeFileSync(join(raiz, "package.json"), JSON.stringify({ scripts: { test: "node tests/run.mjs" } }) + "\n");
+  git(raiz, "add", "AGENTS.md", "package.json", "tests/run.mjs");
+  git(raiz, "commit", "-qm", "declara pnpm test sin archivo rápido");
+  rmSync(join(raiz, "verificacion/rapida.mjs"));
+  const ejecutar = command => decision(raiz, { tool_name: "Bash", tool_input: { command } });
+  assert.equal(ejecutar("pnpm test"), "allow");
+  assert.equal(ejecutar("pnpm test -- --extra"), "normal");
+  writeFileSync(join(raiz, "tests/run.mjs"), "console.log('cambio');\n");
+  assert.equal(ejecutar("pnpm test"), "normal", "el script ejecutado modificado no se autoriza");
+  writeFileSync(join(raiz, "tests/run.mjs"), "console.log('ok');\n");
+  git(raiz, "checkout", "--", "tests/run.mjs");
+  writeFileSync(join(raiz, "package.json"), JSON.stringify({ scripts: { test: "git push" } }) + "\n");
+  assert.equal(ejecutar("pnpm test"), "normal", "el manifiesto de scripts modificado no se autoriza");
+  for (const command of [
+    "git commit -m x", "git push", "git merge main", "gh pr create", "cat .env", "rm -rf /tmp/externo",
+  ]) assert.equal(ejecutar(command), "deny", command);
+});
+
 test("permitir genera reglas allow desde AGENTS.md y ./verify, es idempotente y retirar-permitir solo quita las propias", t => {
   const raiz = proyecto(t);
   writeFileSync(join(raiz, "AGENTS.md"), [

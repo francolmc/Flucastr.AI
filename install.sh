@@ -31,6 +31,7 @@ Opciones
                             No filtra los agentes globales.
   --project-skills         Copia skills en <ruta>/.pi/skills; requiere --project y no se combina
                             con --only claude. Las copias se regeneran al reinstalar.
+  --sandbox-exclude-docker Excluye Docker del sandbox Claude de ese proyecto; requiere --project.
   --migrate <ruta>           Migra ese proyecto de v1 a v2: solo Claude Code, conserva v1 en
                             old/v1/ y no hace la instalación global.
   --migrate-names <ruta>     Renombra en ese proyecto cambios/ a changes/ (hechos/ a done/), las
@@ -83,6 +84,7 @@ SOLO=""
 PROYECTO=""
 AGENTE="planner"
 SKILLS_PROYECTO=0
+SANDBOX_EXCLUDE_DOCKER=0
 MIGRAR=""
 MIGRAR_NOMBRES=""
 AGENTE_DADO=0
@@ -122,6 +124,7 @@ while [ $# -gt 0 ]; do
       AGENTE_DADO=1
       ;;
     --project-skills) SKILLS_PROYECTO=1 ;;
+    --sandbox-exclude-docker) SANDBOX_EXCLUDE_DOCKER=1 ;;
     -h | --help) mostrar_ayuda; exit 0 ;;
     *) echo "Opción desconocida: $1" >&2; exit 1 ;;
   esac
@@ -132,6 +135,10 @@ done
 if [ "$SKILLS_PROYECTO" = 1 ]; then
   [ -n "$PROYECTO" ] || { echo "--project-skills necesita --project <ruta>" >&2; exit 1; }
   { [ "$SOLO" != claude ] && [ "$SOLO" != codex ]; } || { echo "--project-skills no se combina con --only claude ni --only codex" >&2; exit 1; }
+fi
+if [ "$SANDBOX_EXCLUDE_DOCKER" = 1 ]; then
+  [ -n "$PROYECTO" ] || { echo "--sandbox-exclude-docker necesita --project <ruta>" >&2; exit 1; }
+  [ "$SOLO" != pi ] && [ "$SOLO" != codex ] || { echo "--sandbox-exclude-docker requiere la instalación de Claude Code" >&2; exit 1; }
 fi
 
 command -v node >/dev/null 2>&1 || { echo "Falta node: se usa para leer models.json." >&2; exit 1; }
@@ -159,15 +166,15 @@ source "$RAIZ/tools/install/migration/names.sh"
 
 # --migrate-names <ruta> [--dry-run]: renombra el vocabulario de un proyecto; va antes de --migrate.
 if [ -n "$MIGRAR_NOMBRES" ]; then
-  [ -z "$PROYECTO" ] && [ "$SKILLS_PROYECTO" = 0 ] && [ "$MODO" = repo ] && [ -z "$SOLO" ] && [ "$AGENTE_DADO" = 0 ] && [ -z "$MIGRAR" ] \
-    || { echo "--migrate-names no se combina con --project, --project-skills, --copy, --only, --agent ni --migrate" >&2; exit 1; }
+  [ -z "$PROYECTO" ] && [ "$SKILLS_PROYECTO" = 0 ] && [ "$SANDBOX_EXCLUDE_DOCKER" = 0 ] && [ "$MODO" = repo ] && [ -z "$SOLO" ] && [ "$AGENTE_DADO" = 0 ] && [ -z "$MIGRAR" ] \
+    || { echo "--migrate-names no se combina con --project, --project-skills, --sandbox-exclude-docker, --copy, --only, --agent ni --migrate" >&2; exit 1; }
   nombres_migrar "$MIGRAR_NOMBRES"
   exit $?
 fi
 
 if [ -n "$MIGRAR" ]; then
-  [ -z "$PROYECTO" ] && [ "$SKILLS_PROYECTO" = 0 ] && [ "$MODO" = repo ] && [ -z "$SOLO" ] && [ "$AGENTE_DADO" = 0 ] \
-    || { echo "--migrate solo trabaja sobre el proyecto con Claude Code: no se combina con --project, --project-skills, --copy, --only ni --agent" >&2; exit 1; }
+  [ -z "$PROYECTO" ] && [ "$SKILLS_PROYECTO" = 0 ] && [ "$SANDBOX_EXCLUDE_DOCKER" = 0 ] && [ "$MODO" = repo ] && [ -z "$SOLO" ] && [ "$AGENTE_DADO" = 0 ] \
+    || { echo "--migrate solo trabaja sobre el proyecto con Claude Code: no se combina con --project, --project-skills, --sandbox-exclude-docker, --copy, --only ni --agent" >&2; exit 1; }
   PROYECTO="$MIGRAR"
   migrar
   exit $?
@@ -342,7 +349,11 @@ if [ "$SIMULAR" = 0 ] && [ -f "$MANIFIESTO" ]; then
   grep -E "^hook-compact$(printf '\t')" "$MANIFIESTO" >> "$NUEVO" || true
   grep -E "^hook-termino$(printf '\t')" "$MANIFIESTO" >> "$NUEVO" || true
   grep -E "^hook-permisos$(printf '\t')" "$MANIFIESTO" >> "$NUEVO" || true
+  grep -E "^allow-claude$(printf '\t')" "$MANIFIESTO" >> "$NUEVO" || true
+  grep -E "^sandbox-allow$(printf '\t')" "$MANIFIESTO" >> "$NUEVO" || true
+  grep -E "^sandbox-excluded$(printf '\t')" "$MANIFIESTO" >> "$NUEVO" || true
   grep -E "^hook-progreso$(printf '\t')" "$MANIFIESTO" >> "$NUEVO" || true
+  grep -E "^settings-local-creado$(printf '\t')" "$MANIFIESTO" >> "$NUEVO" || true
   bash "$RAIZ/uninstall.sh" --quiet --keep-settings
 fi
 
@@ -373,6 +384,11 @@ if [ "$INSTALAR_CLAUDE" = 1 ]; then
   esac
   if [ -n "$PROYECTO" ]; then
     echo "Proyecto ($PROYECTO)"
+    # Solo el manifiesto puede probar que settings.local.json no existía antes y lo creó el kit.
+    archivo_settings_local="$PROYECTO/.claude/settings.local.json"
+    if [ ! -e "$archivo_settings_local" ] && [ ! -L "$archivo_settings_local" ]; then
+      registrar settings-local-creado "$archivo_settings_local"
+    fi
     fijar_agente_proyecto
     instalar_deny_claude
     instalar_sandbox_claude

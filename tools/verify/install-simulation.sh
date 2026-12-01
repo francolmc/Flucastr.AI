@@ -19,6 +19,9 @@ echo "ok instantánea sin cambios ($(printf '%s\n' "$despues" | grep -c .) líne
     rm -rf "$T/home" "$T/mi proyecto"
     mkdir -p "$T/home/.pi/agent" "$T/mi proyecto/definitions"
     printf 'ejemplo\n' > "$T/mi proyecto/definitions/ejemplo.md"
+    # El temporal puede vivir dentro del repositorio verificado (p. ej. bajo TMPDIR en el sandbox).
+    # Aísla el proyecto del repositorio anfitrión para que dos corridas partan de un .gitignore fresco.
+    git -C "$T/mi proyecto" init -q -b main
   }
   correr_entrada() {
     local nombre=$1 script=$2

@@ -26,6 +26,25 @@ instalar_sandbox_claude() {
       *) [ -n "$linea" ] && echo "  AVISO: resultado inesperado de fijar-sandbox claude ($linea)" ;;
     esac
   done <<< "$salida"
+  if [ "${SANDBOX_EXCLUDE_DOCKER:-0}" = 1 ]; then
+    if [ "$SIMULAR" = 1 ]; then
+      echo "  (simulación) excluiría docker del sandbox de Claude Code en $ajustes"
+    else
+      local resultado_exclusion
+      if resultado_exclusion="$(node "$RAIZ/adapters/claude-code/sandbox.mjs" fijar-exclusion docker "$ajustes" 2>&1)"; then
+        case "$resultado_exclusion" in
+          agregado:*)
+            registrar sandbox-excluded "$ajustes" docker
+            echo "  AVISO: Docker queda excluido del sandbox de este proyecto; sus comandos se ejecutan fuera del aislamiento."
+            ;;
+          ya-estaba) echo "  AVISO: Docker ya estaba excluido del sandbox de este proyecto." ;;
+          *) echo "  AVISO: resultado inesperado al excluir Docker ($resultado_exclusion)" ;;
+        esac
+      else
+        echo "  AVISO: no se excluyó Docker del sandbox ($resultado_exclusion)"
+      fi
+    fi
+  fi
   echo "  AVISO: Claude sandbox no cubre comandos excluidos; hooks y servidores MCP se ejecutan fuera del sandbox. Revisa los allow globales amplios."
   if [ "$(uname -s)" = Linux ]; then
     local faltan=""
