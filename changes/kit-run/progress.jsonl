@@ -1,1 +1,4 @@
 {"t":"2026-11-23T23:41:16.330Z","seg":2,"tipo":"comando_terminado","o":"hook","exit":null}
+{"t":"2026-12-01T23:19:05.552Z","seg":2,"tipo":"archivo_editado","o":"hook","id":"toolu_013uVUVAzreeHW5Y7PDi3FDN","archivo":"changes/R00-linea-base/notes.md"}
+{"t":"2026-12-01T23:24:49.419Z","seg":2,"tipo":"comando_iniciado","o":"hook","id":"toolu_012EAiFwpyZSPLMCtYUaN5WR","cmd":"awk '/^- \\[ \\]/ { n++ } END { print n+0 }' changes/R00-linea-base/plan.md; git diff --name-only main -- observability tests docs changes/R00-linea-base | head -20"}
+{"t":"2026-12-01T23:24:49.665Z","seg":2,"tipo":"comando_terminado","o":"hook","id":"toolu_012EAiFwpyZSPLMCtYUaN5WR","exit":null,"ms":246}

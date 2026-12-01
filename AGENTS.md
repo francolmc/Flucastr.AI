@@ -15,7 +15,7 @@ El detalle por tema está en `docs/como-funciona.md`: lee solo la entrada del te
 - Ritmo: plan ≤ 8 KB y 3 tramos (salvo `Excepción de tamaño:`), corto por defecto (`format: 2`), una revisión final, `./verify` una vez (segundo fallo: pausa) y `kit run` por defecto solo en Codex.
 - Si el builder no termina: escalera de recuperación (`kit run`; con subagentes, `scripts/kit-escalera.mjs`). Subir de nivel y el relevo del planner exigen el sí de la persona. Ante un bloqueo se ofrece una salida; clase plan: corregir en `changes/`, mostrar el cambio y pedir sí para relanzar.
 - Estructura: agentes en `core/agents/` (`planner`, `builder`), skills en `core/skills/`, plantillas en `templates/`, referencias del planner en `core/references/planner/`, contratos en `core/contracts/` (`tests/contracts/`), lo propio de un stack en `core/recipes/`, adaptadores por herramienta en `adapters/`, modelos, esfuerzo y ventanas en `models.json`.
-- Ejecución en `runtime/` (entrada única `scripts/kit <subcomando>`), memoria en `memory/`, observabilidad en `observability/`; rutas anteriores conservan envoltorios.
+- Ejecución en `runtime/` (entrada única `scripts/kit <subcomando>`), memoria en `memory/`, observabilidad en `observability/` (`kit report --cambio`); rutas anteriores conservan envoltorios.
 - Glosario: `docs/glosario.md`; ADR: `docs/decisions/`.
 - Traspaso: `changes/<nombre>/plan.md`; decisiones por ID en `decisions.md` y avance (≤ 15 líneas) en `notes.md`, junto al plan; cerrados en `changes/done/`.
 - Permisos: lógica en `guardrails/`; rutas anteriores en `scripts/` y `adapters/` son envoltorios. El hook de Claude solo bloquea texto si toda la línea es inerte. Sandbox Docker: exclusión opt-in.

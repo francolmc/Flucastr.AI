@@ -9,7 +9,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { leerDevueltos, mediana, percentil } from "../../tools/run/informe.mjs";
+import { clasificarDevolucion, leerDevueltos, mediana, percentil } from "../../tools/run/informe.mjs";
 
 const aqui = dirname(fileURLToPath(import.meta.url));
 const raiz = resolve(aqui, "..", "..");
@@ -168,6 +168,44 @@ caso("sin changes/ sale con 2", () => {
   } finally {
     rmSync(vacio, { recursive: true, force: true });
   }
+});
+
+const cambios = join(fixtures, "cambios");
+
+caso("línea base por cambio: DONE, filas, tramos, DONE al primer intento y devoluciones; la corta no entra", () => {
+  const r = correr(["--raiz", cambios]);
+  assert.equal(r.status, 0, r.err);
+  assert.match(r.out, /^uno: DONE 1 en 1 filas; tramos 1; DONE al primer intento 1 de 1; devolvieron: revisor 0, puerta 0, verify 0, regla del prompt 0, otro 0\.$/m);
+  assert.match(r.out, /^dos: DONE 5 en 10 filas; tramos 3; DONE al primer intento 2 de 3; devolvieron: revisor 1, puerta 1, verify 1, regla del prompt 1, otro 1\.$/m);
+  assert.match(r.out, /^Primer intento: la primera fila del tramo/m);
+  assert.doesNotMatch(r.out, /^  tramo /m, "sin --cambio no hay detalle por tramo");
+});
+
+caso("--cambio da una línea por tramo: primer intento, minutos (0 con una fila, fila sin fecha fuera) y devoluciones por clase", () => {
+  const r = correr(["--raiz", cambios, "--cambio", "dos"]);
+  assert.equal(r.status, 0, r.err);
+  assert.doesNotMatch(r.out, /^uno: /m, "el filtro deja fuera otros cambios");
+  assert.match(r.out, /^  tramo 1: 6 filas; primer intento no; minutos 40; devolvieron: revisor 1, puerta 1, verify 1, regla del prompt 1, otro 1\.$/m);
+  assert.match(r.out, /^  tramo 2: 3 filas; primer intento sí; minutos 30; devolvieron: revisor 0, puerta 0, verify 0, regla del prompt 0, otro 0\.$/m);
+  assert.match(r.out, /^  tramo 3: 1 filas; primer intento sí; minutos 0; /m);
+  assert.match(r.out, /Tramos con eventos: 3;/, "el informe general también se filtra");
+});
+
+caso("--cambio sin valor, con valor que empieza por -- o con un cambio sin runs.jsonl sale con 2", () => {
+  assert.equal(correr(["--raiz", cambios, "--cambio"]).status, 2);
+  assert.equal(correr(["--raiz", cambios, "--cambio", "--raiz"]).status, 2);
+  assert.equal(correr(["--raiz", cambios, "--cambio", "no-existe"]).status, 2);
+});
+
+caso("clasificación de devoluciones: revisor, puerta, verify, regla del prompt solo en PAUSED, otro en el resto", () => {
+  assert.equal(clasificarDevolucion({ resultado: "devuelto", motivo_relanzamiento: "revisor" }), "revisor");
+  assert.equal(clasificarDevolucion({ resultado: "devuelto", senal: "motivo=puerta" }), "puerta");
+  assert.equal(clasificarDevolucion({ resultado: "PAUSED", senal: "verify" }), "verify");
+  assert.equal(clasificarDevolucion({ resultado: "PAUSED", senal: "motivo=access" }), "regla del prompt");
+  assert.equal(clasificarDevolucion({ resultado: "devuelto", senal: "scope" }), "otro", "devuelto no es PAUSED");
+  assert.equal(clasificarDevolucion({ resultado: "PAUSED", senal: "RETURNED" }), "revisor", "RETURNED es revisor, también sobre motivo=design");
+  assert.equal(clasificarDevolucion({ resultado: "PAUSED", senal: "RETURNED", motivo_relanzamiento: "design" }), "revisor");
+  assert.equal(clasificarDevolucion({ resultado: "devuelto" }), "otro", "sin señal ni motivo");
 });
 
 let fallos = 0;
