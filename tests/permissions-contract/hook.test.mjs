@@ -214,3 +214,32 @@ test("el hook real aplica el analizador: texto inerte pasa, sustitución se deni
     assert.equal(decision(raiz, { tool_name: "Bash", tool_input: { command } }), esperada, command);
   }
 });
+
+test("permitir genera reglas allow desde AGENTS.md y ./verify, es idempotente y retirar-permitir solo quita las propias", t => {
+  const raiz = proyecto(t);
+  writeFileSync(join(raiz, "AGENTS.md"), [
+    "- Comprobación rápida: `pnpm test`",
+    "- Aceptación: `node --test tests/acceptance/*.test.mjs`",
+    "- Servicio: `npm run dev && curl x`",
+    "- Comprobación rápida: `bash -c 'echo hola'`",
+    "",
+  ].join("\n"));
+  const settings = join(raiz, ".claude/settings.local.json");
+  mkdirSync(join(raiz, ".claude"), { recursive: true });
+  writeFileSync(settings, JSON.stringify({ permissions: { allow: ["Bash(git status)"] } }));
+  const correr = (accion) => execFileSyncSeguro(process.execPath, [HOOK, accion, raiz], { encoding: "utf8", timeout: 10000 }).trim();
+  const primera = correr("permitir");
+  assert.match(primera, /agregada:Bash\(pnpm test\)/);
+  assert.match(primera, /agregada:Bash\(node --test tests\/acceptance\/\*\.test\.mjs\)/);
+  assert.match(primera, /agregada:Bash\(\.\/verify\)/);
+  assert.match(primera, /agregado:sandbox\.autoAllowBashIfSandboxed:true/);
+  assert.doesNotMatch(primera, /curl|bash -c/);
+  const config = JSON.parse(readFileSync(settings, "utf8"));
+  assert.ok(config.permissions.allow.includes("Bash(git status)"));
+  assert.equal(config.sandbox.autoAllowBashIfSandboxed, true);
+  assert.equal(correr("permitir"), "ya-estaba");
+  assert.equal(correr("retirar-permitir"), "retirado");
+  const despues = JSON.parse(readFileSync(settings, "utf8"));
+  assert.deepEqual(despues.permissions.allow, ["Bash(git status)"]);
+  assert.equal(despues.sandbox, undefined);
+});

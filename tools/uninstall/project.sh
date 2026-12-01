@@ -142,6 +142,36 @@ if [ -n "$PROYECTO" ]; then
           fi
         fi
         ;;
+      hook-permisos)
+        # hook de permisos y reglas allow generadas de este proyecto: solo lo del kit en su settings.local.json
+        if [ "$ruta" = "$AJUSTES" ] && [ "${extra:-}" = claude ]; then
+          quitar=1
+          hallados=$((hallados + 1))
+          if [ "$SIMULAR" = 1 ]; then
+            decir "SIMULACIÓN: quitaría el hook de permisos y sus reglas allow de: $AJUSTES"
+          else
+            resultado="$(node "$RAIZ/scripts/permissions-hook.mjs" retirar-permitir "$PROYECTO" < /dev/null 2>&1)" || resultado="error"
+            decir "  reglas allow del kit ($resultado): $AJUSTES"
+            resultado="$(node "$RAIZ/scripts/permissions-hook.mjs" quitar "$PROYECTO" < /dev/null 2>&1)" || resultado="error"
+            decir "  hook de permisos ($resultado): $AJUSTES"
+            rmdir "$PROYECTO/.claude" 2>/dev/null || true # solo si quedó vacía
+          fi
+        fi
+        ;;
+      hook-progreso)
+        # hook de progreso de este proyecto: solo sus entradas en settings.local.json
+        if [ "$ruta" = "$AJUSTES" ] && [ "${extra:-}" = claude ]; then
+          quitar=1
+          hallados=$((hallados + 1))
+          if [ "$SIMULAR" = 1 ]; then
+            decir "SIMULACIÓN: quitaría el hook de progreso de: $AJUSTES"
+          else
+            resultado="$(bash "$RAIZ/adapters/claude-code/install-progress-hook.sh" quitar "$PROYECTO" < /dev/null 2>&1)" || resultado="error"
+            decir "  hook de progreso ($resultado): $AJUSTES"
+            rmdir "$PROYECTO/.claude" 2>/dev/null || true # solo si quedó vacía
+          fi
+        fi
+        ;;
       hook-compact)
         # hook de compactación de este proyecto (A10): solo la entrada del kit en su archivo, según la herramienta registrada
         archivo_hook=""

@@ -185,6 +185,88 @@ function esAllowAmplia(regla) {
   return /^(?:\*|npm\s+\*|docker\s+\*|(?:bash|sh|zsh)\s+-c(?:\s+.*)?|node\s+-e(?:\s+.*)?|python(?:3)?\s+-c(?:\s+.*)?)$/i.test(patron.trim());
 }
 
+// --- Reglas allow generadas (P16) ---------------------------------------------------------
+// Convierten los comandos que el proyecto declara en AGENTS.md en reglas `allow` de Claude Code.
+// Sin esto, el hook nunca autoriza comandos de gestores (pnpm, npm...) y cada uno pide aprobación.
+// Los comandos con metacaracteres de shell (; | & < > ` $ ( ) \ y saltos de línea) no se convierten:
+// `*` sí se admite porque en una regla es comodín y no abre ejecución extra.
+const META_ALLOW = /[\n\r;|&<>`$()\\]/;
+
+export function reglasAllowDelProyecto(raiz) {
+  const comandos = [];
+  const archivo = join(raiz, "AGENTS.md");
+  if (existsSync(archivo)) {
+    for (const linea of readFileSync(archivo, "utf8").split(/\r?\n/)) {
+      const m = linea.match(CAPACIDADES);
+      if (!m) continue;
+      const c = [...m[1].matchAll(/`([^`]+)`/g)].map(x => x[1].trim());
+      if (c.length === 1) comandos.push(c[0]);
+    }
+  }
+  if (existsSync(join(raiz, "verify"))) comandos.push("./verify");
+  const reglas = [];
+  for (const c of new Set(comandos)) {
+    if (!c || META_ALLOW.test(c) || accionProtegida(c)) continue;
+    if (/^(?:bash|sh|zsh)\s+-c\b|^(?:node\s+-e|python3?\s+-c)\b|^eval\b/i.test(c)) continue;
+    const regla = `Bash(${c})`;
+    if (esAllowAmplia(regla)) continue;
+    reglas.push(regla);
+  }
+  return reglas;
+}
+
+function leerLocal(raiz) {
+  const ruta = join(raiz, ".claude", "settings.local.json");
+  let config = {};
+  if (existsSync(ruta)) config = JSON.parse(readFileSync(ruta, "utf8"));
+  if (!config || Array.isArray(config) || typeof config !== "object") throw new Error("settings.local.json debe contener un objeto");
+  return { ruta, config };
+}
+
+function permitir(raiz) {
+  const { ruta, config } = leerLocal(raiz);
+  const permisos = config.permissions ?? {};
+  if (!permisos || Array.isArray(permisos) || typeof permisos !== "object") throw new Error("permissions debe ser un objeto");
+  const allow = permisos.allow ?? [];
+  if (!Array.isArray(allow)) throw new Error("permissions.allow debe ser una lista");
+  const nuevas = reglasAllowDelProyecto(raiz).filter(r => !allow.includes(r));
+  const salida = nuevas.map(r => `agregada:${r}`);
+  const sandbox = config.sandbox ?? {};
+  if (!sandbox || Array.isArray(sandbox) || typeof sandbox !== "object") throw new Error("sandbox debe ser un objeto");
+  const autoAllow = !("autoAllowBashIfSandboxed" in sandbox);
+  if (autoAllow) salida.push("agregado:sandbox.autoAllowBashIfSandboxed:true");
+  if (nuevas.length || autoAllow) {
+    mkdirSync(dirname(ruta), { recursive: true });
+    const siguiente = { ...config, permissions: { ...permisos, allow: [...allow, ...nuevas] } };
+    if (autoAllow) siguiente.sandbox = { ...sandbox, autoAllowBashIfSandboxed: true };
+    writeFileSync(ruta, `${JSON.stringify(siguiente, null, 2)}\n`);
+  }
+  process.stdout.write(salida.length ? `${salida.join("\n")}\n` : "ya-estaba\n");
+}
+
+function retirarPermitir(raiz) {
+  const { ruta, config } = leerLocal(raiz);
+  const propias = new Set(reglasAllowDelProyecto(raiz));
+  const allow = config.permissions?.allow;
+  let cambio = false;
+  if (Array.isArray(allow)) {
+    const resto = allow.filter(r => !propias.has(r));
+    if (resto.length !== allow.length) {
+      cambio = true;
+      if (resto.length) config.permissions.allow = resto;
+      else delete config.permissions.allow;
+      if (!Object.keys(config.permissions).length) delete config.permissions;
+    }
+  }
+  if (config.sandbox?.autoAllowBashIfSandboxed === true) {
+    cambio = true;
+    delete config.sandbox.autoAllowBashIfSandboxed;
+    if (!Object.keys(config.sandbox).length) delete config.sandbox;
+  }
+  if (cambio) writeFileSync(ruta, `${JSON.stringify(config, null, 2)}\n`);
+  process.stdout.write(cambio ? "retirado\n" : "ya-estaba\n");
+}
+
 function auditar(raiz) {
   const rutas = [
     { alcance: "global", ruta: join(homedir(), ".claude", "settings.json") },
@@ -279,13 +361,15 @@ if (resolve(process.argv[1] ?? "") === SCRIPT) try {
   if (accion === "instalar" && args.length === 1) instalar(resolve(args[0]));
   else if (accion === "quitar" && args.length === 1) quitar(resolve(args[0]));
   else if (accion === "comprobar" && args.length === 1) process.stdout.write(estaInstalado(resolve(args[0])) ? "instalado\n" : "ausente\n");
+  else if (accion === "permitir" && args.length === 1) permitir(resolve(args[0]));
+  else if (accion === "retirar-permitir" && args.length === 1) retirarPermitir(resolve(args[0]));
   else if (accion === "auditar" && args.length === 1) process.stdout.write(JSON.stringify(auditar(resolve(args[0]))).concat("\n"));
   else if (accion === "decision" && args.length === 2 && args[0] === "--project") {
     const raiz = resolve(args[1]);
     const entrada = JSON.parse(readFileSync(0, "utf8"));
     decidir(raiz, entrada);
   } else {
-    process.stderr.write("uso: permissions-hook.mjs instalar <proyecto> | decision --project <proyecto>\n");
+    process.stderr.write("uso: permissions-hook.mjs instalar <proyecto> | permitir <proyecto> | retirar-permitir <proyecto> | decision --project <proyecto>\n");
     process.exitCode = 2;
   }
 } catch (error) {
