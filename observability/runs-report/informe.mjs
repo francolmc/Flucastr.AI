@@ -243,3 +243,88 @@ export function formatear({ archivos, registros, devueltos }) {
   lineas.push(...lineasFallas(registros));
   return lineas.join("\n");
 }
+
+// Línea base por cambio y tramo (D-03, D-04). «Quién devolvió» sale de la señal o del motivo de relanzamiento, en este orden.
+export const CLASES_DEVOLUCION = ["revisor", "puerta", "verify", "regla del prompt", "otro"];
+const MOTIVOS_REGLA = ["ambiguous", "design", "scope", "access"];
+export const DEFINICION_PRIMER_INTENTO = "Primer intento: la primera fila del tramo, en orden de línea, tiene resultado DONE. Minutos: fecha de la última fila menos la de la primera (filas sin fecha no cuentan; un tramo de una fila da 0).";
+
+// Clase de una devolución: revisor (señal RETURNED o motivo de relanzamiento revisor, antes que cualquier otro), puerta o verify;
+// PAUSED con motivo de regla del prompt; cualquier otro caso, otro.
+export function clasificarDevolucion(r) {
+  const senal = senalDe(r);
+  if (senal === "RETURNED" || r.motivo_relanzamiento === "revisor") return "revisor";
+  const motivo = senal !== "desconocida" ? senal : (r.motivo_relanzamiento ?? "desconocida");
+  if (motivo === "revisor" || motivo === "puerta" || motivo === "verify") return motivo;
+  if (r.resultado === "PAUSED" && MOTIVOS_REGLA.includes(motivo)) return "regla del prompt";
+  return "otro";
+}
+
+function contarDevoluciones(filas) {
+  const conteo = Object.fromEntries(CLASES_DEVOLUCION.map((c) => [c, 0]));
+  for (const r of filas) if (RESULTADOS_FALLA.includes(r.resultado)) conteo[clasificarDevolucion(r)]++;
+  return conteo;
+}
+
+// Minutos de reloj entre la primera y la última fila con fecha válida, en orden de línea; menos de dos da 0.
+function minutosDelTramo(filas) {
+  const tiempos = filas.map((r) => (typeof r.fecha === "string" ? Date.parse(r.fecha) : NaN)).filter(Number.isFinite);
+  if (tiempos.length < 2) return 0;
+  return Math.round((tiempos[tiempos.length - 1] - tiempos[0]) / 60000);
+}
+
+// Por tramo (plan y número), con las filas en orden de línea: primer intento, minutos y devoluciones por clase.
+export function resumirTramos(registros) {
+  const grupos = new Map();
+  for (const r of registros) {
+    const clave = `${r.plan ?? "sin plan"}\u0000${r.tramo ?? "sin tramo"}`;
+    if (!grupos.has(clave)) grupos.set(clave, { tramo: r.tramo ?? "sin tramo", filas: [] });
+    grupos.get(clave).filas.push(r);
+  }
+  return [...grupos.values()].map(({ tramo, filas }) => ({
+    tramo,
+    filas: filas.length,
+    primerIntento: filas[0].resultado === "DONE",
+    minutos: minutosDelTramo(filas),
+    devueltos: contarDevoluciones(filas),
+  }));
+}
+
+// Un cambio: intentos de ruta completa o sin ruta (la corta es tarea local y no entra), DONE y resumen por tramo.
+export function resumirCambio(registros) {
+  const intentos = registros.filter((r) => r.ruta !== "corta");
+  const tramos = resumirTramos(intentos);
+  return {
+    filas: intentos.length,
+    done: intentos.filter((r) => r.resultado === "DONE").length,
+    tramos,
+    primerIntento: tramos.filter((t) => t.primerIntento).length,
+    devueltos: contarDevoluciones(intentos),
+  };
+}
+
+const textoDevueltos = (d) => CLASES_DEVOLUCION.map((c) => `${c} ${d[c]}`).join(", ");
+
+// Texto por cambio. Con `cambio`, solo ese cambio y una línea por tramo; sin él, una línea por cambio.
+export function formatearCambios(registros, { cambio = null } = {}) {
+  const grupos = new Map();
+  for (const r of registros) {
+    if (!grupos.has(r.cambio)) grupos.set(r.cambio, []);
+    grupos.get(r.cambio).push(r);
+  }
+  const nombres = cambio ? [cambio] : [...grupos.keys()].sort();
+  const lineas = [
+    cambio ? `Cambio ${cambio} (carpeta de su runs.jsonl):` : "Por cambio (carpeta de su runs.jsonl; detalle por tramo con --cambio):",
+    DEFINICION_PRIMER_INTENTO,
+  ];
+  for (const nombre of nombres) {
+    const c = resumirCambio(grupos.get(nombre) ?? []);
+    lineas.push(`${nombre}: DONE ${c.done} en ${c.filas} filas; tramos ${c.tramos.length}; DONE al primer intento ${c.primerIntento} de ${c.tramos.length}; devolvieron: ${textoDevueltos(c.devueltos)}.`);
+    if (cambio) {
+      for (const t of c.tramos) {
+        lineas.push(`  tramo ${t.tramo}: ${t.filas} filas; primer intento ${t.primerIntento ? "sí" : "no"}; minutos ${t.minutos}; devolvieron: ${textoDevueltos(t.devueltos)}.`);
+      }
+    }
+  }
+  return lineas.join("\n");
+}
