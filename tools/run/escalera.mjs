@@ -71,6 +71,37 @@ export function diagnostico({ clase, senal }) {
   return `Diagnóstico: clase=${clase}; señal=${senal ?? "desconocida"}; qué hacer=${QUE_HACER[clase] ?? QUE_HACER.tarea}`;
 }
 
+// Diagnóstico de capacidad antes del paso 3 (A7, D-14 y D-17): una línea «Diagnóstico de capacidad (tramo N): 1) …; 2) …; 3) …; 4) …; 5) …»
+// en el plan, con las cinco preguntas respondidas. Lo comparten kit run y kit-escalera. Solo se comprueba la forma.
+export const MAX_DIAGNOSTICO = 2000;
+export const PREGUNTAS_CAPACIDAD = [
+  "¿qué A# o paso falla, y con qué salida o archivo:línea?",
+  "¿qué capacidad falta: contexto, lectura, herramienta, permiso o modelo?",
+  "¿se repite la misma causa en cada intento (sí o no, y cuál)?",
+  "¿qué cambia en el siguiente intento además de repetir el mismo encargo?",
+  "¿qué alternativa más barata se descartó (dividir, corregir el plan, relevo o partial), y por qué?",
+];
+export const CABECERA_DIAGNOSTICO = (tramo) => `Diagnóstico de capacidad (tramo ${tramo ?? 1}): 1) …; 2) …; 3) …; 4) …; 5) …`;
+const FORMA_DIAGNOSTICO = /^1\)\s*(.+?);\s*2\)\s*(.+?);\s*3\)\s*(.+?);\s*4\)\s*(.+?);\s*5\)\s*(.+)$/;
+const RESPUESTA_VACIA = (r) => r.trim() === "" || r.trim() === "…";
+
+// Última línea «Diagnóstico de capacidad (tramo N): …» con las cinco respuestas; null si falta, es muy larga o tiene huecos.
+export function diagnosticoDelPlan(texto, tramo) {
+  let ultimo = null;
+  for (const m of String(texto ?? "").matchAll(new RegExp(`^(?:- )?Diagnóstico de capacidad \\(tramo ${tramo ?? 1}\\):[ \\t]*(.*)$`, "gm"))) ultimo = m[1].trim();
+  if (!ultimo || ultimo.length > MAX_DIAGNOSTICO) return null;
+  const partes = ultimo.match(FORMA_DIAGNOSTICO);
+  return partes && !partes.slice(1).some(RESPUESTA_VACIA) ? ultimo : null;
+}
+
+// Oferta del relanzamiento que sube el nivel (paso 3): con diagnóstico, la aprobación de la persona; sin él, pide el
+// diagnóstico y no nombra el paso 3 (no se propone).
+export function ofertaPasoTres(texto, tramo) {
+  return diagnosticoDelPlan(texto, tramo) !== null
+    ? "Para otro relanzamiento la persona aprueba --paso 3"
+    : `Antes de otro relanzamiento escribe «${CABECERA_DIAGNOSTICO(tramo)}» con las cinco respuestas en el plan y vuelve a lanzar`;
+}
+
 // Últimas n líneas de un texto de salida: solo esto se pasa a clasificar (el stderr del builder puede traer texto del proyecto).
 export function ultimasLineas(texto, n = 40) {
   return String(texto ?? "").split("\n").slice(-n).join("\n");

@@ -44,7 +44,7 @@ For each `- [ ]` step, in order:
 - Fix related issues within scope and record them in *Notes*; record minor decisions there too (with continuity, under *Decisions*).
 - With `decisions.md`, add decisions as new rows there instead; rewrite `notes.md` (its headings, ≤15 lines) per segment and before pausing.
 - Long output (builds, `verify`, listings): show only the tail and errors; use quiet options when available.
-- Wait for long commands (`verify`, builds) with one call. Claude Code: maximum `timeout` or `run_in_background`, then wait for its notice. Pi: `bash` timeout. Codex: `exec_command` in an `exec` cell; if it returns “Script running with cell ID N”, make one `wait` call with that `cell_id` and `yield_time_ms: 300000`; if it returns a `session_id`, make one `write_stdin` call with empty `chars` and `yield_time_ms: 1800000`, repeating only while the command still runs, never every few seconds. Never loop with `sleep`, `tail`, or status polling.
+- Wait for long commands (`verify`, builds) with one call, using the recipe for your tool in `core/references/builder/esperas.md` (kit root, path in ~/.flucastr-ai/raiz). Never loop with `sleep`, `tail`, or status polling.
 - For browser or container validation, use a fixed repository script (`./scripts/<name>.sh` or `./verify`) that runs all journeys and captures in one pass; do not chain standalone `docker run` or `compose run` calls.
 
 ### Canonical counter
@@ -75,6 +75,7 @@ After the other steps are complete, run the *Verification* command **exactly as 
 - Next to each command in *Evidence*, note the `Fingerprint: <12 hex>` line that the CLI prints.
 - **Limit:** 2 runs of *Verification*. A second failure, or the same correction applied twice, returns `PAUSED` with `motivo=verify`, a diagnosis, and handoff; no third attempt.
 - Finish only when acceptance requirements are met, final verification passes, and no steps remain pending. Checkboxes report progress; they are not independent evidence.
+- Before `DONE`, run and record the checks in `core/contracts/return.md` (kit root).
 
 ## Counting, context, and pausing
 
@@ -87,4 +88,4 @@ After the other steps are complete, run the *Verification* command **exactly as 
 
 ## Evidence
 
-In *Evidence*, include each verification command as `$ <comando>`, exactly as written in the plan, followed by its **real** output (the relevant tail, up to about 1.5 KB; never fabricated) and a final `exit N` line with the actual exit code.
+In *Evidence*, include each verification command as `$ <comando>`, exactly as written in the plan, followed by its **real** output (the relevant tail, up to about 1.5 KB; never fabricated) and a final `exit N` line with the actual exit code. Preferred: `scripts/kit evidence <file> "<A# header>" <program> <args…>` runs it without a shell and writes that block.

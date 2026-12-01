@@ -227,6 +227,80 @@ test('A2 valid new segment has no warnings', async () => temporary(async (dir) =
   assert.equal(result.stderr, '', 'una historia nueva no imprime la nota de formato anterior');
 }));
 
+test('A1 code plans require Superficie in Exploration and keep A# routes inside declared scope', async () => temporary(async (dir) => {
+  const file = path.join(dir, 'plan.md');
+  const source = [
+    '---', 'type: code', '---', '# Code plan', '', '## Exploration', 'Superficie: `src/a.js`.',
+    '', '## Scope', '`src/a.js`', '', '## Steps', '### Segment 1', 'Files: `src/a.js`',
+    '- [ ] Edit `src/a.js` for A1. Check: `node --check src/a.js`', '',
+  ].join('\n');
+  await writeFile(file, source);
+  assert.equal(run(file).status, 0, 'Superficie and an in-scope A# route pass');
+
+  await writeFile(file, source.replace('Superficie: `src/a.js`.\n', 'No inventory.\n'));
+  const noSurface = run(file);
+  assert.equal(noSurface.status, 1);
+  assert.match(noSurface.stdout, /plan de código: falta «Superficie:» en ## Exploration/);
+
+  await writeFile(file, source.replace('src/a.js` for A1', 'src/outside.js` for A1'));
+  const outside = run(file);
+  assert.equal(outside.status, 1);
+  assert.match(outside.stdout, /ruta de A# fuera de Files\/Scope\/Scope ampliable: «src\/outside\.js»/);
+
+  const expandable = source.replace('`src/a.js`\n\n## Steps', '`src/a.js`. Scope ampliable: `src/extra.js` if a focused test exposes the dependency.\n\n## Steps').replace('src/a.js` for A1', 'src/extra.js` for A1');
+  await writeFile(file, expandable);
+  assert.equal(run(file).status, 0, 'Scope ampliable routes are accepted');
+
+  await writeFile(file, source.replace('type: code', 'type: docs').replace('Superficie: `src/a.js`.\n', 'No inventory.\n').replace('src/a.js` for A1', 'src/outside.js` for A1'));
+  assert.equal(run(file).status, 0, 'non-code plans keep the prior behavior');
+
+  await writeFile(path.join(dir, 'plan.md'), source);
+  const tranche = path.join(dir, 'tramo-1.md');
+  await writeFile(tranche, '## Steps\n### Segment 1\nFiles: `src/a.js`\n- [ ] Edit `src/a.js` for A1. Check: `node --check src/a.js`\n');
+  assert.equal(run(tranche).status, 0, 'a tranche inherits Exploration from its code plan');
+}));
+
+test('A1 scope folders authorize nested files and a tranche inherits its neighboring plan scope', async () => temporary(async (dir) => {
+  const plan = path.join(dir, 'plan.md');
+  await writeFile(plan, `---\ntype: code\n---\n## Exploration\nSuperficie: \`src/\`.\n\n## Scope\n\`src/\`\n`);
+
+  const rootPlan = `${await readFile(plan, 'utf8')}\n## Steps\n### Segment 1\nFiles: \`docs/plan.md\`\n- [ ] Update \`src/nested/file.js\` for A1. Check: \`node --check src/nested/file.js\`\n`;
+  await writeFile(plan, rootPlan);
+  assert.equal(run(plan).status, 0, 'a folder in Scope allows a nested A# route without repeating it in Files');
+
+  const tranche = path.join(dir, 'tramo-1.md');
+  await writeFile(tranche, '## Steps\n### Segment 1\nFiles: `docs/plan.md`\n- [ ] Update `src/inherited.js` for A1. Check: `node --check src/inherited.js`\n');
+  assert.equal(run(tranche).status, 0, 'a tranche inherits folder Scope from plan.md without repeating the A# route in Files');
+}));
+
+test('A1 recognizes the template type comment in plans and inherited tranches', async () => temporary(async (dir) => {
+  const plan = path.join(dir, 'plan.md');
+  const tramo = path.join(dir, 'tramo-1.md');
+  const steps = '## Steps\n### Segment 1\nFiles: `src/a.js`\n- [ ] Edit `src/outside.js` for A1. Check: `node --check src/outside.js`\n';
+  await writeFile(plan, `---\ntype: code   # docs if the change only touches documents\n---\n## Exploration\nNo inventory.\n\n## Scope\n\`src/a.js\`\n\n${steps}`);
+  await writeFile(tramo, steps);
+  for (const file of [plan, tramo]) {
+    const result = run(file);
+    assert.equal(result.status, 1);
+    assert.match(result.stdout, /plan de código: falta «Superficie:»/);
+    assert.match(result.stdout, /ruta de A# fuera de Files\/Scope\/Scope ampliable: «src\/outside\.js»/);
+  }
+}));
+
+test('A1 checks root files and indented criterion continuations against scope', async () => temporary(async (dir) => {
+  const file = path.join(dir, 'plan.md');
+  const source = '---\ntype: code\n---\n## Exploration\nSuperficie: inventario.\n\n## Scope\n`src/`\n\n## Steps\n### Segment 1\nFiles: `src/a.js`\n- A1: verificar el resultado;\n  revisar `models.json` y `src/other.js`.\n- [ ] Cambiar `src/a.js` (A1). Check: `node --check src/a.js`\n';
+  await writeFile(file, source);
+  const outside = run(file);
+  assert.equal(outside.status, 1);
+  assert.match(outside.stdout, /fuera de Files\/Scope\/Scope ampliable: «models\.json»/);
+  assert.doesNotMatch(outside.stdout, /fuera de Files\/Scope\/Scope ampliable: «src\/other\.js»/);
+  await writeFile(file, source.replace('`src/`\n\n## Steps', '`src/`, `models.json`\n\n## Steps'));
+  assert.doesNotMatch(run(file).stdout, /fuera de Files\/Scope\/Scope ampliable/);
+  await writeFile(file, source.replace('revisar `models.json` y `src/other.js`.', 'revisar `src/outside.js` y `models.json`.').replace('`src/`\n\n## Steps', '`src/a.js`\n\n## Steps'));
+  assert.match(run(file).stdout, /fuera de Files\/Scope\/Scope ampliable: «src\/outside\.js»/);
+}));
+
 test('A2 new segment without A# criteria warns', async () => temporary(async (dir) => {
   const file = path.join(dir, 'sin-a.md');
   await writeFile(file, newStoryPlan().replace(/Acceptance:\n- A1:[^\n]*\n/, ''));

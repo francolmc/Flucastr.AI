@@ -5,7 +5,7 @@ description: "Write a change plan in `changes/<name>/plan.md`, the only document
 
 # Plan a Change
 
-The plan is the whole handoff to a small builder that did not see your conversation. Explore with real evidence (never cite an unseen file), ask every behavior question in Exploration, evaluate, validate, then write stories. One plan covers a cross-layer flow.
+The plan is the full handoff to a context-free builder. Explore with evidence (never cite unseen files), ask behavior questions in Exploration, evaluate, validate, then write stories. One plan covers a cross-layer flow.
 
 ## Template
 
@@ -37,7 +37,9 @@ type: code   # docs: only documents
 ## Steps
 ```
 
-New plans use `format: 2`, the short template in `references/template.md`: only Goal, Scope, Verification, and Steps are required; per segment, Files, A# with a command, TODO, and Segment verification. Without it, every heading and field is required. Fields marked (optional) are for high-risk A# or when they add information.
+New plans use `format: 2`, the short template in `references/template.md`: only Goal, Scope, Verification, and Steps are required; each segment needs Files, A# with a command, TODO, and Segment verification. Otherwise every heading and field is required. Optional fields serve high-risk A# or add useful information.
+
+For code plans, `## Exploration` inventories `Superficie:` as `Cambia`, `Puede cambiar`, and `No tocar`. Trace product paths to importers, tests, wrappers, docs, verification scripts, and byte caps. Classify evidenced paths; state exclusions, not time limits. In `## Scope`, optional `Scope ampliable para <clase>:` lines list user-approved backticked paths or globs; classes: `pruebas`, `inventarios`, `envoltorios`, `documentación`, `registros del cambio`.
 
 Under `## Steps`, each story is a `### Segment N — Story: <outcome>`, dependencies first:
 
@@ -79,7 +81,6 @@ Also write `changes/<name>/decisions.md` (one row per resolved decision) and `no
 
 - At most 8 KB and 3 segments per plan; `review-plan` enforces both. Beyond that, split the work into two plans. Only a line `Excepción de tamaño: <reason>` with a non-empty reason lifts the limit.
 - Two changes in one request: ask the user their order before writing.
-- Explore for 10 minutes at most. Anything still unknown goes under `## Exploration` as a named gap, not further research.
 - Verify only what you touch and its direct dependents: for each A#, the happy path and that criterion's edges.
 
 ## References
@@ -95,6 +96,6 @@ Read only what applies:
 
 ## Before Requesting Approval
 
-Run the executability test, record the executor, and reread as a builder without context. Every A# has a step and verification; dependencies are ordered; no orphan criteria or contradictions; at most three product files per story. Without `format: 2`, each story must identify the real dependencies, including external dependencies beyond the segments and their reasons, contracts to preserve, paths likely to change, and a concrete example of the expected result; if a test uses a path, whether the path may move or be archived and which test must be updated. Any may say “Not applicable”. Run `review-plan`. Tell the user the path; after “yes” set `status: approved`.
+Run executability test; record executor; reread as builder. Check each A# has a step and check, dependencies are ordered, no orphans or contradictions, and ≤3 product files/story. For each story verify real dependencies, including external dependencies beyond the segments and their reasons; contracts to preserve; paths likely to change; a concrete example of the expected result; and whether the path may move or be archived and which test must be updated. Any may say “Not applicable”. Without `format: 2`, identify these explicitly. Run `review-plan`; report the path; after “yes”, set `status: approved`.
 
 If the builder returns `partial`, fix the plan and set `approved` before relaunching; add no stop-condition text, only the next step.

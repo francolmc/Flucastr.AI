@@ -21,8 +21,12 @@ type: code   # docs if the change only touches documents
 ## Goal
 One or two sentences: what will work and for whom.
 
+## Exploration (optional)
+For code plans, add a `Superficie:` inventory grouped as `Cambia`, `Puede cambiar`, and `No tocar`. Include evidenced importers/consumers, tests, wrappers, docs, verification scripts, and byte caps.
+
 ## Scope
 Folders and product files the builder may touch; anything not listed is out of scope.
+Scope ampliable para <clase>: <optional, one line per class (pruebas, inventarios, envoltorios, documentación, registros del cambio): user-approved paths or globs in backticks>
 
 ## Verification
 `<command>` — defines "done"; fails if anything fails from a clean start.

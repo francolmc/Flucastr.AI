@@ -62,27 +62,34 @@ cp core/agents/builder.md "$idioma_neg/core/agents/builder.md"
 if textos_idioma "$idioma_neg"; then fallo "8m: un planner sin la regla de idioma adaptable pasó la comprobación"; fi
 echo "ok 8m: ambos agentes declaran adaptación al idioma y salida española; copia sin la regla falla"
 
-# 8p. receta de write_stdin en Codex: execute-plan trae «1800000» y «session_id», y codex-waits.md trae «session_id»; copias sin «1800000» o sin «session_id» deben fallar
+# 8p. receta de write_stdin en Codex: core/references/builder/esperas.md trae «1800000» y «session_id», execute-plan la nombra, y codex-waits.md trae «session_id»; copias sin «1800000», sin «session_id» o sin la referencia deben fallar
 textos_wstdin() { # $1: raíz del kit
   local r=$1
-  grep -qF '1800000' "$r/core/skills/execute-plan/SKILL.md" || return 1
-  grep -qF 'session_id' "$r/core/skills/execute-plan/SKILL.md" || return 1
+  grep -qF '1800000' "$r/core/references/builder/esperas.md" || return 1
+  grep -qF 'session_id' "$r/core/references/builder/esperas.md" || return 1
+  grep -qF 'core/references/builder/esperas.md' "$r/core/skills/execute-plan/SKILL.md" || return 1
   grep -qF 'session_id' "$r/core/references/planner/codex-waits.md" || return 1
 }
-textos_wstdin . || fallo "8p: falta la receta de write_stdin (session_id y 1800000) en execute-plan, builder o codex-waits.md"
+textos_wstdin . || fallo "8p: falta la receta de write_stdin (session_id y 1800000) en esperas.md, la referencia en execute-plan o codex-waits.md"
 wstdin_sin_1800000="$T8/wstdin_sin_1800000"
-mkdir -p "$wstdin_sin_1800000/core/skills/execute-plan" "$wstdin_sin_1800000/core/agents" "$wstdin_sin_1800000/core/references/planner"
-sed 's/1800000/espera larga/g' core/skills/execute-plan/SKILL.md > "$wstdin_sin_1800000/core/skills/execute-plan/SKILL.md"
-sed 's/1800000/espera larga/g' core/agents/builder.md > "$wstdin_sin_1800000/core/agents/builder.md"
+mkdir -p "$wstdin_sin_1800000/core/skills/execute-plan" "$wstdin_sin_1800000/core/references/builder" "$wstdin_sin_1800000/core/references/planner"
+cp core/skills/execute-plan/SKILL.md "$wstdin_sin_1800000/core/skills/execute-plan/"
+sed 's/1800000/espera larga/g' core/references/builder/esperas.md > "$wstdin_sin_1800000/core/references/builder/esperas.md"
 cp core/references/planner/codex-waits.md "$wstdin_sin_1800000/core/references/planner/"
 if textos_wstdin "$wstdin_sin_1800000"; then fallo "8p: una receta sin «1800000» pasó la comprobación"; fi
 wstdin_sin_session="$T8/wstdin_sin_session"
-mkdir -p "$wstdin_sin_session/core/skills/execute-plan" "$wstdin_sin_session/core/agents" "$wstdin_sin_session/core/references/planner"
-sed 's/session_id/sesion/g' core/skills/execute-plan/SKILL.md > "$wstdin_sin_session/core/skills/execute-plan/SKILL.md"
-sed 's/session_id/sesion/g' core/agents/builder.md > "$wstdin_sin_session/core/agents/builder.md"
+mkdir -p "$wstdin_sin_session/core/skills/execute-plan" "$wstdin_sin_session/core/references/builder" "$wstdin_sin_session/core/references/planner"
+cp core/skills/execute-plan/SKILL.md "$wstdin_sin_session/core/skills/execute-plan/"
+sed 's/session_id/sesion/g' core/references/builder/esperas.md > "$wstdin_sin_session/core/references/builder/esperas.md"
 sed 's/session_id/sesion/g' core/references/planner/codex-waits.md > "$wstdin_sin_session/core/references/planner/codex-waits.md"
 if textos_wstdin "$wstdin_sin_session"; then fallo "8p: una receta sin «session_id» pasó la comprobación"; fi
-echo "ok 8p: receta de write_stdin con «session_id» y «1800000» en execute-plan y builder, «session_id» en codex-waits; copias sin «1800000» o sin «session_id» fallan"
+wstdin_sin_ref="$T8/wstdin_sin_ref"
+mkdir -p "$wstdin_sin_ref/core/skills/execute-plan" "$wstdin_sin_ref/core/references/builder" "$wstdin_sin_ref/core/references/planner"
+sed 's#core/references/builder/esperas.md#otra/espera.md#g' core/skills/execute-plan/SKILL.md > "$wstdin_sin_ref/core/skills/execute-plan/SKILL.md"
+cp core/references/builder/esperas.md "$wstdin_sin_ref/core/references/builder/"
+cp core/references/planner/codex-waits.md "$wstdin_sin_ref/core/references/planner/"
+if textos_wstdin "$wstdin_sin_ref"; then fallo "8p: un execute-plan sin la referencia a esperas.md pasó la comprobación"; fi
+echo "ok 8p: receta de write_stdin con «session_id» y «1800000» en core/references/builder/esperas.md, referencia desde execute-plan, «session_id» en codex-waits; copias sin esas cadenas o sin la referencia fallan"
 
 # 8u. verificación ya hecha: execute-plan trae «kit-verificado.mjs estado» y «Fingerprint: <12 hex>», y planner.md trae «kit-verificado.mjs estado»; copias sin esas cadenas deben fallar
 textos_proceso_rapido() { # $1: raíz del kit

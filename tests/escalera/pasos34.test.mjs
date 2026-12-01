@@ -29,6 +29,7 @@ segment: 1
 
 ## Decisions already taken
 - Resuelto: el archivo creado.txt es el único entregable.
+- Diagnóstico de capacidad (tramo 1): 1) A1 falla en verify con salida simulada 1; 2) capacidad: ninguna, la falla es del entorno de prueba; 3) sí, la misma causa en cada intento; 4) el siguiente intento cambia el nivel del builder y no el encargo; 5) dividir el plan se descartó porque el entregable es un solo archivo, y partial por no haber avance parcial.
 
 ## Scope
 - \`creado.txt\`

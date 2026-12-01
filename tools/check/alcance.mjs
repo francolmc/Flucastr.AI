@@ -16,6 +16,7 @@ const EXTENSIONES = /\.(mjs|cjs|js|ts|sh|md|json|ya?ml|lock|lockb|txt|test\.mjs|
 const RE_SECCION = /^## (Scope|Alcance)\s*$/;
 const RE_EXCLUSION = /(Fuera\b|Out of scope|Excluded\b|No tocar|No modificar)/;
 const RE_TRAMO_LINEA = /^(Scope|Files):\s*(.*)$/;
+const RE_AMPLIABLE = /^\s*Scope ampliable para (pruebas|inventarios|envoltorios|documentación|registros del cambio):\s*(.*)$/i;
 
 // Devuelve las líneas de la primera sección Scope/Alcance, o null.
 function seccion(texto) {
@@ -93,8 +94,8 @@ export function clasificarRuta(ruta, alcance) {
   if (esProhibida(ruta, alcance)) return "prohibida";
   const inc = especificidad(alcance.incluidas, ruta);
   const exc = especificidad(alcance.excluidas, ruta);
-  if (inc < 0 && exc < 0) return "fuera";
-  return exc >= inc ? "excluida" : "dentro";
+  if (inc >= 0 || exc >= 0) return exc >= inc ? "excluida" : "dentro";
+  return especificidad(alcance.ampliables ?? [], ruta) >= 0 ? "ampliable" : "fuera";
 }
 
 // Texto que el builder no puede cambiar: el cuerpo de Scope y las líneas de criterios A#.
@@ -115,6 +116,7 @@ export function parsearAlcance(texto, { segmento, tramos = [] } = {}) {
 
   const incluidas = [];
   const excluidas = [];
+  const ampliables = [];
   const avisos = [];
   let error = null;
 
@@ -135,7 +137,15 @@ export function parsearAlcance(texto, { segmento, tramos = [] } = {}) {
     const corte = linea.search(RE_EXCLUSION);
     const antes = corte < 0 ? linea : linea.slice(0, corte);
     const despues = corte < 0 ? "" : linea.slice(corte);
-    tokensGraves(antes).forEach(t => registrar(t, incluidas, "plan"));
+    if (/^\s*Scope ampliable\b/i.test(linea)) {
+      // Un nombre de clase reconocido y sus rutas explícitas son necesarios; nunca inferimos hermanos.
+      const ampliable = antes.match(RE_AMPLIABLE);
+      if (ampliable) {
+        for (const token of tokensGraves(ampliable[2])) registrar(token, ampliables, `Scope ampliable para ${ampliable[1].toLowerCase()}`);
+      }
+    } else {
+      tokensGraves(antes).forEach(t => registrar(t, incluidas, "plan"));
+    }
     tokensGraves(despues, true).forEach(t => registrar(t, excluidas, "plan"));
   }
   if (error) return sinVerificar(error);
@@ -154,9 +164,9 @@ export function parsearAlcance(texto, { segmento, tramos = [] } = {}) {
   }
 
   if (incluidas.length === 0) return sinVerificar("Scope sin rutas");
-  const alcance = { incluidas, excluidas };
+  const alcance = { incluidas, excluidas, ampliables };
   if (incluidas.every(i => clasificarRuta(i.ruta, alcance) === "excluida")) {
     return sinVerificar("la exclusión cubre todo lo incluido");
   }
-  return { estado: "ok", motivo: null, incluidas, excluidas, avisos };
+  return { estado: "ok", motivo: null, incluidas, excluidas, ampliables, avisos };
 }

@@ -53,6 +53,51 @@ test("Scope: la exclusión se extiende hasta fin de línea tras punto y coma", (
   assert.equal(clasificarRuta("verify", a), "dentro");
 });
 
+test("A3: Scope ampliable solo autoriza patrones explícitos de una clase reconocida", () => {
+  const a = parsearAlcance(plan("`src/a.mjs`\nScope ampliable para pruebas: `tests/modulo/**`"));
+  assert.equal(a.estado, "ok");
+  assert.equal(clasificarRuta("tests/modulo/a.test.mjs", a), "ampliable");
+  assert.equal(clasificarRuta("tests/otro/a.test.mjs", a), "fuera");
+
+  const sinClase = parsearAlcance(plan("`src/a.mjs`\nScope ampliable: `tests/**`"));
+  assert.equal(clasificarRuta("tests/a.test.mjs", sinClase), "fuera");
+  const claseDesconocida = parsearAlcance(plan("`src/a.mjs`\nScope ampliable para dependencias: `vendor/**`"));
+  assert.equal(clasificarRuta("vendor/a.js", claseDesconocida), "fuera");
+});
+
+test("A3: las exclusiones y prohibiciones prevalecen sobre Scope ampliable", () => {
+  const a = parsearAlcance(plan("`src/a.mjs`\nScope ampliable para pruebas: `tests/**`\nFuera: `tests/secretas/`"));
+  assert.equal(clasificarRuta("tests/ok/a.test.mjs", a), "ampliable");
+  assert.equal(clasificarRuta("tests/secretas/a.test.mjs", a), "excluida");
+  assert.equal(clasificarRuta("tests/.env", a), "prohibida");
+});
+
+test("A3: una exclusión escrita en una línea Scope ampliable se conserva", () => {
+  for (const linea of [
+    "Scope ampliable para pruebas: `tests/**`. Fuera: `tests/secretas/`",
+    "Scope ampliable para pruebas: ninguna; No tocar `tests/secretas/`",
+    "Scope ampliable para dependencias: `vendor/**`. No tocar `tests/secretas/`",
+  ]) {
+    const a = parsearAlcance(plan(`\`src/a.mjs\`\n${linea}`));
+    assert.equal(clasificarRuta("tests/secretas/a.test.mjs", a), "excluida", linea);
+    assert.equal(clasificarRuta("vendor/a.js", a), "fuera", linea);
+  }
+});
+
+test("A3: la línea de Scope ampliable de ambas plantillas, rellenada, la reconoce el parser", () => {
+  for (const relativa of ["../../templates/plan.md", "../../core/skills/plan-change/references/template.md"]) {
+    const texto = readFileSync(fileURLToPath(new URL(relativa, import.meta.url)), "utf8");
+    const linea = texto.split("\n").find(l => l.startsWith("Scope ampliable"));
+    assert.ok(linea, `${relativa}: falta la línea de Scope ampliable`);
+    for (const clase of ["pruebas", "inventarios", "envoltorios", "documentación", "registros del cambio"]) {
+      assert.ok(linea.includes(clase), `${relativa}: no nombra la clase ${clase}`);
+      const rellena = linea.replace("<clase>", clase).replace(/<[^>]*>$/, "`extra/**`");
+      const a = parsearAlcance(plan(`\`src/a.mjs\`\n${rellena}`));
+      assert.equal(clasificarRuta("extra/a.mjs", a), "ampliable", `${relativa}: ${rellena}`);
+    }
+  }
+});
+
 test("A1: la exclusión más específica gana y el empate excluye", () => {
   const ancha = parsearAlcance(plan("`tests/**`. Fuera: `tests/kit-check/`."));
   assert.equal(clasificarRuta("tests/kit-check/a.mjs", ancha), "excluida");
