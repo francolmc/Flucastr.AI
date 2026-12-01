@@ -31,7 +31,15 @@ instalar_hook_permisos_claude() {
   if permitidas="$(node "$RAIZ/scripts/permissions-hook.mjs" permitir "$PROYECTO" 2>&1)"; then
     while IFS= read -r linea; do
       case "$linea" in
-        agregada:*) echo "  regla allow agregada: ${linea#agregada:} ($PROYECTO/.claude/settings.local.json)" ;;
+        agregada:*)
+          local regla="${linea#agregada:}"
+          echo "  regla allow agregada: $regla ($PROYECTO/.claude/settings.local.json)"
+          registrar allow-claude "$archivo_permisos" "$regla"
+          ;;
+        agregado:sandbox.autoAllowBashIfSandboxed:true)
+          echo "  ajuste agregado: sandbox.autoAllowBashIfSandboxed:true ($PROYECTO/.claude/settings.local.json)"
+          registrar sandbox-allow "$archivo_permisos" "sandbox.autoAllowBashIfSandboxed=true"
+          ;;
         agregado:*) echo "  ajuste agregado: ${linea#agregado:} ($PROYECTO/.claude/settings.local.json)" ;;
         ya-estaba) echo "  reglas allow del proyecto ya estaban" ;;
         *) [ -n "$linea" ] && echo "  AVISO: resultado inesperado de permitir ($linea)" ;;

@@ -7,6 +7,7 @@ if [ -n "$PROYECTO" ]; then
   MANTENER="$MANIFIESTO.tmp"
   hallados=0
   copias=0
+  settings_local_creado=0
   : > "$MANTENER"
   while IFS= read -r linea || [ -n "$linea" ]; do
     IFS=$'\t' read -r tipo ruta extra <<< "$linea"
@@ -142,16 +143,54 @@ if [ -n "$PROYECTO" ]; then
           fi
         fi
         ;;
+      allow-claude)
+        if [ "$ruta" = "$AJUSTES" ]; then
+          quitar=1
+          hallados=$((hallados + 1))
+          if [ "$SIMULAR" = 1 ]; then
+            decir "SIMULACIÓN: quitaría solo la regla allow registrada '$extra' de: $AJUSTES"
+          else
+            resultado="$(node "$RAIZ/scripts/permissions-hook.mjs" retirar-allow "$PROYECTO" "$extra" < /dev/null 2>&1)" || resultado="error"
+            decir "  regla allow propia ($resultado): $extra en $AJUSTES"
+          fi
+        fi
+        ;;
+      sandbox-excluded)
+        if [ "$ruta" = "$SETTINGS" ] && [ "${extra:-}" = docker ]; then
+          quitar=1
+          hallados=$((hallados + 1))
+          if [ "$SIMULAR" = 1 ]; then
+            decir "SIMULACIÓN: quitaría la exclusión Docker registrada de: $SETTINGS"
+          else
+            resultado="$(node "$RAIZ/adapters/claude-code/sandbox.mjs" quitar-exclusion docker "$SETTINGS" < /dev/null 2>&1)" || resultado="error"
+            decir "  exclusión Docker propia ($resultado): $SETTINGS"
+          fi
+        fi
+        ;;
+      sandbox-allow)
+        if [ "$ruta" = "$AJUSTES" ] && [ "${extra:-}" = "sandbox.autoAllowBashIfSandboxed=true" ]; then
+          quitar=1
+          hallados=$((hallados + 1))
+          if [ "$SIMULAR" = 1 ]; then
+            decir "SIMULACIÓN: quitaría el autoAllow registrado de: $AJUSTES"
+          else
+            resultado="$(node "$RAIZ/scripts/permissions-hook.mjs" retirar-autoallow "$PROYECTO" < /dev/null 2>&1)" || resultado="error"
+            decir "  autoAllow propio ($resultado): $AJUSTES"
+          fi
+        fi
+        ;;
       hook-permisos)
-        # hook de permisos y reglas allow generadas de este proyecto: solo lo del kit en su settings.local.json
+        # Los manifiestos nuevos registran cada allow exacto; los antiguos usaban recalculado.
         if [ "$ruta" = "$AJUSTES" ] && [ "${extra:-}" = claude ]; then
           quitar=1
           hallados=$((hallados + 1))
           if [ "$SIMULAR" = 1 ]; then
-            decir "SIMULACIÓN: quitaría el hook de permisos y sus reglas allow de: $AJUSTES"
+            decir "SIMULACIÓN: quitaría el hook de permisos de: $AJUSTES"
           else
-            resultado="$(node "$RAIZ/scripts/permissions-hook.mjs" retirar-permitir "$PROYECTO" < /dev/null 2>&1)" || resultado="error"
-            decir "  reglas allow del kit ($resultado): $AJUSTES"
+            if ! grep -qF "allow-claude$(printf '\t')$AJUSTES$(printf '\t')" "$MANIFIESTO"; then
+              resultado="$(node "$RAIZ/scripts/permissions-hook.mjs" retirar-permitir "$PROYECTO" < /dev/null 2>&1)" || resultado="error"
+              decir "  reglas allow heredadas ($resultado): $AJUSTES"
+            fi
             resultado="$(node "$RAIZ/scripts/permissions-hook.mjs" quitar "$PROYECTO" < /dev/null 2>&1)" || resultado="error"
             decir "  hook de permisos ($resultado): $AJUSTES"
             rmdir "$PROYECTO/.claude" 2>/dev/null || true # solo si quedó vacía
@@ -170,6 +209,13 @@ if [ -n "$PROYECTO" ]; then
             decir "  hook de progreso ($resultado): $AJUSTES"
             rmdir "$PROYECTO/.claude" 2>/dev/null || true # solo si quedó vacía
           fi
+        fi
+        ;;
+      settings-local-creado)
+        if [ "$ruta" = "$AJUSTES" ]; then
+          quitar=1
+          hallados=$((hallados + 1))
+          settings_local_creado=1
         fi
         ;;
       hook-compact)
@@ -216,6 +262,9 @@ if [ -n "$PROYECTO" ]; then
     if [ "$quitar" = 0 ]; then printf '%s\n' "$linea" >> "$MANTENER"; fi
   done < "$MANIFIESTO"
 
+  if [ "$settings_local_creado" = 1 ] && [ "$SIMULAR" = 0 ] && [ -f "$AJUSTES" ] && [ ! -L "$AJUSTES" ]; then
+    node -e 'const fs=require("fs"); const f=process.argv[1]; try { const j=JSON.parse(fs.readFileSync(f,"utf8")); const vacio=j && Object.getPrototypeOf(j)===Object.prototype && (Object.keys(j).length===0 || (Object.keys(j).length===1 && j.permissions && Object.keys(j.permissions).length===1 && Array.isArray(j.permissions.allow) && j.permissions.allow.length===0)); if (vacio) { fs.unlinkSync(f); console.log("  settings.local.json creado por el kit y vacío: eliminado"); } } catch {}' "$AJUSTES"
+  fi
   if [ "$copias" = 1 ]; then
     decir "  (las copias no se editan: si cambiaste algo dentro, se pierde)"
   fi

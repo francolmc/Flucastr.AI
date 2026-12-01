@@ -99,9 +99,28 @@ function rutasScriptDelComando(raiz, comando) {
       return null;
     }
   }
-  // Gestores e intérpretes no permiten identificar de forma unívoca el script ejecutado.
+  // Un script de gestor solo se permite cuando se declaró la línea completa y su manifiesto
+  // (y lockfile, si existe) sigue idéntico a HEAD. No se autorizan comandos de instalación/ejecución arbitrarios.
   const binario = palabras[0];
-  if (["npm", "pnpm", "yarn", "bun", "bash", "sh", "zsh", "python", "python3"].includes(binario)) return null;
+  if (["npm", "pnpm", "yarn", "bun"].includes(binario)) {
+    const m = comando.match(/^(?:npm|pnpm|yarn|bun) (?:(?:run) )?([A-Za-z0-9:_-]+)$/);
+    if (!m) return null;
+    const packagePath = join(raiz, "package.json");
+    if (!existsSync(packagePath)) return null;
+    let paquete;
+    try { paquete = JSON.parse(readFileSync(packagePath, "utf8")); } catch { return null; }
+    const script = paquete?.scripts?.[m[1]];
+    // Solo identifica un intérprete explícito con una ruta única; scripts compuestos o binarios opacos
+    // conservan la aprobación normal en vez de ampliar allow.
+    const ejecucion = typeof script === "string"
+      ? script.match(/^(?:node(?: --test)?|python3?|bash|sh) ([A-Za-z0-9_./-]+\.(?:mjs|cjs|js|sh|py))$/)
+      : null;
+    if (!ejecucion || !rutaRelativaSegura(raiz, ejecucion[1])) return null;
+    rutas.push(ejecucion[1]);
+    const manifiestos = ["package.json", "pnpm-workspace.yaml", "pnpm-lock.yaml", "package-lock.json", "yarn.lock", "bun.lock", "bun.lockb"];
+    rutas.push(...manifiestos.filter(ruta => existsSync(join(raiz, ruta))));
+  }
+  if (["bash", "sh", "zsh", "python", "python3"].includes(binario)) return null;
   if (binario === "node" && rutas.length === 0) return null;
   return rutas;
 }
@@ -113,8 +132,9 @@ function comandoSeguro(raiz, comando) {
   if (!declarados.includes(comando)) return false;
   const scripts = rutasScriptDelComando(raiz, comando);
   if (!scripts) return false;
-  // Estas rutas son obligatorias para cualquier permiso de verificación.
-  const protegidas = ["verify", "verificacion/rapida.mjs", ...scripts];
+  // verify se mantiene protegido para cualquier permiso de verificación; la comprobación rápida
+  // solo se protege cuando forma parte del comando declarado (ya incluido en scripts).
+  const protegidas = ["verify", ...scripts];
   return sinCambiosEnHead(raiz, [...new Set(protegidas)]);
 }
 
@@ -244,6 +264,33 @@ function permitir(raiz) {
   process.stdout.write(salida.length ? `${salida.join("\n")}\n` : "ya-estaba\n");
 }
 
+function retirarAllowPropio(raiz, regla) {
+  const { ruta, config } = leerLocal(raiz);
+  const allow = config.permissions?.allow;
+  const indice = Array.isArray(allow) ? allow.indexOf(regla) : -1;
+  if (indice < 0) {
+    process.stdout.write("ya-estaba\n");
+    return;
+  }
+  allow.splice(indice, 1);
+  if (!allow.length) delete config.permissions.allow;
+  if (!Object.keys(config.permissions ?? {}).length) delete config.permissions;
+  writeFileSync(ruta, `${JSON.stringify(config, null, 2)}\n`);
+  process.stdout.write("retirado\n");
+}
+
+function retirarAutoAllowPropio(raiz) {
+  const { ruta, config } = leerLocal(raiz);
+  if (config.sandbox?.autoAllowBashIfSandboxed !== true) {
+    process.stdout.write("ya-estaba\n");
+    return;
+  }
+  delete config.sandbox.autoAllowBashIfSandboxed;
+  if (!Object.keys(config.sandbox).length) delete config.sandbox;
+  writeFileSync(ruta, `${JSON.stringify(config, null, 2)}\n`);
+  process.stdout.write("retirado\n");
+}
+
 function retirarPermitir(raiz) {
   const { ruta, config } = leerLocal(raiz);
   const propias = new Set(reglasAllowDelProyecto(raiz));
@@ -363,6 +410,8 @@ if (resolve(process.argv[1] ?? "") === SCRIPT) try {
   else if (accion === "comprobar" && args.length === 1) process.stdout.write(estaInstalado(resolve(args[0])) ? "instalado\n" : "ausente\n");
   else if (accion === "permitir" && args.length === 1) permitir(resolve(args[0]));
   else if (accion === "retirar-permitir" && args.length === 1) retirarPermitir(resolve(args[0]));
+  else if (accion === "retirar-allow" && args.length === 2) retirarAllowPropio(resolve(args[0]), args[1]);
+  else if (accion === "retirar-autoallow" && args.length === 1) retirarAutoAllowPropio(resolve(args[0]));
   else if (accion === "auditar" && args.length === 1) process.stdout.write(JSON.stringify(auditar(resolve(args[0]))).concat("\n"));
   else if (accion === "decision" && args.length === 2 && args[0] === "--project") {
     const raiz = resolve(args[1]);

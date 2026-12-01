@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
+// Ejecuta también la matriz de repos temporales, incluidos dispositivos y sus negativas.
+import "./run.mjs";
 import { clasificarRuta, parsearAlcance } from "../../tools/check/alcance.mjs";
 import { codigoSalida, crearInforme, tabla } from "../../tools/check/informe.mjs";
 
