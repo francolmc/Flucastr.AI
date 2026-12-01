@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Punto de entrada único del kit: `scripts/kit <subcomando> [argumentos…]`.
 // Reenvía al destino del subcomando con sus argumentos; salida y código son los del destino (stdio heredado).
-// Subcomandos: run, await, check, scope, close, escalera, report, ventanas. Ver --help.
+// Subcomandos: run, await, check, scope, close, escalera, evidence, report, ventanas. Ver --help.
 // SIGINT, SIGTERM y SIGHUP se reenvían al hijo; si el hijo muere por señal, kit muere por la misma señal.
 import { spawn } from "node:child_process";
 import { dirname, resolve } from "node:path";
@@ -18,6 +18,7 @@ const DESTINOS = {
   scope: ["runtime/kit-scope.mjs"],
   close: ["runtime/kit-close.mjs"],
   escalera: ["runtime/kit-escalera.mjs"],
+  evidence: ["runtime/kit-evidence.mjs"],
   report: ["observability/runs-report.mjs"],
   ventanas: ["scripts/resolver.mjs", "ventanas"],
 };
@@ -31,6 +32,7 @@ Subcomandos:
   scope      revisa el alcance de un plan (kit-scope)
   close      cierra un plan (kit-close)
   escalera   escalera de recuperación de un plan (kit-escalera)
+  evidence   registra en Evidence un comando sin shell: cola real y exit (kit-evidence)
   report     informe de corridas (runs-report)
   ventanas   ventana efectiva por proyecto, herramienta y agente (resolver)
 `;

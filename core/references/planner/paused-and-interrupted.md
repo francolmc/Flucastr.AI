@@ -31,6 +31,33 @@ The run stops and asks for advice. The planner writes one line `Consejo (tramo N
 
 After two relaunches are used, including any counted `infra` relaunches, continue here when at least one failure was `tarea` (including `RETURNED`): the builder may run one level higher, one relaunch more. Ask one closed question offering this step or `partial`; require the person's explicit yes every time. Do not offer step 3 when two relaunches are not used or there was no task failure. Claude Code raises the level through the subagent's `model` parameter, for that launch only. Codex uses `kit run --paso 3`. Pi has no single-launch mechanism (`kit run` maps only Codex): describe that limit and offer `partial` unless the person can explicitly authorize an applicable way to launch step 3. A step 3 that fails by task closes the ladder and makes step 4 eligible.
 
+Before offering step 3, write the capacity diagnosis below and check the cheaper options in its order. `kit-escalera.mjs` does not propose step 3, and refuses `--paso 3`, until the diagnosis line is in the plan.
+
+## Capacity diagnosis before step 3
+
+Write one line in *Notes*: `Diagnóstico de capacidad (tramo N): 1) …; 2) …; 3) …; 4) …; 5) …`, at most 2000 characters, with the five answers in order:
+
+1. Which `A#` or step fails, with the output or `file:line`?
+2. Which capacity is missing: context, reading, tool, permission, or model?
+3. Does the same cause repeat in every attempt (yes or no, and which)?
+4. What changes in the next attempt besides repeating the same assignment?
+5. Which cheaper option was rejected (plan correction, split, relief, or `partial`), and why?
+
+The command checks the form (five non-empty answers, no `…`), not whether the answers are true. Each step 3 still needs the person's explicit yes.
+
+Cheaper options, in order:
+
+- **Plan correction** (class `plan`, or a diagnosis that points at the plan): show the exact correction in `changes/` (at most five lines) and ask for an explicit yes before relaunching. The builder never edits *Scope* or *Acceptance*.
+- **Gate handoff** (class `tarea` from `verify` or the mechanical gate): the relaunch carries the handoff with the failing items. Before any repeat, confirm that it names the failing `A#` or check; if it does not, fix the handoff first.
+- **Repeated defect**: if the same `file:line` or `A#` returns in two consecutive attempts, do not relaunch the same assignment. Answer question 3 with yes and choose plan correction, split, or `partial`.
+- **Environment** (class `entorno`): never raise the level. Fix the named environment issue, then relaunch without an extra run.
+- **Split**: divide the segment into smaller segments in `changes/` and approve the plan again.
+- **Partial**: pause with a resumable note in *Notes* and set `status: partial`; the planner reviews and reapproves before resuming.
+
+### Pi
+
+Pi has no single-launch mechanism (`kit run` maps only Codex), so step 3 is not offered with Pi unless the person explicitly authorizes an applicable way to launch it; otherwise offer `partial`. The real alternatives with Pi are split, plan correction, relief (step 4, with a yes and `--tokens`), or `partial`. Pi subagent runs are not verified: a real run needs model calls and network access. Record that limit in *Notes*; do not assume a higher level ran.
+
 ### Step 4: relief to the planner (needs a yes)
 
 Only after a step 3 that failed by task. The planner takes the remaining work. Ask one closed question offering step 4 with the estimate from `--tokens entrada,caché,salida` (builder and planner, labeled as estimate; «sin tarifa» when there is no rate), or `partial`. Do not offer step 4 before that failure. Without an explicit yes to step 4, nothing runs. If the relief finishes DONE, close with `--resuelto --revision-aprobada --paso 4`.

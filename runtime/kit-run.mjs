@@ -31,7 +31,7 @@ import { ejecutarPuerta, herramientasFaltantes, textoParaBuilder, textoParaRevis
 import { crearResolutoresPerfil } from "../tools/run/profiles.mjs";
 import { medir, registrar } from "../tools/run/registro.mjs";
 import { clasificar } from "../tools/run/clasificar.mjs";
-import { MAX_CONSEJO, MAX_RELANZAMIENTOS, consejoDelPlan, decidir, diagnostico, historial, ultimasLineas } from "../tools/run/escalera.mjs";
+import { CABECERA_DIAGNOSTICO, MAX_CONSEJO, MAX_RELANZAMIENTOS, consejoDelPlan, decidir, diagnostico, diagnosticoDelPlan, historial, ofertaPasoTres, ultimasLineas } from "../tools/run/escalera.mjs";
 import { decisionesUsadas, handoff } from "../tools/run/handoff.mjs";
 import { crearComando } from "../tools/run/commands.mjs";
 import { conNivelSuperior, nivelSuperiorDe } from "../tools/run/nivel.mjs";
@@ -226,6 +226,11 @@ async function main() {
       console.error(`error: --paso 3 solo vale con la escalera de ${planRel} agotada (${h.usados} relanzamientos y ${h.fallasTarea} fallas de tarea en runs.jsonl) y sin paso 3 previo`);
       process.exit(2);
     }
+    // A7 (D-14, D-17): sin el diagnóstico de capacidad escrito en el plan no hay paso 3, ni como oferta ni como corrida.
+    if (diagnosticoDelPlan(texto0, tramo) === null) {
+      console.error(`error: --paso 3 exige el diagnóstico de capacidad en el plan («${CABECERA_DIAGNOSTICO(tramo)}», con las cinco respuestas)`);
+      process.exit(2);
+    }
     let superior = null;
     try { superior = nivelSuperiorDe(RAIZ_KIT); } catch (e) { uso(`no pude leer la configuración del builder (${e.message})`); }
     if (superior === null) {
@@ -234,7 +239,7 @@ async function main() {
     }
   } else if (h.usados >= MAX_RELANZAMIENTOS && h.fallasTarea >= 1) {
     // Cupo gastado solo por infraestructura (sin falla de tarea) corre una vez sin relanzar.
-    console.error(`error: la escalera de ${planRel} está agotada (${h.usados} relanzamientos en runs.jsonl); no se relanza. Para otro relanzamiento la persona aprueba --paso 3, o aparta runs.jsonl si el plan se rehízo.`);
+    console.error(`error: la escalera de ${planRel} está agotada (${h.usados} relanzamientos en runs.jsonl); no se relanza. ${ofertaPasoTres(texto0, tramo)}, o aparta runs.jsonl si el plan se rehízo.`);
     process.exit(2);
   }
   const pideConsejo = h.fallasTarea >= 2 && h.paso < 2 && h.usados < MAX_RELANZAMIENTOS;
@@ -293,7 +298,7 @@ async function main() {
       final = { pausa: true, motivo, msg: `paso 2: escribe «Consejo (tramo ${tramo ?? 1}): …» y vuelve a lanzar. Fallo: ${msg}`, clase: "tarea", senal };
       return false;
     }
-    final = { pausa: true, motivo, msg: `escalera agotada: ${msg}${pasoTres ? "" : ". Para otro relanzamiento la persona aprueba --paso 3"}`, clase: "tarea", senal };
+    final = { pausa: true, motivo, msg: `escalera agotada: ${msg}${pasoTres ? "" : `. ${ofertaPasoTres(texto0, tramo)}`}`, clase: "tarea", senal };
     return false;
   };
   // Señal de progreso: el log va junto al plan; bloqueo «corte por tope» lo escribe kit run (origen kitrun).

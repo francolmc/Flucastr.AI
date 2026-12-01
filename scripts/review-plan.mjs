@@ -35,6 +35,11 @@ avisos «decisiones:»; formato en records.md). Sin decisions.md solo avisa si e
 
 const productPath = (value) => !/\.md\b/i.test(value) && !/(^|\/)(test|tests|pruebas|spec|specs)(\/|$)/i.test(value);
 const routeTokens = (text) => [...text.matchAll(/(?:^|[\s`(])((?:\.?\/?[\w@.-]+\/)+[\w@.-]*\/?)(?=$|[\s`,;)])/gm)].map((m) => m[1]);
+// La detección de A# también necesita archivos de raíz, sin alterar la heurística de tamaño.
+const criterionPaths = (text) => [...new Set([
+  ...routeTokens(text),
+  ...[...text.matchAll(/(?:^|[\s`(])([\w@-]+(?:\.[\w-]+)+)(?=$|[\s`,;:)])/gm)].map((m) => m[1]),
+])];
 const SERVICE_MARKERS = /docker|compose|VERIFY_RAPIDO|\.\/verify|playwright|e2e|psql|redis|localhost/i;
 const COMMAND_RE = /^(?:node|npm|pnpm|yarn|bun|deno|bash|sh|git|curl|wget|python(?:3)?|pytest|vitest|playwright|docker|make|cargo|go|tsc|eslint|prettier)\b|^\.\/(?:verify|scripts\/\S+|node_modules\/\.bin\/\S+)/i;
 const frontmatterFormat = (source) => {
@@ -44,6 +49,19 @@ const frontmatterFormat = (source) => {
   if (end < 0) return null;
   return lines.slice(1, end).find((line) => /^format\s*:/.test(line.trim()))?.split(':')[1].trim() ?? null;
 };
+const frontmatterValue = (source, key) => {
+  const lines = source.split(/\r?\n/);
+  if (lines[0]?.trim() !== '---') return null;
+  const end = lines.findIndex((line, index) => index > 0 && line.trim() === '---');
+  if (end < 0) return null;
+  return lines.slice(1, end).find((line) => new RegExp(`^${key}\\s*:`).test(line.trim()))?.split(':').slice(1).join(':').replace(/\s+#.*$/, '').trim() ?? null;
+};
+const planDeCodigo = async (file, source) => {
+  if (frontmatterValue(source, 'type') === 'code') return { code: true, source };
+  if (!/^tramo-\d+\.md$/i.test(path.basename(file))) return { code: false, source };
+  const plan = await readFile(path.join(path.dirname(file), 'plan.md'), 'utf8').catch(() => '');
+  return { code: frontmatterValue(plan, 'type') === 'code', source: plan };
+};
 // «format: 2» en el frontmatter; un tramo-N.md hereda la marca de su plan.md vecino.
 const formatoCorto = async (file, source) => {
   if (frontmatterFormat(source) === '2') return true;
@@ -52,7 +70,7 @@ const formatoCorto = async (file, source) => {
   return frontmatterFormat(plan) === '2';
 };
 
-function analyze(source, file, corto = false) {
+function analyze(source, file, corto = false, planDeCodigo = false, superficieValida = false, scopeSource = source) {
   const lines = source.split(/\r?\n/);
   const warnings = [];
   const warn = (line, message) => warnings.push(`${file}:${line}: ${message}`);
@@ -65,6 +83,10 @@ function analyze(source, file, corto = false) {
   const storyTitle = (line) => line.match(/Story\s*:\s*(.*)$/i)?.[1].trim() ?? '';
   const hasNewFormat = lines.some(isNewStory) || lines.some((line) => /^\s*(?:WHEN\b|TODO\s*:)/i.test(line));
   const stepsHeader = lines.findIndex((line) => /^##\s+Steps\s*$/i.test(line.trim()));
+  if (planDeCodigo && !superficieValida) {
+    const explorationHeader = lines.findIndex((line) => /^##\s+Exploration\s*$/i.test(line.trim()));
+    warn(explorationHeader < 0 ? 1 : explorationHeader + 1, 'plan de código: falta «Superficie:» en ## Exploration');
+  }
   if (stepsHeader < 0) {
     if (hasNewFormat) warn(1, 'el plan nuevo no contiene ## Steps');
     return warnings;
@@ -97,6 +119,29 @@ function analyze(source, file, corto = false) {
     const relevant = lines.slice(chunk.start, chunk.end);
     const chunkText = relevant.join('\n');
     const chunkLine = chunk.start + 1;
+    if (planDeCodigo) {
+      const scopeLines = scopeSource.split(/\r?\n/);
+      const scopeHeader = scopeLines.findIndex((line) => /^##\s+Scope\s*$/i.test(line.trim()));
+      const scopePaths = [];
+      if (scopeHeader >= 0) {
+        for (let i = scopeHeader + 1; i < scopeLines.length && !/^##\s+/.test(scopeLines[i]); i++) {
+          if (!/\b(?:no tocar|fuera de alcance|excluid[oa]s?)\b/i.test(scopeLines[i])) scopePaths.push(...criterionPaths(scopeLines[i]));
+        }
+      }
+      const filesPaths = relevant.filter((line) => /(?:^|\s)(?:[-*]\s*)?Files\s*:/i.test(line)).flatMap(criterionPaths);
+      const allowed = [...scopePaths, ...filesPaths];
+      relevant.forEach((line, offset) => {
+        if (!/\bA\d+\b/i.test(line)) return;
+        const block = [line];
+        if (/^\s*(?:[-*]\s*)?(?:Acceptance\s+)?A\d+\s*:/i.test(line)) {
+          for (let i = offset + 1; i < relevant.length && /^\s+\S/.test(relevant[i]) && !/^\s*(?:[-*]\s*)?(?:Acceptance\s+)?A\d+\s*:|^\s*-\s*\[/i.test(relevant[i]); i++) block.push(relevant[i]);
+        }
+        for (const route of criterionPaths(block.join('\n')).filter((candidate) => !candidate.endsWith('/'))) {
+          const inside = allowed.some((candidate) => candidate === route || candidate.endsWith('/') && route.startsWith(candidate));
+          if (!inside) warn(chunk.start + offset + 1, `ruta de A# fuera de Files/Scope/Scope ampliable: «${route}»`);
+        }
+      });
+    }
     const newStory = storyHeads.includes(chunk.start);
     if (newStory) {
       const field = (pattern) => relevant.some((line) => pattern.test(line.trim()));
@@ -251,7 +296,12 @@ try {
   if (!/^\s*###\s+Segment\s+\d+\s+[—–-]\s*Story\s*:/im.test(source)) {
     console.error('nota: formato anterior; las comprobaciones de tramos verificables (Segment verification, level, mezcla de unidades) no se aplican.');
   }
-  const warnings = analyze(source, file, await formatoCorto(file, source));
+  const context = await planDeCodigo(file, source);
+  const exploration = context.source.split(/\r?\n/);
+  const explorationHeader = exploration.findIndex((line) => /^##\s+Exploration\s*$/i.test(line.trim()));
+  const explorationEnd = exploration.findIndex((line, index) => index > explorationHeader && /^##\s+/.test(line));
+  const superficieValida = explorationHeader >= 0 && exploration.slice(explorationHeader + 1, explorationEnd < 0 ? undefined : explorationEnd).some((line) => /\bSuperficie\s*:/i.test(line));
+  const warnings = analyze(source, file, await formatoCorto(file, source), context.code, superficieValida, context.source);
   const registryFile = path.join(path.dirname(file), 'decisions.md');
   const registry = await readFile(registryFile, 'utf8').catch((error) => {
     if (error.code === 'ENOENT') return null;

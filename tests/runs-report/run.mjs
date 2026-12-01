@@ -112,12 +112,52 @@ caso("A9: devoluciones manuales cuentan 2 defecto y 1 omision; Evidence no cuent
   assert.match(r.err, new RegExp(`aviso: changes/manual/plan\\.md:${linea}: `));
 });
 
+caso("A9 fallas por tramo: denominador, primera señal normalizada, paso máximo sin dato y exclusiones", () => {
+  const r = correr(["--raiz", join(fixtures, "fallas")]);
+  assert.equal(r.status, 0, r.err);
+  assert.ok(r.out.startsWith("Corridas de kit run: 8 intentos"), `cabecera previa alterada:\n${r.out}`);
+  assert.match(r.out, /Fallas por tramo \(ruta completa o sin ruta; tramo = plan y número; denominador: tramos con eventos\):/);
+  assert.match(r.out, /Tramos con eventos: 3; con falla: 2 de 3 \(66\.7 %\); eventos: 5, de falla: 3\./);
+  assert.match(r.out, /Primera señal \(sobre 2 tramos con falla\): desconocida 1, puerta 1\./);
+  assert.match(r.out, /Paso máximo \(sobre 3 tramos\): 1: 1, 3: 1, sin dato: 1\. Paso ≥3: 1 de 3 \(33\.3 %\)\./);
+  assert.match(r.out, /Desconocidos: 1 tramo\(s\) con primera señal desconocida; 1 evento\(s\) de falla sin señal; 1 tramo\(s\) sin paso numérico\./);
+  assert.match(r.out, /Excluidos: 1 sin resultado \(terminaciones\), 1 RECTIFICACION, 1 de ruta corta; 1 con resultado no reconocido\./);
+});
+
+caso("A9 fallas por tramo sin eventos: el informe lo dice y no falla", () => {
+  const r = correr(["--raiz", join(fixtures, "vacio")]);
+  assert.equal(r.status, 0, r.err);
+  assert.match(r.out, /Sin eventos de ruta completa o sin ruta que contar\./);
+});
+
 caso("lectura de Devuelto: solo cuenta dentro de ## Notes y rechaza categorías inventadas", () => {
   const { conteos, avisos } = leerDevueltos("## Evidence\n- Devuelto: otro — x\n## Notes\n- Devuelto: verify — a\n- Devuelto: defectos — b\n");
   assert.equal(conteos.verify, 1);
   assert.equal(conteos.otro, 0);
   assert.equal(avisos.length, 1);
   assert.equal(avisos[0].linea, 5);
+});
+
+caso("A9 legado: motivo=verify escrito antes se lee como verify; otro valor fuera de vocabulario se rechaza", () => {
+  const raizTemporal = mkdtempSync(join(tmpdir(), "runs-legado-"));
+  const dir = join(raizTemporal, "changes", "legado");
+  mkdirSync(dir, { recursive: true });
+  const legado = { plan: "changes/legado/plan.md", tramo: 1, fecha: "2026-11-23T10:00:00.000Z", herramienta: "claude", builder_modelo: "modelo:alto", builder_ms: 30, verify_ms: 1000, revisor_ms: null, resultado: "devuelto", motivo_relanzamiento: "motivo=verify", relanzamientos: 0, senal: "motivo=verify", paso: 1 };
+  const ruta = join(dir, "runs.jsonl");
+  try {
+    writeFileSync(ruta, JSON.stringify(legado) + "\n");
+    const aceptada = correr(["--raiz", raizTemporal]);
+    assert.equal(aceptada.status, 0, aceptada.err);
+    assert.match(aceptada.out, /motivos: verify 1, revisor 0, puerta 0, infra 0\./);
+    assert.equal(readFileSync(ruta, "utf8"), JSON.stringify(legado) + "\n", "el informe no reescribe runs.jsonl");
+    writeFileSync(ruta, JSON.stringify(legado) + "\n" + JSON.stringify({ ...legado, motivo_relanzamiento: "motivo=scope" }) + "\n");
+    const rechazada = correr(["--raiz", raizTemporal]);
+    assert.equal(rechazada.status, 1);
+    assert.match(rechazada.err, /changes\/legado\/runs\.jsonl:2: motivo_relanzamiento debe ser verify, revisor, puerta, infra o null/);
+    assert.match(rechazada.out, /motivos: verify 1, revisor 0, puerta 0, infra 0\./);
+  } finally {
+    rmSync(raizTemporal, { recursive: true, force: true });
+  }
 });
 
 caso("sin changes/ sale con 2", () => {

@@ -21,6 +21,11 @@ const correspondences = [
   {
     contract: 'core/contracts/scope.md',
     source: 'core/agents/builder.md',
+    quote: 'Scope ampliable: edit only listed paths, noting each in *Notes*; others pause (`motivo=scope`).',
+  },
+  {
+    contract: 'core/contracts/scope.md',
+    source: 'core/agents/builder.md',
     quote: 'Do not close anything or move the plan to `done/`: closing belongs to the planner.',
   },
   {

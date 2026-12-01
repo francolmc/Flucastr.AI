@@ -11,7 +11,7 @@
 //   2  uso o plan inexistente (no ejecuta nada)
 // Aviso «pruebas/producto» si hay 100 o más líneas de prueba y la razón supera 3.0 (no cambia el código).
 
-import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from "node:fs";
+import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { cambiosDelRepo, lineasDelRepo, lineasSinSeguimiento, primeraBase, versionEnBase } from "../tools/check/cambios.mjs";
@@ -73,7 +73,17 @@ function aRelativa(raizProyecto, absoluta) {
   return relative(raizProyecto, absoluta).split(sep).join("/");
 }
 
-export function analizar({ planAbs, raizProyecto, baseOpcion }) {
+// Archivo de dispositivo (carácter o bloque) según lstat: se omite solo si no tiene seguimiento (D-10).
+const esDispositivo = (lstat, abs) => {
+  try {
+    const s = lstat(abs);
+    return s.isCharacterDevice() || s.isBlockDevice();
+  } catch {
+    return false;
+  }
+};
+
+export function analizar({ planAbs, raizProyecto, baseOpcion, lstat = lstatSync }) {
   const filas = [];
   const texto = readFileSync(planAbs, "utf8");
   const campos = frontmatter(texto);
@@ -99,8 +109,13 @@ export function analizar({ planAbs, raizProyecto, baseOpcion }) {
   }
   if (cambiosPorRepo.length === 0) return crearInforme(filas);
 
-  const cambiados = new Set(cambiosPorRepo.flatMap(r => r.absolutas.map(a => aRelativa(raizProyecto, a))));
-  const permitido = ruta => ruta.startsWith(`changes/${nombre}/`);
+  const dispositivos = new Set(
+    cambiosPorRepo.flatMap(r => r.sinSeguimiento.map(rel => join(r.top, rel))).filter(abs => esDispositivo(lstat, abs)),
+  );
+  const cambiados = new Set(
+    cambiosPorRepo.flatMap(r => r.absolutas.filter(a => !dispositivos.has(a)).map(a => aRelativa(raizProyecto, a))),
+  );
+  const registroDelCambio = ruta => ruta.startsWith(`changes/${nombre}/`);
 
   // El propio plan: Scope y criterios A# no pueden cambiar respecto de la base.
   if (cambiados.has(planRel)) {
@@ -110,10 +125,13 @@ export function analizar({ planAbs, raizProyecto, baseOpcion }) {
     else if (protegido(previa) !== protegido(texto)) filas.push({ nivel: "error", elemento: planRel, mensaje: "prohibido: plan (Scope o criterios A# cambiados)" });
   }
 
-  const rutas = [...cambiados].filter(r => r !== planRel && !permitido(r)).sort();
+  const rutas = [...cambiados].filter(r =>
+    r !== planRel && !(registroDelCambio(r) && clasificarRuta(r, alcance) === "fuera")
+  ).sort();
   for (const ruta of rutas) {
     const clase = clasificarRuta(ruta, alcance);
     if (clase === "dentro") filas.push({ nivel: "ok", elemento: ruta, mensaje: "dentro de Scope" });
+    else if (clase === "ampliable") filas.push({ nivel: "aviso", elemento: ruta, mensaje: "autorizado por Scope ampliable explícito" });
     else if (clase === "prohibida") filas.push({ nivel: "error", elemento: ruta, mensaje: "prohibido: secreto o lockfile no autorizado" });
     else if (clase === "excluida") filas.push({ nivel: "error", elemento: ruta, mensaje: "fuera de Scope (excluida)" });
     else filas.push({ nivel: "error", elemento: ruta, mensaje: "fuera de Scope" });
@@ -121,7 +139,7 @@ export function analizar({ planAbs, raizProyecto, baseOpcion }) {
 
   // Omisiones: rutas exactas sin tocar son aviso; globs y carpetas solo si ninguna ruta las toca.
   const vistas = new Set();
-  for (const inc of alcance.incluidas) {
+  for (const inc of [...alcance.incluidas, ...alcance.ampliables]) {
     if (vistas.has(inc.ruta)) continue;
     vistas.add(inc.ruta);
     const exacta = !inc.ruta.includes("*") && !inc.ruta.endsWith("/");
@@ -136,8 +154,9 @@ export function analizar({ planAbs, raizProyecto, baseOpcion }) {
       entradas.push({ ruta: aRelativa(raizProyecto, join(r.top, e.ruta)), añadidas: e.añadidas, borradas: e.borradas });
     }
     for (const rel of r.sinSeguimiento) {
+      if (dispositivos.has(join(r.top, rel))) continue;
       const ruta = aRelativa(raizProyecto, join(r.top, rel));
-      if (clasificarRuta(ruta, alcance) !== "dentro") continue;
+      if (!["dentro", "ampliable"].includes(clasificarRuta(ruta, alcance))) continue;
       entradas.push({ ruta, añadidas: lineasSinSeguimiento(r.top, rel), borradas: 0 });
     }
   }

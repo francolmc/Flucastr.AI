@@ -3,11 +3,12 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { spawnSyncSeguro, execFileSyncSeguro } from "../../tools/spawn/sync-seguro.mjs";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
+import { analizar } from "../../runtime/kit-scope.mjs";
 
 const KIT = fileURLToPath(new URL("../../scripts/kit-scope.mjs", import.meta.url));
 const PLAN_REL = "changes/prueba/plan.md";
@@ -136,6 +137,43 @@ test("A2: ruta excluida con Fuera da error y exit 1", () => {
   const r = informe(dir);
   assert.equal(r.codigo, 1);
   assert.match(hallar(r.filas, "src/secreto/x.mjs")?.mensaje ?? "", /excluida/);
+});
+
+test("A3: ruta autorizada ampliablemente recibe aviso y una ruta ajena se rechaza", () => {
+  const dir = repo("`src/a.mjs`\nScope ampliable para pruebas: `tests/modulo/**`", d => {
+    escribir(d, "tests/modulo/a.test.mjs", "autorizada\n");
+    escribir(d, "tests/otro/a.test.mjs", "ajena\n");
+  });
+  const r = informe(dir);
+  assert.equal(r.codigo, 1, r.crudo.salida);
+  assert.equal(hallar(r.filas, "tests/modulo/a.test.mjs")?.nivel, "aviso");
+  assert.match(hallar(r.filas, "tests/modulo/a.test.mjs")?.mensaje ?? "", /Scope ampliable explícito/);
+  assert.equal(hallar(r.filas, "tests/otro/a.test.mjs")?.nivel, "error");
+  assert.match(hallar(r.filas, "tests/otro/a.test.mjs")?.mensaje ?? "", /fuera de Scope/);
+});
+
+test("A3: exclusiones y archivos prohibidos no se autorizan por Scope ampliable", () => {
+  const dir = repo("`src/a.mjs`\nScope ampliable para pruebas: `tests/**`\nFuera: `tests/secretas/`", d => {
+    escribir(d, "tests/secretas/a.test.mjs", "excluida\n");
+    escribir(d, "tests/.env", "secreto\n");
+  });
+  const r = informe(dir);
+  assert.equal(r.codigo, 1);
+  assert.match(hallar(r.filas, "tests/secretas/a.test.mjs")?.mensaje ?? "", /excluida/);
+  assert.match(hallar(r.filas, "tests/.env")?.mensaje ?? "", /prohibido/);
+});
+
+test("A3: los registros del plan conservan la autorización y otros cambios se rechazan", () => {
+  const dir = repo("`src/a.mjs`", d => {
+    escribir(d, "changes/prueba/runs.jsonl", "registro\n");
+    escribir(d, "changes/otro/notes.md", "fuera del cambio actual\n");
+    escribir(d, "changes/prueba/.env", "secreto\n");
+  });
+  const r = informe(dir);
+  assert.equal(r.codigo, 1, r.crudo.salida);
+  assert.equal(hallar(r.filas, "changes/prueba/runs.jsonl"), undefined);
+  assert.equal(hallar(r.filas, "changes/otro/notes.md")?.nivel, "error");
+  assert.equal(hallar(r.filas, "changes/prueba/.env")?.nivel, "error");
 });
 
 // --- A3: omisión ---
@@ -324,4 +362,57 @@ test("A6: un archivo binario no se cuenta", () => {
   const r = informe(dir);
   assert.equal(r.codigo, 0, r.crudo.salida);
   assert.equal(avisoProporcion(r.filas), undefined);
+});
+
+// --- A4 (D-10): archivos de dispositivo sin seguimiento ---
+// Sin root no se crean dispositivos: la prueba positiva entrega un lstat simulado a analizar() y deja
+// intacta la lógica probada; las negativas usan el lstat real (archivo regular, enlace a /dev/null).
+
+const dispositivoSimulado = () => ({ isCharacterDevice: () => true, isBlockDevice: () => false });
+
+test("A4 (D-10): archivo de dispositivo sin seguimiento se omite sin error ni fila", () => {
+  const dir = repo("`src/a.mjs`", d => {
+    escribir(d, "src/a.mjs", "cambio\n");
+    escribir(d, "dispositivo-simulado", "");
+  }, { confirmar: false });
+  const informe = analizar({
+    planAbs: join(dir, PLAN_REL),
+    raizProyecto: realpathSync(dir),
+    lstat: ruta => (ruta.endsWith("dispositivo-simulado") ? dispositivoSimulado() : lstatSync(ruta)),
+  });
+  assert.deepEqual(errores(informe.filas), []);
+  assert.equal(hallar(informe.filas, "dispositivo-simulado"), undefined);
+  assert.equal(hallar(informe.filas, "src/a.mjs")?.nivel, "ok");
+  assert.equal(informe.codigo, 0);
+});
+
+test("A4 (D-10): archivo regular sin seguimiento fuera de Scope sigue como error", () => {
+  const dir = repo("`src/a.mjs`", d => {
+    escribir(d, "src/a.mjs", "cambio\n");
+    escribir(d, "sobrante.txt", "");
+  }, { confirmar: false });
+  const r = informe(dir);
+  assert.equal(r.codigo, 1);
+  assert.equal(hallar(r.filas, "sobrante.txt")?.nivel, "error");
+});
+
+test("A4 (D-10): enlace a /dev/null sin seguimiento no se sigue y sigue como error", () => {
+  const dir = repo("`src/a.mjs`", d => {
+    escribir(d, "src/a.mjs", "cambio\n");
+    symlinkSync("/dev/null", join(d, "enlace-nulo"));
+  }, { confirmar: false });
+  const r = informe(dir);
+  assert.equal(r.codigo, 1);
+  assert.equal(hallar(r.filas, "enlace-nulo")?.nivel, "error");
+});
+
+test("A4 (D-10): un dispositivo simulado en archivo seguido modificado sigue informándose", () => {
+  const dir = repo("`src/a.mjs`", d => escribir(d, "otro.txt", "cambio\n"), { confirmar: false });
+  const informe = analizar({
+    planAbs: join(dir, PLAN_REL),
+    raizProyecto: realpathSync(dir),
+    lstat: ruta => (ruta.endsWith("otro.txt") ? dispositivoSimulado() : lstatSync(ruta)),
+  });
+  assert.equal(hallar(informe.filas, "otro.txt")?.nivel, "error");
+  assert.equal(informe.codigo, 1);
 });

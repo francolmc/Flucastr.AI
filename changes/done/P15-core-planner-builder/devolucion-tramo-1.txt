@@ -1,0 +1,1 @@
+PAUSED: plan=changes/P15-core-planner-builder/plan.md; segment=1; motivo=verify; hecho=2/2; siguiente=eliminar el límite de diez minutos y conservar la regla de superficie; no_intentado=revisión detectó contradicción con A2

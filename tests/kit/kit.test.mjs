@@ -104,9 +104,9 @@ test("sin subcomando o con uno desconocido: uso en stderr y código 2", () => {
   }
 });
 
-const SUBCOMANDOS = ["run", "await", "check", "scope", "close", "escalera", "report", "ventanas"];
+const SUBCOMANDOS = ["run", "await", "check", "scope", "close", "escalera", "evidence", "report", "ventanas"];
 
-test("--help lista los ocho subcomandos, uno por línea, y sale 0 (A1)", () => {
+test("--help lista los nueve subcomandos, uno por línea, y sale 0 (A1)", () => {
   const b = preparar();
   try {
     const r = correr(process.execPath, [KIT, "--help"], b.env, b.base);

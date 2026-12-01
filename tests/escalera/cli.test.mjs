@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 import { after, describe, test } from "node:test";
 import { spawnSyncSeguro } from "../../tools/spawn/sync-seguro.mjs";
 import { historial } from "../../tools/run/escalera.mjs";
+import { leerRegistro, resumirRelanzamientos } from "../../observability/runs-report/informe.mjs";
 
 const RAIZ = fileURLToPath(new URL("../../", import.meta.url));
 const ESCALERA = join(RAIZ, "scripts", "kit-escalera.mjs");
@@ -33,14 +34,24 @@ function proyecto() {
 
 const fixture = (nombre) => join(FIXTURES, nombre);
 
+// Diagnóstico de capacidad del tramo 1 (A7): las cinco respuestas en una línea, que el paso 3 exige.
+const DIAGNOSTICO = "Diagnóstico de capacidad (tramo 1): 1) la prueba mínima falla en salida-verify.txt; 2) falta lectura del archivo de pruebas; 3) sí, la misma aserción; 4) el siguiente intento lee el archivo antes de editar; 5) dividir se descartó: el cambio toca un solo archivo.";
+
+// Agrega una línea al plan del proyecto temporal.
+function agregarLinea(raiz, linea) {
+  const plan = join(raiz, PLAN);
+  writeFileSync(plan, `${readFileSync(plan, "utf8")}\n${linea}\n`);
+}
+
 // Agota la escalera de tarea: paso 1, consejo, paso 2 y la falla que devuelve con la propuesta de paso 3 (3 registros).
-function agotarEscalera(raiz) {
+// Con `diagnostico: null` la última falla no tiene diagnóstico de capacidad: pregunta y no registra (2 registros).
+function agotarEscalera(raiz, { diagnostico = DIAGNOSTICO } = {}) {
   const verify = fixture("salida-verify.txt");
   escalera(raiz, ["--salida", verify]);
   escalera(raiz, ["--salida", verify]);
-  const plan = join(raiz, PLAN);
-  writeFileSync(plan, `${readFileSync(plan, "utf8")}\n- Consejo (tramo 1): corre primero la prueba mínima.\n`);
+  agregarLinea(raiz, "- Consejo (tramo 1): corre primero la prueba mínima.");
   escalera(raiz, ["--salida", verify]);
+  if (diagnostico) agregarLinea(raiz, `- ${diagnostico}`);
   return escalera(raiz, ["--salida", verify]);
 }
 
@@ -63,6 +74,36 @@ function registros(raiz) {
   for (const fila of filas) assert.equal(fila.ruta, "completa");
   return filas;
 }
+
+// A9: lo que la escalera escribe lo acepta el informe, con motivo en su vocabulario y la señal sin cambios.
+describe("A9: el registro de la escalera lo acepta el informe", () => {
+  // Lee runs.jsonl con el lector del informe: ningún error y el resumen de relanzamientos.
+  function informeDe(raiz) {
+    const texto = readFileSync(join(raiz, "changes", "prueba", "runs.jsonl"), "utf8");
+    const { validos, errores } = leerRegistro(texto);
+    assert.deepEqual(errores, []);
+    assert.equal(validos.length, texto.split("\n").filter(Boolean).length);
+    return resumirRelanzamientos(validos);
+  }
+
+  test("falla de tarea (PAUSED motivo=verify) relanza como verify y conserva la señal", () => {
+    const raiz = proyecto();
+    const r = escalera(raiz, ["--salida", fixture("salida-verify.txt")]);
+    assert.equal(r.status, 0, r.error);
+    assert.equal(registros(raiz)[0].motivo_relanzamiento, "verify");
+    assert.equal(registros(raiz)[0].senal, "motivo=verify");
+    assert.equal(informeDe(raiz).motivos.verify, 1);
+  });
+
+  test("infraestructura relanza como infra y conserva la señal", () => {
+    const raiz = proyecto();
+    const r = escalera(raiz, ["--salida", fixture("salida-infra.txt")]);
+    assert.equal(r.status, 0, r.error);
+    assert.equal(registros(raiz)[0].motivo_relanzamiento, "infra");
+    assert.equal(registros(raiz)[0].senal, "thrashing");
+    assert.equal(informeDe(raiz).motivos.infra, 1);
+  });
+});
 
 describe("A8: escalera del flujo por subagente", () => {
   test("infra relanza en paso 0 y, agotado el cupo, devuelve con diagnóstico", () => {
@@ -130,7 +171,15 @@ describe("A8: escalera del flujo por subagente", () => {
     assert.equal(primeraLinea(enDos.salida), "clase=tarea; accion=relanzar; paso=2");
     assert.match(enDos.salida, /Consejo del planner:\ncorre primero la prueba mínima\./);
 
-    // Tercera falla tras el paso 2: la escalera se agota y propone el paso 3 con el nivel superior.
+    // Tercera falla tras el paso 2 sin diagnóstico de capacidad: la escalera está agotada, pero no se propone el paso 3 ni se registra.
+    const sinDiagnostico = escalera(raiz, ["--salida", verify]);
+    assert.equal(sinDiagnostico.status, 0, sinDiagnostico.error);
+    assert.equal(primeraLinea(sinDiagnostico.salida), "clase=tarea; accion=diagnostico; paso=2");
+    assert.doesNotMatch(sinDiagnostico.salida, /propuesta:/);
+    assert.equal(registros(raiz).length, 2);
+
+    // Con el diagnóstico escrito en el plan, esa misma falla se registra y propone el paso 3 con el nivel superior.
+    agregarLinea(raiz, `- ${DIAGNOSTICO}`);
     const tres = escalera(raiz, ["--salida", verify]);
     assert.equal(primeraLinea(tres.salida), "clase=tarea; accion=devolver; paso=2");
     assert.match(tres.salida, /propuesta: paso 3 con el nivel high \(modelo gpt-6-astra\)/);
@@ -165,6 +214,56 @@ describe("A8: escalera del flujo por subagente", () => {
     assert.equal(r.status, 2);
     assert.match(r.error, /--paso 3 solo vale/);
     assert.equal(registros(raiz).length, 0);
+  });
+
+  test("A7: sin diagnóstico de capacidad no hay propuesta de paso 3; respuestas con huecos o «…» tampoco cuentan", () => {
+    const raiz = proyecto();
+    const verify = fixture("salida-verify.txt");
+    const sin = agotarEscalera(raiz, { diagnostico: null });
+    assert.equal(sin.status, 0, sin.error);
+    assert.equal(primeraLinea(sin.salida), "clase=tarea; accion=diagnostico; paso=2");
+    for (const n of [1, 2, 3, 4, 5]) assert.match(sin.salida, new RegExp(`^${n}\\) `, "m"));
+    assert.doesNotMatch(sin.salida, /propuesta:/);
+    assert.equal(registros(raiz).length, 2);
+
+    const base = readFileSync(join(raiz, PLAN), "utf8");
+    const malos = [
+      "- Diagnóstico de capacidad (tramo 1): 1) x; 2) y; 3) z; 4) w",
+      "- Diagnóstico de capacidad (tramo 1): 1) …; 2) b; 3) c; 4) d; 5) e",
+    ];
+    for (const malo of malos) {
+      writeFileSync(join(raiz, PLAN), `${base}\n${malo}\n`);
+      const r = escalera(raiz, ["--salida", verify]);
+      assert.equal(primeraLinea(r.salida), "clase=tarea; accion=diagnostico; paso=2", malo);
+      assert.doesNotMatch(r.salida, /propuesta:/);
+    }
+    assert.equal(registros(raiz).length, 2);
+
+    // Con las cinco respuestas, la misma falla registra y propone el paso 3.
+    writeFileSync(join(raiz, PLAN), base);
+    agregarLinea(raiz, `- ${DIAGNOSTICO}`);
+    const con = escalera(raiz, ["--salida", verify]);
+    assert.equal(primeraLinea(con.salida), "clase=tarea; accion=devolver; paso=2");
+    assert.match(con.salida, /propuesta: paso 3 con el nivel high/);
+    assert.equal(registros(raiz).length, 3);
+  });
+
+  test("A7: --paso 3 exige el diagnóstico escrito en el plan", () => {
+    const raiz = proyecto();
+    const verify = fixture("salida-verify.txt");
+    agotarEscalera(raiz);
+    const plan = join(raiz, PLAN);
+    writeFileSync(plan, readFileSync(plan, "utf8").split("\n").filter((l) => !l.includes("Diagnóstico de capacidad")).join("\n"));
+
+    const sin = escalera(raiz, ["--paso", "3", "--salida", verify]);
+    assert.equal(sin.status, 2);
+    assert.match(sin.error, /--paso 3 exige el diagnóstico de capacidad/);
+    assert.equal(registros(raiz).length, 3);
+
+    agregarLinea(raiz, `- ${DIAGNOSTICO}`);
+    const con = escalera(raiz, ["--paso", "3", "--salida", verify]);
+    assert.equal(con.status, 0, con.error);
+    assert.equal(primeraLinea(con.salida), "clase=tarea; accion=devolver; paso=3");
   });
 
   test("--resuelto --paso 3 cierra el tramo con el paso 3 y exige la escalera agotada", () => {
@@ -295,6 +394,7 @@ describe("A8: escalera del flujo por subagente", () => {
     const agotada = escalera(raiz, ["--salida", fixture("salida-infra.txt")]);
     assert.match(agotada.salida, /accion=devolver/);
     assert.equal(h().usados, 2);
+    agregarLinea(raiz, `- ${DIAGNOSTICO}`);
     const tres = escalera(raiz, ["--paso", "3", "--salida", verify]);
     assert.equal(tres.status, 0, tres.error);
     assert.equal(h().usados, 3);

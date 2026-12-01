@@ -7,6 +7,10 @@ import { join } from "node:path";
 export const FASES = ["builder_ms", "verify_ms", "revisor_ms"];
 export const MOTIVOS = ["verify", "revisor", "puerta", "infra"];
 export const CATEGORIAS = ["defecto", "omision", "verify", "otro"];
+// Valores de motivo_relanzamiento escritos antes del vocabulario (la escalera guardaba la señal): se leen como su equivalente.
+// No se reescribe ningún runs.jsonl; cualquier otro valor fuera de MOTIVOS sigue rechazándose.
+const LEGADOS = { "motivo=verify": "verify" };
+const motivoValido = (m) => MOTIVOS.includes(m) || Object.hasOwn(LEGADOS, m);
 
 const LINEA_DEVUELTO = /^- Devuelto: (defecto|omision|verify|otro)\b/;
 const CANDIDATA_DEVUELTO = /^- Devuelto:/;
@@ -32,7 +36,7 @@ function validarRegistro(obj) {
   for (const f of FASES) {
     if (obj[f] !== null && !esNumeroNoNegativo(obj[f])) return `${f} debe ser un número no negativo o null`;
   }
-  if (obj.motivo_relanzamiento !== null && !MOTIVOS.includes(obj.motivo_relanzamiento)) return "motivo_relanzamiento debe ser verify, revisor, puerta, infra o null";
+  if (obj.motivo_relanzamiento !== null && !motivoValido(obj.motivo_relanzamiento)) return "motivo_relanzamiento debe ser verify, revisor, puerta, infra o null";
   if ("ruta" in obj && obj.ruta !== "completa" && obj.ruta !== "corta") return "ruta debe ser completa o corta";
   if ("tipo" in obj && (typeof obj.tipo !== "string" || !obj.tipo.trim())) return "tipo debe ser texto no vacío";
   if ("duracion_ms" in obj && obj.duracion_ms !== null && !esNumeroNoNegativo(obj.duracion_ms)) return "duracion_ms debe ser un número no negativo o null";
@@ -55,7 +59,10 @@ export function leerRegistro(texto) {
     }
     const causa = validarRegistro(obj);
     if (causa) errores.push({ linea: i + 1, causa });
-    else validos.push(obj);
+    else {
+      if (obj.motivo_relanzamiento !== null && Object.hasOwn(LEGADOS, obj.motivo_relanzamiento)) obj.motivo_relanzamiento = LEGADOS[obj.motivo_relanzamiento];
+      validos.push(obj);
+    }
   });
   return { validos, errores };
 }
@@ -117,7 +124,83 @@ export function leerDevueltos(texto) {
   return { conteos, avisos };
 }
 
-// Texto del informe. `registros` son los intentos válidos; `devueltos` los conteos manuales ya sumados.
+const RESULTADOS_EVENTO = ["devuelto", "PAUSED", "DONE"];
+const RESULTADOS_FALLA = ["devuelto", "PAUSED"];
+
+// Señal de un evento de falla: se quita «motivo=»; sin señal registrada es «desconocida», nunca éxito.
+function senalDe(r) {
+  return r.senal === undefined || r.senal === null || r.senal === "" ? "desconocida" : String(r.senal).replace(/^motivo=/, "");
+}
+
+// Fallas por tramo (A9, línea base P15). Tramo = plan y número. Cuenta solo eventos con resultado reconocido
+// (devuelto, PAUSED, DONE) de ruta completa o sin ruta; excluye terminaciones (sin resultado), RECTIFICACION y ruta corta.
+// Paso ausente no cuenta como 0 ni como éxito: un tramo sin paso numérico va a «sin dato».
+export function resumirFallas(registros) {
+  const excluidos = { sinResultado: 0, rectificaciones: 0, corta: 0, noReconocidos: 0 };
+  const grupos = new Map();
+  for (const r of registros) {
+    if (r.ruta === "corta") excluidos.corta++;
+    else if (r.resultado === undefined || r.resultado === null) excluidos.sinResultado++;
+    else if (r.resultado === "RECTIFICACION") excluidos.rectificaciones++;
+    else if (!RESULTADOS_EVENTO.includes(r.resultado)) excluidos.noReconocidos++;
+    else {
+      const clave = `${r.plan ?? "sin plan"}\u0000${r.tramo ?? "sin tramo"}`;
+      if (!grupos.has(clave)) grupos.set(clave, []);
+      grupos.get(clave).push(r);
+    }
+  }
+  const primera = new Map();
+  const pasoMaximo = new Map();
+  let conFalla = 0;
+  let eventos = 0;
+  let eventosFalla = 0;
+  let sinSenal = 0;
+  let sinPaso = 0;
+  let pasoAlto = 0;
+  for (const evs of grupos.values()) {
+    eventos += evs.length;
+    const fallas = evs.filter((r) => RESULTADOS_FALLA.includes(r.resultado));
+    eventosFalla += fallas.length;
+    sinSenal += fallas.filter((r) => senalDe(r) === "desconocida").length;
+    if (fallas.length) {
+      conFalla++;
+      primera.set(senalDe(fallas[0]), (primera.get(senalDe(fallas[0])) ?? 0) + 1);
+    }
+    const pasos = evs.map((r) => r.paso).filter((p) => typeof p === "number");
+    if (pasos.length === 0) sinPaso++;
+    const max = pasos.length ? Math.max(...pasos) : null;
+    const clave = max === null ? "sin dato" : String(max);
+    pasoMaximo.set(clave, (pasoMaximo.get(clave) ?? 0) + 1);
+    if (max !== null && max >= 3) pasoAlto++;
+  }
+  return { tramos: grupos.size, conFalla, eventos, eventosFalla, sinSenal, sinPaso, pasoAlto, primera, pasoMaximo, excluidos };
+}
+
+const porcentaje = (parte, todo) => `${Math.round((parte / todo) * 1000) / 10} %`;
+
+function lineasFallas(registros) {
+  const f = resumirFallas(registros);
+  const lineas = ["Fallas por tramo (ruta completa o sin ruta; tramo = plan y número; denominador: tramos con eventos):"];
+  if (f.tramos === 0) {
+    lineas.push("Sin eventos de ruta completa o sin ruta que contar.");
+  } else {
+    lineas.push(`Tramos con eventos: ${f.tramos}; con falla: ${f.conFalla} de ${f.tramos} (${porcentaje(f.conFalla, f.tramos)}); eventos: ${f.eventos}, de falla: ${f.eventosFalla}.`);
+    const primera = [...f.primera.entries()].sort(([a, n], [b, m]) => m - n || a.localeCompare(b)).map(([s, n]) => `${s} ${n}`);
+    lineas.push(f.conFalla === 0 ? "Primera señal: sin tramos con falla." : `Primera señal (sobre ${f.conFalla} tramos con falla): ${primera.join(", ")}.`);
+    const pasos = [...f.pasoMaximo.entries()]
+      .filter(([k]) => k !== "sin dato")
+      .sort(([a], [b]) => Number(a) - Number(b))
+      .map(([k, n]) => `${k}: ${n}`);
+    const sinDato = f.pasoMaximo.get("sin dato") ?? 0;
+    lineas.push(`Paso máximo (sobre ${f.tramos} tramos): ${[...pasos, `sin dato: ${sinDato}`].join(", ")}. Paso ≥3: ${f.pasoAlto} de ${f.tramos} (${porcentaje(f.pasoAlto, f.tramos)}).`);
+    lineas.push(`Desconocidos: ${f.primera.get("desconocida") ?? 0} tramo(s) con primera señal desconocida; ${f.sinSenal} evento(s) de falla sin señal; ${f.sinPaso} tramo(s) sin paso numérico.`);
+  }
+  const e = f.excluidos;
+  lineas.push(`Excluidos: ${e.sinResultado} sin resultado (terminaciones), ${e.rectificaciones} RECTIFICACION, ${e.corta} de ruta corta; ${e.noReconocidos} con resultado no reconocido.`);
+  return lineas;
+}
+
+// Texto del informe. `registros` son los intentos válidos; `devueltos` los conteos manuales ya sumados;
 export function formatear({ archivos, registros, devueltos }) {
   const lineas = [];
   const intentos = registros.filter((registro) => registro.ruta !== "corta");
@@ -157,5 +240,6 @@ export function formatear({ archivos, registros, devueltos }) {
       lineas.push(`${grupo.ruta} / ${grupo.tipo}: n=${[...grupo.resultados.values()].reduce((a, b) => a + b, 0)}; resultados ${resultados}; mediana duración=${duracion === "sin datos" ? duracion : `${duracion} ms`}`);
     }
   }
+  lineas.push(...lineasFallas(registros));
   return lineas.join("\n");
 }

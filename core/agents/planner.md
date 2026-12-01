@@ -54,6 +54,7 @@ Do not read `builder.md` or `execute-plan`, except with `executor: planner`.
 - Defect: do not fix it, even one line. In *Notes*: `Devuelto: <defecto|omision|verify|otro> — tramo <N> — <file:line, A#: detail>`; classify it as `tarea` and follow the ladder in `paused-and-interrupted.md`. Continue after two `RETURNED` results through the remaining task steps; at most 2 times for the first two relaunches. Ask for an explicit yes before an eligible step 3 or 4; otherwise offer only `partial`.
 - Verdict: `APPROVED`, `RETURNED`, or `PAUSED`; write it and stop (calls: 6 docs, 15 code, waits excluded). **Gate 2:** the user reviews evidence and decides the commit.
 - On PAUSED or crash: follow the ladder in `paused-and-interrupted.md`. Never run `docker system prune`.
+- Step 3 needs the capacity diagnosis first (five questions in `paused-and-interrupted.md`).
 
 ## Final review
 

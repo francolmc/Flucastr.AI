@@ -4,6 +4,7 @@
 // uso: node scripts/kit-escalera.mjs <plan.md> (--salida <archivo> | --resuelto --revision-aprobada | --rectificar <fecha-ISO-UTC-completa>) [--paso 3|4] [--herramienta claude|pi|codex]
 //      [--tokens entrada,caché,salida] [--raiz <dir>]
 // Salida: 0 con acción; 2 por uso o por una combinación no permitida.
+// El paso 3 (propuesta o --paso 3) exige antes el diagnóstico de capacidad en el plan: «Diagnóstico de capacidad (tramo N): 1) …; 2) …; 3) …; 4) …; 5) …».
 
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -12,7 +13,7 @@ import { frontmatter } from "../tools/run/plan.mjs";
 import { correr } from "../tools/run/process.mjs";
 import { registrar } from "../tools/run/registro.mjs";
 import { clasificar } from "../tools/run/clasificar.mjs";
-import { MAX_CONSEJO, MAX_RELANZAMIENTOS, consejoDelPlan, decidir, diagnostico, historial, ultimasLineas } from "../tools/run/escalera.mjs";
+import { CABECERA_DIAGNOSTICO, MAX_CONSEJO, MAX_DIAGNOSTICO, MAX_RELANZAMIENTOS, PREGUNTAS_CAPACIDAD, consejoDelPlan, decidir, diagnostico, diagnosticoDelPlan, historial, ultimasLineas } from "../tools/run/escalera.mjs";
 import { decisionesUsadas, handoff } from "../tools/run/handoff.mjs";
 import { conNivelSuperior } from "../tools/run/nivel.mjs";
 import { leerTokens, notaPaso4 } from "../tools/run/estimar.mjs";
@@ -26,8 +27,19 @@ const MODELO_HERRAMIENTA = { codex: "codex", claude: "claude-code", pi: "pi" };
 const MODELOS = crearResolucionModelos(RAIZ_KIT);
 const USO = "uso: node scripts/kit-escalera.mjs <plan.md> (--salida <archivo> | --resuelto --revision-aprobada | --rectificar <fecha-ISO-UTC-completa>) [--paso 3|4] [--herramienta claude|pi|codex] [--tokens entrada,caché,salida] [--raiz <dir>]";
 // Paso 3 (y su cierre con --resuelto --revision-aprobada --paso 3): escalera agotada y sin un paso 3 previo con falla de tarea.
+// Motivo de relanzamiento en el vocabulario del informe (MOTIVOS de observability/runs-report/informe.mjs): infra,
+// revisor (devolución del revisor) o verify (falla de tarea). La señal (`senal`) se guarda aparte y no cambia.
+const motivoDeRelanzamiento = (clas) => (clas.clase === "infra" ? "infra" : clas.senal === "RETURNED" ? "revisor" : clas.clase === "tarea" ? "verify" : null);
 const pasoTresPermitido = (h) => h.usados >= MAX_RELANZAMIENTOS && h.fallasTarea >= 1 && !h.pasoTresTarea;
 const mensajePasoTres = (plan, h) => `--paso 3 solo vale con la escalera de ${plan} agotada (${h.usados} relanzamientos y ${h.fallasTarea} fallas de tarea en runs.jsonl) y sin paso 3 previo con tarea`;
+// Sin diagnóstico no hay intento que registrar (como el consejo): se imprimen las preguntas y el planner vuelve a llamar.
+function lineasDiagnostico(tramo, paso) {
+  return [
+    `clase=tarea; accion=diagnostico; paso=${paso}`,
+    `Antes de proponer el paso 3, responde las cinco preguntas en el plan como «${CABECERA_DIAGNOSTICO(tramo)}» (una línea, ≤ ${MAX_DIAGNOSTICO} caracteres) y vuelve a llamar con el mismo --salida. Sin registro hasta entonces.`,
+    ...PREGUNTAS_CAPACIDAD.map((p, i) => `${i + 1}) ${p}`),
+  ];
+}
 
 function fallar(mensaje, { conUso = false } = {}) {
   console.error(`error: ${mensaje}`);
@@ -165,6 +177,7 @@ async function main() {
   // --paso 3 (aprobado por la persona): solo con la escalera agotada y sin un paso 3 previo con falla de tarea.
   const pasoTres = a.paso === 3;
   if (pasoTres && !pasoTresPermitido(h)) fallar(mensajePasoTres(a.plan, h));
+  if (pasoTres && diagnosticoDelPlan(texto, numTramo) === null) fallar(`--paso 3 exige el diagnóstico de capacidad en el plan («${CABECERA_DIAGNOSTICO(numTramo)}», con las cinco respuestas)`);
 
   const fallasTarea = h.fallasTarea + (clas.clase === "tarea" ? 1 : 0);
   const consejo = consejoDelPlan(texto, numTramo);
@@ -177,6 +190,13 @@ async function main() {
     process.exit(0);
   }
 
+  // Escalera agotada con falla de tarea y sin paso 3 previo: antes de proponer el paso 3 hace falta el diagnóstico (A7).
+  const nivel = !pasoTres && d.accion === "devolver" && clas.clase === "tarea" && !h.pasoTresTarea ? await nivelSuperior(a.herramienta) : null;
+  if (nivel && diagnosticoDelPlan(texto, numTramo) === null) {
+    for (const l of lineasDiagnostico(numTramo, h.paso)) console.log(l);
+    process.exit(0);
+  }
+
   const relanza = !pasoTres && d.accion === "relanzar";
   const paso = pasoTres ? 3 : relanza ? (d.paso ?? 0) : h.paso;
   // Relanzar y el paso 3 cuentan como un relanzamiento más (D1 y D3).
@@ -186,7 +206,7 @@ async function main() {
     clase: clas.clase,
     paso,
     relanzamientos: usados,
-    motivo_relanzamiento: relanza ? clas.senal : null,
+    motivo_relanzamiento: relanza ? motivoDeRelanzamiento(clas) : null,
     senal: clas.senal,
   }));
 
@@ -197,9 +217,9 @@ async function main() {
   }
   if (!relanza && clas.clase !== "tarea") lineas.push(diagnostico({ clase: clas.clase, senal: clas.senal }));
   // Falla de tarea agotada sin paso 3 previo: se propone el paso 3 con el nivel superior, solo con el sí de la persona.
-  if (!relanza && !pasoTres && clas.clase === "tarea" && !h.pasoTresTarea) {
-    const sup = await nivelSuperior(a.herramienta);
-    if (sup) lineas.push(`propuesta: paso 3 con el nivel ${sup.nivel} (modelo ${sup.modelo}); solo con tu sí. Si lo das, corre el builder en ese nivel: si termina DONE, cierra con \`--resuelto --revision-aprobada --paso 3\`; si falla, vuelve a llamar con --paso 3 y el mismo --salida.`);
+  // La propuesta solo sale con el diagnóstico ya escrito (el bloque anterior lo exige): «nivel» es el mismo cálculo.
+  if (!relanza && !pasoTres && clas.clase === "tarea" && !h.pasoTresTarea && nivel) {
+    lineas.push(`propuesta: paso 3 con el nivel ${nivel.nivel} (modelo ${nivel.modelo}); solo con tu sí. Si lo das, corre el builder en ese nivel: si termina DONE, cierra con \`--resuelto --revision-aprobada --paso 3\`; si falla, vuelve a llamar con --paso 3 y el mismo --salida.`);
   }
   // Paso 3 que falló por tarea: nota paso 4 con los créditos estimados y la pregunta de relevo. Otras clases no la llevan.
   if (pasoTres && clas.clase === "tarea") {
