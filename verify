@@ -101,4 +101,8 @@ node --test tests/contracts/*.test.mjs || fallo "27: pruebas de coherencia de co
 paso 28 "punto de entrada único: tests/kit/*.test.mjs (scripts/kit y sus subcomandos)"
 node --test tests/kit/*.test.mjs || fallo "28: pruebas del punto de entrada único no pasaron"
 
+# 29. memoria de lecciones: revisor de memory/lessons.md, causa de run id, dos cambios y límite de 30 (changes/R09-memoria, tramo 1)
+paso 29 "memoria de lecciones: tests/lessons/*.test.mjs (revisor y límite de 30)"
+node --test tests/lessons/*.test.mjs || fallo "29: pruebas de la memoria de lecciones no pasaron"
+
 echo "VERIFY OK"
