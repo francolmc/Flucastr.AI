@@ -2,14 +2,14 @@
 
 ## Canonical literal rules and correspondence
 
-- `core/agents/builder.md`, “Return”: “The first line of your final response is one of these. Omit `segment=<n>` when the plan has no `segment:`.”
-- `core/agents/builder.md`, “Return”: “`DONE: plan=<path>; segment=<n>; verify=pasa`, then `cambios:`, `decisiones:`, and `revisar:`; at most four lines in total.”
-- `core/agents/builder.md`, “Return”: “`PAUSED: plan=<path>; segment=<n>; motivo=<ambiguous|design|scope|access|verify>; hecho=<n>/<total>; siguiente=<exact step>; no_intentado=<reason>`, then `problema:`, `opciones:` (2 or 3 fixed options, one marked “(recommended)”), `cambios:`, and `retomar:`.”
-- `core/agents/builder.md`, “Return”: “End your turn only with `DONE` or `PAUSED`; never end with a progress report, except on a cut-off warning, when the state stays `in progress` (see the skill).”
-- `core/skills/execute-plan/SKILL.md`, “Counting, context, and pausing”: “If the harness warns that execution may be cut off, persist progress and the next action in *Notes*; do not report `DONE`. The state stays `in progress` (it is not a product `PAUSED`); the planner reconstructs it and reapproves before resuming.”
-- `core/contracts/termination.md`, “Builder termination contract”: “`DONE: plan=<path>; [segment=<n>; ]verify=pasa` means success.”
-- `core/contracts/termination.md`, “Builder termination contract”: “`PAUSED: plan=<path>; [segment=<n>; ]motivo=<ambiguous|design|scope|access|verify>; hecho=<n>/<total>; siguiente=<step>; no_intentado=<reason>` requests a pause.”
-- `core/agents/planner.md`, “Builder interface”: “Returns: `DONE: plan=<path>; segment=<n>; verify=pasa` and 5 lines at most, or `PAUSED: …; motivo=<ambiguous|design|scope|access|verify>; hecho=<n>/<total>; siguiente=<step>; no_intentado=<reason>` and problem with options (plan `partial`). Interrupted: stays `in progress`.”
+- `core/agents/builder.md`, “Return”: “Your final response starts with one JSON line, with exactly these keys:”
+- `core/agents/builder.md`, “Return”: “`{"ticket":"<ticket or plan path>","status":"done|blocked","reason":null|"AMBIGUOUS"|"OUT_OF_SCOPE"|"ENV"|"TEST_FAIL"|"DESIGN","note":"<one line, 300 characters>"}`”
+- `core/agents/builder.md`, “Return”: “`reason` is `null` only with `done`. `AMBIGUOUS`: a step has readings that change the result. `ENV`: missing access, tool or credential. `TEST_FAIL`: a check failed twice. `DESIGN`: the plan's solution does not work. `note` carries progress, the next step and what was not tried; for `done`, the changed paths and `D-NN` rows. No line breaks.”
+- `core/agents/builder.md`, “Rules”: “Your first line is the JSON return; end your turn with it unless the harness warns of a cut-off.”
+- `core/skills/execute-plan/SKILL.md`, “Pausing”: “If the harness warns that execution may be cut off, persist progress and the next action in *Notes*; do not return `done`. The state stays `in progress`.”
+- `core/contracts/termination.md`, “Builder termination contract”: “A JSON line with `"status":"done"` means success; `DONE: plan=<path>; [segment=<n>; ]verify=pasa` is the same success in the older format.”
+- `core/contracts/termination.md`, “Builder termination contract”: “A JSON line with `"status":"blocked"` requests a pause, and `reason` maps to `motivo` (`AMBIGUOUS` ambiguous, `OUT_OF_SCOPE` scope, `ENV` access, `TEST_FAIL` verify, `DESIGN` design). The older `PAUSED: plan=<path>; [segment=<n>; ]motivo=<ambiguous|design|scope|access|verify>; hecho=<n>/<total>; siguiente=<step>; no_intentado=<reason>` line also requests a pause.”
+- `core/agents/planner.md`, “Builder interface”: “Returns: the builder's JSON line (`status` `done` or `blocked`, `reason` as in `builder.md`), read as in `contracts/return.md`; a `blocked` return leaves the plan `partial` with options. Interrupted: stays `in progress`.”
 
 ## After DONE (harness, A4)
 

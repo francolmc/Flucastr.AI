@@ -1,9 +1,9 @@
 # Builder termination contract
 
-The first output line is the builder return. Preserve paths and step text; omit `segment` when absent.
+The first output line is the builder return (see `builder.md`); the harness also accepts the older `DONE`/`PAUSED` lines.
 
-- `DONE: plan=<path>; [segment=<n>; ]verify=pasa` means success.
-- `PAUSED: plan=<path>; [segment=<n>; ]motivo=<ambiguous|design|scope|access|verify>; hecho=<n>/<total>; siguiente=<step>; no_intentado=<reason>` requests a pause.
+- A JSON line with `"status":"done"` means success; `DONE: plan=<path>; [segment=<n>; ]verify=pasa` is the same success in the older format.
+- A JSON line with `"status":"blocked"` requests a pause, and `reason` maps to `motivo` (`AMBIGUOUS` ambiguous, `OUT_OF_SCOPE` scope, `ENV` access, `TEST_FAIL` verify, `DESIGN` design). The older `PAUSED: plan=<path>; [segment=<n>; ]motivo=<ambiguous|design|scope|access|verify>; hecho=<n>/<total>; siguiente=<step>; no_intentado=<reason>` line also requests a pause.
 - `INVALIDO` means the return does not satisfy this contract.
 - `INTERRUMPIDO` means the launcher observed the process interruption; never infer it from missing progress or timeout.
 

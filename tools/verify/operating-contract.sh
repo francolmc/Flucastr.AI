@@ -1,28 +1,29 @@
 # 8c. contrato operativo: skill única, contador canónico y recuperación; revisión de texto es regresión auxiliar
 textos_contrato() { # $1: raíz del kit
   local r=$1 f
-  grep -qF 'bash pendientes-plan' "$r/core/skills/execute-plan/SKILL.md" || return 1
-  grep -qF 'awk' "$r/core/skills/execute-plan/SKILL.md" || return 1
-  grep -qF 'siguiente=' "$r/core/agents/builder.md" || return 1
-  grep -qF 'no_intentado=' "$r/core/agents/builder.md" || return 1
-  grep -qF '2 runs' "$r/core/skills/execute-plan/SKILL.md" || return 1
+  grep -qF 'bash pendientes-plan' "$r/core/skills/execute-plan/references/detalle.md" || return 1
+  grep -qF 'awk' "$r/core/skills/execute-plan/references/detalle.md" || return 1
+  grep -qF 'one JSON line' "$r/core/agents/builder.md" || return 1
+  grep -qF '"ticket":"<ticket or plan path>"' "$r/core/agents/builder.md" || return 1
+  grep -qF 'A second failure:' "$r/core/skills/execute-plan/SKILL.md" || return 1
   grep -qF 'git diff' "$r/core/agents/planner.md" || return 1
-  grep -qF 'Read and follow the `execute-plan` skill' "$r/core/agents/builder.md" || return 1
-  grep -qF 'status`, `diff`, `branch --show-current`, `rev-parse --verify --quiet`, and `symbolic-ref' "$r/core/agents/builder.md" || return 1
-  grep -qF 'rereading relevant material after edits or recovery' "$r/core/skills/execute-plan/SKILL.md" || return 1
+  grep -qF 'Follow the `execute-plan` skill' "$r/core/agents/builder.md" || return 1
+  grep -qF 'branch --show-current`, `rev-parse --verify --quiet`, `symbolic-ref' "$r/core/agents/builder.md" || return 1
+  grep -qF 'rereading relevant material after edits or recovery' "$r/core/skills/execute-plan/references/detalle.md" || return 1
   if grep -qF "grep -c '^- \[ \]'" "$r/core/agents/builder.md"; then return 1; fi
   if grep -qF 'no releas lo ya leído' "$r/core/agents/builder.md" || grep -qF 'Git permitido, solo en las carpetas de `repos:`' "$r/core/agents/builder.md"; then return 1; fi
 }
 textos_contrato . || fallo "8c: falta algún texto del contrato del builder"
 cneg="$T8/cneg"
-mkdir -p "$cneg/core/agents" "$cneg/core/skills/execute-plan"
+mkdir -p "$cneg/core/agents" "$cneg/core/skills/execute-plan/references"
 restaurar_cneg() {
   cp core/agents/builder.md core/agents/planner.md "$cneg/core/agents/"
   cp core/skills/execute-plan/SKILL.md "$cneg/core/skills/execute-plan/"
+  cp core/skills/execute-plan/references/detalle.md "$cneg/core/skills/execute-plan/references/"
 }
 restaurar_cneg
 textos_contrato "$cneg" || fallo "8c: baseline positivo del fixture temporal falló"
-sed '/bash pendientes-plan/d' core/skills/execute-plan/SKILL.md > "$cneg/core/skills/execute-plan/SKILL.md"
+sed '/bash pendientes-plan/d' core/skills/execute-plan/references/detalle.md > "$cneg/core/skills/execute-plan/references/detalle.md"
 if textos_contrato "$cneg"; then fallo "8c: skill sin contador canónico pasó la comprobación"; fi
 echo "ok 8c negativa 1: skill sin contador rechazado"
 restaurar_cneg

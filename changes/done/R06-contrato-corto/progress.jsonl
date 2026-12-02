@@ -1,0 +1,2 @@
+{"t":"2026-12-02T10:23:39.525Z","seg":1,"tipo":"bloqueo","o":"builder","texto":"pi-termination: EROFS de la extensión pi-subagents en /tmp (sandbox); verificar fuera del sandbox"}
+{"t":"2026-12-02T10:29:25.334Z","seg":2,"tipo":"bloqueo","o":"builder","texto":"R06 seg 2: builder.md (2614 B) + execute-plan/SKILL.md (4929 B) = 7543 B > 5120 (D-02); el procedimiento protegido por pruebas no cabe en 2506 B para SKILL.md;…"}

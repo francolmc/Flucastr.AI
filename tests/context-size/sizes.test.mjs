@@ -64,17 +64,26 @@ describe("piso del planner y AGENTS.md", () => {
 describe("contrato del builder", () => {
   const builderMd = join(raiz, "core", "agents", "builder.md");
   const executeSkillMd = join(raiz, "core", "skills", "execute-plan", "SKILL.md");
-  const LIMITE_BUILDER_SKILL_BYTES = 13500;
+  const LIMITE_BUILDER_SKILL_BYTES = 5120;
+  const LIMITE_BUILDER_REGLAS = 15;
   const sumaTamanos = (archivos) => archivos.reduce((total, archivo) => total + statSync(archivo).size, 0);
   const cumpleLimite = (total) => total <= LIMITE_BUILDER_SKILL_BYTES;
 
-  test("builder.md y execute-plan/SKILL.md suman 13500 bytes o menos", () => {
+  test("builder.md y execute-plan/SKILL.md suman 5120 bytes o menos (D-07)", () => {
     const total = sumaTamanos([builderMd, executeSkillMd]);
     assert.ok(cumpleLimite(total), `builder.md + execute-plan/SKILL.md suman ${total} bytes; el límite es ${LIMITE_BUILDER_SKILL_BYTES}`);
   });
 
-  test("un total de 13501 bytes no cumple el límite", () => {
+  test("un total de 5121 bytes no cumple el límite", () => {
     assert.equal(cumpleLimite(LIMITE_BUILDER_SKILL_BYTES), true);
     assert.equal(cumpleLimite(LIMITE_BUILDER_SKILL_BYTES + 1), false);
+  });
+
+  test("builder.md tiene a lo sumo 15 reglas numeradas en su sección Rules", () => {
+    const texto = readFileSync(builderMd, "utf8");
+    const inicio = texto.indexOf("## Rules");
+    const fin = texto.indexOf("\n## ", inicio + 1);
+    const reglas = texto.slice(inicio, fin === -1 ? undefined : fin).match(/^\d+\. /gm) ?? [];
+    assert.ok(reglas.length > 0 && reglas.length <= LIMITE_BUILDER_REGLAS, `builder.md tiene ${reglas.length} reglas; el límite es ${LIMITE_BUILDER_REGLAS}`);
   });
 });

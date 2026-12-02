@@ -8,7 +8,7 @@ Kit de agentes y skills para trabajar con IA en Claude Code, Pi y Codex. Un solo
 
 El detalle por tema está en `docs/como-funciona.md`: lee solo la entrada del tema que tocas.
 
-- Aceptación: `node --test tests/acceptance/*.test.mjs` corre un archivo por flujo (`builder-contract`, `kit-run`, `uso`, `structure`); filtro por flujo con `--test-name-pattern=<flujo>`.
+- Aceptación: `node --test tests/acceptance/*.test.mjs` corre un archivo por flujo (`builder-contract`, `kit-run`, `uso`, `structure`).
 - Comando `verify`: `./verify`; qué comprueba, en `README.md` («Verificación»). Modo remoto: `VERIFY_TARGET=<url> ./verify`, solo lectura salvo `VERIFY_PERMITIR_ESCRITURA=1`.
 - Salida de `./verify`: solo un resumen (en rojo, la cola del paso que falló); detalle en `pruebas/.temporales/verify.log`: lee su cola o filtra. En el sandbox de Claude Code puede caer en el paso 5 (`EACCES` en `.bash_profile`): córrelo fuera.
 - Rama base: `main`. Liberar a `main` lo hace la persona usuaria a mano.
@@ -18,16 +18,16 @@ El detalle por tema está en `docs/como-funciona.md`: lee solo la entrada del te
 - Ejecución en `runtime/` (entrada única `scripts/kit <subcomando>`), memoria en `memory/`, observabilidad en `observability/` (`kit report --cambio`); rutas anteriores conservan envoltorios.
 - Glosario: `docs/glosario.md`; ADR: `docs/decisions/`.
 - Traspaso: `changes/<nombre>/plan.md`; `decisions.md`; `state.json` y `handoff.md` (≤ 15 líneas) del harness; con `tickets/`, el builder lee solo su ticket; cerrados en `changes/done/`.
-- Permisos: lógica en `guardrails/`; rutas anteriores en `scripts/` y `adapters/` son envoltorios. El hook de Claude solo bloquea texto si toda la línea es inerte. Sandbox Docker: exclusión opt-in.
+- Permisos: lógica en `guardrails/`. El hook de Claude solo bloquea texto si toda la línea es inerte. Sandbox Docker: exclusión opt-in.
 - Término (`core/contracts/termination.md`): Claude/Pi, `kit-await`; Codex, `kit run` o `kit-await` manual. Pi: corrección única; continuación real no verificada. Hook Claude quizá no registra.
 - Captura de subprocesos: `tools/spawn/sync-seguro.mjs` usa `tools/spawn/mediador.py` cuando fallan los pipes nativos; requiere Python 3.9+ en esa ruta. Plataformas: `docs/spawn-seguro.md`.
-- Evaluaciones: `evals/builder/` mide tramos históricos, aún no para decidir A/B (`changes/done/evals-builder/linea-base.md`); `evals/lanzamiento/` prueba cuatro casos offline, sin mediciones reales de modelos.
+- Evaluaciones: `evals/builder/` mide tramos históricos, aún no para decidir A/B (`changes/done/evals-builder/linea-base.md`); `evals/lanzamiento/` prueba cuatro casos offline.
 
 ## Invariantes
 
 - `core/agents/` y `core/skills/` no nombran herramientas de un stack: los proyectos declaran sus comandos en su `AGENTS.md`.
-- Instrucciones operativas de agentes y skills en inglés; documentación en español; comandos con opciones en español y alias en inglés; los agentes responden en el idioma de la conversación.
-- Tamaños (piso tras compactar): `planner.md` ≤ 8192 bytes, `plan-change/SKILL.md` ≤ 6144 y su `template.md` ≤ 3072, `builder.md` más `execute-plan/SKILL.md` ≤ 13500, este archivo ≤ 6144 (`tests/context-size/`). El detalle va a referencias o `docs/`.
+- Instrucciones operativas de agentes y skills en inglés; documentación en español; comandos con opciones en español y alias en inglés; los agentes responden en el idioma de la conversación. Protocolo del builder en inglés ASCII (`done`, `blocked`); mensajes de comandos en español.
+- Tamaños (piso tras compactar): `planner.md` ≤ 8192 bytes, `plan-change/SKILL.md` ≤ 6144 y su `template.md` ≤ 3072, `builder.md` más `execute-plan/SKILL.md` ≤ 5120 con ≤ 15 reglas, este archivo ≤ 6144 (`tests/context-size/`). El detalle va a referencias o `docs/`.
 - Contrato del builder: límites y retorno en `builder.md` (`kit run` lo antepone al prompt); procedimiento en `execute-plan`. No repitas una regla en el otro archivo.
 - Hay pruebas que exigen frases literales (`tools/verify/`, `tests/builder-contract.mjs`, `tests/continuity/`): al mover una frase, mueve su comprobación sin debilitarla.
 - `spawnSync`, `execFileSync` y `execSync` no usan stdin como pipe: usa `tools/spawn/sync-seguro.mjs` o `stdio` `ignore`/`inherit` (paso 19 de `./verify`).

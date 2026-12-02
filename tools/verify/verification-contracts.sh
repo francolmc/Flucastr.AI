@@ -5,14 +5,15 @@ textos_niveles() { # $1: raíz del kit
   grep -qF 'Comprobación rápida' "$r/core/skills/plan-change/SKILL.md" || return 1
   grep -qF 'Level 2' "$r/core/skills/plan-change/SKILL.md" || return 1
   grep -qF 'Sin esa línea' "$r/core/skills/prepare-project/SKILL.md" || return 1
-  grep -qF 'Comprobación rápida' "$r/core/skills/execute-plan/SKILL.md" || return 1
+  grep -qF 'Comprobación rápida' "$r/core/skills/execute-plan/references/detalle.md" || return 1
 }
 textos_niveles . || fallo "8m: falta algún texto de los niveles de verificación"
 niveles_neg="$T8/niveles_neg"
-mkdir -p "$niveles_neg/core/skills/plan-change" "$niveles_neg/core/skills/prepare-project" "$niveles_neg/core/skills/execute-plan"
+mkdir -p "$niveles_neg/core/skills/plan-change" "$niveles_neg/core/skills/prepare-project" "$niveles_neg/core/skills/execute-plan/references"
 cp core/skills/plan-change/SKILL.md "$niveles_neg/core/skills/plan-change/SKILL.md"
 cp core/skills/prepare-project/SKILL.md "$niveles_neg/core/skills/prepare-project/SKILL.md"
 cp core/skills/execute-plan/SKILL.md "$niveles_neg/core/skills/execute-plan/SKILL.md"
+cp core/skills/execute-plan/references/detalle.md "$niveles_neg/core/skills/execute-plan/references/detalle.md"
 textos_niveles "$niveles_neg" || fallo "8m: baseline positivo de la copia temporal falló"
 sed '/Verification levels/d' core/skills/plan-change/SKILL.md > "$niveles_neg/core/skills/plan-change/SKILL.md"
 if textos_niveles "$niveles_neg"; then fallo "8m: una copia de plan-change sin «Verification levels» pasó la comprobación"; fi

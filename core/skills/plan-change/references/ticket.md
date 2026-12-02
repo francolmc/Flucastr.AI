@@ -21,7 +21,7 @@ Signatures or `file:line` references the builder needs, and decisions quoted ver
 - `<command>`; expect <result>.
 
 ## Return
-The first line is the literal return line, with the plan path and segment, so the builder does not open `plan.md`: `DONE: plan=<path>; segment=<n>; verify=pasa`, or `PAUSED: plan=<path>; segment=<n>; motivo=<motive>; hecho=<n>/<total>; siguiente=<step>; no_intentado=<reason>`. Then the changed paths and the tail of the check output.
+The first line is the JSON return, with the ticket path as `ticket`, so the builder does not open `plan.md`: `{"ticket":"<ticket path>","status":"done|blocked","reason":null|"<REASON>","note":"<one line>"}`. Then the changed paths and the tail of the check output.
 ```
 
 Rules:
@@ -30,4 +30,4 @@ Rules:
 - Files you may edit lists at most three paths, each in backticks.
 - Context gives signatures or `file:line`, never whole files; quote each cited decision row verbatim.
 - Acceptance lists at most three checks, each a backticked command with its expected result.
-- Return always starts with the literal line (DONE or PAUSED, with `plan=<path>` and `segment=<n>`), then the changed paths and the check output tail.
+- Return always starts with the JSON line (`status` `done` or `blocked`, `ticket` set to the ticket path), then the changed paths and the check output tail.

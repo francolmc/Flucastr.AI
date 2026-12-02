@@ -6,52 +6,77 @@ const correspondences = [
   {
     contract: 'core/contracts/scope.md',
     source: 'core/agents/builder.md',
-    quote: 'Work only when `status: approved`; otherwise stop without changes and report it. Do not ask questions or call other agents; if you cannot proceed, return `PAUSED`.',
+    quote: 'Work only when `status: approved`; otherwise change nothing and return `blocked`, `ENV`.',
   },
   {
     contract: 'core/contracts/scope.md',
     source: 'core/agents/builder.md',
-    quote: 'Work only in folders listed in `repos:`. Git there runs with that folder as the working directory; never use `git -C` or `git -c`, which are blocked. Reads are limited to `status`, `diff`, `branch --show-current`, `rev-parse --verify --quiet`, and `symbolic-ref`; the only write is `switch -c <branch>` (in `.`, without `-C`) to create the authorized branch.',
+    quote: 'Work only in `repos:` folders; never use `git -C` or `git -c`, which are blocked.',
   },
   {
     contract: 'core/contracts/scope.md',
     source: 'core/agents/builder.md',
-    quote: 'Change code only within *Scope*. In the plan, change only frontmatter `status` and the *Evidence* and *Notes* sections; never check steps, never edit *Scope* or *Acceptance*. Only with `continuity: continuous` may you also update `segment:` and add minor resolved questions to *Decisions*. You may also add rows to `decisions.md`; the harness writes `state.json` and `handoff.md` beside the plan; cite `D-NN` in returns.',
+    quote: 'Git reads: `status`, `diff`, `branch --show-current`, `rev-parse --verify --quiet`, `symbolic-ref`; one `switch -c` for the branch.',
   },
   {
     contract: 'core/contracts/scope.md',
     source: 'core/agents/builder.md',
-    quote: 'Scope ampliable: edit only listed paths, noting each in *Notes*; others pause (`motivo=scope`).',
+    quote: 'Change code only in *Scope*; other work returns `blocked`, `OUT_OF_SCOPE`.',
   },
   {
     contract: 'core/contracts/scope.md',
     source: 'core/agents/builder.md',
-    quote: 'Do not close anything or move the plan to `done/`: closing belongs to the planner.',
+    quote: 'In the plan, edit only `status`, *Evidence*, and *Notes*; never tick steps off or edit *Scope* or *Acceptance*.',
   },
   {
     contract: 'core/contracts/scope.md',
     source: 'core/agents/builder.md',
-    quote: 'No commit, push, PR, merge, or deployment. Do not commit between segments.',
+    quote: 'With `continuity: continuous` only, update `segment:` and add minor decisions to *Decisions*.',
   },
   {
     contract: 'core/contracts/scope.md',
     source: 'core/agents/builder.md',
-    quote: 'Do not read or print `.env`, keys, or credentials (`.env.example` is allowed).',
+    quote: 'Add decisions as rows in `decisions.md`; cite `D-NN` in your return.',
+  },
+  {
+    contract: 'core/contracts/scope.md',
+    source: 'core/skills/execute-plan/references/detalle.md',
+    quote: 'Scope ampliable: edit only the paths the plan lists under its ampliable scopes, noting each in *Notes*; other paths return `blocked`, `OUT_OF_SCOPE`.',
   },
   {
     contract: 'core/contracts/scope.md',
     source: 'core/agents/builder.md',
-    quote: 'Append to `changes/<name>/progress.jsonl` only through `kit-nota`; never edit or delete existing lines, and never touch `progress-resumen.md`.',
+    quote: 'Append to `progress.jsonl` only through `kit-nota`; never edit it or touch `progress-resumen.md`.',
+  },
+  {
+    contract: 'core/contracts/scope.md',
+    source: 'core/agents/builder.md',
+    quote: 'Close nothing; never move a plan to `done/`.',
+  },
+  {
+    contract: 'core/contracts/scope.md',
+    source: 'core/agents/builder.md',
+    quote: 'Never commit, push, open a PR, merge, or deploy. Do not commit between segments.',
+  },
+  {
+    contract: 'core/contracts/scope.md',
+    source: 'core/agents/builder.md',
+    quote: 'Never read or print `.env`, keys, or credentials; `.env.example` is allowed.',
+  },
+  {
+    contract: 'core/contracts/scope.md',
+    source: 'core/agents/builder.md',
+    quote: 'Ask no questions and call no other agents; if a choice changes the result, return `blocked`, never guess.',
   },
   {
     contract: 'core/contracts/scope.md',
     source: 'core/skills/execute-plan/SKILL.md',
-    quote: 'Set `status: in progress`. Set `done` only when `verify` passed (for a segmented plan, its segment check); `partial` only with `PAUSED`; no other state. Closing belongs to the planner.',
+    quote: 'Set `status: in progress`. Set `done` only when `verify` (or the segment check) passed; `partial` only with a `blocked` return. Closing belongs to the planner.',
   },
   {
     contract: 'core/contracts/states.md',
     source: 'core/agents/builder.md',
-    quote: 'Work only when `status: approved`; otherwise stop without changes and report it.',
+    quote: 'Work only when `status: approved`; otherwise change nothing and return `blocked`, `ENV`.',
   },
   {
     contract: 'core/contracts/states.md',
@@ -66,7 +91,7 @@ const correspondences = [
   {
     contract: 'core/contracts/states.md',
     source: 'core/skills/execute-plan/SKILL.md',
-    quote: 'Set `status: in progress`. Set `done` only when `verify` passed (for a segmented plan, its segment check); `partial` only with `PAUSED`; no other state. Closing belongs to the planner.',
+    quote: 'Set `status: in progress`. Set `done` only when `verify` (or the segment check) passed; `partial` only with a `blocked` return. Closing belongs to the planner.',
   },
   {
     contract: 'core/contracts/states.md',
@@ -75,68 +100,63 @@ const correspondences = [
   },
   {
     contract: 'core/contracts/states.md',
-    source: 'core/skills/plan-change/references/rules.md',
-    quote: '`partial`: the builder sets it when returning `PAUSED`.',
-  },
-  {
-    contract: 'core/contracts/states.md',
-    source: 'core/skills/execute-plan/SKILL.md',
+    source: 'core/skills/execute-plan/references/detalle.md',
     quote: 'By default an execution ends when the active segment is complete.',
   },
   {
     contract: 'core/contracts/states.md',
-    source: 'core/skills/execute-plan/SKILL.md',
+    source: 'core/skills/execute-plan/references/detalle.md',
     quote: 'Only with `continuity: continuous` may you continue through approved segments of the same story in one run; never move to another story.',
   },
   {
     contract: 'core/contracts/states.md',
-    source: 'core/skills/execute-plan/SKILL.md',
+    source: 'core/skills/execute-plan/references/detalle.md',
     quote: 'Advance only if verification passes, the work stays in Scope, and no user decision is needed. While advancing keep `status: in progress`; when pausing set `status: partial` with a resumable note (progress, remaining work, cause).',
   },
   {
     contract: 'core/contracts/states.md',
     source: 'core/skills/execute-plan/SKILL.md',
-    quote: 'If the harness warns that execution may be cut off, persist progress and the next action in *Notes*; do not report `DONE`. The state stays `in progress` (it is not a product `PAUSED`); the planner reconstructs it and reapproves before resuming.',
+    quote: 'If the harness warns that execution may be cut off, persist progress and the next action in *Notes*; do not return `done`. The state stays `in progress`.',
   },
   {
     contract: 'core/contracts/return.md',
     source: 'core/agents/builder.md',
-    quote: 'The first line of your final response is one of these. Omit `segment=<n>` when the plan has no `segment:`.',
+    quote: 'Your final response starts with one JSON line, with exactly these keys:',
   },
   {
     contract: 'core/contracts/return.md',
     source: 'core/agents/builder.md',
-    quote: '`DONE: plan=<path>; segment=<n>; verify=pasa`, then `cambios:`, `decisiones:`, and `revisar:`; at most four lines in total.',
+    quote: '`{"ticket":"<ticket or plan path>","status":"done|blocked","reason":null|"AMBIGUOUS"|"OUT_OF_SCOPE"|"ENV"|"TEST_FAIL"|"DESIGN","note":"<one line, 300 characters>"}`',
   },
   {
     contract: 'core/contracts/return.md',
     source: 'core/agents/builder.md',
-    quote: '`PAUSED: plan=<path>; segment=<n>; motivo=<ambiguous|design|scope|access|verify>; hecho=<n>/<total>; siguiente=<exact step>; no_intentado=<reason>`, then `problema:`, `opciones:` (2 or 3 fixed options, one marked “(recommended)”), `cambios:`, and `retomar:`.',
+    quote: '`reason` is `null` only with `done`. `AMBIGUOUS`: a step has readings that change the result. `ENV`: missing access, tool or credential. `TEST_FAIL`: a check failed twice. `DESIGN`: the plan\'s solution does not work. `note` carries progress, the next step and what was not tried; for `done`, the changed paths and `D-NN` rows. No line breaks.',
   },
   {
     contract: 'core/contracts/return.md',
     source: 'core/agents/builder.md',
-    quote: 'End your turn only with `DONE` or `PAUSED`; never end with a progress report, except on a cut-off warning, when the state stays `in progress` (see the skill).',
+    quote: 'Your first line is the JSON return; end your turn with it unless the harness warns of a cut-off.',
   },
   {
     contract: 'core/contracts/return.md',
     source: 'core/skills/execute-plan/SKILL.md',
-    quote: 'If the harness warns that execution may be cut off, persist progress and the next action in *Notes*; do not report `DONE`. The state stays `in progress` (it is not a product `PAUSED`); the planner reconstructs it and reapproves before resuming.',
+    quote: 'If the harness warns that execution may be cut off, persist progress and the next action in *Notes*; do not return `done`. The state stays `in progress`.',
   },
   {
     contract: 'core/contracts/return.md',
     source: 'core/contracts/termination.md',
-    quote: '`DONE: plan=<path>; [segment=<n>; ]verify=pasa` means success.',
+    quote: 'A JSON line with `"status":"done"` means success; `DONE: plan=<path>; [segment=<n>; ]verify=pasa` is the same success in the older format.',
   },
   {
     contract: 'core/contracts/return.md',
     source: 'core/contracts/termination.md',
-    quote: '`PAUSED: plan=<path>; [segment=<n>; ]motivo=<ambiguous|design|scope|access|verify>; hecho=<n>/<total>; siguiente=<step>; no_intentado=<reason>` requests a pause.',
+    quote: 'A JSON line with `"status":"blocked"` requests a pause, and `reason` maps to `motivo` (`AMBIGUOUS` ambiguous, `OUT_OF_SCOPE` scope, `ENV` access, `TEST_FAIL` verify, `DESIGN` design). The older `PAUSED: plan=<path>; [segment=<n>; ]motivo=<ambiguous|design|scope|access|verify>; hecho=<n>/<total>; siguiente=<step>; no_intentado=<reason>` line also requests a pause.',
   },
   {
     contract: 'core/contracts/return.md',
     source: 'core/agents/planner.md',
-    quote: 'Returns: `DONE: plan=<path>; segment=<n>; verify=pasa` and 5 lines at most, or `PAUSED: …; motivo=<ambiguous|design|scope|access|verify>; hecho=<n>/<total>; siguiente=<step>; no_intentado=<reason>` and problem with options (plan `partial`). Interrupted: stays `in progress`.',
+    quote: 'Returns: the builder\'s JSON line (`status` `done` or `blocked`, `reason` as in `builder.md`), read as in `contracts/return.md`; a `blocked` return leaves the plan `partial` with options. Interrupted: stays `in progress`.',
   },
 ];
 
