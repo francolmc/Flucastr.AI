@@ -120,4 +120,4 @@ cp core/skills/execute-plan/references/detalle.md "$rapido_neg_planner/core/skil
 sed 's/kit-verificado.mjs estado/comprobacion previa/' core/agents/planner.md > "$rapido_neg_planner/core/agents/planner.md"
 if textos_proceso_rapido "$rapido_neg_planner"; then fallo "8u: planner sin «kit-verificado.mjs estado» pasó la comprobación"; fi
 echo "ok 8u: execute-plan con «kit-verificado.mjs estado» y «Fingerprint: <12 hex>», planner con «kit-verificado.mjs estado»; copias sin esas cadenas fallan"
-
+node tests/builder-contract.mjs || fallo "8j: suite determinista del contrato del builder"

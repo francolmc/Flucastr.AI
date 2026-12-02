@@ -1,5 +1,5 @@
 # 6. reglas deny del proyecto: install.sh y uninstall.sh reales, con un HOME temporal por escenario
-paso 6 "reglas deny del proyecto (instalar, reinstalar, desinstalar, JSON roto)"
+if paso 6 "reglas deny del proyecto (instalar, reinstalar, desinstalar, JSON roto)"; then
 T6=$(mktemp -d) || fallo "no pude crear el temporal"
 trap '[ -n "${T6:-}" ] && rm -rf "$T6"' EXIT
 REGLAS_DENY=("Read(./.env)" "Read(./.env.*)" "Read(./**/.env)" "Read(./**/.env.*)" "Read(./.ssh/**)" "Read(./.aws/**)" "Read(./**/.ssh/**)" "Read(./**/.aws/**)" "Read(~/.ssh/**)" "Read(~/.aws/**)" "Read(./**/*.pem)" "Read(./**/*.key)" "Read(./**/*.p12)" "Read(./**/*.pfx)" "Read(./**/id_rsa)" "Read(./**/id_ed25519)" "Read(./**/id_ecdsa)" "Bash(git commit *)" "Bash(git push *)" "Bash(git merge *)" "Bash(gh pr create *)" "Bash(gh pr merge *)" "Bash(git * commit *)" "Bash(git * push *)" "Bash(bash -c *)" "Bash(sh -c *)" "Bash(zsh -c *)" "Bash(git -c * merge *)")
@@ -137,6 +137,8 @@ k6_desinstalar "$e"
 ! grep -q '^allow-claude' "$e/home/.flucastr-ai/manifiesto.txt" || fallo "escenario 8: quedó propiedad allow registrada tras retirar"
 echo "ok escenario 8: instalación/retiro del hook, allow exacto, scripts y acciones negativas"
 
-paso 6b "matriz negativa de permisos v2 con archivos y reglas ficticios"
+fi
+if paso 6b "matriz negativa de permisos v2 con archivos y reglas ficticios"; then
 node --test tests/permissions-v2.test.mjs || fallo "matriz de permisos v2 falló"
 
+fi

@@ -172,6 +172,8 @@ flowchart LR
 
 1. `Comprobación rápida`. 2. `VERIFY_RAPIDO=1 ./verify` (Docker con caché). 3. `./verify` sin caché (aceptación final). «Hecho» significa que `./verify` pasa desde cero. Riesgo bajo (cambio pequeño o `type: docs`) no repite `verify` en la revisión.
 
+Niveles de `./verify` (P19): `./verify --cambios` corre solo los pasos cuyos `globs` (en `tools/verify/areas.json`) coinciden con lo cambiado respecto a la base, y registra `level: rapida` sin degradar uno mayor. El completo corre todos los pasos y reutiliza uno solo si su huella (`globs` más `cache_globs`) coincide con la última corrida que pasó (`pruebas/.temporales/verify-cache.json`); `--sin-cache` o `VERIFY_SIN_CACHE=1` corre todo. Cada corrida deja en `verify.log` la duración de cada paso (`tools/verify/pasos.mjs tabla`). El planner lee el registro y no relanza `--cambios`.
+
 ### `./verify` del kit
 
 Es el script de la raíz; sus pasos viven en `tools/verify/*.sh`. Comprueba coherencia de `models.json`, ayuda e instalación (`--dry-run` no escribe nada), resolución de modelos para las tres herramientas, skills completas, permisos por proyecto, el hook de permisos (`tests/permissions-contract/hook*.test.mjs`: analizador, decisión y conexión), migración, workspaces, contratos del planner/builder, lanzadores (incluido Codex), pruebas de uso y de `kit run`, observador de Docker y el contrato del cambio pequeño. Termina con `VERIFY OK`. Estas pruebas son deterministas: no miden la fiabilidad del modelo.

@@ -1,5 +1,5 @@
 # 7. migración a v2: install.sh --migrate sobre proyectos v1 sintéticos, con HOME temporal por escenario
-paso 7 "migración a v2 (--migrate, --dry-run, repetición, sin v1)"
+if paso 7 "migración a v2 (--migrate, --dry-run, repetición, sin v1)"; then
 T7=$(mktemp -d) || fallo "no pude crear el temporal"
 trap '[ -n "${T6:-}" ] && rm -rf "$T6"; [ -n "${T7:-}" ] && rm -rf "$T7"' EXIT
 
@@ -168,3 +168,4 @@ git -C "$e/proj" status --short -- .gitignore | grep -q . || fallo "escenario 9:
 [ "$(git -C "$e/source" status --porcelain | shasum)" = "$antes_c" ] || fallo "escenario 9: el fixture fuente cambió"
 echo "ok escenario 9: fixture anónimo -> sin texto de workspace, aviso, git mv de definitions/ y features/, .gitignore en git status"
 
+fi

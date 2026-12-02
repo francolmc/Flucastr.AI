@@ -1,5 +1,5 @@
 # 3. resolver para cada agente y cada herramienta
-paso 3 "resolver Claude Code y Pi por agente"
+if paso 3 "resolver Claude Code y Pi por agente"; then
 # tiene_skills: la salida generada debe traer la línea exacta 'skills: execute-plan'
 tiene_skills() { grep -qxF "skills: execute-plan" <<<"$1"; }
 
@@ -76,3 +76,4 @@ prueba_negativa_esfuerzo() (
 echo "-- 3d. pruebas negativas de esfuerzo"
 prueba_negativa_esfuerzo || exit 1
 
+fi

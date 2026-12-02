@@ -6,10 +6,29 @@ cd "$(dirname "$0")"
 unset CODEX_HOME
 
 fallo() { echo "FALLO: $*" >&2; exit 1; }
+# Cada paso: su encabezado siempre; decide si corre (0) o se salta (1: «no afectado» o «reutilizado»). Mide cada paso en
+# pruebas/.temporales/verify-tiempos.jsonl; un paso pasa cuando llega el siguiente (o «fin»). Ver tools/verify/pasos.mjs.
 paso() {
+  local dec rc=0 estado h
+  dec="$(node tools/verify/pasos.mjs decidir "$1" ${VERIFY_FLAGS:-})" || rc=$?
+  if [ "$rc" -gt 1 ]; then echo "FALLO: no pude decidir el paso $1" >&2; exit 1; fi
   if [ -n "${VERIFY_FASE_ARCHIVO:-}" ]; then printf '%s' "$1" > "$VERIFY_FASE_ARCHIVO"; fi
-  echo "== $1. $2 =="
+  if [ "$rc" -eq 0 ]; then
+    h="${dec#correr }"; [ "$h" = "$dec" ] && h=""
+    printf '{"id":"%s","t":%s,"estado":"corrio","huella":"%s"}\n' "$1" "$(date +%s)" "$h" >> pruebas/.temporales/verify-tiempos.jsonl
+    echo "== $1. $2 =="
+    return 0
+  fi
+  case "$dec" in
+    "no afectado") estado="no afectado" ;;
+    *) estado="reutilizado" ;;
+  esac
+  printf '{"id":"%s","t":%s,"estado":"%s"}\n' "$1" "$(date +%s)" "$estado" >> pruebas/.temporales/verify-tiempos.jsonl
+  echo "== $1. $2 == $dec"
+  return 1
 }
+# Cierra la medición: el «fin» marca el término del último paso que corrió.
+paso_fin() { printf '{"id":"fin","t":%s}\n' "$(date +%s)" >> pruebas/.temporales/verify-tiempos.jsonl; }
 
 command -v node >/dev/null 2>&1 || fallo "falta node en el PATH"
 
@@ -19,6 +38,17 @@ command -v node >/dev/null 2>&1 || fallo "falta node en el PATH"
 if [ -z "${VERIFY_HIJO:-}" ]; then
   exec bash tools/verify/envoltorio.sh "$PWD/verify" "$@"
 fi
+
+# Niveles: --cambios corre solo los pasos afectados por lo cambiado; --sin-cache no reutiliza nada (D-02, tools/verify/pasos.mjs).
+VERIFY_FLAGS=""
+for a in "$@"; do
+  case "$a" in
+    --cambios) VERIFY_FLAGS="$VERIFY_FLAGS --cambios" ;;
+    --sin-cache) VERIFY_FLAGS="$VERIFY_FLAGS --sin-cache" ;;
+    *) fallo "opción desconocida de verify: $a (--cambios, --sin-cache)" ;;
+  esac
+done
+export VERIFY_FLAGS
 
 source tools/verify/snapshot.sh
 
@@ -36,19 +66,20 @@ source tools/verify/project-permissions.sh
 
 source tools/verify/migration.sh
 
-source tools/verify/workspace-contracts.sh
-
-source tools/verify/operating-contract.sh
-
-source tools/verify/workflow-contract.sh
+# Grupo 8 (P19): workspaces, contratos y textos comparten $T8; se corren juntos bajo un solo paso.
+if paso 8 "workspaces (detección con find, textos clave de los archivos del cambio)"; then
+  source tools/verify/workspace-contracts.sh
+  source tools/verify/operating-contract.sh
+  source tools/verify/workflow-contract.sh
+  source tools/verify/agent-contracts.sh
+  source tools/verify/verification-contracts.sh
+fi
 
 source tools/verify/launchers.sh
 
 source tools/verify/codex-launcher.sh
 
 source tools/verify/codex-negative.sh
-source tools/verify/agent-contracts.sh
-source tools/verify/verification-contracts.sh
 
 # 9a. migración: la skill migrar-proyecto muestra «Reglas de v1 que descarté», prohíbe copiar las reglas de flujo y no trae Fxx como regla; una copia sin la lista debe fallar
 source tools/verify/migration-contract.sh
@@ -66,43 +97,54 @@ source tools/verify/docker-observer.sh
 source tools/verify/small-change-contract.sh
 
 # 20. verificación ya hecha: la utilidad compara huella y nivel, y la huella cubre archivos sin seguimiento (tests/ya-verificado)
-paso 20 "verificación ya hecha: scripts/kit-verificado.mjs y su huella (tests/ya-verificado)"
-node --test tests/ya-verificado/ya-verificado.test.mjs || fallo "20: pruebas de la verificación ya hecha no pasaron"
+if paso 20 "verificación ya hecha: scripts/kit-verificado.mjs y su huella (tests/ya-verificado)"; then
+  node --test tests/ya-verificado/ya-verificado.test.mjs || fallo "20: pruebas de la verificación ya hecha no pasaron"
+fi
 
 # 21. builder pegado en kit run: detector puro y casos de integración (changes/kit-run-pegado, segmento 3)
-paso 21 "builder pegado en kit run: detector y casos D1–D5 (tests/kit-run/pegado.test.mjs)"
-node --test tests/kit-run/pegado.test.mjs || fallo "21: pruebas del builder pegado no pasaron"
+if paso 21 "builder pegado en kit run: detector y casos D1–D5 (tests/kit-run/pegado.test.mjs)"; then
+  node --test tests/kit-run/pegado.test.mjs || fallo "21: pruebas del builder pegado no pasaron"
+fi
 
 # 22. pruebas de compactación por agente: ventana, lanzadores, Codex, Pi y comprobación de ventanas (changes/ventana-por-agente, historia A)
-paso 22 "pruebas de compactación por agente: tests/compaction/*.test.mjs (ventanas incluidas)"
-node --test tests/compaction/*.test.mjs || fallo "22: pruebas de compactación no pasaron"
+if paso 22 "pruebas de compactación por agente: tests/compaction/*.test.mjs (ventanas incluidas)"; then
+  node --test tests/compaction/*.test.mjs || fallo "22: pruebas de compactación no pasaron"
+fi
 
 # 23. piso de contexto y hook tras compactar: tamaños de SKILL.md, planner.md y AGENTS.md; punteros e instalación del hook (changes/piso-planner, historia D)
-paso 23 "piso de contexto y hook tras compactar: tests/context-size/*.test.mjs y tests/after-compact/*.test.mjs"
-node --test tests/context-size/*.test.mjs tests/after-compact/*.test.mjs || fallo "23: pruebas de tamaños y del hook tras compactar no pasaron"
+if paso 23 "piso de contexto y hook tras compactar: tests/context-size/*.test.mjs y tests/after-compact/*.test.mjs"; then
+  node --test tests/context-size/*.test.mjs tests/after-compact/*.test.mjs || fallo "23: pruebas de tamaños y del hook tras compactar no pasaron"
+fi
 
 # 24. temporales: barrido de viejos, temporal único por corrida y espacio libre (changes/higiene-verify, historia «verify limpio y breve»)
-paso 24 "temporales: tests/temporales/*.test.mjs (barrido, envoltorio, espacio libre)"
-node --test tests/temporales/*.test.mjs || fallo "24: pruebas de temporales no pasaron"
+if paso 24 "temporales: tests/temporales/*.test.mjs (barrido, envoltorio, espacio libre)"; then
+  node --test tests/temporales/*.test.mjs || fallo "24: pruebas de temporales no pasaron"
+fi
 
 # 25. hook de permisos: analizador de shell, decisión y conexión en vivo (changes/hook-parser, segmento 3)
-paso 25 "hook de permisos: tests/permissions-contract/hook*.test.mjs (analizador, decisión y conexión)"
-node --test tests/permissions-contract/hook.test.mjs tests/permissions-contract/hook-shell.test.mjs tests/permissions-contract/hook-decision.test.mjs || fallo "25: pruebas del hook de permisos no pasaron"
+if paso 25 "hook de permisos: tests/permissions-contract/hook*.test.mjs (analizador, decisión y conexión)"; then
+  node --test tests/permissions-contract/hook.test.mjs tests/permissions-contract/hook-shell.test.mjs tests/permissions-contract/hook-decision.test.mjs || fallo "25: pruebas del hook de permisos no pasaron"
+fi
 
 # 26. banco del builder: calibración, variantes, corrida, métricas y comparación sin Codex ni red (changes/evals-builder, tramo 10)
-paso 26 "banco del builder: tests/evals-builder/*.test.mjs"
-node --test tests/evals-builder/*.test.mjs || fallo "26: pruebas del banco del builder no pasaron"
+if paso 26 "banco del builder: tests/evals-builder/*.test.mjs"; then
+  node --test tests/evals-builder/*.test.mjs || fallo "26: pruebas del banco del builder no pasaron"
+fi
 
 # 27. coherencia de contratos centrales: copias literales de alcance, estados y retorno (changes/P02-core-contracts, segmento 2)
-paso 27 "coherencia de contratos centrales: tests/contracts/*.test.mjs"
-node --test tests/contracts/*.test.mjs || fallo "27: pruebas de coherencia de contratos no pasaron"
+if paso 27 "coherencia de contratos centrales: tests/contracts/*.test.mjs"; then
+  node --test tests/contracts/*.test.mjs || fallo "27: pruebas de coherencia de contratos no pasaron"
+fi
 
 # 28. punto de entrada único scripts/kit: paridad con las rutas viejas, uso, señales (changes/P13-scripts, segmento 3)
-paso 28 "punto de entrada único: tests/kit/*.test.mjs (scripts/kit y sus subcomandos)"
-node --test tests/kit/*.test.mjs || fallo "28: pruebas del punto de entrada único no pasaron"
+if paso 28 "punto de entrada único: tests/kit/*.test.mjs (scripts/kit y sus subcomandos)"; then
+  node --test tests/kit/*.test.mjs || fallo "28: pruebas del punto de entrada único no pasaron"
+fi
 
 # 29. memoria de lecciones: revisor de memory/lessons.md, causa de run id, dos cambios y límite de 30 (changes/R09-memoria, tramo 1)
-paso 29 "memoria de lecciones: tests/lessons/*.test.mjs (revisor y límite de 30)"
-node --test tests/lessons/*.test.mjs || fallo "29: pruebas de la memoria de lecciones no pasaron"
+if paso 29 "memoria de lecciones: tests/lessons/*.test.mjs (revisor y límite de 30)"; then
+  node --test tests/lessons/*.test.mjs || fallo "29: pruebas de la memoria de lecciones no pasaron"
+fi
 
+paso_fin
 echo "VERIFY OK"

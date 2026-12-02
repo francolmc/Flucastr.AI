@@ -1,5 +1,5 @@
 # 8r. observador de Docker: informe del fixture contra README.txt (A1 a A3); ciclo start/status/stop con el docker falso (A4); copia sin oom sin línea OOM
-paso 8r "observador de Docker: informe sobre el fixture, ciclo con docker falso y copia sin oom"
+if paso 8r "observador de Docker: informe sobre el fixture, ciclo con docker falso y copia sin oom"; then
 FIX=scripts/fixtures-observer
 T8R=$(mktemp -d)
 mkdir -p "$T8R/home" "$T8R/bin" "$T8R/faltantes"
@@ -98,3 +98,4 @@ set -e
   echo "ok 8r A4: start, status, segundo start sin duplicar y stop; archivos creados y el PID ya no existe"
 )
 rm -rf "$T8R"
+fi

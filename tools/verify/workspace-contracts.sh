@@ -1,5 +1,4 @@
 # 8. workspaces: la detección de prepare-project y los textos clave de los archivos del cambio
-paso 8 "workspaces (detección con find, textos clave de los archivos del cambio)"
 command -v git >/dev/null 2>&1 || fallo "falta git en el PATH"
 T8=$(mktemp -d) || fallo "no pude crear el temporal"
 trap '[ -n "${T6:-}" ] && rm -rf "$T6"; [ -n "${T7:-}" ] && rm -rf "$T7"; [ -n "${T8:-}" ] && rm -rf "$T8"' EXIT

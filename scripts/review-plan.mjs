@@ -88,6 +88,18 @@ const sectionOf = (lines, name) => {
   const next = lines.findIndex((line, index) => index > start && /^##\s+/.test(line));
   return { start, end: next < 0 ? lines.length : next };
 };
+// P19: las líneas «Duración verify: +N s» del plan suman los segundos de verify por tramo; más de 30 s avisa.
+function duracionWarnings(source, file) {
+  let total = 0;
+  let primera = 0;
+  source.split(/\r?\n/).forEach((linea, i) => {
+    for (const m of linea.matchAll(/Duración verify:\s*\+(\d+)\s*s\b/gi)) {
+      total += Number(m[1]);
+      if (!primera) primera = i + 1;
+    }
+  });
+  return total > 30 ? [`${file}:${primera}: las líneas Duración verify suman ${total} s; el máximo es 30 s`] : [];
+}
 function ticketWarnings(source, file) {
   const warnings = [];
   const lines = source.split(/\r?\n/);
@@ -370,6 +382,7 @@ try {
     throw error;
   });
   warnings.push(...checkDecisions(source, file, registry, registryFile));
+  warnings.push(...duracionWarnings(source, file));
   if (warnings.length) {
     console.log(warnings.join('\n'));
     process.exitCode = 1;

@@ -1,5 +1,5 @@
 # 3e. lanzadores y reinstalación con esfuerzo (HOME temporal, models.json personal con --copy)
-paso 3e "claude-<agente> y pi-<agente> con esfuerzo; reinstalar refresca; archivo sin marca se respeta"
+if paso 3e "claude-<agente> y pi-<agente> con esfuerzo; reinstalar refresca; archivo sin marca se respeta"; then
 prueba_lanzadores() (
   tmp=$(mktemp -d) || { echo "FALLO: no pude crear el temporal" >&2; exit 1; }
   trap '[ -n "${tmp:-}" ] && rm -rf "$tmp"' EXIT
@@ -27,3 +27,4 @@ prueba_lanzadores() (
 )
 prueba_lanzadores || fallo "3e: lanzadores y reinstalación"
 
+fi
