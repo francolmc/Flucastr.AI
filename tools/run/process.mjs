@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -10,11 +10,31 @@ import { openSync, closeSync } from "node:fs";
 const MEDIADOR = fileURLToPath(new URL("../spawn/mediador.py", import.meta.url));
 const PYTHON = process.env.FLUCASTR_PYTHON ?? "python3";
 
-const TOPE_MS = { BUILDER: 45 * 60 * 1000, REVIEWER: 15 * 60 * 1000, VERIFY: 30 * 60 * 1000 };
+// R06b (D-08): el tope del builder baja a 25 min; KIT_RUN_TOPE_MS lo sigue fijando.
+const TOPE_MS = { BUILDER: 25 * 60 * 1000, REVIEWER: 15 * 60 * 1000, VERIFY: 30 * 60 * 1000 };
+// Inactividad del builder (D-04): sin cambios de actividad durante este tiempo, se corta. KIT_RUN_INACTIVIDAD_MS lo fija.
+const INACTIVIDAD_MS = 15 * 60 * 1000;
+// Cola de salida que recibe el vigilante para detectar una pregunta (D-05).
+const COLA_SALIDA = 2000;
 
 function topeMs(rol) {
   const fijo = Number(process.env.KIT_RUN_TOPE_MS);
   return Number.isFinite(fijo) && fijo > 0 ? fijo : TOPE_MS[rol];
+}
+
+function inactividadMs() {
+  const fijo = Number(process.env.KIT_RUN_INACTIVIDAD_MS);
+  return Number.isFinite(fijo) && fijo > 0 ? fijo : INACTIVIDAD_MS;
+}
+
+// Actividad de la captura por archivos (mediador): bytes de stdout y stderr, y la cola de su texto.
+function infoSalidaArchivos(rutaOut, rutaErr) {
+  let bytes = 0, texto = "";
+  try {
+    bytes = statSync(rutaOut).size + statSync(rutaErr).size;
+    texto = readFileSync(rutaOut, "utf8") + readFileSync(rutaErr, "utf8");
+  } catch { /* aún no hay salida */ }
+  return { bytes, cola: texto.slice(-COLA_SALIDA) };
 }
 
 // tope: milisegundos; si se supera, spawnSync mata el proceso y error dice que superó el tope.
@@ -46,17 +66,17 @@ function correrVigiladoNativo(cmd, prompt, cwd, { shell, tope, intervaloMs, vigi
   return new Promise((resolve) => {
     const dir = mkdtempSync(join(tmpdir(), "kit-run-vigilado-"));
     const archivo = join(dir, "stdin"); writeFileSync(archivo, prompt ?? ""); const fd = openSync(archivo, "r");
-    let stdout = "", stderr = "", error = null, hijo = null, terminado = false;
+    let stdout = "", stderr = "", bytes = 0, error = null, hijo = null, terminado = false;
     let timerTope = null, timerVigila = null, timerMuerte = null;
     const matar = (motivo) => { if (error !== null || terminado || !hijo) return; error = motivo; try { process.kill(-hijo.pid, "SIGTERM"); } catch {} timerMuerte = setTimeout(() => { try { process.kill(-hijo.pid, "SIGKILL"); } catch {} }, 10000); };
     const finalizar = (status) => { if (terminado) return; terminado = true; clearTimeout(timerTope); clearInterval(timerVigila); clearTimeout(timerMuerte); try { closeSync(fd); } catch {} rmSync(dir, { recursive: true, force: true }); resolve({ status, error, stdout, stderr }); };
     try { hijo = spawn(cmd.exe, cmd.args ?? [], { cwd, stdio: [fd, "pipe", "pipe"], shell, detached: true }); }
     catch (e) { error = e.message; finalizar(null); return; }
     hijo.stdout.setEncoding("utf8"); hijo.stderr.setEncoding("utf8");
-    hijo.stdout.on("data", (d) => { stdout += d; }); hijo.stderr.on("data", (d) => { stderr += d; });
+    hijo.stdout.on("data", (d) => { stdout += d; bytes += d.length; }); hijo.stderr.on("data", (d) => { stderr += d; bytes += d.length; });
     hijo.on("error", (e) => { if (error === null) error = e.message; finalizar(null); }); hijo.on("close", (status) => finalizar(status));
     if (tope !== undefined && tope > 0) timerTope = setTimeout(() => matar(`superó el tope de ${tope} ms`), tope);
-    if (typeof vigilar === "function") timerVigila = setInterval(() => { if (error !== null || terminado) return; try { const d = vigilar(); if (d?.cortar) matar(`cortado: ${d.motivo}`); } catch {} }, intervaloMs);
+    if (typeof vigilar === "function") timerVigila = setInterval(() => { if (error !== null || terminado) return; try { const d = vigilar({ bytes, cola: (stdout + stderr).slice(-COLA_SALIDA) }); if (d?.cortar) matar(`cortado: ${d.motivo}`); } catch {} }, intervaloMs);
   });
 }
 
@@ -114,9 +134,9 @@ export function correrVigilado(cmd, prompt, cwd, { shell = false, tope = undefin
     if (tope !== undefined && tope > 0) timerTope = setTimeout(() => matar(`superó el tope de ${tope} ms`), tope);
     if (typeof vigilar === "function") timerVigila = setInterval(() => {
       if (error !== null || terminado) return;
-      try { const decision = vigilar(); if (decision?.cortar) matar(`cortado: ${decision.motivo}`); } catch { /* callback observacional */ }
+      try { const decision = vigilar(infoSalidaArchivos(stdoutPath, stderrPath)); if (decision?.cortar) matar(`cortado: ${decision.motivo}`); } catch { /* callback observacional */ }
     }, intervaloMs);
   });
 }
 
-export { correr, topeMs };
+export { correr, inactividadMs, topeMs };

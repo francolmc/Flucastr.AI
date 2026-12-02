@@ -59,12 +59,32 @@ function clasificarVerify({ status, error, texto }) {
   return { clase: "tarea", senal: "verify" };
 }
 
+// Causa con que kit run corta un proceso (D-04, D-05): tope, inactividad o esperando_entrada. null si no fue un corte.
+export function causaInterrupcion(error) {
+  const texto = String(error ?? "");
+  if (/superó el tope/.test(texto)) return "tope";
+  return /cortado: (inactividad|esperando_entrada)/.exec(texto)?.[1] ?? null;
+}
+
+// Última línea de salida parece una pregunta o una petición de entrada (D-05).
+const PREGUNTA = /\[y\/n\]|\(y\/n\)|\?\s*$|contrase[ñn]a|password|proceed|permission|permiso/i;
+export function esperaEntrada(cola) {
+  const lineas = String(cola ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
+  return PREGUNTA.test(lineas.at(-1) ?? "");
+}
+
 export function clasificar({ origen, status = 0, error = null, salida = "", retorno = "" } = {}) {
   const texto = `${error ?? ""}\n${salida ?? ""}`;
   if (origen === "verify") return clasificarVerify({ status, error, texto });
   const linea = primerLinea(retorno);
   if (linea.startsWith("PAUSED")) return clasificarPausa(linea);
   if (linea.startsWith("RETURNED")) return { clase: "tarea", senal: "RETURNED" };
-  if (status !== 0 || error) return clasificarMuerto(texto);
+  if (status !== 0 || error) {
+    // Un corte de kit run (D-06): la espera de entrada no se arregla sola (entorno); tope e inactividad son infra.
+    const causa = causaInterrupcion(error);
+    if (causa === "esperando_entrada") return { clase: "entorno", senal: causa };
+    if (causa) return { clase: "infra", senal: causa };
+    return clasificarMuerto(texto);
+  }
   return { clase: "entorno", senal: "desconocida" };
 }

@@ -273,8 +273,9 @@ caso("las opciones en inglés conservan el recorrido y las mezclas con mayúscul
   assert.deepEqual(resultadoComparable(repetida), resultadoComparable(referencia));
 });
 
-caso("las opciones en español se rechazan con código 2", () => {
-  for (const opcion of ["--herramienta", "--raiz"]) {
+caso("las opciones en español que no existen se rechazan con código 2", () => {
+  // --herramienta es la opción en español válida (R06b, alias --tool); lo que no existe sigue fuera.
+  for (const opcion of ["--raiz", "--herramientas"]) {
     const r = spawnSyncSeguro(process.execPath, [KIT, PLAN_REL, opcion, "codex"], { cwd: dir, encoding: "utf8" });
     assert.equal(r.status, 2, `${opcion} ya no debe aceptarse`);
     assert.match(r.stderr, /opción desconocida/);
@@ -610,7 +611,7 @@ caso("V5 la nota del plan lleva revisor=<modelo>:<esfuerzo>", () => {
 });
 
 // Registro de intentos (changes/prueba/runs.jsonl): una línea por intento; solo el intento final tiene terminacion.
-const CAMPOS_REGISTRO = ["ruta", "plan", "tramo", "fecha", "herramienta", "builder_modelo", "builder_ms", "verify_ms", "puerta", "puerta_ms", "puerta_a", "revisor_ms", "resultado", "motivo_relanzamiento", "relanzamientos", "huella_inicio", "huella_fin", "clase", "paso", "resuelto_por", "senal", "terminacion"];
+const CAMPOS_REGISTRO = ["ruta", "plan", "tramo", "fecha", "herramienta", "comando", "builder_modelo", "builder_log", "builder_cola", "builder_ms", "verify_ms", "puerta", "puerta_ms", "puerta_a", "revisor_ms", "resultado", "motivo_relanzamiento", "relanzamientos", "huella_inicio", "huella_fin", "clase", "paso", "resuelto_por", "senal", "terminacion"];
 function leerRuns(raiz) {
   const ruta = join(raiz, "changes/prueba/runs.jsonl");
   return existsSync(ruta) ? readFileSync(ruta, "utf8").split("\n").filter(Boolean).map(l => JSON.parse(l)) : null;

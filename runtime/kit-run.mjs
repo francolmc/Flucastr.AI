@@ -4,26 +4,27 @@
 // El script decide el orden; ningún modelo orquesta. Solo escribe en el plan: status y una nota en Notas.
 //
 // Uso:
-//   node scripts/kit-run.mjs <plan.md> [--tool codex|claude|pi] [--root <dir>]
-// Salida: la primera línea es DONE o PAUSED, con el mismo formato que el retorno del builder.
-// Código de salida: 0 done, 1 partial, 2 uso o plan no approved.
+//   node scripts/kit-run.mjs <plan.md> [--herramienta codex|claude|pi] [--root <dir>]   (alias: --tool)
+// Salida: la primera línea es DONE, PAUSED o INVALIDO (R06b, D-07), con el mismo formato que el retorno del builder.
+// Código de salida: 0 done, 1 partial o invalido, 2 uso o plan no approved.
 //
 // Ejecutables reemplazables (para pruebas y para cambiar el binario): KIT_RUN_BUILDER, KIT_RUN_REVIEWER,
-// KIT_RUN_VERIFY (rutas de ejecutable). Con ellas el script llama a esa ruta con los mismos argumentos y el prompt por stdin.
-// Sin ellas, herramienta codex usa `codex exec`; claude y pi se mapean en el tramo 3 y hasta entonces salen con error.
+// KIT_RUN_VERIFY (rutas de ejecutable). El script llama a esa ruta con los argumentos de la herramienta y el prompt por stdin.
+// Mapeo por herramienta (tools/run/commands.mjs): codex `codex exec`; claude `claude -p` (builder en acceptEdits,
+// revisor en plan) con `--permission-prompts none`; pi `pi -p --no-session` (revisor solo con herramientas de lectura).
 // Mapeo codex: builder con `--sandbox workspace-write`; revisor (agente planner) con `--sandbox read-only` y
 // `--output-schema`. Modelo y esfuerzo salen de models.json (resolver.mjs): el builder de su agente y el
 // revisor de kit_run.reviewer (sin esa clave, el de planner). Cada corrida tiene tope de tiempo:
-// builder 45 min, revisor 15 min, verify 30 min; KIT_RUN_TOPE_MS lo fija en ms para todas (pruebas).
+// builder 25 min (R06b, D-08), revisor 15 min, verify 30 min; KIT_RUN_TOPE_MS lo fija en ms para todas (pruebas).
 
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { anotarNotas, comandoVerificacion, fijarEstado, frontmatter } from "../tools/run/plan.mjs";
 import { escribirEstado, leerRuns, reconstruir, resumenHecho } from "../tools/run/estado.mjs";
-import { correr, correrVigilado, topeMs } from "../tools/run/process.mjs";
+import { correr, correrVigilado, inactividadMs, topeMs } from "../tools/run/process.mjs";
 import { MINUTO, configuracion, evaluarPegado } from "../tools/run/pegado.mjs";
 import { fingerprintTree } from "../tools/run/tree-fingerprint.mjs";
 import { ESQUEMA_VEREDICTO, validarVeredicto } from "../tools/run/verdict.mjs";
@@ -31,10 +32,10 @@ import { claveFalloVerificacion, cola, promptBuilder, promptRevisor } from "../t
 import { ejecutarPuerta, herramientasFaltantes, textoParaBuilder, textoParaRevisor } from "../tools/run/puerta.mjs";
 import { crearResolutoresPerfil } from "../tools/run/profiles.mjs";
 import { medir, registrar } from "../tools/run/registro.mjs";
-import { clasificar } from "../tools/run/clasificar.mjs";
+import { causaInterrupcion, clasificar, esperaEntrada } from "../tools/run/clasificar.mjs";
 import { CABECERA_DIAGNOSTICO, MAX_CONSEJO, MAX_RELANZAMIENTOS, consejoDelPlan, decidir, diagnostico, diagnosticoDelPlan, historial, ofertaPasoTres, ultimasLineas } from "../tools/run/escalera.mjs";
 import { decisionesUsadas, handoff } from "../tools/run/handoff.mjs";
-import { crearComando } from "../tools/run/commands.mjs";
+import { comandoRegistro, crearComando } from "../tools/run/commands.mjs";
 import { conNivelSuperior, nivelSuperiorDe } from "../tools/run/nivel.mjs";
 import { leerTokens, notaPaso4 } from "../tools/run/estimar.mjs";
 import { crearResolucionModelos } from "../tools/model-resolution/models.mjs";
@@ -95,7 +96,7 @@ function textoHandoff({ planPath, raiz, error }) {
 
 function uso(mensaje) {
   console.error(`error: ${mensaje}`);
-  console.error("uso: node scripts/kit-run.mjs <plan.md> [--tool codex|claude|pi] [--root <dir>]");
+  console.error("uso: node scripts/kit-run.mjs <plan.md> [--herramienta codex|claude|pi] [--root <dir>]");
   process.exit(2);
 }
 
@@ -103,7 +104,7 @@ function leerArgs(argv) {
   const a = { plan: null, herramienta: "codex", raiz: RAIZ_KIT, paso: null, tokens: null };
   for (let i = 0; i < argv.length; i++) {
     const x = argv[i];
-    if (x === "--tool") a.herramienta = argv[++i];
+    if (x === "--herramienta" || x === "--tool") a.herramienta = argv[++i];
     else if (x === "--root") a.raiz = resolve(argv[++i] ?? "");
     else if (x === "--paso") { if (argv[++i] !== "3") uso("--paso solo admite 3 (subir el nivel del builder un tramo)"); a.paso = 3; }
     else if (x === "--tokens") a.tokens = argv[++i] ?? "";
@@ -139,6 +140,31 @@ function lanzarVigilante(planPath, herramienta, raiz, desde) {
 // Un corte por tope lo marca el mensaje de correr («superó el tope de N ms»); no cambia el retorno.
 const porTope = (r) => /superó el tope/.test(String(r?.error ?? ""));
 
+// Inactividad del builder (R06b, D-04, D-05): cuenta como actividad un cambio en los bytes de salida, en el tamaño de
+// progress.jsonl o en la huella del árbol. Sin cambios durante el umbral, corta: esperando_entrada si la última línea
+// parece pregunta, inactividad en otro caso. Se crea por intento, así el reloj arranca con cada builder.
+function vigilanteInactividad({ planPath, raiz, umbralMs }) {
+  const progreso = join(dirname(planPath), "progress.jsonl");
+  const tamanoProgreso = () => { try { return statSync(progreso).size; } catch { return 0; } };
+  // La huella del árbol cuesta git status y diff: se mide como mucho cada 30 s, para no retrasar el sondeo de pegado.
+  const HUELLA_CADA_MS = 30000;
+  let huella = null;
+  let huellaEn = -Infinity;
+  const huellaDeArbol = () => {
+    const ahora = Date.now();
+    if (ahora - huellaEn >= HUELLA_CADA_MS) { huella = fingerprintTree(raiz); huellaEn = ahora; }
+    return huella;
+  };
+  let firma = null;
+  let desde = Date.now();
+  return ({ bytes, cola }) => {
+    const nueva = `${bytes}|${tamanoProgreso()}|${huellaDeArbol()}`;
+    if (nueva !== firma) { firma = nueva; desde = Date.now(); return { cortar: false }; }
+    if (Date.now() - desde < umbralMs) return { cortar: false };
+    return { cortar: true, motivo: esperaEntrada(cola) ? "esperando_entrada" : "inactividad" };
+  };
+}
+
 // Última captura síncrona, antes del resumen. Así no compite con el vigilante asíncrono, ya detenido.
 function cerrarProgreso({ planPath, herramienta, raiz, desde, resultado, motivo, corte, nombre }) {
   if (!PROGRESO) return;
@@ -167,6 +193,19 @@ function resumenParaRelanzar(planPath) {
   }
 }
 
+// Bitácora del builder (R06b, D-09): la salida completa va a changes/<nombre>/builder-<ticket>-<intento>.log.
+// Devuelve true si la escribió; si no, avisa por stderr y el registro no guarda la ruta. Nunca lanza.
+const COLA_REGISTRO = 1500;
+function escribirBitacora(ruta, c) {
+  try {
+    writeFileSync(ruta, `${c.stdout ?? ""}${c.stderr ? `\n--- stderr ---\n${c.stderr}` : ""}`);
+    return true;
+  } catch (e) {
+    console.error(`kit-run: no se pudo escribir la bitácora ${ruta} (${e.message})`);
+    return false;
+  }
+}
+
 // Versión asíncrona de medir: el builder corre con correrVigilado (puede cortarse por pegado o por tope).
 async function medirAsync(fn) {
   const inicio = process.hrtime.bigint();
@@ -178,9 +217,6 @@ async function medirAsync(fn) {
 async function main() {
   const a = leerArgs(process.argv.slice(2));
   barrer(tmpdir());
-  if (a.herramienta !== "codex" && !(process.env.KIT_RUN_BUILDER && process.env.KIT_RUN_REVIEWER)) {
-    uso(`herramienta «${a.herramienta}» aún sin mapear (tramo 3); define KIT_RUN_BUILDER y KIT_RUN_REVIEWER`);
-  }
   const raiz = a.raiz;
   if (a.herramienta === "claude") {
     try { comprobarPoliticaClaude(raiz); } catch (e) { uso(e.message); }
@@ -209,9 +245,10 @@ async function main() {
   const veredictoOut = (linea) => console.log(linea);
 
   // Preflight: si el mapeo no se puede resolver (p. ej. models.json sin el agente o un nivel inválido), sale antes de tocar el plan.
-  let revisor, builderModelo;
+  let revisor, builderModelo, comandoBuilder;
   try {
-    comando("BUILDER", a.herramienta, raiz, "");
+    // El comando del builder (sin el prompt, con secretos en «***») va al registro de cada intento (D-10).
+    comandoBuilder = comandoRegistro(comando("BUILDER", a.herramienta, raiz, ""));
     comando("REVIEWER", a.herramienta, raiz, "");
     revisor = etiquetaRevisor(a.herramienta);
     builderModelo = etiquetaBuilder(a.herramienta);
@@ -289,7 +326,7 @@ async function main() {
   // Tras cada registro, state.json y handoff.md se reconstruyen desde runs.jsonl (R03).
   const volcarIntento = () => { if (intento !== null) { registrar(rutaRegistro, intento); escribirEstado(planPath, texto0); intento = null; } };
   // Intento nuevo: clase null, paso en curso (0 al empezar; un relanzamiento por infraestructura no lo avanza) y resuelto_por null hasta una línea DONE.
-  const nuevoIntento = () => ({ ruta: "completa", plan: planRel, tramo: tramo ? Number(tramo) : null, fecha: new Date().toISOString(), herramienta: a.herramienta, builder_modelo: builderModelo, builder_ms: null, verify_ms: null, revisor_ms: null, resultado: null, motivo_relanzamiento: null, relanzamientos, huella_inicio: fingerprintTree(raiz), huella_fin: null, puerta: null, puerta_ms: null, puerta_a: null, clase: null, senal: null, paso: pasoActual, resuelto_por: null });
+  const nuevoIntento = () => ({ ruta: "completa", plan: planRel, tramo: tramo ? Number(tramo) : null, fecha: new Date().toISOString(), herramienta: a.herramienta, comando: comandoBuilder, builder_modelo: builderModelo, builder_log: null, builder_cola: null, builder_ms: null, verify_ms: null, revisor_ms: null, resultado: null, motivo_relanzamiento: null, relanzamientos, huella_inicio: fingerprintTree(raiz), huella_fin: null, puerta: null, puerta_ms: null, puerta_a: null, clase: null, senal: null, paso: pasoActual, resuelto_por: null });
   // Falla de tarea (verificación, puerta o revisor): la primera relanza con handoff (paso 1); la segunda deja `final`
   // pidiendo consejo; sin cupo se agota. Devuelve true si relanza.
   const fallaTarea = ({ cuerpo, motivoRelanzamiento, motivo, msg, senal }) => {
@@ -313,7 +350,7 @@ async function main() {
   };
   // Señal de progreso: el log va junto al plan; bloqueo «corte por tope» lo escribe kit run (origen kitrun).
   const rutaProgreso = join(dirname(planPath), "progress.jsonl");
-  const bloqueoCorte = () => { if (PROGRESO) anexar(rutaProgreso, evento("bloqueo", { seg: tramo ?? null, o: "kitrun", texto: "corte por tope" })); };
+  const bloqueoCorte = (causa = "tope") => { if (PROGRESO) anexar(rutaProgreso, evento("bloqueo", { seg: tramo ?? null, o: "kitrun", texto: `corte por ${causa}` })); };
   let corte = false;
   let inicioPrimera = null;
 
@@ -344,10 +381,19 @@ async function main() {
         }
         return { cortar: false };
       };
+      // Inactividad (D-04) se evalúa con cada intento; el pegado sigue su modo. El sondeo es más corto que el umbral.
+      const umbralInactividad = inactividadMs();
+      const vigilarInactividad = vigilanteInactividad({ planPath, raiz, umbralMs: umbralInactividad });
+      const intervaloVigilancia = Math.min(PEGADO.intervaloMs, Math.max(50, Math.floor(umbralInactividad / 3)));
+      const vigilarBuilder = (info) => {
+        const inactivo = vigilarInactividad(info);
+        if (inactivo.cortar || PEGADO.modo === "apagado") return inactivo;
+        return vigilarPegado(info);
+      };
       const correrBuilder = () => correrVigilado(comando("BUILDER", a.herramienta, raiz), prompt, raiz, {
         tope: topeMs("BUILDER"),
-        intervaloMs: PEGADO.intervaloMs,
-        vigilar: PEGADO.modo === "apagado" ? null : vigilarPegado,
+        intervaloMs: intervaloVigilancia,
+        vigilar: vigilarBuilder,
       });
       // Paso 3: el builder corre en el nivel superior. La copia de FLUCASTR_MODELOS vive solo durante esa corrida; el revisor no la ve.
       const cm = await medirAsync(() => (pasoTres
@@ -361,9 +407,15 @@ async function main() {
         : correrBuilder()));
       vigilante?.kill("SIGTERM");
       const c = cm.valor;
-      if (porTope(c)) { corte = true; bloqueoCorte(); }
+      // Corte del builder por tope, inactividad o espera de entrada (R06b): queda como causa del intento.
+      const causaCorte = causaInterrupcion(c.error);
+      if (causaCorte) { corte = true; bloqueoCorte(causaCorte); }
       intento.builder_ms = cm.ms;
       intento.huella_fin = fingerprintTree(raiz);
+      // Bitácora (D-09): la salida completa va al log del intento; el registro guarda solo la cola y la ruta.
+      const nombreBitacora = `builder-${tramo ?? 1}-${relanzamientos + 1}.log`;
+      if (escribirBitacora(join(dirname(planPath), nombreBitacora), c)) intento.builder_log = join(dirname(planRel), nombreBitacora);
+      intento.builder_cola = `${c.stdout ?? ""}${c.stderr ?? ""}`.slice(-COLA_REGISTRO);
       if (pegadoCorte !== null && /^cortado: /.test(String(c.error ?? ""))) {
         final = { pausa: true, motivo: "access", msg: `builder pegado (${pegadoCorte.patron}): ${pegadoCorte.detalle}`, pegado: pegadoCorte, clase: "tarea" };
         break;
@@ -380,7 +432,7 @@ async function main() {
           relanzamientos++;
           continue;
         }
-        final = { pausa: true, motivo: "access", msg: `el builder falló (${c.error ?? `exit ${c.status}`}): ${cola(c.stderr)}`, clase: cl.clase, senal: cl.senal };
+        final = { pausa: true, motivo: "access", msg: `el builder falló (${c.error ?? `exit ${c.status}`}): ${cola(c.stderr)}`, clase: cl.clase, senal: cl.senal, interrumpido: causaCorte };
         break;
       }
       if (primera.startsWith("PAUSED")) {
@@ -397,8 +449,10 @@ async function main() {
         break;
       }
       if (!primera.startsWith("DONE")) {
-        const cl = clasificar({ origen: "builder", status: 0, retorno: primera });
-        final = { pausa: true, motivo: "access", msg: `retorno del builder inválido: «${primera}»`, clase: cl.clase, senal: cl.senal };
+        // R06b (D-07): exit 0 sin línea de retorno válida es INVALIDO, nunca DONE. No relanza (entorno, como antes).
+        intento.clase = "entorno";
+        intento.senal = "retorno_invalido";
+        final = { pausa: true, invalido: true, motivo: "access", msg: `sin línea de retorno válida (bitácora ${intento.builder_log ?? "no escrita"})`, clase: "entorno", senal: "retorno_invalido", log: intento.builder_log };
         break;
       }
 
@@ -498,11 +552,13 @@ async function main() {
   const { hechos, total } = resumenHecho(reconstruir([...leerRuns(dirname(planPath)), ...(intento !== null ? [intento] : [])]), texto0);
   if (intento !== null) {
     const siguiente = casillasDelPlan(planPath).casillas.find((c) => !c.marcada)?.texto ?? "ninguna";
-    registrarTermino(rutaRegistro, intento, intento.resultado, {
+    // Un intento final cortado por tope, inactividad o espera de entrada termina como INTERRUMPIDO (D-06); el resto, como antes.
+    registrarTermino(rutaRegistro, intento, final.interrumpido ? "INTERRUMPIDO" : final.invalido ? "INVALIDO" : intento.resultado, {
       motivo: final.aprobado ? undefined : final.motivo,
       hecho: `${hechos}/${total}`,
       siguiente: final.aprobado ? undefined : siguiente,
       no_intentado: final.aprobado ? undefined : final.msg,
+      detalle: final.interrumpido ? `causa=${final.interrumpido}` : final.invalido ? `retorno_invalido; log=${final.log ?? "no escrita"}` : undefined,
     });
     intento = null;
   }
@@ -522,12 +578,17 @@ async function main() {
     process.exit(0);
   }
   fijarEstado(planPath, "partial");
-  anotarNotas(planPath, `PAUSED (${final.motivo}): ${final.msg.replace(/\n/g, " ").slice(0, 600)}; revisor=${revisor}.`);
+  if (final.invalido) anotarNotas(planPath, `INVALIDO: ${final.msg}; revisar la bitácora antes de relanzar.`);
+  else anotarNotas(planPath, `PAUSED (${final.motivo}): ${final.msg.replace(/\n/g, " ").slice(0, 600)}; revisor=${revisor}.`);
   // Entorno, plan, decisión o infraestructura agotada: diagnóstico sin relevo; las tareas no llevan diagnóstico.
   if (final.clase && final.clase !== "tarea") anotarNotas(planPath, diagnostico({ clase: final.clase, senal: final.senal }));
   // Paso 3 que falló por tarea: nota paso 4 con los créditos y la pregunta de relevo. Entorno, plan, decisión o infra no la llevan.
   if (pasoTres && final.clase === "tarea") {
     anotarNotas(planPath, notaPaso4({ causa: final.msg, nivel: nivelPaso3 ?? "?", modeloBuilder: modeloPaso3 ?? "?", modeloPlanner: MODELOS_KIT.resolverModelo("planner", MODELO_HERRAMIENTA[a.herramienta]), tokens: a.tokens, tarifas: tarifasDelKit() }));
+  }
+  if (final.invalido) {
+    veredictoOut(`INVALIDO: plan=${planRel}; ${pieza}detalle=retorno_invalido; log=${final.log ?? "no escrita"}`);
+    process.exit(1);
   }
   veredictoOut(`PAUSED: plan=${planRel}; ${pieza}motivo=${final.motivo}; hecho=${hechos}/${total}; siguiente=revisar la nota de kit run en el plan; no_intentado=${final.msg.replace(/\n/g, " ").slice(0, 300)}`);
   process.exit(1);
