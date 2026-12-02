@@ -1,5 +1,5 @@
 # 1. models.json <-> core/agents/*.md
-paso 1 "models.json parsea y agentes coinciden"
+if paso 1 "models.json parsea y agentes coinciden"; then
 node -e '
 const fs = require("fs");
 let m;
@@ -15,3 +15,4 @@ if (sobran.length || faltan.length) {
 }
 console.log("agentes: " + archivos.join(", "));
 '
+fi

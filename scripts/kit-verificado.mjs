@@ -2,9 +2,11 @@
 // Uso:
 //   node scripts/kit-verificado.mjs estado --nivel <rapida|servicio|aceptacion> [--carpeta <raíz>]
 //   node scripts/kit-verificado.mjs iniciar [--carpeta <raíz>]
+//   node scripts/kit-verificado.mjs huella [--carpeta <raíz>]
 //   node scripts/kit-verificado.mjs cerrar --nivel <n> --fase <texto> --ok <true|false> --fallo <ninguno|entorno|dependencia|prueba|tiempo> --huella-inicio <hex> [--carpeta <raíz>]
 // estado: 0 ya verificado; 1 verificar (motivo=...); 3 el mismo árbol ya falló; 2 uso.
 // iniciar: borra el resultado anterior y muestra la huella de inicio (0), o 1 si no hay huella.
+// huella: muestra la huella actual sin tocar el resultado (las corridas con --cambios la usan así).
 // cerrar: escribe pruebas/.temporales/resultado.json solo si el árbol no cambió desde iniciar (0).
 // Contrato: core/contracts/verification.md, «Verificación ya hecha». La huella es core/skills/diagnose/scripts/fingerprint.mjs.
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync, existsSync } from 'node:fs';
@@ -59,6 +61,12 @@ export function yaVerificado({ carpeta, nivel }) {
 }
 
 // Borra el resultado anterior y devuelve la huella con la que empieza la corrida.
+export function huellaActual({ carpeta }) {
+  const huella = fingerprintCurrent(carpeta);
+  if (huella === null) return { codigo: 1, motivo: 'sin_huella' };
+  return { codigo: 0, huella };
+}
+
 export function iniciar({ carpeta }) {
   const huella = fingerprintCurrent(carpeta);
   if (huella === null) return { codigo: 1, motivo: 'sin_huella' };
@@ -75,6 +83,12 @@ export function cerrar({ carpeta, nivel, fase, ok, fallo, huellaInicio }) {
   const huella = fingerprintCurrent(carpeta);
   if (huella === null) return { codigo: 1, motivo: 'sin_huella' };
   if (huella !== huellaInicio) return { codigo: 1, motivo: 'huella_cambio', huella };
+  // Un resultado vigente de nivel mayor (y ok) no se degrada por una corrida de nivel menor sobre el mismo árbol.
+  const previo = leerResultado(carpeta);
+  if (previo.estado === 'valido' && previo.datos.ok && previo.datos.fingerprint === huella &&
+      NIVELES.indexOf(previo.datos.level) > NIVELES.indexOf(nivel)) {
+    return { codigo: 0, huella, conservado: previo.datos.level };
+  }
   const ruta = rutaResultado(carpeta);
   mkdirSync(path.dirname(ruta), { recursive: true });
   const tmp = `${ruta}.tmp-${process.pid}`;
@@ -102,8 +116,8 @@ function leerArgs(argv) {
 
 function main(argv) {
   const parseado = leerArgs(argv);
-  if (!parseado || !['estado', 'iniciar', 'cerrar'].includes(parseado.orden)) {
-    console.error('uso: kit-verificado.mjs estado|iniciar|cerrar [opciones]');
+  if (!parseado || !['estado', 'huella', 'iniciar', 'cerrar'].includes(parseado.orden)) {
+    console.error('uso: kit-verificado.mjs estado|huella|iniciar|cerrar [opciones]');
     return 2;
   }
   const { orden, opciones } = parseado;
@@ -127,6 +141,13 @@ function main(argv) {
     return r.codigo;
   }
 
+  if (orden === 'huella') {
+    const r = huellaActual({ carpeta });
+    if (r.codigo === 0) console.log(`Fingerprint: ${r.huella}`);
+    else console.log(`verificar: motivo=${r.motivo}`);
+    return r.codigo;
+  }
+
   if (orden === 'iniciar') {
     const r = iniciar({ carpeta });
     if (r.codigo === 0) console.log(`Fingerprint: ${r.huella}`);
@@ -135,7 +156,8 @@ function main(argv) {
   }
 
   const r = cerrar({ carpeta, nivel: opciones.nivel, fase: opciones.fase, ok: opciones.ok, fallo: opciones.fallo, huellaInicio: opciones.huellaInicio });
-  if (r.codigo === 0) console.log(`resultado registrado: Fingerprint: ${r.huella}`);
+  if (r.codigo === 0 && r.conservado) console.log(`resultado conservado: nivel=${r.conservado} (mayor que ${opciones.nivel}) en este mismo árbol`);
+  else if (r.codigo === 0) console.log(`resultado registrado: Fingerprint: ${r.huella}`);
   else if (r.codigo === 2) console.error('kit-verificado: argumentos de cerrar inválidos o incoherentes (ok true exige fallo ninguno; ok false exige otro fallo)');
   else console.log(`no se registra: motivo=${r.motivo}`);
   return r.codigo;

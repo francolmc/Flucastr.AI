@@ -32,9 +32,18 @@ mkdir -p pruebas/.temporales
 # final solo si el árbol no cambió y la huella de cierre coincide con la de inicio. Con VERIFY_TARGET no se registra nada.
 HUELLA_INICIO=""
 registro=""
+# Medición por paso de esta corrida (tools/verify/pasos.mjs); la caché de pasos vive en pruebas/.temporales/verify-cache.json.
+: > pruebas/.temporales/verify-tiempos.jsonl
+# Con --cambios no se borra el registro: se registra nivel rapida y no degrada uno de nivel mayor (kit-verificado cerrar).
+nivel=aceptacion
+for a in "$@"; do [ "$a" = --cambios ] && nivel=rapida; done
 if [ -z "${VERIFY_TARGET:-}" ]; then
   rm -f pruebas/.temporales/fase-verify.txt
-  HUELLA_INICIO="$(node scripts/kit-verificado.mjs iniciar | sed -n 's/^Fingerprint: //p')" || HUELLA_INICIO=""
+  if [ "$nivel" = aceptacion ]; then
+    HUELLA_INICIO="$(node scripts/kit-verificado.mjs iniciar | sed -n 's/^Fingerprint: //p')" || HUELLA_INICIO=""
+  else
+    HUELLA_INICIO="$(node scripts/kit-verificado.mjs huella | sed -n 's/^Fingerprint: //p')" || HUELLA_INICIO=""
+  fi
 fi
 codigo=0
 if [ -n "$HUELLA_INICIO" ]; then
@@ -43,13 +52,16 @@ if [ -n "$HUELLA_INICIO" ]; then
   [ -n "$fase" ] || fase="inicio"
   ok=true; fallo_tipo=ninguno
   if [ "$codigo" -ne 0 ]; then ok=false; fallo_tipo=prueba; fi
-  registro="$(node scripts/kit-verificado.mjs cerrar --nivel aceptacion --fase "$fase" --ok "$ok" --fallo "$fallo_tipo" --huella-inicio "$HUELLA_INICIO" 2>&1 || true)"
+  registro="$(node scripts/kit-verificado.mjs cerrar --nivel "$nivel" --fase "$fase" --ok "$ok" --fallo "$fallo_tipo" --huella-inicio "$HUELLA_INICIO" 2>&1 || true)"
 else
   VERIFY_HIJO=1 bash "$cuerpo" "$@" > "$log" 2>&1 || codigo=$?
 fi
+# Caché y resumen: los pasos que pasaron quedan en verify-cache.json; el resumen de la corrida va en la línea «verify: …».
+node tools/verify/pasos.mjs cerrar >/dev/null 2>&1 || true
+resumen="$(node tools/verify/pasos.mjs resumen 2>/dev/null || true)"
 if [ "$codigo" -eq 0 ]; then
   pasos="$(grep -cE '^== [0-9]+[a-z]*\. ' "$log" || true)"
-  echo "verify: $pasos pasos; detalle en $log"
+  echo "verify: $pasos pasos; detalle en $log; $resumen"
   if [ -n "$registro" ]; then printf '%s\n' "$registro" | sed -n '1,3p'; fi
   echo "VERIFY OK"
 else
@@ -72,4 +84,6 @@ else
 fi
 # El registro va al log al final, fuera de la cola que se muestra (así no se repite).
 if [ -n "$registro" ]; then printf '%s\n' "$registro" >> "$log"; fi
+# El log cierra con la duración de cada paso (D-01): tabla de la corrida, falle o no.
+node tools/verify/pasos.mjs tabla >> "$log" 2>/dev/null || true
 exit "$codigo"

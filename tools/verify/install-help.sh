@@ -1,12 +1,13 @@
 # 2. sintaxis de los instaladores
-paso 2 "sintaxis de install.sh y uninstall.sh"
+if paso 2 "sintaxis de install.sh y uninstall.sh"; then
 for f in install.sh uninstall.sh; do
   bash -n "$f" || fallo "error de sintaxis en $f"
   echo "ok $f"
 done
 
 # 2b. ayuda completa: -h y --help iguales, salida 0 y todas las opciones del parser
-paso 2b "ayuda de install.sh completa e idéntica para -h y --help"
+fi
+if paso 2b "ayuda de install.sh completa e idéntica para -h y --help"; then
 TH=$(mktemp -d) || fallo "2b: no pude crear el temporal"
 trap '[ -n "${TH:-}" ] && rm -rf "$TH"' EXIT
 mkdir -p "$TH/home"
@@ -50,3 +51,4 @@ PATH="$TH/aislado/bin" HOME="$TH/aislado/home" "$bash_bin" "$TH/aislado/install.
 cmp -s "$TH/aislado/corta" "$TH/aislado/larga" || fallo "2b: -h y --help aislados no son iguales"
 echo "ok 2b: -h y --help iguales, opciones dinámicas documentadas, prueba negativa y ayuda aislada sin Node/modelos"
 
+fi

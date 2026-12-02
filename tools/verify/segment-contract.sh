@@ -1,5 +1,5 @@
 # 11. ejecución por tramos: textos nuevos de los cuatro archivos; cada copia sin su texto debe fallar con su mensaje
-paso 11 "ejecución por tramos: textos nuevos y copias sin cada uno"
+if paso 11 "ejecución por tramos: textos nuevos y copias sin cada uno"; then
 T11=$(mktemp -d) || fallo "11: no pude crear el temporal"
 TEXTOS_TRAMOS=(
   'core/skills/plan-change/SKILL.md|### Segment N'
@@ -49,3 +49,4 @@ for par in "${TEXTOS_TRAMOS[@]}"; do
 done
 rm -rf "$T11"
 
+fi

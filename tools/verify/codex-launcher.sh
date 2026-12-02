@@ -1,5 +1,5 @@
 # 3f. Codex: TOML de agente y lanzador con modelo y esfuerzo de models.json (max -> xhigh), en el repo y en HOME temporal
-paso 3f "Codex: TOML y lanzadores con modelo y esfuerzo; reinstalar refresca; --dry-run no escribe; desinstalar deja lo ajeno; reglas"
+if paso 3f "Codex: TOML y lanzadores con modelo y esfuerzo; reinstalar refresca; --dry-run no escribe; desinstalar deja lo ajeno; reglas"; then
 # chequear_codex: el TOML trae 'model' y 'model_reasoning_effort' iguales a lo que imprime el resolver; sin esfuerzo, ninguna línea de esfuerzo
 chequear_codex() { # $1: nombre del agente; $2: archivo TOML
   local nombre=$1 toml=$2 modelo esfuerzo
@@ -158,4 +158,28 @@ prueba_codex() (
   echo "ok 3f: desinstalar quita los TOML, lanzadores, skills y reglas del kit; deja ajeno.toml, la skill ajena y otra.rules"
 )
 prueba_codex || fallo "3f: Codex en HOME temporal"
+# 3g. pruebas negativas de Codex: sin esfuerzo, esfuerzo distinto, esfuerzo fuera de 'efforts' y perfil faltante deben fallar
+echo "-- 3g. pruebas negativas de Codex"
+prueba_negativa_codex() (
+  tmp=$(mktemp -d) || { echo "FALLO: no pude crear el temporal" >&2; exit 1; }
+  trap '[ -n "${tmp:-}" ] && rm -rf "$tmp"' EXIT
+  node scripts/resolver.mjs agente-codex core/agents/builder.md > "$tmp/c.toml" || { echo "FALLO: agente-codex sobre builder falló" >&2; exit 1; }
+  # (i) sin model_reasoning_effort: el chequeo debe rechazarlo (builder tiene esfuerzo declarado)
+  grep -v '^model_reasoning_effort' "$tmp/c.toml" > "$tmp/sin-esfuerzo.toml"
+  if chequear_codex builder "$tmp/sin-esfuerzo.toml" >/dev/null 2>&1; then echo "FALLO: prueba negativa: el chequeo aceptó un TOML sin model_reasoning_effort" >&2; exit 1; fi
+  # (ii) con otro effort: el chequeo debe rechazarlo
+  sed 's/^model_reasoning_effort = .*/model_reasoning_effort = "max"/' "$tmp/c.toml" > "$tmp/otro-esfuerzo.toml"
+  if chequear_codex builder "$tmp/otro-esfuerzo.toml" >/dev/null 2>&1; then echo "FALLO: prueba negativa: el chequeo aceptó un esfuerzo distinto de models.json" >&2; exit 1; fi
+  # (iii) esfuerzo 'ultra' fuera de 'efforts': agente-codex falla y nombra el esfuerzo
+  node -e 'const f=process.argv[1]; const m=JSON.parse(require("fs").readFileSync(require("path").resolve(process.argv[2]),"utf8")); m.agents.builder.effort="ultra"; require("fs").writeFileSync(f, JSON.stringify(m))' "$tmp/ultra.json" models.json
+  if FLUCASTR_MODELOS="$tmp/ultra.json" node scripts/resolver.mjs agente-codex core/agents/builder.md >/dev/null 2>"$tmp/err1"; then echo "FALLO: prueba negativa: agente-codex aceptó el esfuerzo 'ultra'" >&2; exit 1; fi
+  grep -q "no está en 'efforts'" "$tmp/err1" || { echo "FALLO: prueba negativa: el rechazo de 'ultra' no nombra el campo" >&2; exit 1; }
+  # (iv) sin default_profile.codex: agente-codex falla y nombra el campo
+  node -e 'const f=process.argv[1]; const m=JSON.parse(require("fs").readFileSync(require("path").resolve(process.argv[2]),"utf8")); delete m.default_profile.codex; require("fs").writeFileSync(f, JSON.stringify(m))' "$tmp/sinperfil.json" models.json
+  if FLUCASTR_MODELOS="$tmp/sinperfil.json" node scripts/resolver.mjs agente-codex core/agents/builder.md >/dev/null 2>"$tmp/err2"; then echo "FALLO: prueba negativa: agente-codex aceptó un models.json sin default_profile.codex" >&2; exit 1; fi
+  grep -q "default_profile.codex" "$tmp/err2" || { echo "FALLO: prueba negativa: el rechazo del perfil faltante no nombra el campo" >&2; exit 1; }
+  echo "ok 3g: sin esfuerzo, esfuerzo distinto, 'ultra' y perfil faltante de Codex se rechazan con su mensaje"
+)
+prueba_negativa_codex || fallo "3g: pruebas negativas de Codex"
 
+fi

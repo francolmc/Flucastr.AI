@@ -29,3 +29,7 @@ For each `repos:` folder, sha256 truncated to 12 hex over, in this order: `git s
 - `fallo` is closed: `ninguno`, `entorno`, `dependencia`, `prueba`, or `tiempo`.
 - `fingerprint` is the key name. Older files may use `huella`; readers accept it as a legacy key, but the kit does not write it.
 - `ok` is `true` only if the complete run passed.
+
+## Niveles of `./verify`
+
+`./verify --cambios` runs only the steps whose `globs` in `tools/verify/areas.json` match what changed against the base (the merge-base with `origin/main`, else `main`), and records `level: rapida` in `resultado.json` without downgrading a higher level. The planner reads that record and does not rerun it. The complete `./verify` runs all steps and reuses a step only when its fingerprint (its `globs` plus `cache_globs`) matches the last passed run in `pruebas/.temporales/verify-cache.json`; `--sin-cache` or `VERIFY_SIN_CACHE=1` runs everything. The complete run is the Puerta 2 gate.

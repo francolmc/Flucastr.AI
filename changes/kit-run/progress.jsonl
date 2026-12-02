@@ -99,3 +99,4 @@
 {"t":"2026-12-02T18:15:18.403Z","seg":2,"tipo":"comando_terminado","o":"hook","id":"toolu_01V82SiaU2UExXtwD8iTphxF","exit":null,"ms":959}
 {"t":"2026-12-02T18:15:20.154Z","seg":2,"tipo":"comando_iniciado","o":"hook","id":"toolu_01Sm3jFXxfuuXW2QRmthtJ6X","cmd":"node scripts/kit-nota.mjs changes/P14-doctor/plan.md nota \"verify final OK (39 pasos, Fingerprint f2c1031d58e8); plan status done; sin commit\" 2>&1 | tail -3"}
 {"t":"2026-12-02T18:15:20.864Z","seg":2,"tipo":"comando_terminado","o":"hook","id":"toolu_01Sm3jFXxfuuXW2QRmthtJ6X","exit":null,"ms":710}
+{"t":"2026-12-02T20:19:26.894Z","seg":2,"tipo":"archivo_editado","o":"hook","id":"toolu_01N3JxkN79FiY9yrtVgxNtuy","archivo":"changes/P19-verify-por-niveles/plan.md"}

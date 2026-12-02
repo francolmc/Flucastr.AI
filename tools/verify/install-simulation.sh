@@ -1,5 +1,5 @@
 # 5. install.sh --dry-run no escribe lo que instala
-paso 5 "install.sh --dry-run no escribe lo que instala"
+if paso 5 "install.sh --dry-run no escribe lo que instala"; then
 autoprueba_5a || exit 1
 echo "-- 5b. install.sh --dry-run sobre el home real"
 antes=$(instantanea) || fallo "no pude tomar la instantánea previa"
@@ -196,3 +196,4 @@ echo "ok instantánea sin cambios ($(printf '%s\n' "$despues" | grep -c .) líne
   grep -q 'Opción desconocida: --project' "$T/mutado.salida" || fallo '5d: mutación no falló por la opción'
   echo 'ok 5d: equivalencia de desinstalación, errores y mutación aislada'
 )
+fi
