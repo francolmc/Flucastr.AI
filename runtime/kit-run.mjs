@@ -464,7 +464,7 @@ async function main() {
       const val = validarVeredicto(r.stdout);
       if (!val.ok) { final = { pausa: true, motivo: "verify", msg: `veredicto del revisor inválido (${val.error}): ${cola(r.stdout)}`, clase: "entorno", senal: "veredicto_invalido" }; break; }
       const dv = val.datos;
-      if (dv.veredicto === "APPROVED") { intento.resultado = "DONE"; final = { aprobado: true }; break; }
+      if (dv.veredicto === "APPROVED") { intento.resultado = "DONE"; final = { aprobado: true, menores: dv.menores }; break; }
       if (dv.veredicto === "PAUSED") { final = { pausa: true, motivo: "design", msg: `el revisor pide pausa: ${JSON.stringify(dv.defectos)}`, clase: "decision", senal: "motivo=design" }; break; }
       intento.clase = "tarea";
       intento.senal = "RETURNED";
@@ -499,7 +499,9 @@ async function main() {
   }
   if (final.aprobado) {
     fijarEstado(planPath, "done");
-    anotarNotas(planPath, `revisión APPROVED tras ${relanzamientos + 1} corrida(s) del builder; verify pasó; revisor=${revisor}.`);
+    // Menores (R01): se anotan con APPROVED y no relanzan al builder.
+    const menores = final.menores?.length ? ` menores=${JSON.stringify(final.menores).slice(0, 600)}.` : "";
+    anotarNotas(planPath, `revisión APPROVED tras ${relanzamientos + 1} corrida(s) del builder; verify pasó; revisor=${revisor}.${menores}`);
     veredictoOut(`DONE: plan=${planRel}; ${pieza}verify=pasa`);
     process.exit(0);
   }

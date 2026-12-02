@@ -367,7 +367,7 @@ const BUILDER_FALSO = CABECERA_SH + [
 ].join("\n");
 
 const VERIFY_FALSO = `${CABECERA_SH}console.log("verify: ok");\n`;
-const REVISOR_FALSO = `${CABECERA_SH}console.log(JSON.stringify({ veredicto: "APPROVED", defectos: [] }));\n`;
+const REVISOR_FALSO = `${CABECERA_SH}console.log(JSON.stringify({ veredicto: "APPROVED", defectos: [], menores: [] }));\n`;
 
 function planReal(archivo) {
   return `---

@@ -157,7 +157,7 @@ test("instala hooks sin pisar entradas ajenas, es idempotente y kit run exige es
   const log = join(tmpdir(), `permisos-roles-${Date.now()}.log`);
   t.after(() => rmSync(log, { force: true }));
   writeFileSync(builder, "#!/bin/sh\ncat >/dev/null\nprintf 'builder:%s\\n' \"$PWD\" >> \"$POLITICA_LOG\"\nprintf 'DONE: plan=plan.md; segment=1; verify=pasa\\n'\n");
-  writeFileSync(revisor, "#!/bin/sh\ncat >/dev/null\nprintf 'revisor:%s\\n' \"$PWD\" >> \"$POLITICA_LOG\"\nprintf '{\"veredicto\":\"APPROVED\",\"defectos\":[]}\\n'\n");
+  writeFileSync(revisor, "#!/bin/sh\ncat >/dev/null\nprintf 'revisor:%s\\n' \"$PWD\" >> \"$POLITICA_LOG\"\nprintf '{\"veredicto\":\"APPROVED\",\"defectos\":[],\"menores\":[]}\\n'\n");
   chmodSync(builder, 0o755);
   chmodSync(revisor, 0o755);
   const ejecucion = spawnSyncSeguro(process.execPath, [KIT_RUN, "plan.md", "--tool", "claude", "--root", raiz], {

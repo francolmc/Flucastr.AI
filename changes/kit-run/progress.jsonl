@@ -2,3 +2,27 @@
 {"t":"2026-12-01T23:19:05.552Z","seg":2,"tipo":"archivo_editado","o":"hook","id":"toolu_013uVUVAzreeHW5Y7PDi3FDN","archivo":"changes/R00-linea-base/notes.md"}
 {"t":"2026-12-01T23:24:49.419Z","seg":2,"tipo":"comando_iniciado","o":"hook","id":"toolu_012EAiFwpyZSPLMCtYUaN5WR","cmd":"awk '/^- \\[ \\]/ { n++ } END { print n+0 }' changes/R00-linea-base/plan.md; git diff --name-only main -- observability tests docs changes/R00-linea-base | head -20"}
 {"t":"2026-12-01T23:24:49.665Z","seg":2,"tipo":"comando_terminado","o":"hook","id":"toolu_012EAiFwpyZSPLMCtYUaN5WR","exit":null,"ms":246}
+{"t":"2026-12-01T23:59:01.108Z","seg":2,"tipo":"comando_iniciado","o":"hook","id":"toolu_01BpsCHsGeTEZR24JQyu5x8N","cmd":"node scripts/kit-nota.mjs changes/R01-revisor-umbral/plan.md blocked \"Verification como está escrita (node --test tests/kit-run/ ...) falla en Node 24.22.1: Cannot find module tests/kit-run; fallo ig…"}
+{"t":"2026-12-01T23:59:01.389Z","seg":2,"tipo":"comando_terminado","o":"hook","id":"toolu_01BpsCHsGeTEZR24JQyu5x8N","exit":null,"ms":281}
+{"t":"2026-12-01T23:59:05.372Z","seg":2,"tipo":"archivo_editado","o":"hook","id":"toolu_01NFWZnY6u5x5otBNqiboUQf","archivo":"changes/R01-revisor-umbral/plan.md"}
+{"t":"2026-12-01T23:59:09.138Z","seg":2,"tipo":"archivo_editado","o":"hook","id":"toolu_01WBwFn47oMUWfWD1nVoJjvb","archivo":"changes/R01-revisor-umbral/decisions.md"}
+{"t":"2026-12-01T23:59:12.267Z","seg":2,"tipo":"archivo_editado","o":"hook","id":"toolu_015S58CQcHZUYUEu1cq6Magp","archivo":"changes/R01-revisor-umbral/notes.md"}
+{"t":"2026-12-02T00:25:10.309Z","seg":2,"tipo":"archivo_editado","o":"hook","id":"toolu_01YMoxK6yJd8UhH1a8xt2CJX","archivo":"changes/R01-revisor-umbral/plan.md"}
+{"t":"2026-12-02T00:25:10.447Z","seg":2,"tipo":"archivo_editado","o":"hook","id":"toolu_01EbENuS4GpdnGqKajYkNaSN","archivo":"changes/R01-revisor-umbral/plan.md"}
+{"t":"2026-12-02T00:25:13.015Z","seg":2,"tipo":"comando_iniciado","o":"hook","id":"toolu_01HfpGXcdEyZ4t1iXCKQT43S","cmd":"node scripts/kit-nota.mjs changes/R01-revisor-umbral/plan.md blocked \"tests/escalera (paso0, pasos12, pasos34) fuera de Scope: revisores simulados sin menores; ./verify paso 13 falla (1 de 2)\" ; echo…"}
+{"t":"2026-12-02T00:25:13.514Z","seg":2,"tipo":"comando_terminado","o":"hook","id":"toolu_01HfpGXcdEyZ4t1iXCKQT43S","exit":null,"ms":498}
+{"t":"2026-12-02T00:25:16.772Z","seg":2,"tipo":"archivo_editado","o":"hook","id":"toolu_013HQb5UgM5hmbfQ9Ywm2wCm","archivo":"changes/R01-revisor-umbral/notes.md"}
+{"t":"2026-12-02T00:33:28.864Z","seg":2,"tipo":"archivo_editado","o":"hook","id":"toolu_014RUNwoSJ2hTpzVcsC1amip","archivo":"changes/R01-revisor-umbral/plan.md"}
+{"t":"2026-12-02T00:33:28.981Z","seg":2,"tipo":"archivo_editado","o":"hook","id":"toolu_01BBsEc3ZbKarJcG25QL48rs","archivo":"changes/R01-revisor-umbral/plan.md"}
+{"t":"2026-12-02T00:33:29.118Z","seg":2,"tipo":"comando_iniciado","o":"hook","id":"toolu_01EmnBoH6gccoy5SZ8KnA6GM","cmd":"cat changes/R01-revisor-umbral/notes.md | wc -l"}
+{"t":"2026-12-02T00:33:29.354Z","seg":2,"tipo":"comando_terminado","o":"hook","id":"toolu_01EmnBoH6gccoy5SZ8KnA6GM","exit":null,"ms":236}
+{"t":"2026-12-02T00:33:33.929Z","seg":2,"tipo":"archivo_editado","o":"hook","id":"toolu_01FqEthucvH7VMRNAk3yDeJK","archivo":"changes/R01-revisor-umbral/notes.md"}
+{"t":"2026-12-02T00:43:44.581Z","seg":2,"tipo":"archivo_editado","o":"hook","id":"toolu_01FebhEkURqUVmJcXMVUq4nu","archivo":"changes/R01-revisor-umbral/plan.md"}
+{"t":"2026-12-02T00:43:47.625Z","seg":2,"tipo":"comando_iniciado","o":"hook","id":"toolu_016G8tn75X5qWqSur2yQ8Y3q","cmd":"node scripts/kit-nota.mjs /home/franco/Codes/flucastr/Flucastr.AI/changes/R01-revisor-umbral/plan.md blocked \"verify corrida 3 sin veredicto: el proceso terminó en el paso 22 sin resumen; no quedan c…"}
+{"t":"2026-12-02T00:43:48.200Z","seg":2,"tipo":"comando_terminado","o":"hook","id":"toolu_016G8tn75X5qWqSur2yQ8Y3q","exit":null,"ms":575}
+{"t":"2026-12-02T00:43:50.951Z","seg":2,"tipo":"archivo_editado","o":"hook","id":"toolu_01QfXvgPkG5wZxqs4QhiGjy1","archivo":"changes/R01-revisor-umbral/notes.md"}
+{"t":"2026-12-02T00:44:10.201Z","seg":2,"tipo":"comando_iniciado","o":"hook","id":"toolu_01JzqSupXNRTDyFy2avvN3yv","cmd":"tail -n 12 pruebas/.temporales/verify.log | cut -c1-200; echo \"--- output file:\"; tail -n 8 \"/tmp/claude-1000/-home-franco-Codes-flucastr-Flucastr-AI/450924de-8a1c-475a-8b98-5a321af4ad93/tasks/bd06v2…"}
+{"t":"2026-12-02T00:44:10.696Z","seg":2,"tipo":"comando_terminado","o":"hook","id":"toolu_01JzqSupXNRTDyFy2avvN3yv","exit":null,"ms":495}
+{"t":"2026-12-02T00:44:17.107Z","seg":2,"tipo":"archivo_editado","o":"hook","id":"toolu_01Ap8oNtGRqPEbumxXPn3TKN","archivo":"changes/R01-revisor-umbral/plan.md"}
+{"t":"2026-12-02T00:44:23.055Z","seg":2,"tipo":"comando_iniciado","o":"hook","id":"toolu_01HiALuAAdrNjYDQ1abAEfcP","cmd":"grep -l -E \"^status: (in progress|partial|approved)\" changes/*/plan.md 2>/dev/null; echo \"---\"; grep -n \"^status:\" changes/R01-revisor-umbral/plan.md"}
+{"t":"2026-12-02T00:44:23.347Z","seg":2,"tipo":"comando_terminado","o":"hook","id":"toolu_01HiALuAAdrNjYDQ1abAEfcP","exit":null,"ms":292}

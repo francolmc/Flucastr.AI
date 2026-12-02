@@ -55,7 +55,7 @@ console.log("DONE: plan=changes/prueba/plan.md; segment=1; verify=pasa");
 `;
 
 const VERIFY = `${CABECERA}console.log("verify: ok");\n`;
-const REVISOR = `${CABECERA}console.log(JSON.stringify({ veredicto: "APPROVED", defectos: [] }));\n`;
+const REVISOR = `${CABECERA}console.log(JSON.stringify({ veredicto: "APPROVED", defectos: [], menores: [] }));\n`;
 
 function git(raiz, args) {
   const r = spawnSyncSeguro("git", args, {
