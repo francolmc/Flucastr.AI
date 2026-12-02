@@ -20,6 +20,7 @@ echo "ok 14: pruebas del informe pasaron sobre los fixtures"
 fi
 if paso 15 "progreso en vivo: pruebas de eventos, estado, kit-status y kit-nota sobre fixtures"; then
 node tests/progress/run.mjs || fallo "15: pruebas del progreso en vivo (tools/progress, scripts/kit-status.mjs, scripts/kit-nota.mjs) no pasaron"
+node --test tests/progress/*.test.mjs || fallo "15: pruebas de la línea de estado (kit estado, observability/progress) no pasaron"
 echo "ok 15: pruebas del progreso en vivo pasaron sobre los fixtures"
 
 # 16. kit-check: scripts/kit-check.mjs sobre fixtures sintéticos de criterios A# (A1 a A6; A7 es este paso)

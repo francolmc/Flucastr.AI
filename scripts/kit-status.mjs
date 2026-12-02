@@ -3,9 +3,11 @@
 // Los tramos salen de state.json (R03); si falta, se reconstruye desde runs.jsonl. Sin runs: «sin estado».
 // Escribe state.json y handoff.md solo al reconstruirlos; no usa modelo.
 // Uso: node scripts/kit-status.mjs <plan> [--watch] [--intervalo <seg>] [--umbral <seg>]
-//   --watch          repite la salida cada --intervalo segundos hasta Ctrl+C (por defecto 10)
+//      node scripts/kit-status.mjs [<plan>] --linea [--watch]   (kit estado: una línea; sin plan, el único approved o in progress)
+//   --watch          repite la salida cada --intervalo segundos hasta Ctrl+C (por defecto 10; con --linea, al menos el piso de 30 s)
 //   --umbral         segundos sin eventos para «sin actividad» (por defecto 120)
-//   KIT_PROGRESO_INTERVALO, KIT_PROGRESO_UMBRAL, KIT_PROGRESO_AHORA (ISO, para pruebas), KIT_PROGRESO_CICLOS (para pruebas: sale tras N impresiones)
+//   --linea          imprime una línea y deja changes/<plan>/estado.txt (observability/progress/linea.mjs)
+//   KIT_PROGRESO_INTERVALO, KIT_PROGRESO_UMBRAL, KIT_PROGRESO_AHORA (ISO, para pruebas), KIT_PROGRESO_CICLOS (para pruebas: sale tras N impresiones), KIT_ESTADO_PISO (piso de --linea; pruebas)
 // Salida: 0 si imprime el estado (también sin progress.jsonl); 2 si la opción o el plan no son válidos.
 
 import { existsSync, readFileSync } from "node:fs";
@@ -14,10 +16,17 @@ import { leerEventos } from "../tools/progress/eventos.mjs";
 import { calcularEstado, UMBRAL_POR_DEFECTO } from "../tools/progress/estado.mjs";
 import { frontmatter } from "../tools/run/plan.mjs";
 import { escribirEstado, resumenHecho } from "../tools/run/estado.mjs";
+import { capturarYEscribir, pisoDesdeEnv, planesActivos } from "../observability/progress/linea.mjs";
 
 const INTERVALO_POR_DEFECTO = 10;
 // Ventana de «cambió N veces en el último intervalo» (fija; no depende de --intervalo).
 const VENTANA_HUELLA = 60;
+
+const AYUDA = `Uso: node scripts/kit-status.mjs <plan> [--watch] [--intervalo <seg>] [--umbral <seg>]
+       node scripts/kit-status.mjs [<plan>] --linea [--watch] [--intervalo <seg>] [--umbral <seg>]
+  --linea   una línea: tramo, paso, A#, actividad, intentos y verify (kit estado); sin plan, el único approved o in progress
+  --watch   repite la salida (con --linea, cada 30 s como mínimo)
+`;
 
 function uso(msg) {
   process.stderr.write(`kit-status: ${msg}\nUso: node scripts/kit-status.mjs <plan> [--watch] [--intervalo <seg>] [--umbral <seg>]\n`);
@@ -34,19 +43,24 @@ function parsear(argv, env) {
   const op = {
     plan: null,
     watch: false,
+    linea: false,
+    ayuda: false,
     intervalo: env.KIT_PROGRESO_INTERVALO || INTERVALO_POR_DEFECTO,
     umbral: env.KIT_PROGRESO_UMBRAL || UMBRAL_POR_DEFECTO,
   };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--watch") op.watch = true;
+    else if (a === "--linea") op.linea = true;
+    else if (a === "--help" || a === "-h") op.ayuda = true;
     else if (a === "--intervalo") op.intervalo = argv[++i];
     else if (a === "--umbral") op.umbral = argv[++i];
     else if (a.startsWith("-")) uso(`opción desconocida: ${a}`);
     else if (op.plan === null) op.plan = a;
     else uso(`solo un plan: ${a}`);
   }
-  if (!op.plan) uso("falta el plan");
+  if (op.ayuda) return op;
+  if (!op.plan && !op.linea) uso("falta el plan");
   op.intervalo = numero(op.intervalo, "--intervalo");
   op.umbral = numero(op.umbral, "--umbral");
   return op;
@@ -126,8 +140,51 @@ function resumen(planPath, { ahora, umbral }) {
   return out;
 }
 
-function main(argv, env) {
+// --linea: una línea (kit estado). Sin plan, toma el único plan approved o in progress de changes/ (D-02).
+async function lineaMain(op, env) {
+  let plan;
+  if (op.plan) {
+    plan = resolve(process.cwd(), op.plan);
+  } else {
+    const activos = planesActivos(process.cwd());
+    if (activos.length !== 1) {
+      const aviso = activos.length === 0 ? "no hay ningún plan approved o in progress en changes/" : "hay varios planes activos; indica uno:";
+      process.stderr.write(`kit-status: ${aviso}\n${activos.map((p) => `  ${p}`).join("\n")}${activos.length ? "\n" : ""}Uso: node scripts/kit-status.mjs [<plan>] --linea\n`);
+      return 2;
+    }
+    plan = activos[0];
+  }
+  if (!existsSync(plan)) uso(`no existe el plan: ${plan}`);
+
+  const piso = pisoDesdeEnv(env);
+  const fijo = env.KIT_PROGRESO_AHORA ? Date.parse(env.KIT_PROGRESO_AHORA) : NaN;
+  const ahora = () => (Number.isNaN(fijo) ? Date.now() : fijo);
+  const limite = env.KIT_PROGRESO_CICLOS ? Number(env.KIT_PROGRESO_CICLOS) : null;
+  const imprimir = async () => {
+    const linea = await capturarYEscribir({ plan, ahora: ahora(), umbralSeg: op.umbral, piso });
+    // En TTY la línea se reescribe; sin TTY, una línea nueva por refresco (D-05).
+    if (op.watch && process.stdout.isTTY) process.stdout.write(`\r\x1b[2K${linea}`);
+    else process.stdout.write(`${linea}\n`);
+  };
+  if (!op.watch) {
+    await imprimir();
+    return 0;
+  }
+  const intervalo = Math.max(op.intervalo, piso);
+  for (let n = 1; ; n++) {
+    await imprimir();
+    if (limite !== null && n >= limite) return 0;
+    await new Promise((resolver) => setTimeout(resolver, intervalo * 1000));
+  }
+}
+
+async function main(argv, env) {
   const op = parsear(argv, env);
+  if (op.ayuda) {
+    process.stdout.write(AYUDA);
+    return 0;
+  }
+  if (op.linea) return lineaMain(op, env);
   const planPath = resolve(process.cwd(), op.plan);
   if (!existsSync(planPath)) uso(`no existe el plan: ${planPath}`);
 
@@ -141,7 +198,7 @@ function main(argv, env) {
 
   if (!op.watch) {
     imprimir();
-    return;
+    return 0;
   }
   let n = 0;
   const ciclo = () => {
@@ -152,6 +209,8 @@ function main(argv, env) {
     setTimeout(ciclo, op.intervalo * 1000);
   };
   ciclo();
+  return 0;
 }
 
-main(process.argv.slice(2), process.env);
+const codigo = await main(process.argv.slice(2), process.env);
+if (codigo) process.exitCode = codigo;
