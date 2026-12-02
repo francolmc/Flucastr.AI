@@ -50,3 +50,7 @@ The builder writes these at the end:
 ## Evidence
 ## Notes
 ```
+
+## Format 3 (tickets, opt-in)
+
+Mark `format: 3` only when the builder runs tickets; until then it reads `## Steps`, so keep `format: 2`. Layout: `## Goal`, `## Scope`, a brief `## Design` with IDs, `## Tickets` (table header `id | objetivo | depende de | A#`, one row per ticket), and `## Acceptance` (global). Exploration goes to `exploracion.md`. Each `ticket-<id>.md` follows `references/ticket.md`.

@@ -28,8 +28,11 @@ Con «format: 2» en el frontmatter (o en el plan.md vecino de un tramo-N.md), c
 solo exige Files, Segment verification, TODO y A# con un comando entre acentos graves y un resultado esperado («expect», «espera» o «esperado»), o «revisión manual»; no valida el binario;
 Goal, Scope, Verification y Steps siguen siendo del plan. Sin la marca no cambia nada.
 El límite de tamaño es 8192 bytes UTF-8 por archivo de plan/tramo y el máximo son
-3 tramos por plan. Una línea «Excepción de tamaño: <razón>» con razón no vacía anula
-ambos avisos; sin razón, no cuenta.
+3 tramos por plan. Una línea «Excepción de tamaño: <razón>» con razón no vacía sube el
+tope de tamaño a 12288 bytes y anula el aviso de tramos; sin razón, no cuenta.
+Con «format: 3» el plan usa ## Tickets (tabla id | objetivo | depende de | A#) y no
+tiene ## Steps. Un archivo «ticket-*.md» se revisa con 2048 bytes, ≤ 3 archivos en
+«Files you may edit» y ≤ 3 comprobaciones en «Acceptance».
 Si hay decisions.md junto al plan, también revisa las decisiones citadas (IDs D-NN;
 avisos «decisiones:»; formato en records.md). Sin decisions.md solo avisa si el plan cita un ID.`;
 
@@ -70,14 +73,62 @@ const formatoCorto = async (file, source) => {
   return frontmatterFormat(plan) === '2';
 };
 
+// D-03: sin razón, tope 8192 bytes; con «Excepción de tamaño: <razón>», tope 12288.
+const sizeWarnings = (source, file) => {
+  const hasException = source.split(/\r?\n/).some((line) => /^\s*Excepción de tamaño\s*:\s*\S/i.test(line));
+  const size = Buffer.byteLength(source, 'utf8');
+  if (hasException && size > 12288) return [`${file}:1: el plan supera 12288 bytes incluso con «Excepción de tamaño»; parte el cambio`];
+  if (!hasException && size > 8192) return [`${file}:1: el plan supera 8192 bytes; parte el cambio o declara «Excepción de tamaño: <razón>»`];
+  return [];
+};
+// D-02/D-04: un ticket-*.md no es plan; sus límites son de tamaño, archivos y comprobaciones.
+const sectionOf = (lines, name) => {
+  const start = lines.findIndex((line) => new RegExp(`^##\\s+${name}\\s*$`, 'i').test(line.trim()));
+  if (start < 0) return null;
+  const next = lines.findIndex((line, index) => index > start && /^##\s+/.test(line));
+  return { start, end: next < 0 ? lines.length : next };
+};
+function ticketWarnings(source, file) {
+  const warnings = [];
+  const lines = source.split(/\r?\n/);
+  const size = Buffer.byteLength(source, 'utf8');
+  if (size > 2048) warnings.push(`${file}:1: el ticket supera 2048 bytes (${size}); divide la tarea`);
+  for (const name of ['Goal', 'Files you may edit', 'Context', 'Acceptance', 'Return']) {
+    if (!sectionOf(lines, name)) warnings.push(`${file}:1: el ticket no tiene ## ${name}`);
+  }
+  const files = sectionOf(lines, 'Files you may edit');
+  if (files) {
+    const paths = new Set(lines.slice(files.start + 1, files.end).flatMap((line) => [...line.matchAll(/`([^`]+)`/g)].map((match) => match[1])).filter((value) => /[/.]/.test(value)));
+    if (paths.size > 3) warnings.push(`${file}:${files.start + 1}: Files you may edit lista ${paths.size} rutas (máximo 3)`);
+  }
+  const acceptance = sectionOf(lines, 'Acceptance');
+  if (acceptance) {
+    const checks = lines.slice(acceptance.start + 1, acceptance.end).filter((line) => /^\s*-\s/.test(line) && /`[^`]+`/.test(line)).length;
+    if (checks > 3) warnings.push(`${file}:${acceptance.start + 1}: Acceptance lista ${checks} comprobaciones (máximo 3)`);
+  }
+  return warnings;
+}
+// D-01: «format: 3» no tiene ## Steps; exige Goal, Scope, Tickets (tabla) y Acceptance.
+function planTicketsWarnings(source, file, superficieValida, planDeCodigo) {
+  const warnings = sizeWarnings(source, file);
+  const lines = source.split(/\r?\n/);
+  for (const name of ['Goal', 'Scope', 'Tickets', 'Acceptance']) {
+    if (!sectionOf(lines, name)) warnings.push(`${file}:1: format: 3 requiere ## ${name}`);
+  }
+  const tickets = sectionOf(lines, 'Tickets');
+  if (tickets && !lines.slice(tickets.start + 1, tickets.end).some((line) => /^\|?\s*id\s*\|\s*objetivo\s*\|\s*depende de\s*\|\s*A#\s*\|?\s*$/i.test(line.trim()))) {
+    warnings.push(`${file}:${tickets.start + 1}: ## Tickets necesita una tabla con cabecera «id | objetivo | depende de | A#»`);
+  }
+  if (planDeCodigo && !superficieValida) warnings.push(`${file}:1: plan de código: falta «Superficie:» en exploracion.md`);
+  return warnings;
+}
+
 function analyze(source, file, corto = false, planDeCodigo = false, superficieValida = false, scopeSource = source) {
   const lines = source.split(/\r?\n/);
   const warnings = [];
   const warn = (line, message) => warnings.push(`${file}:${line}: ${message}`);
   const hasException = lines.some((line) => /^\s*Excepción de tamaño\s*:\s*\S/i.test(line));
-  if (!hasException && Buffer.byteLength(source, 'utf8') > 8192) {
-    warn(1, 'el plan supera 8192 bytes; parte el cambio o declara «Excepción de tamaño: <razón>»');
-  }
+  warnings.push(...sizeWarnings(source, file));
 
   const isNewStory = (line) => /^###\s+Segment\s+\d+\s+[—–-]\s*Story\s*:/i.test(line.trim());
   const storyTitle = (line) => line.match(/Story\s*:\s*(.*)$/i)?.[1].trim() ?? '';
@@ -293,15 +344,26 @@ if (process.argv.length !== 3) {
 const file = process.argv[2];
 try {
   const source = await readFile(file, 'utf8');
-  if (!/^\s*###\s+Segment\s+\d+\s+[—–-]\s*Story\s*:/im.test(source)) {
+  const ticket = /^ticket-.+\.md$/i.test(path.basename(file));
+  const format3 = frontmatterFormat(source) === '3';
+  if (!ticket && !format3 && !/^\s*###\s+Segment\s+\d+\s+[—–-]\s*Story\s*:/im.test(source)) {
     console.error('nota: formato anterior; las comprobaciones de tramos verificables (Segment verification, level, mezcla de unidades) no se aplican.');
   }
   const context = await planDeCodigo(file, source);
-  const exploration = context.source.split(/\r?\n/);
-  const explorationHeader = exploration.findIndex((line) => /^##\s+Exploration\s*$/i.test(line.trim()));
-  const explorationEnd = exploration.findIndex((line, index) => index > explorationHeader && /^##\s+/.test(line));
-  const superficieValida = explorationHeader >= 0 && exploration.slice(explorationHeader + 1, explorationEnd < 0 ? undefined : explorationEnd).some((line) => /\bSuperficie\s*:/i.test(line));
-  const warnings = analyze(source, file, await formatoCorto(file, source), context.code, superficieValida, context.source);
+  let warnings;
+  if (ticket) {
+    warnings = ticketWarnings(source, file);
+  } else if (format3) {
+    // D-01: la superficie de un format 3 vive en exploracion.md, junto al plan.
+    const exploracion = await readFile(path.join(path.dirname(file), 'exploracion.md'), 'utf8').catch(() => '');
+    warnings = planTicketsWarnings(source, file, /\bSuperficie\s*:/i.test(exploracion), context.code);
+  } else {
+    const exploration = context.source.split(/\r?\n/);
+    const explorationHeader = exploration.findIndex((line) => /^##\s+Exploration\s*$/i.test(line.trim()));
+    const explorationEnd = exploration.findIndex((line, index) => index > explorationHeader && /^##\s+/.test(line));
+    const superficieValida = explorationHeader >= 0 && exploration.slice(explorationHeader + 1, explorationEnd < 0 ? undefined : explorationEnd).some((line) => /\bSuperficie\s*:/i.test(line));
+    warnings = analyze(source, file, await formatoCorto(file, source), context.code, superficieValida, context.source);
+  }
   const registryFile = path.join(path.dirname(file), 'decisions.md');
   const registry = await readFile(registryFile, 'utf8').catch((error) => {
     if (error.code === 'ENOENT') return null;

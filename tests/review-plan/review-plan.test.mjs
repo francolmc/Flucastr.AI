@@ -363,7 +363,7 @@ test('A4 four tranches warn and three do not; Excepción de tamaño with a reaso
   assert.equal(run(file).status, 1, 'una excepción con solo espacios no cuenta');
 }));
 
-test('A4 an exception with a reason also cancels the 8192-byte warning; without one it still warns', async () => temporary(async (dir) => {
+test('A4 an exception with a reason raises the cap to 12288 bytes; without one it still warns at 8192', async () => temporary(async (dir) => {
   const file = path.join(dir, 'plan.md');
   const valid = `## Steps\n- [ ] Editar \`src/a.js\`. Check: \`node --check src/a.js\`\n`;
   const grande = valid + ' '.repeat(8193 - Buffer.byteLength(valid));
@@ -373,6 +373,20 @@ test('A4 an exception with a reason also cancels the 8192-byte warning; without 
   assert.equal(run(file).status, 0);
   await writeFile(file, `${grande}\nExcepción de tamaño:\n`);
   assert.match(run(file).stdout, /plan\.md:1:.*8192 bytes/);
+}));
+
+test('D-03 an exception with a reason warns above 12288 bytes (12289 fails, 12288 passes)', async () => temporary(async (dir) => {
+  const file = path.join(dir, 'plan.md');
+  const valid = `## Steps\n- [ ] Editar \`src/a.js\`. Check: \`node --check src/a.js\`\n`;
+  const exception = '\nExcepción de tamaño: plan de migración por diseño\n';
+  const justo = valid + ' '.repeat(12288 - Buffer.byteLength(valid + exception)) + exception;
+  await writeFile(file, justo);
+  assert.equal(Buffer.byteLength(justo), 12288);
+  assert.equal(run(file).status, 0, run(file).stdout);
+  await writeFile(file, `${justo} `);
+  const sobre = run(file);
+  assert.equal(sobre.status, 1);
+  assert.match(sobre.stdout, /plan\.md:1:.*12288 bytes/);
 }));
 
 // D-02: con «format: 2» una historia corta solo exige lo mínimo; sin la marca nada cambia.

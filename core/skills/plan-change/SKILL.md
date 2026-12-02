@@ -9,12 +9,12 @@ The plan is the full handoff to a context-free builder. Explore with evidence (n
 
 ## Template
 
-`changes/<name>/plan.md`. Start from the distributed `templates/plan.md` relative to this skill's directory; `references/template.md` remains an equivalent compatibility copy. Field guidance: `references/template.md`.
+`changes/<name>/plan.md`. Start from `templates/plan.md` (relative to this skill); `references/template.md` is an identical copy and the field guide.
 
 ```markdown
 ---
 status: draft
-format: 2   # default for new plans; see references/template.md
+format: 2   # default; 3 = tickets, see references/ticket.md
 branch: feature/<name>
 base: <branch>   # optional
 repos: [<folder>, ...]
@@ -79,7 +79,7 @@ Also write `changes/<name>/decisions.md` (one row per resolved decision) and `no
 
 ## Short Plans by Default
 
-- At most 8 KB and 3 segments per plan; `review-plan` enforces both. Beyond that, split the work into two plans. Only a line `Excepción de tamaño: <reason>` with a non-empty reason lifts the limit.
+- At most 8 KB and 3 segments per plan; `review-plan` enforces both. Beyond that, split the work into two plans. A line `Excepción de tamaño: <reason>` with a non-empty reason raises the cap to 12 KB.
 - Two changes in one request: ask the user their order before writing.
 - Verify only what you touch and its direct dependents: for each A#, the happy path and that criterion's edges.
 
@@ -88,6 +88,7 @@ Also write `changes/<name>/decisions.md` (one row per resolved decision) and `no
 Read only what applies:
 
 - `references/template.md`: short template (`format: 2`, the default).
+- `references/ticket.md`: `format: 3` tickets (`ticket-<name>.md`).
 - `references/rules.md`: before writing a plan: scope, `base:`, executor test, assumptions, durations, states.
 - `references/segments.md`: two or more segments, `tramo-N.md`, `/compact`, `Resuelto:`, continuity and sensitivity tests.
 - `references/verification.md`: choosing Verification levels (`Comprobación rápida`, Level 2), `type: docs`, risk.

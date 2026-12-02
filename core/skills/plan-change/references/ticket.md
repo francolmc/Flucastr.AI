@@ -1,0 +1,33 @@
+# Ticket (`ticket-<name>.md`, `format: 3`)
+
+A ticket is one small unit of work next to `plan.md`. `review-plan` reads a file named `ticket-*.md` as a ticket. Limits: 2048 bytes, the headings below, at most three files, and at most three checks.
+
+```markdown
+# Ticket <id>: <short title>
+
+## Goal
+One sentence: what will work when this ticket is done.
+
+## Files you may edit
+- `path/to/file.ext`
+- `path/to/other.ext`
+
+## Context
+Signatures or `file:line` references the builder needs, and decisions quoted verbatim:
+- `path/to/file.ext:12` exports `name(arg)`.
+- D-NN, quoted verbatim: «<exact row text from decisions.md>».
+
+## Acceptance
+- `<command>`; expect <result>.
+
+## Return
+DONE or PAUSED, with the changed paths and the tail of the check output.
+```
+
+Rules:
+
+- Goal is one sentence; it names the observable result, not the steps.
+- Files you may edit lists at most three paths, each in backticks.
+- Context gives signatures or `file:line`, never whole files; quote each cited decision row verbatim.
+- Acceptance lists at most three checks, each a backticked command with its expected result.
+- Return is always the same: DONE or PAUSED, the changed paths, and the check output tail.
