@@ -683,7 +683,7 @@ console.log(process.env.FAKE_VERIFY_FALLA === "1" ? "verify: fallo simulado" : "
 process.exit(process.env.FAKE_VERIFY_FALLA === "1" ? 1 : 0);
 `,
   "revisor.mjs": `${CABECERA_NODE}
-console.log(JSON.stringify({ veredicto: "APPROVED", defectos: [] }));
+console.log(JSON.stringify({ veredicto: "APPROVED", defectos: [], menores: [] }));
 `,
 };
 for (const [nombre, cuerpo] of Object.entries(FALSOS_KR)) {

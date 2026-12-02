@@ -74,14 +74,14 @@ if (accion === "done") {
 const FALSO_REVISOR = PRELUDIO + String.raw`
 const accion = turno("reviewer", JSON.parse(process.env.PASO0_REVISOR));
 if (accion === "aprobado") {
-  console.log(JSON.stringify({ veredicto: "APPROVED", defectos: [] }));
+  console.log(JSON.stringify({ veredicto: "APPROVED", defectos: [], menores: [] }));
 } else if (accion === "devuelve") {
-  console.log(JSON.stringify({ veredicto: "RETURNED", defectos: [{ archivo: "creado.txt", linea: 1, criterio: "A1", descripcion: "falta" }] }));
+  console.log(JSON.stringify({ veredicto: "RETURNED", defectos: [{ archivo: "creado.txt", linea: 1, criterio: "A1", descripcion: "falta" }], menores: [] }));
 } else if (accion === "invalido") {
   console.log("no es un veredicto JSON");
 } else if (accion === "modifica") {
   writeFileSync(join(process.cwd(), "tocado-por-revisor.txt"), "cambio\n");
-  console.log(JSON.stringify({ veredicto: "APPROVED", defectos: [] }));
+  console.log(JSON.stringify({ veredicto: "APPROVED", defectos: [], menores: [] }));
 } else {
   console.error("Autocompact is thrashing");
   process.exit(1);

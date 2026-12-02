@@ -74,7 +74,7 @@ if (accion === "done") {
 
 const FALSO_REVISOR = PRELUDIO + String.raw`
 turno("reviewer", ["aprobado"], "");
-console.log(JSON.stringify({ veredicto: "APPROVED", defectos: [] }));
+console.log(JSON.stringify({ veredicto: "APPROVED", defectos: [], menores: [] }));
 `;
 
 const FALSO_VERIFY = PRELUDIO + String.raw`

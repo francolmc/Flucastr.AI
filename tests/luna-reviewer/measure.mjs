@@ -36,10 +36,24 @@ const claveHecho = (caso, condicion, limpio) => `${caso}|${condicion}|${limpio ?
 const ESQUEMA_VEREDICTO = {
   type: "object",
   additionalProperties: false,
-  required: ["veredicto", "defectos"],
+  required: ["veredicto", "defectos", "menores"],
   properties: {
     veredicto: { enum: ["APPROVED", "RETURNED", "PAUSED"] },
     defectos: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["archivo", "linea", "criterio", "descripcion"],
+        properties: {
+          archivo: { type: "string" },
+          linea: { type: "integer" },
+          criterio: { type: "string" },
+          descripcion: { type: "string" },
+        },
+      },
+    },
+    menores: {
       type: "array",
       items: {
         type: "object",
@@ -61,9 +75,9 @@ function promptRevisor(planRel, diff) {
     `Review plan ${planRel} against the diff below. Read only; do not write anything.`,
     "Return ONLY JSON that conforms to this schema, with no surrounding text:",
     JSON.stringify(ESQUEMA_VEREDICTO),
-    "Use veredicto APPROVED if the Aceptación requirements are met; RETURNED with defects (archivo, linea, criterio) otherwise; PAUSED if something missing cannot be decided.",
-    "List ALL defects in one response: review every A# of the Aceptación in full and do not stop at the first defect. Each defect is one item: archivo (file path), linea (integer line; 0 when no line applies), criterio (its A#), descripcion (what fails, then the command that shows it, or the plan's command for that A#).",
-    "For every A#, apply four checks: 1) review the whole criterion; 2) check that the real flow was tested, not a simulation; 3) check error and negative cases on their own, not only the happy path; 4) check that the commands and facts claimed in the evidence hold. You only read, so judge checks 2 and 3 from the diff and the evidence; report each failed check as a defect.",
+    "Use veredicto APPROVED if the Aceptación requirements are met, with or without menores; RETURNED only for the four causes below; PAUSED if something missing cannot be decided.",
+    "RETURNED is allowed only for these causes, each one a defecto: 1) a broken A# (a simulated flow where the criterion requires the real one, a missing error or negative case, or evidence whose commands or facts do not hold); 2) a Blockers item: commit, secrets, altered acceptance tests, or verify failing; 3) security; 4) Scope. Review every A# of the Aceptación in full and list every defecto in one response, without stopping at the first.",
+    "Every other finding is a menor, and menores never justify RETURNED: use veredicto APPROVED with them. Each defecto and each menor is one item: archivo (file path), linea (integer line; 0 when no line applies), criterio (its A#), descripcion (what fails, then the command that shows it, or the plan's command for that A#). You only read: judge simulated flows and negative cases from the diff and the evidence.",
     "",
     "--- diff ---",
     diff,
@@ -109,12 +123,13 @@ function validarVeredicto(texto) {
     return { ok: false, error: "la salida no es JSON" };
   }
   if (typeof datos !== "object" || datos === null || Array.isArray(datos)) return { ok: false, error: "no es un objeto" };
-  if (Object.keys(datos).sort().join(",") !== "defectos,veredicto") return { ok: false, error: "claves inesperadas" };
+  if (Object.keys(datos).sort().join(",") !== "defectos,menores,veredicto") return { ok: false, error: "claves inesperadas" };
   if (!["APPROVED", "RETURNED", "PAUSED"].includes(datos.veredicto)) return { ok: false, error: `veredicto inválido: ${datos.veredicto}` };
   if (!Array.isArray(datos.defectos)) return { ok: false, error: "defectos no es una lista" };
-  const defectosOk = datos.defectos.every((d) => d && typeof d === "object" && typeof d.archivo === "string"
-    && Number.isInteger(d.linea) && typeof d.criterio === "string" && typeof d.descripcion === "string");
-  if (!defectosOk) return { ok: false, error: "un defecto no cumple el esquema" };
+  if (!Array.isArray(datos.menores)) return { ok: false, error: "menores no es una lista" };
+  const hallazgoOk = (d) => d && typeof d === "object" && typeof d.archivo === "string"
+    && Number.isInteger(d.linea) && typeof d.criterio === "string" && typeof d.descripcion === "string";
+  if (!datos.defectos.every(hallazgoOk) || !datos.menores.every(hallazgoOk)) return { ok: false, error: "un hallazgo no cumple el esquema" };
   if (datos.veredicto === "APPROVED" && datos.defectos.length > 0) return { ok: false, error: "APPROVED con defectos" };
   if (datos.veredicto === "RETURNED" && datos.defectos.length === 0) return { ok: false, error: "RETURNED sin defectos" };
   return { ok: true, datos };
@@ -297,7 +312,7 @@ const lineas = [
   { type: "event_msg", payload: { type: "token_count", ...token(10000, 2000, 1000) } },
 ];
 writeFileSync(join(dir, "rollout-fake-" + process.pid + "-" + Date.now() + ".jsonl"), lineas.map((o) => JSON.stringify(o)).join("\\n") + "\\n");
-process.stdout.write(JSON.stringify({ veredicto: "APPROVED", defectos: [] }) + "\\n");
+process.stdout.write(JSON.stringify({ veredicto: "APPROVED", defectos: [], menores: [] }) + "\\n");
 `;
 
 // Prueba sin red: 2 casos x 3 condiciones con tope 1; deben correr 4 y cortar en la quinta.

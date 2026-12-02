@@ -156,7 +156,7 @@ const rev = args.includes("--output-schema");
 const esquema = rev ? JSON.parse(leer(args[args.indexOf("--output-schema") + 1], "utf8")) : null;
 anotar(rev ? "reviewer" : "builder", { esquema: esquema ? Object.keys(esquema.properties) : null });
 if (rev) {
-  console.log(JSON.stringify({ veredicto: "APPROVED", defectos: [] }));
+  console.log(JSON.stringify({ veredicto: "APPROVED", defectos: [], menores: [] }));
 } else if (process.env.FAKE_CODEX_CUELGA === "1") {
   setTimeout(() => {}, 60000);
 } else {
@@ -180,9 +180,9 @@ anotar("reviewer", { escribio: escribe });
 const n = previas + 1;
 if (process.env.FAKE_VEREDICTO) { console.log(process.env.FAKE_VEREDICTO); process.exit(0); }
 if (n <= Number(process.env.FAKE_DEVUELVE_HASTA || 0)) {
-  console.log(JSON.stringify({ veredicto: "RETURNED", defectos: [{ archivo: "creado.txt", linea: 1, criterio: "A1", descripcion: "falta el contenido esperado" }] }));
+  console.log(JSON.stringify({ veredicto: "RETURNED", defectos: [{ archivo: "creado.txt", linea: 1, criterio: "A1", descripcion: "falta el contenido esperado" }], menores: [] }));
 } else {
-  console.log(JSON.stringify({ veredicto: "APPROVED", defectos: [] }));
+  console.log(JSON.stringify({ veredicto: "APPROVED", defectos: [], menores: [] }));
 }
 `,
 };
@@ -292,14 +292,16 @@ function comprobarPromptRevisor(prompt) {
   assert.ok(prompt.includes("Read only; do not write anything."));
   assert.ok(prompt.includes("Return ONLY JSON that conforms to this schema, with no surrounding text:"));
   assert.ok(prompt.includes("APPROVED") && prompt.includes("RETURNED") && prompt.includes("PAUSED"));
-  comprobarControlesA8(prompt);
+  comprobarUmbralR01(prompt);
 }
 
-// A8: todos los defectos, cada uno con archivo, línea, A# y comando; y cuatro controles por A#.
-function comprobarControlesA8(prompt) {
-  assert.ok(prompt.includes("List ALL defects in one response: review every A# of the Aceptación in full and do not stop at the first defect."));
-  assert.ok(prompt.includes("archivo (file path), linea (integer line; 0 when no line applies), criterio (its A#), descripcion (what fails, then the command that shows it"));
-  assert.ok(prompt.includes("For every A#, apply four checks: 1) review the whole criterion; 2) check that the real flow was tested, not a simulation; 3) check error and negative cases on their own, not only the happy path; 4) check that the commands and facts claimed in the evidence hold."));
+// R01: RETURNED solo por cuatro causas graves (defectos); el resto va en menores con APPROVED. Cada hallazgo lleva archivo, línea, A# y comando.
+function comprobarUmbralR01(prompt) {
+  assert.ok(prompt.includes("Use veredicto APPROVED if the Aceptación requirements are met, with or without menores; RETURNED only for the four causes below; PAUSED if something missing cannot be decided."));
+  assert.ok(prompt.includes("RETURNED is allowed only for these causes, each one a defecto: 1) a broken A# (a simulated flow where the criterion requires the real one, a missing error or negative case, or evidence whose commands or facts do not hold); 2) a Blockers item: commit, secrets, altered acceptance tests, or verify failing; 3) security; 4) Scope."));
+  assert.ok(prompt.includes("Review every A# of the Aceptación in full and list every defecto in one response, without stopping at the first."));
+  assert.ok(prompt.includes("Every other finding is a menor, and menores never justify RETURNED: use veredicto APPROVED with them."));
+  assert.ok(prompt.includes("Each defecto and each menor is one item: archivo (file path), linea (integer line; 0 when no line applies), criterio (its A#), descripcion (what fails, then the command that shows it, or the plan's command for that A#)."));
 }
 
 caso("prompts productivo y de evaluación coinciden y detectan instrucciones ausentes", () => {
@@ -315,8 +317,9 @@ caso("prompts productivo y de evaluación coinciden y detectan instrucciones aus
   assert.equal(evaluacion(PLAN_REL, diff, esquemaEvaluacion), productivo);
   comprobarPromptRevisor(productivo);
   assert.throws(() => comprobarPromptRevisor(productivo.replace("Read only; do not write anything.", "")));
-  assert.throws(() => comprobarControlesA8(productivo.replace("not a simulation", "")), "sin el control de simulación el prompt no pasa");
-  assert.throws(() => comprobarControlesA8(productivo.replace("do not stop at the first defect", "")), "sin el aviso de todos los defectos el prompt no pasa");
+  assert.throws(() => comprobarUmbralR01(productivo.replace("a simulated flow where the criterion requires the real one", "")), "sin el caso de simulación el prompt no pasa");
+  assert.throws(() => comprobarUmbralR01(productivo.replace("without stopping at the first.", "")), "sin el aviso de todos los defectos el prompt no pasa");
+  assert.throws(() => comprobarUmbralR01(productivo.replace("with or without menores", "")), "sin menores el prompt no pasa");
 });
 
 // A1: ciclo completo con simulados.
@@ -442,7 +445,7 @@ caso("A8 varios defectos: la corrección del builder lleva todos, con archivo, l
     { archivo: "tests/a.test.mjs", linea: 12, criterio: "A2", descripcion: "el caso de error no se prueba; comando: `node --test tests/a.test.mjs`" },
     { archivo: "tools/run/prompts.mjs", linea: 40, criterio: "A3 (D-18)", descripcion: "prueba simulada en lugar del flujo real; comando: `node tests/kit-run/run.mjs`" },
   ];
-  const r = correr("a8-varios", { env: { FAKE_VEREDICTO: JSON.stringify({ veredicto: "RETURNED", defectos }) } });
+  const r = correr("a8-varios", { env: { FAKE_VEREDICTO: JSON.stringify({ veredicto: "RETURNED", defectos, menores: [] }) } });
   assert.equal(r.status, 1, r.stdout + r.stderr);
   assert.equal(r.cuenta("builder"), 2);
   assert.equal(r.cuenta("reviewer"), 2);
@@ -460,15 +463,44 @@ caso("A5a revisor que devuelve texto no JSON: partial sin aprobar", () => {
   assert.equal(r.estado, "partial");
 });
 caso("A5b APPROVED con defectos: viola el esquema, partial", () => {
-  const malo = JSON.stringify({ veredicto: "APPROVED", defectos: [{ archivo: "a", linea: 1, criterio: "c", descripcion: "d" }] });
+  const malo = JSON.stringify({ veredicto: "APPROVED", defectos: [{ archivo: "a", linea: 1, criterio: "c", descripcion: "d" }], menores: [] });
   const r = correr("a5b", { env: { FAKE_VEREDICTO: malo } });
   assert.equal(r.status, 1);
   assert.equal(r.estado, "partial");
 });
 caso("A5c veredicto con clave extra: viola el esquema, partial", () => {
-  const malo = JSON.stringify({ veredicto: "APPROVED", defectos: [], nota: "extra" });
+  const malo = JSON.stringify({ veredicto: "APPROVED", defectos: [], menores: [], nota: "extra" });
   const r = correr("a5c", { env: { FAKE_VEREDICTO: malo } });
   assert.equal(r.status, 1);
+  assert.equal(r.estado, "partial");
+});
+const MENOR = { archivo: "changes/prueba/notes.md", linea: 0, criterio: "A1", descripcion: "nombre poco claro; comando: `node --test tests/kit-run/run.mjs`" };
+// R01 A1: APPROVED con menores aprueba sin relanzar al builder y anota los menores en Notes.
+caso("R01 A1 APPROVED con menores: DONE sin relanzar y la nota lleva menores=", () => {
+  const r = correr("r01-menores", { env: { FAKE_VEREDICTO: JSON.stringify({ veredicto: "APPROVED", defectos: [], menores: [MENOR] }) } });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /^DONE: plan=changes\/prueba\/plan\.md; segment=1; verify=pasa/);
+  assert.equal(r.cuenta("builder"), 1, "los menores no relanzan al builder");
+  assert.equal(r.estado, "done");
+  assert.match(r.plan, /menores=\[\{"archivo":"changes\/prueba\/notes\.md"/);
+});
+// R01 A1: RETURNED con solo menores no es un veredicto válido: partial, sin relanzar.
+caso("R01 A1 RETURNED sin defectos (solo menores): viola el esquema, partial", () => {
+  const r = correr("r01-solo-menores", { env: { FAKE_VEREDICTO: JSON.stringify({ veredicto: "RETURNED", defectos: [], menores: [MENOR] }) } });
+  assert.equal(r.status, 1);
+  assert.match(r.stdout, /^PAUSED: plan=changes\/prueba\/plan\.md; segment=1; motivo=verify;/);
+  assert.equal(r.cuenta("builder"), 1);
+  assert.equal(r.estado, "partial");
+});
+// R01 A2: RETURNED por A# roto vuelve al builder con sus defectos; los menores no se le entregan.
+caso("R01 A2 RETURNED por A# roto: el builder recibe los defectos y no los menores", () => {
+  const defectos = [{ archivo: "tramo-1.md", linea: 3, criterio: "A2", descripcion: "el caso de error no se prueba; comando: `node --test tests/kit-run/run.mjs`" }];
+  const r = correr("r01-a2", { env: { FAKE_VEREDICTO: JSON.stringify({ veredicto: "RETURNED", defectos, menores: [MENOR] }) } });
+  assert.equal(r.status, 1);
+  assert.equal(r.cuenta("builder"), 2);
+  const correccion = r.registro.filter(x => x.rol === "builder")[1].entrada;
+  assert.ok(correccion.includes("The review returned these defects:\n" + JSON.stringify(defectos, null, 2)), "el defecto llega al builder");
+  assert.ok(!correccion.includes("nombre poco claro"), "el menor no llega al builder");
   assert.equal(r.estado, "partial");
 });
 
@@ -481,7 +513,7 @@ caso("C1 mapeo codex: builder en workspace-write, revisor en read-only con esque
   assert.ok(con.args.includes("exec") && con.args.includes("workspace-write"), `builder: ${con.args}`);
   assert.ok(!con.args.includes("--output-schema"), "el builder no lleva esquema");
   assert.ok(rev.args.includes("read-only") && rev.args.includes("--output-schema"), `revisor: ${rev.args}`);
-  assert.deepEqual(rev.esquema, ["veredicto", "defectos"]);
+  assert.deepEqual(rev.esquema, ["veredicto", "defectos", "menores"]);
   for (const x of [con, rev]) {
     const i = x.args.indexOf("-m");
     assert.ok(i >= 0 && /\S/.test(x.args[i + 1] ?? ""), `falta -m modelo: ${x.args}`);

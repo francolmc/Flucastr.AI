@@ -1,0 +1,5 @@
+{"t":"2026-12-01T23:53:51.804Z","seg":1,"tipo":"nota","o":"builder","texto":"Segment 1 — TODO verdict.mjs"}
+{"t":"2026-12-01T23:59:01.346Z","seg":1,"tipo":"bloqueo","o":"builder","texto":"Verification como está escrita (node --test tests/kit-run/ ...) falla en Node 24.22.1: Cannot find module tests/kit-run; fallo igual antes y después de los cam…"}
+{"t":"2026-12-02T00:25:13.473Z","seg":1,"tipo":"bloqueo","o":"builder","texto":"tests/escalera (paso0, pasos12, pasos34) fuera de Scope: revisores simulados sin menores; ./verify paso 13 falla (1 de 2)"}
+{"t":"2026-12-02T00:33:19.285Z","seg":1,"tipo":"bloqueo","o":"builder","texto":"verify corrida 2 de 2 falla en paso 15: tests/progress/run.mjs:686 simula un revisor APPROVED sin menores (fuera de Scope ampliable)"}
+{"t":"2026-12-02T00:43:48.150Z","seg":1,"tipo":"bloqueo","o":"builder","texto":"verify corrida 3 sin veredicto: el proceso terminó en el paso 22 sin resumen; no quedan corridas autorizadas"}

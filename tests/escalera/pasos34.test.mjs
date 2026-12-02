@@ -89,7 +89,7 @@ console.log("DONE: plan=changes/prueba/plan.md; segment=1; verify=pasa");
 
 const FALSO_REVISOR = PRELUDIO + String.raw`
 turno("reviewer", ["aprobado"], "", { copia: process.env.FLUCASTR_MODELOS ?? null });
-console.log(JSON.stringify({ veredicto: "APPROVED", defectos: [] }));
+console.log(JSON.stringify({ veredicto: "APPROVED", defectos: [], menores: [] }));
 `;
 
 const FALSO_VERIFY = PRELUDIO + String.raw`
