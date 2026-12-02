@@ -133,12 +133,13 @@ const KIT_NOTA = fileURLToPath(new URL("../../scripts/kit-nota.mjs", import.meta
 const FIXTURES = fileURLToPath(new URL("./fixtures/", import.meta.url));
 const AHORA_ISO = "2026-11-23T12:00:00.000Z";
 
-// Crea changes/prueba/plan.md con 2 de 4 casillas y, si se pide, copia un fixture como progress.jsonl.
+// Crea changes/prueba/plan.md con dos tramos, uno hecho según runs.jsonl (R03: «tramos» sale de state.json) y, si se pide, copia un fixture como progress.jsonl.
 function proyecto(nombre, fixture) {
   const d = join(dir, nombre, "changes", "prueba");
   mkdirSync(d, { recursive: true });
   const plan = join(d, "plan.md");
-  writeFileSync(plan, "---\nstatus: in progress\nsegment: 2\n---\n# Prueba\n\n## Steps\n- [x] uno\n- [ ] dos\n- [x] tres\n- [ ] cuatro\n");
+  writeFileSync(plan, "---\nstatus: in progress\nsegment: 2\n---\n# Prueba\n\n### Segment 1 — Story: uno\n### Segment 2 — Story: dos\n");
+  writeFileSync(join(d, "runs.jsonl"), `${JSON.stringify({ plan: "changes/prueba/plan.md", tramo: 1, resultado: "DONE" })}\n`);
   if (fixture) copyFileSync(join(FIXTURES, fixture), join(d, "progress.jsonl"));
   return plan;
 }
@@ -167,7 +168,7 @@ caso("A1 kit-status con progreso normal imprime ≤ 8 líneas con los siete dato
     "última actividad: hace 14 s",
     "último archivo: scripts/kit-status.mjs",
     "último comando: node tests/progress/run.mjs — exit 0 (5 s)",
-    "casillas: 2/4",
+    "tramos: 1/2",
     "huella: cambió 1 vez en el último intervalo",
     "señal: avanzando",
   ]);
@@ -207,12 +208,12 @@ caso("A4 líneas corruptas o truncadas se ignoran, se avisa cuántas y sale 0", 
   assert.equal(l[l.length - 1], "líneas ignoradas: 2 (corruptas o truncadas)");
 });
 
-// A5: sin progress.jsonl, mensaje claro y casillas del plan
-caso("A5 sin progress.jsonl imprime «sin progress.jsonl» con las casillas del plan, exit 0", () => {
+// A5: sin progress.jsonl, mensaje claro y tramos del estado
+caso("A5 sin progress.jsonl imprime «sin progress.jsonl» con los tramos del estado, exit 0", () => {
   const r = kit([proyecto("sin-log", null)]);
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.stdout, /^sin progress\.jsonl: /);
-  assert.match(r.stdout, /casillas: 2\/4/);
+  assert.match(r.stdout, /tramos: 1\/2/);
   assert.ok(lineasDe(r).length <= 8);
 });
 
@@ -244,30 +245,40 @@ caso("A7 kit-nota anexa líneas válidas y deja intactas las anteriores byte a b
   assert.equal(leerEventos(log).corruptas, 0);
 });
 
-// A10 (revisión del planner, segmento 2): en un plan índice, las casillas son las del tramo activo
+// A10 (revisión del planner, segmento 2): en un plan índice, los tramos salen del estado (no 0/0)
 function indice(nombre, conLog) {
   const d = join(dir, nombre, "changes", "prueba");
   mkdirSync(d, { recursive: true });
   const plan = join(d, "plan.md");
-  writeFileSync(plan, "---\nstatus: in progress\nsegment: 2\n---\n# Prueba índice\n\n## Steps\n- Segment 1 — Story: uno → tramo-1.md (pendiente)\n- Segment 2 — Story: dos → tramo-2.md (pendiente)\n");
-  writeFileSync(join(d, "tramo-2.md"), "---\nplan: plan.md\nsegment: 2\n---\n\n## Steps\n- [x] uno\n- [ ] dos\n- [x] tres\n- [ ] cuatro\n");
+  writeFileSync(plan, "---\nstatus: in progress\nsegment: 2\n---\n# Prueba índice\n\n## Steps\n- Segment 1 — Story: uno → tramo-1.md (pendiente)\n- Segment 2 — Story: dos → tramo-2.md (pendiente)\n\n### Segment 1 — Story: uno\n### Segment 2 — Story: dos\n");
+  writeFileSync(join(d, "tramo-2.md"), "---\nplan: plan.md\nsegment: 2\n---\n\n## Steps\n- [x] uno\n- [ ] dos\n");
+  writeFileSync(join(d, "runs.jsonl"), `${JSON.stringify({ plan: "changes/prueba/plan.md", tramo: 1, resultado: "DONE" })}\n`);
   if (conLog) copyFileSync(join(FIXTURES, "normal.jsonl"), join(d, "progress.jsonl"));
   return plan;
 }
 
-caso("A10 plan índice con tramo-2.md muestra las casillas del tramo activo, no 0/0", () => {
+caso("A10 plan índice con tramo-2.md muestra los tramos del estado, no 0/0", () => {
   const r = kit([indice("indice", true)]);
   assert.equal(r.status, 0, r.stderr);
-  assert.match(r.stdout, /casillas: 2\/4/);
-  assert.doesNotMatch(r.stdout, /casillas: 0\/0/);
+  assert.match(r.stdout, /tramos: 1\/2/);
+  assert.doesNotMatch(r.stdout, /tramos: 0\/0/);
 });
 
-caso("A10 plan índice sin progress.jsonl muestra las casillas del tramo activo, no 0/0", () => {
+caso("A10 plan índice sin progress.jsonl muestra los tramos del estado, no 0/0", () => {
   const r = kit([indice("indice-sin-log", false)]);
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.stdout, /^sin progress\.jsonl: /);
-  assert.match(r.stdout, /casillas: 2\/4/);
-  assert.doesNotMatch(r.stdout, /casillas: 0\/0/);
+  assert.match(r.stdout, /tramos: 1\/2/);
+  assert.doesNotMatch(r.stdout, /tramos: 0\/0/);
+});
+
+// R03 (A2): sin runs.jsonl no hay estado; kit-status lo dice y no inventa tramos.
+caso("R03 sin runs.jsonl kit-status avisa «sin estado»", () => {
+  const plan = proyecto("sin-runs", "normal.jsonl");
+  rmSync(join(dirname(plan), "runs.jsonl"));
+  const r = kit([plan]);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /tramos: sin estado/);
 });
 
 // Segmento 3: hook de progreso en Claude Code (A1–A4). Nunca bloquea: sale 0 y no escribe por stdout.

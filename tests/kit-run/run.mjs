@@ -964,7 +964,9 @@ caso("D2 cortar: bucle de sondeos sin avance deja PAUSED motivo=access, partial,
   assert.match(r.stdout, /builder pegado \(sondeos\)/);
   assert.equal(r.cuenta("builder"), 1, "el corte no relanza");
   assert.equal(r.estado, "partial");
-  assert.match(r.plan, /^- kit run: builder pegado \(sondeos\); hecho=0\/2; falta=crear primero\.txt; causa=/m);
+  // R03: «hecho» sale de state.json (un solo «### Segment»), no del conteo de casillas.
+  assert.match(r.plan, /^- kit run: builder pegado \(sondeos\); hecho=0\/1; falta=crear primero\.txt; causa=/m);
+  assert.equal(JSON.parse(readFileSync(join(r.raiz, "changes/prueba/state.json"), "utf8")).tramos["1"].estado, "pausado");
   assert.deepEqual(casillas(r.plan), casillas(plan), "las casillas no cambian");
   assert.equal(existsSync(join(r.raiz, "creado.txt")), false, "el builder se cortó antes de terminar");
   assert.ok(bloqueosPegado(r.raiz).some(e => e.texto === "pegado: sondeos"), "el corte queda en progress.jsonl");

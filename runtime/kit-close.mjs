@@ -12,9 +12,10 @@
 
 import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { dirname, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { revisarCierre } from "../tools/check/cierre.mjs";
 import { tabla } from "../tools/check/informe.mjs";
+import { leerRuns, reconstruir } from "../tools/run/estado.mjs";
 
 const USO = "Uso: node scripts/kit-close.mjs <plan> [--resultado DONE|PAUSED] [--json] [--help]\n";
 const RESULTADOS = ["DONE", "PAUSED"];
@@ -53,9 +54,21 @@ function tramosDe(dir) {
     .map(m => ({ n: Number(m[1]), texto: readFileSync(resolve(dir, m[0]), "utf8") }));
 }
 
+// Estado del cambio (D-05): state.json si existe y es válido; si no, el reconstruido desde runs.jsonl.
+// Sin state.json ni runs, devuelve undefined y el cierre cuenta casillas (planes sin runs).
+function estadoDe(dir) {
+  try {
+    return JSON.parse(readFileSync(join(dir, "state.json"), "utf8"));
+  } catch {
+    const runs = leerRuns(dir);
+    return runs.length ? reconstruir(runs) : undefined;
+  }
+}
+
 export function analizar({ planAbs, resultado }) {
   const texto = readFileSync(planAbs, "utf8");
-  return revisarCierre(texto, tramosDe(dirname(planAbs)), { resultado });
+  const dir = dirname(planAbs);
+  return revisarCierre(texto, tramosDe(dir), { resultado, estado: estadoDe(dir) });
 }
 
 export function principal(argv) {
