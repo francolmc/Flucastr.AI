@@ -1,0 +1,4 @@
+{"timestamp":"2026-01-01T10:00:00.000Z","type":"session_meta","payload":{"id":"sesion-prueba-linea","timestamp":"2026-01-01T10:00:00.000Z","cwd":"__RAIZ__"}}
+{"timestamp":"2026-01-01T10:00:01.000Z","type":"response_item","payload":{"type":"function_call","name":"exec_command","arguments":"{\"cmd\":\"node uno.mjs\"}","call_id":"call-1"}}
+{"timestamp":"2026-01-01T10:00:04.000Z","type":"response_item","payload":{"type":"function_call_output","call_id":"call-1","output":"Process exited with code 0\nlisto"}}
+{"timestamp":"2026-01-01T10:00:06.000Z","type":"response_item","payload":{"type":"function_call","name":"exec_command","arguments":"{\"cmd\":\"node dos.mjs\"}","call_id":"call-2"}}

@@ -1,0 +1,4 @@
+{"type":"session","id":"sesion-prueba-linea","timestamp":"2026-01-01T10:00:00.000Z","cwd":"__RAIZ__"}
+{"type":"message","timestamp":"2026-01-01T10:00:01.000Z","message":{"role":"assistant","content":[{"type":"toolCall","id":"tc-1","name":"bash","arguments":{"command":"node uno.mjs"}}]}}
+{"type":"message","timestamp":"2026-01-01T10:00:04.000Z","message":{"role":"toolResult","toolCallId":"tc-1","timestamp":1767261604000,"durationMs":3000,"content":[{"type":"text","text":"listo\nexit code 0"}]}}
+{"type":"message","timestamp":"2026-01-01T10:00:06.000Z","message":{"role":"assistant","content":[{"type":"toolCall","id":"tc-2","name":"bash","arguments":{"command":"node dos.mjs"}}]}}

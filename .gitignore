@@ -2,6 +2,7 @@
 pruebas/*
 tests/.tmp/
 changes/*/progress.jsonl
+changes/*/estado.txt
 changes/*/progress-resumen.md
 
 .codex/

@@ -1,0 +1,13 @@
+# Decisions — P21-visibilidad-en-vivo
+
+| ID | Decision | Reason | Date | Status |
+|----|----------|--------|------|--------|
+| D-01 | El paso k de total sale de los `Check:` de los TODO del tramo: k = TODOs cuyo comando aparece como comando_terminado con exit 0 en progress.jsonl, más 1 en curso (tope total). | Respuesta de la persona; el builder no marca casillas y el vigilante solo infiere la primera. | 2026-12-02 | active |
+| D-02 | Sin argumento, `kit estado` toma el único plan con status approved o in progress (0 o 2+: lista y sale 2); cada llamada captura Codex/Pi con `capturar` (ventana 6 h, HOME para los logs) antes de leer. | Respuesta de la persona. | 2026-12-02 | active |
+| D-03 | `kit estado` es alias de `scripts/kit-status.mjs --linea`; sin `--linea` la salida multilínea no cambia. La lógica va en `observability/progress/linea.mjs`. | Respuesta de la persona. | 2026-12-02 | active |
+| D-04 | (auto) Campo desconocido se escribe `sin dato`, nunca 0. La línea y estado.txt llevan solo conteos, A#, plan y tiempos: nunca comandos ni rutas. | «No registres salida sin redactar». | 2026-12-02 | active |
+| D-05 | (auto) `--watch` y estado.txt no escriben más de una vez cada 30 s (piso; `KIT_ESTADO_PISO` lo baja solo en pruebas). En TTY reescribe la línea con `\r`; sin TTY, una línea nueva por refresco. | Diseño del prompt. | 2026-12-02 | active |
+| D-06 | (auto) Verify corriendo = comando en curso cuyo texto contiene la palabra `verify`; muestra desde hace cuánto. El umbral de 120 s no cambia. | Sin evidencia para moverlo. | 2026-12-02 | active |
+| D-07 | (auto) Tope real de `builder.md` + `execute-plan/SKILL.md` es 5120 (tests/context-size), no 13500; no se tocan ni `AGENTS.md` (6141/6144) ni `planner.md` (8176/8192). | AGENTS.md y la prueba mandan sobre el prompt. | 2026-12-02 | active |
+| D-08 | (auto) Codex y Pi: el «hace N s» sale de la hora de captura, porque `evento()` sella cada evento con now y los lectores no pasan la marca de la sesión. Corregirlo toca `memory/progress/lector-*.mjs`, fuera de Scope: va a `pendientes.md`. La prueba compara el tiempo como N. | Fuera de Scope; el cambio de lector no lo pide el plan y no se hace sin decisión de la persona. | 2026-12-02 | active |
+| D-09 | (auto) Los checks `node --test <directorio>/` (Segment verification, Verification, inventario de verify-niveles) no corren en Node 24 («Cannot find module»). Se ejecuta el glob equivalente `tests/<dir>/*.test.mjs`, que es la convención de `tools/verify`; el archivo de pruebas es el mismo. | Mismo conjunto de archivos; el planner debe usar globs en el próximo plan. | 2026-12-02 | active |

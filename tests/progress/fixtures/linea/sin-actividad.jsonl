@@ -1,0 +1,2 @@
+{"t":"2026-01-01T10:00:00.000Z","seg":1,"tipo":"comando_iniciado","o":"automatico","id":"a","cmd":"node uno.mjs"}
+{"t":"2026-01-01T10:00:04.000Z","seg":1,"tipo":"comando_terminado","o":"automatico","id":"a","exit":0,"ms":4000}
