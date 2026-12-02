@@ -314,12 +314,16 @@ describe("A8: escalera del flujo por subagente", () => {
     assert.equal(registros(raiz).length, 0);
   });
 
-  test("DONE en la salida se rechaza; la salida sin DONE ni PAUSED es proceso muerto", () => {
+  test("DONE en la salida corre la puerta y no cierra: la evidencia queda en runs.jsonl sin DONE (A1, A4)", () => {
     const raiz = proyecto();
     const done = escalera(raiz, ["--salida", fixture("salida-done.txt")]);
-    assert.equal(done.status, 2);
-    assert.match(done.error, /DONE/);
-    assert.equal(registros(raiz).length, 0);
+    assert.equal(done.status, 0, done.error);
+    const filas = registros(raiz);
+    assert.equal(filas.length, 1);
+    assert.notEqual(filas[0].resultado, "DONE");
+    assert.ok(["puerta", "devuelto"].includes(filas[0].resultado));
+    assert.ok(Array.isArray(filas[0].puerta_a) || filas[0].resultado === "puerta");
+    assert.match(done.salida, /accion=(puerta|relanzar|devolver)/);
   });
 
   test("--resuelto exige declaración de revisión, y la declaración sin --resuelto no escribe", () => {

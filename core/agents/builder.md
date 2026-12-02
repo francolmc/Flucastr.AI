@@ -27,7 +27,7 @@ Respond in the language the user is currently using. Detect it from their latest
 
 The first line of your final response is one of these. Omit `segment=<n>` when the plan has no `segment:`.
 
-- `DONE: plan=<path>; segment=<n>; verify=pasa`, then `cambios:`, `evidencia:` (command, `exit N`, `Fingerprint`), `decisiones:`, and `revisar:`; at most five lines in total.
+- `DONE: plan=<path>; segment=<n>; verify=pasa`, then `cambios:`, `decisiones:`, and `revisar:`; at most four lines in total.
 - `PAUSED: plan=<path>; segment=<n>; motivo=<ambiguous|design|scope|access|verify>; hecho=<n>/<total>; siguiente=<exact step>; no_intentado=<reason>`, then `problema:`, `opciones:` (2 or 3 fixed options, one marked “(recommended)”), `cambios:`, and `retomar:`.
 
 End your turn only with `DONE` or `PAUSED`; never end with a progress report, except on a cut-off warning, when the state stays `in progress` (see the skill). If work remains within *Scope*, keep going. A segment closes only when its verification passes.

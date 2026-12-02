@@ -31,56 +31,56 @@ assert.throws(
   'A6: eliminar la regla del builder debe fallar',
 );
 console.log('ok A6: ambos agentes adaptan sus respuestas al idioma de la persona y las mutaciones negativas fallan');
-assert.match(skill, /As soon as a step is complete and its check passes, mark `- \[x\]`[\s\S]*?before starting the next step/,
+assert.match(skill, /As soon as a step's check passes, mark `- \[x\]`[\s\S]*?before starting the next step/,
   'A1: la casilla debe marcarse al completar y comprobar cada paso, antes del siguiente');
 assert.match(skill, /If a step has no explicit check, leave it unchecked[\s\S]*?If interrupted or incomplete, leave it unchecked/,
   'A2: pasos sin comprobación o interrumpidos deben quedar pendientes con nota');
 assert.match(builder, /never edit \*Scope\* or \*Acceptance\*/,
   'A1: el builder no modifica Scope ni Acceptance');
-assert.match(skill, /before starting the next step; do not accumulate checkboxes until the end of the segment/,
+assert.match(skill, /before starting the next step; do not accumulate checkboxes until the segment ends/,
   'A1: la skill requiere avance visible por paso');
 assert.match(planificador, /one explicit check, and its expected result[\s\S]*?`Segment verification:` is additional and never replaces an individual check/,
   'A2/A3: cada paso requiere comprobación propia aunque el tramo tenga verificación');
 assert.ok(
-  skill.includes('`### Segment N — Story: ...` identifies a self-contained story')
+  skill.includes('`### Segment N — Story: ...` is a self-contained story')
     && skill.includes('`A#` criteria, TODO items, and *Handoff*'),
   'A4: el formato nuevo guía la ejecución por historia y handoff',
 );
 assert.ok(
-  skill.includes('For older plans, follow their existing steps and acceptance criteria')
+  skill.includes('For older plans, follow their steps and criteria')
     && skill.includes('`tramo-<n>.md`'),
   'A4: los planes antiguos conservan sus pasos y archivo de tramo',
 );
 console.log('ok A4: contrato nuevo y compatibilidad con el contrato anterior');
 
 const continuidad = [
-  ['opt-in keeps one-segment execution by default', 'By default, an execution ends when the active segment is complete'],
-  ['continuity is limited to the same story', 'do not move on to another story'],
-  ['checkpoint per segment', 'checkpoint to *Notes* with files changed, a diff summary, and the check result'],
+  ['opt-in keeps one-segment execution by default', 'By default an execution ends when the active segment is complete'],
+  ['continuity is limited to the same story', 'never move to another story'],
+  ['checkpoint per segment', 'add a checkpoint to *Notes*: files changed, diff summary, check result'],
   ['final or per-segment review when the plan requires it', '`Revisión: por tramo`'],
-  ['prior measurement of the same check', 'prior duration is recorded for the exact check in an equivalent environment'],
+  ['prior measurement of the same check', 'with no recorded duration for the exact check in an equivalent environment'],
   ['effective limit of twice the duration', 'timeout <2x-segundos>s <comando>'],
-  ['second failure for the same cause pauses', 'same cause returns, pause'],
-  ['leaving scope or a user decision pauses', 'Also pause if work must leave scope or requires a user decision'],
+  ['second failure for the same cause pauses', 'if the cause returns, pause'],
+  ['leaving scope or a user decision pauses', 'Pause too if work must leave scope or needs a user decision'],
   ['minor questions are recorded and work continues', 'Record minor in-scope decisions under `Decisions` and continue'],
-  ['the pause leaves a resumable note', 'a resumable note describing progress, remaining work, and cause'],
+  ['the pause leaves a resumable note', 'a resumable note (progress, remaining work, cause)'],
 ];
 for (const [label, phrase] of continuidad) {
   assert.ok(skill.includes(phrase), `A2: la skill debe cubrir ${label}`);
 }
-assert.ok(builder.includes('continuity: continuous') && skill.includes('do not move on to another story'),
+assert.ok(builder.includes('continuity: continuous') && skill.includes('never move to another story'),
   'A2: el builder permite continuidad solo dentro de la historia aprobada');
-assert.ok(skill.includes('checkpoint to *Notes* with files changed') && builder.includes('Do not commit between segments'),
+assert.ok(skill.includes('checkpoint to *Notes*: files changed') && builder.includes('Do not commit between segments'),
   'A2: la skill exige checkpoint y el builder conserva la prohibición de commits');
 assert.ok(skill.includes('fails twice for the same cause') && skill.includes('more than twice its measured duration'),
   'A2: la skill detiene el avance en segunda falla o timeout');
 assert.ok(builder.includes('may you also update `segment:`') && builder.includes('add minor resolved questions to *Decisions*'),
   'A2: el builder autoriza los cambios de tramo y decisiones necesarios, solo en continuidad');
-assert.ok(skill.includes('when using `PAUSED`, set `status: partial`') && skill.includes('reapproves the plan before resumption'),
+assert.ok(skill.includes('when pausing set `status: partial`') && skill.includes('reapproves before resumption'),
   'A2: la pausa queda parcial y la reanudación requiere aprobación del planner');
-assert.ok(skill.includes('when using `PAUSED`, set `status: partial`') && skill.includes('For plans without continuity, preserve their existing procedure and content'),
+assert.ok(skill.includes('when pausing set `status: partial`') && skill.includes('Plans without continuity keep their existing procedure'),
   'A2: la skill alinea estados y conserva compatibilidad de planes antiguos');
-assert.ok(skill.includes('For older plans, follow their existing steps and acceptance criteria'),
+assert.ok(skill.includes('For older plans, follow their steps and criteria'),
   'A2: los planes antiguos conservan el procedimiento existente');
 console.log(`ok A2: ${continuidad.length + 7} condiciones del modo continuo y compatibilidad verificadas`);
 
@@ -107,7 +107,6 @@ console.log(`ok A5: ${decisionesA5.length} frases de decisions.md presentes y mu
 const etiquetasRetorno = [
   ['DONE line', 'DONE: plan=<path>; segment=<n>; verify=pasa'],
   ['DONE labels', '`cambios:`'],
-  ['DONE evidence label', '`evidencia:`'],
   ['DONE decisions label', '`decisiones:`'],
   ['DONE review label', '`revisar:`'],
   ['PAUSED line', 'PAUSED: plan=<path>; segment=<n>; motivo=<ambiguous|design|scope|access|verify>; hecho=<n>/<total>; siguiente=<exact step>; no_intentado=<reason>'],
@@ -115,7 +114,7 @@ const etiquetasRetorno = [
   ['PAUSED options label', '`opciones:`'],
   ['PAUSED resume label', '`retomar:`'],
   ['recommended option', '(recommended)'],
-  ['five-line limit', 'at most five lines in total'],
+  ['four-line limit', 'at most four lines in total'],
 ];
 for (const [label, frase] of etiquetasRetorno) {
   assert.ok(builder.includes(frase), `A5: el retorno del builder debe incluir ${label}`);
@@ -326,12 +325,12 @@ assert.throws(() => exigirA4(plannerCore.replace(condicion4, '4. Otra cosa.')), 
 assert.throws(() => exigirA4(plannerCore.replace('120 diff lines', '30 diff lines')), error => error instanceof assert.AssertionError && error.message.includes('A4: el cambio pequeño'));
 console.log('ok A4: condición 4 literal, 120 diff lines y Gate 2; 2 mutaciones negativas detectadas');
 
-const topes = 'cap it at 3 minutes (Comprobación rápida, level 1) or 10 minutes (Verification, levels 2–3) and record the real duration';
+const topes = '3 minutes (Comprobación rápida, level 1) or 10 minutes (Verification, levels 2–3), and record the real duration';
 const sinParada = 'pause before running it with `motivo=verify`';
 function exigirA3(texto) {
   assert.ok(texto.includes(topes), 'A3: sin duración previa el tope es 3 o 10 minutos y se anota la real');
   assert.ok(!texto.includes(sinParada), 'A3: no debe haber parada antes de medir');
-  assert.ok(texto.includes('prior duration is recorded for the exact check in an equivalent environment') && texto.includes('timeout <2x-segundos>s <comando>'), 'A3: con duración previa sigue el doble');
+  assert.ok(texto.includes('with one, twice that') && texto.includes('timeout <2x-segundos>s <comando>'), 'A3: con duración previa sigue el doble');
 }
 exigirA3(skill);
 assert.throws(() => exigirA3(skill.replace(topes, 'cap it')), error => error instanceof assert.AssertionError && error.message.includes('A3: sin duración'));
