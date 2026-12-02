@@ -139,10 +139,17 @@ writeFileSync(planPath, readFileSync(planPath, "utf8").replace(/^status: .*$/m, 
 writeFileSync(join(process.cwd(), "creado.txt"), "hecho\\n");
 console.log("DONE: plan=changes/prueba/plan.md; segment=1; verify=pasa");
 `,
-  // Verificación: falla si FAKE_VERIFY_FALLA=1.
+  // Builder que muere por el sandbox (R06c): sale 1 con EPERM en stderr y sin línea de retorno.
+  "builder-sandbox.mjs": `${CABECERA}${REGISTRO}
+anotar("builder");
+process.stderr.write("EPERM: operation not permitted, mkdir '/proc/prueba'\\n");
+process.exit(1);
+`,
+  // Verificación: falla si FAKE_VERIFY_FALLA=1; con FAKE_VERIFY_SANDBOX=1 la rechaza el sandbox (R06c).
   "verify.mjs": `${CABECERA}${REGISTRO}
 anotar("verify");
 const n = readFileSync(process.env.KR_LOG, "utf8").split("\\n").filter(l => l.includes('"rol":"verify"')).length;
+if (process.env.FAKE_VERIFY_SANDBOX === "1") { console.error("EACCES: permission denied, open '.bash_profile'"); process.exit(1); }
 if (process.env.FAKE_VERIFY_FALLA === "1" || n <= Number(process.env.FAKE_VERIFY_FALLA_HASTA || 0)) { console.log("verify: fallo simulado"); process.exit(1); }
 console.log("verify: ok");
 `,
@@ -611,7 +618,7 @@ caso("V5 la nota del plan lleva revisor=<modelo>:<esfuerzo>", () => {
 });
 
 // Registro de intentos (changes/prueba/runs.jsonl): una línea por intento; solo el intento final tiene terminacion.
-const CAMPOS_REGISTRO = ["ruta", "plan", "tramo", "fecha", "herramienta", "comando", "builder_modelo", "builder_log", "builder_cola", "builder_ms", "verify_ms", "puerta", "puerta_ms", "puerta_a", "revisor_ms", "resultado", "motivo_relanzamiento", "relanzamientos", "huella_inicio", "huella_fin", "clase", "paso", "resuelto_por", "senal", "terminacion"];
+const CAMPOS_REGISTRO = ["ruta", "plan", "tramo", "fecha", "herramienta", "comando", "builder_modelo", "builder_log", "builder_cola", "builder_ms", "verify_ms", "puerta", "puerta_ms", "puerta_a", "revisor_ms", "resultado", "motivo_relanzamiento", "relanzamientos", "huella_inicio", "huella_fin", "clase", "causa", "comando_pendiente", "paso", "resuelto_por", "senal", "terminacion"];
 function leerRuns(raiz) {
   const ruta = join(raiz, "changes/prueba/runs.jsonl");
   return existsSync(ruta) ? readFileSync(ruta, "utf8").split("\n").filter(Boolean).map(l => JSON.parse(l)) : null;
@@ -1062,6 +1069,33 @@ caso("A7 con diagnóstico escrito, la corrida que agota la escalera sí propone 
   assert.equal(r.status, 1, r.stdout + r.stderr);
   assert.match(r.plan, /la persona aprueba --paso 3/);
   assert.equal(r.cuenta("builder"), 1);
+});
+
+// R06c: un fallo del sandbox no se relanza; queda como causa fuera_sandbox y pendiente de la persona en state.json.
+caso("R06c verify rechazado por el sandbox: 1 intento, 0 relanzamientos, causa fuera_sandbox y pendiente", () => {
+  const r = correr("r06c-verify", { env: { FAKE_VERIFY_SANDBOX: "1" } });
+  assert.equal(r.status, 1, r.stdout + r.stderr);
+  assert.equal(r.cuenta("builder"), 1, "sin relanzamiento");
+  assert.equal(r.cuenta("verify"), 1);
+  const runs = leerRuns(r.raiz);
+  assert.equal(runs.length, 1, `líneas: ${runs?.length}`);
+  assert.equal(runs[0].causa, "fuera_sandbox");
+  assert.equal(runs[0].comando_pendiente, "./verify");
+  const estado = JSON.parse(readFileSync(join(r.raiz, "changes/prueba/state.json"), "utf8"));
+  assert.deepEqual(estado.pendiente_persona, { comando: "./verify", causa: "fuera_sandbox" });
+  assert.match(readFileSync(join(r.raiz, "changes/prueba/handoff.md"), "utf8"), /Pendiente de la persona: \.\/verify \(causa fuera_sandbox\)/);
+});
+
+caso("R06c builder muerto por EPERM del sandbox: 1 intento, 0 relanzamientos, causa fuera_sandbox", () => {
+  const r = correr("r06c-builder", { builder: "builder-sandbox.mjs" });
+  assert.equal(r.status, 1, r.stdout + r.stderr);
+  assert.equal(r.cuenta("builder"), 1, "sin relanzamiento");
+  const runs = leerRuns(r.raiz);
+  assert.equal(runs.length, 1, `líneas: ${runs?.length}`);
+  assert.equal(runs[0].causa, "fuera_sandbox");
+  assert.equal(runs[0].resultado, "PAUSED");
+  const estado = JSON.parse(readFileSync(join(r.raiz, "changes/prueba/state.json"), "utf8"));
+  assert.equal(estado.pendiente_persona.causa, "fuera_sandbox");
 });
 
 let fallos = 0;

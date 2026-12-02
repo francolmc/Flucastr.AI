@@ -71,3 +71,4 @@ Only after a step 3 that failed by task. The planner takes the remaining work. A
 - After `PAUSED` or interruption, do not trust checkboxes: reconstruct state with `git status` and `git diff --stat` in each `repos:` folder and record it in *Notes* before relaunching.
 - Do not edit `models.json` to change the level.
 - Before relaunching or asking about an `ambiguous` or `access` pause, search `changes/<name>/decisions.md`: if an `active` row answers it, relaunch citing its ID and do not ask again; a changed answer is a new row that supersedes the old one.
+- A pause with `causa: fuera_sandbox` (the sandbox refused a command): `state.json` holds one `pendiente_persona` with the command. Ask the person once to run it outside the sandbox, then read the result in `state.json`; never relaunch it from the ladder.

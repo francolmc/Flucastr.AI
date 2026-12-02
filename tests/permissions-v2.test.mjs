@@ -226,6 +226,28 @@ test("--sandbox-exclude-docker es opt-in, se conserva al reinstalar y se retira 
   assert.match(sinProyecto.stderr, /necesita --project/);
 });
 
+test("--project sin --sandbox-exclude-docker no agrega exclusión de docker ni allow genérico (R06c, A3)", () => {
+  const base = join(temporal, "sin-exclusion-docker");
+  const home = join(base, "home");
+  const raiz = join(base, "proyecto");
+  mkdirSync(join(home, ".claude"), { recursive: true });
+  mkdirSync(join(raiz, ".claude"), { recursive: true });
+  const env = { ...process.env, HOME: home, PI_CODING_AGENT_DIR: join(home, ".pi", "agent") };
+  const instalar = spawnSyncSeguro("bash", [INSTALL, "--only", "claude", "--project", raiz], { encoding: "utf8", env, cwd: KIT, timeout: 30000 });
+  assert.equal(instalar.status, 0, instalar.stdout + instalar.stderr);
+  const archivos = [join(raiz, ".claude", "settings.json"), join(raiz, ".claude", "settings.local.json")].filter(existsSync);
+  assert.ok(archivos.length >= 1, "el instalador escribe settings del proyecto");
+  for (const archivo of archivos) {
+    const ajustes = JSON.parse(readFileSync(archivo, "utf8"));
+    assert.ok(!(ajustes.sandbox?.excludedCommands ?? []).includes("docker"), `${archivo}: excludedCommands con docker`);
+    for (const regla of ajustes.permissions?.allow ?? []) {
+      assert.ok(!["Bash", "Bash(*)", "bash", "docker", "docker *"].includes(regla) && !/docker/.test(regla), `${archivo}: allow genérico ${regla}`);
+    }
+  }
+  const reglas = join(raiz, ".codex", "rules", "flucastr.rules");
+  if (existsSync(reglas)) assert.doesNotMatch(readFileSync(reglas, "utf8"), /docker/, "las reglas de Codex no permiten docker");
+});
+
 test("Codex evalúa reglas directas y registra el límite de lectura de archivos", t => {
   const version = spawnSyncSeguro("codex", ["--version"], { encoding: "utf8" });
   if (version.error?.code === "ENOENT" || version.status !== 0) {
