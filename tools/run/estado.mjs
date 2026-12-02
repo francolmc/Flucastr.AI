@@ -45,7 +45,20 @@ export function reconstruir(runs) {
     tramos[k] = { estado, intentos, chequeos, ultimo_motivo };
   }
   const pendientes = Object.keys(tramos).filter((k) => tramos[k].estado !== "hecho");
-  return { version: VERSION_ESTADO, tramos, next: pendientes.length ? Number(pendientes[0]) : null };
+  const pendiente = pendienteDePersona(runs);
+  return { version: VERSION_ESTADO, tramos, next: pendientes.length ? Number(pendientes[0]) : null, ...(pendiente ? { pendiente_persona: pendiente } : {}) };
+}
+
+// Pendiente de la persona (R06c): el último intento con causa fuera_sandbox; uno solo aunque haya varios intentos.
+// Se quita cuando su tramo llega a DONE después.
+function pendienteDePersona(runs) {
+  let pendiente = null;
+  for (const r of runs) {
+    if (!r || typeof r !== "object") continue;
+    if (r.causa === "fuera_sandbox") pendiente = { comando: r.comando_pendiente ?? r.comando ?? null, causa: r.causa, tramo: claveTramo(r) };
+    else if (pendiente && r.resultado === "DONE" && claveTramo(r) === pendiente.tramo) pendiente = null;
+  }
+  return pendiente && { comando: pendiente.comando, causa: pendiente.causa };
 }
 
 // Hechos y total de tramos: el total son los «### Segment N» del plan (o 1 si no tiene).
@@ -59,6 +72,8 @@ export function resumenHecho(estado, textoPlan = "") {
 export function handoffTexto(estado) {
   const claves = Object.keys(estado.tramos);
   const lineas = ["# Handoff (generado desde state.json; no editar)", `Próximo tramo: ${estado.next ?? "ninguno"}`];
+  const p = estado.pendiente_persona;
+  if (p) lineas.push(`Pendiente de la persona: ${p.comando} (causa ${p.causa}); correrlo fuera del sandbox.`);
   if (!claves.length) lineas.push("Sin intentos registrados.");
   const cupo = MAX_LINEAS_HANDOFF - lineas.length;
   const mostrar = claves.length > cupo ? cupo - 1 : claves.length;

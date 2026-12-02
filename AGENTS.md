@@ -10,7 +10,7 @@ El detalle por tema está en `docs/como-funciona.md`: lee solo la entrada del te
 
 - Aceptación: `node --test tests/acceptance/*.test.mjs` corre un archivo por flujo (`builder-contract`, `kit-run`, `uso`, `structure`).
 - Comando `verify`: `./verify`; qué comprueba, en `README.md` («Verificación»). Modo remoto: `VERIFY_TARGET=<url> ./verify`, solo lectura salvo `VERIFY_PERMITIR_ESCRITURA=1`.
-- Salida de `./verify`: solo un resumen (en rojo, la cola del paso que falló); detalle en `pruebas/.temporales/verify.log`: lee su cola o filtra. En el sandbox de Claude Code puede caer en el paso 5 (`EACCES` en `.bash_profile`): córrelo fuera.
+- Salida de `./verify`: solo un resumen (en rojo, la cola del paso que falló); detalle en `pruebas/.temporales/verify.log`: lee su cola o filtra. Pasa en el sandbox de Claude Code y Codex; si rechaza un comando: `fuera_sandbox` y un pendiente en `state.json`.
 - Rama base: `main`. Liberar a `main` lo hace la persona usuaria a mano.
 - Ritmo: plan ≤ 8 KB y 3 tramos (salvo `Excepción de tamaño:`), corto por defecto (`format: 2`), una revisión final, `./verify` una vez (segundo fallo: pausa) y `kit run` lanza codex, claude y pi; por defecto solo en Codex hasta R06c.
 - Si el builder no termina: escalera de recuperación (`kit run`; con subagentes, `scripts/kit-escalera.mjs`). Subir de nivel y el relevo exigen el sí de la persona; clase plan: corregir en `changes/` y pedir sí para relanzar. Tras cada DONE el harness corre los A# (`kit run`; con subagentes, `kit-escalera --salida`) y deja `puerta_a` en `runs.jsonl`.
@@ -21,7 +21,7 @@ El detalle por tema está en `docs/como-funciona.md`: lee solo la entrada del te
 - Permisos: lógica en `guardrails/`. El hook de Claude solo bloquea texto si toda la línea es inerte. Sandbox Docker: exclusión opt-in.
 - Término (`core/contracts/termination.md`): Claude/Pi, `kit-await`; Codex, `kit run` o `kit-await` manual. Pi: corrección única; continuación real no verificada. Hook Claude quizá no registra.
 - Captura de subprocesos: `tools/spawn/sync-seguro.mjs` usa `tools/spawn/mediador.py` cuando fallan los pipes nativos; requiere Python 3.9+ en esa ruta. Plataformas: `docs/spawn-seguro.md`.
-- Evaluaciones: `evals/builder/` mide tramos históricos, aún no para decidir A/B (`changes/done/evals-builder/linea-base.md`); `evals/lanzamiento/` prueba cuatro casos offline.
+- Evaluaciones: `evals/builder/` mide tramos históricos, sin decidir A/B (`changes/done/evals-builder/linea-base.md`); `evals/lanzamiento/`: cuatro casos offline.
 
 ## Invariantes
 

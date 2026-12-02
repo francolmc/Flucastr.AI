@@ -32,7 +32,7 @@ import { claveFalloVerificacion, cola, promptBuilder, promptRevisor } from "../t
 import { ejecutarPuerta, herramientasFaltantes, textoParaBuilder, textoParaRevisor } from "../tools/run/puerta.mjs";
 import { crearResolutoresPerfil } from "../tools/run/profiles.mjs";
 import { medir, registrar } from "../tools/run/registro.mjs";
-import { causaInterrupcion, clasificar, esperaEntrada } from "../tools/run/clasificar.mjs";
+import { causaInterrupcion, causaSandbox, clasificar, esperaEntrada } from "../tools/run/clasificar.mjs";
 import { CABECERA_DIAGNOSTICO, MAX_CONSEJO, MAX_RELANZAMIENTOS, consejoDelPlan, decidir, diagnostico, diagnosticoDelPlan, historial, ofertaPasoTres, ultimasLineas } from "../tools/run/escalera.mjs";
 import { decisionesUsadas, handoff } from "../tools/run/handoff.mjs";
 import { comandoRegistro, crearComando } from "../tools/run/commands.mjs";
@@ -326,7 +326,7 @@ async function main() {
   // Tras cada registro, state.json y handoff.md se reconstruyen desde runs.jsonl (R03).
   const volcarIntento = () => { if (intento !== null) { registrar(rutaRegistro, intento); escribirEstado(planPath, texto0); intento = null; } };
   // Intento nuevo: clase null, paso en curso (0 al empezar; un relanzamiento por infraestructura no lo avanza) y resuelto_por null hasta una línea DONE.
-  const nuevoIntento = () => ({ ruta: "completa", plan: planRel, tramo: tramo ? Number(tramo) : null, fecha: new Date().toISOString(), herramienta: a.herramienta, comando: comandoBuilder, builder_modelo: builderModelo, builder_log: null, builder_cola: null, builder_ms: null, verify_ms: null, revisor_ms: null, resultado: null, motivo_relanzamiento: null, relanzamientos, huella_inicio: fingerprintTree(raiz), huella_fin: null, puerta: null, puerta_ms: null, puerta_a: null, clase: null, senal: null, paso: pasoActual, resuelto_por: null });
+  const nuevoIntento = () => ({ ruta: "completa", plan: planRel, tramo: tramo ? Number(tramo) : null, fecha: new Date().toISOString(), herramienta: a.herramienta, comando: comandoBuilder, builder_modelo: builderModelo, builder_log: null, builder_cola: null, builder_ms: null, verify_ms: null, revisor_ms: null, resultado: null, motivo_relanzamiento: null, relanzamientos, huella_inicio: fingerprintTree(raiz), huella_fin: null, puerta: null, puerta_ms: null, puerta_a: null, clase: null, senal: null, causa: null, comando_pendiente: null, paso: pasoActual, resuelto_por: null });
   // Falla de tarea (verificación, puerta o revisor): la primera relanza con handoff (paso 1); la segunda deja `final`
   // pidiendo consejo; sin cupo se agota. Devuelve true si relanza.
   const fallaTarea = ({ cuerpo, motivoRelanzamiento, motivo, msg, senal }) => {
@@ -426,7 +426,10 @@ async function main() {
         const cl = clasificar({ origen: "builder", status: c.status, error: c.error, salida: ultimasLineas(c.stderr), retorno: primera });
         intento.clase = cl.clase;
         intento.senal = cl.senal;
-        if (decidir({ clase: cl.clase, usados: relanzamientos, limite: MAX_RELANZAMIENTOS }).accion === "relanzar") {
+        // R06c: un fallo del sandbox no se relanza; queda como pendiente de la persona.
+        const causaSb = causaSandbox(`${c.error ?? ""}\n${c.stderr ?? ""}`);
+        if (causaSb) { intento.causa = causaSb; intento.comando_pendiente = `scripts/kit run ${planRel}`; }
+        if (!causaSb && decidir({ clase: cl.clase, usados: relanzamientos, limite: MAX_RELANZAMIENTOS }).accion === "relanzar") {
           intento.resultado = "devuelto";
           intento.motivo_relanzamiento = "infra";
           relanzamientos++;
@@ -469,6 +472,14 @@ async function main() {
         const cl = clasificar({ origen: "verify", status: v.status, error: v.error, salida: ultimasLineas(v.stdout + v.stderr) });
         intento.clase = cl.clase;
         intento.senal = cl.senal;
+        // R06c: el sandbox rechazó la verificación: pausa sin relanzar, con el comando para correr fuera.
+        const causaSbVerify = causaSandbox(`${v.error ?? ""}\n${v.stdout ?? ""}\n${v.stderr ?? ""}`);
+        if (causaSbVerify) {
+          intento.causa = causaSbVerify;
+          intento.comando_pendiente = verificacion;
+          final = { pausa: true, motivo: "verify", msg: `la verificación falló por el sandbox (${cl.senal}); correrla fuera: ${verificacion}`, clase: "entorno", senal: cl.senal };
+          break;
+        }
         if (cl.clase !== "tarea") {
           final = { pausa: true, motivo: "verify", msg: `la verificación no es verificable (${cl.senal}): ${cola(v.stdout + v.stderr)}`, clase: cl.clase, senal: cl.senal };
           break;

@@ -1,0 +1,1 @@
+{"t":"2026-12-02T13:49:57.679Z","seg":3,"tipo":"bloqueo","o":"builder","texto":"TEST_FAIL: ./verify cortado por el tope de 476 s sin resumen (log llega a A4); segmentos 1-3 hechos y sus checks pasan; falta la verificación final completa"}

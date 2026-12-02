@@ -73,6 +73,12 @@ export function esperaEntrada(cola) {
   return PREGUNTA.test(lineas.at(-1) ?? "");
 }
 
+// Falla por el sandbox del agente (R06c): relanzar no la arregla. Va aparte de clasificar: clase y senal no cambian.
+const FUERA_SANDBOX = /\bEPERM\b|\bEACCES\b|Operation not permitted|sandbox.*(denied|blocked|rechaz|bloque)|(denied|rechaz|bloque).*sandbox/i;
+export function causaSandbox(texto) {
+  return FUERA_SANDBOX.test(String(texto ?? "")) ? "fuera_sandbox" : null;
+}
+
 export function clasificar({ origen, status = 0, error = null, salida = "", retorno = "" } = {}) {
   const texto = `${error ?? ""}\n${salida ?? ""}`;
   if (origen === "verify") return clasificarVerify({ status, error, texto });
