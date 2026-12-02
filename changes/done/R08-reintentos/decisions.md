@@ -1,0 +1,11 @@
+# Decisions — R08-reintentos
+
+| ID | Decision | Reason | Date | Status |
+|----|----------|--------|------|--------|
+| D-01 | One counter per ticket: at most 2 builder runs. Infra cuts, `retorno_invalido`, verify, gate and reviewer failures all count (`MAX_RELANZAMIENTOS` 2 → 1). | Asked and answered by the user. | 2026-12-02 | active |
+| D-02 | Attempt 2 = clean context + last error (≤ 40 lines) + `git diff` of attempt 1 (cut at 300 lines with a notice). Replaces the 10-line handoff and the planner "Consejo". | User brief; the diff cap is the planner's default. | 2026-12-02 | active |
+| D-03 | After 2 failures `kit run` stops `PAUSED` (plan `partial`) and prints step 3: (a) planner fixes it if ≤ 20 lines and ≤ 2 files; (b) rewrite or split the ticket; (c) one launch with a higher model (Claude Code and Codex; Pi never). Plan field `escalada: auto\|pedir` (default `pedir`): `pedir` asks the person, `auto` goes ahead. If step 3 fails: step 4 = `partial` + a message of ≤ 8 lines with 2–3 closed options. | User brief; the planner-edits exception was asked and approved. | 2026-12-02 | active |
+| D-04 | `blocked` with `AMBIGUOUS` or `DESIGN` (classes `decision`, `plan`) goes straight to the planner, no retry (already so; a test fixes it). | User brief. | 2026-12-02 | active |
+| D-05 | Plan field `tope_min` (default 25) is the total builder time per ticket, summed from `builder_ms` in `runs.jsonl` since the last DONE; the harness cuts the run at what is left. Asked and answered by the user. | Replaces the fixed 25 min per run; `KIT_RUN_TOPE_MS` still overrides. | 2026-12-02 | active |
+| D-07 | Segment 1 changes `MAX_RELANZAMIENTOS` to 1 and `decidir` (no `consejo` action) in `tools/run/escalera.mjs`; `consejoDelPlan`, `diagnosticoDelPlan` and `ofertaPasoTres` stay exported until segment 2 removes their callers in `runtime/`, so the runtime still imports. | Keeps `runtime/kit-run.mjs` and `runtime/kit-escalera.mjs` loading between segments (segment 2 scope). | 2026-12-02 | active |
+| D-06 | Removed: `Consejo`, `Diagnóstico de capacidad`, `--tokens`, `--paso 4` and the relief. `--paso 3` stays, with no diagnosis precondition. A step 3a DONE closes with `--resuelto --revision-aprobada`. Absorbs P17. | Asked and answered by the user. | 2026-12-02 | active |

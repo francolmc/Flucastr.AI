@@ -68,13 +68,13 @@ Lo de la v1 está en `old/v1/` (`legacy/`, `definitions/`, `features/`, `pruebas
 
 ## Escalera de recuperación con subagentes
 
-`node scripts/kit-escalera.mjs <plan.md> (--salida <archivo> | --resuelto) [--paso 3|4] [--herramienta claude|pi|codex] [--tokens entrada,caché,salida] [--raiz <dir>]` aplica al planner la misma escalera que `kit run`. `--salida` lleva el retorno del subagente (`DONE` o `PAUSED`) o el texto del error; sin `DONE` ni `PAUSED` cuenta como proceso muerto. Imprime `clase=…; accion=…; paso=…` y agrega el intento a `changes/<nombre>/runs.jsonl`. No lanza modelos. Sale con 0 con acción y con 2 por uso.
+`node scripts/kit-escalera.mjs <plan.md> (--salida <archivo> | --resuelto --revision-aprobada | --rectificar <fecha-ISO-UTC-completa>) [--paso 3] [--herramienta claude|pi|codex] [--raiz <dir>]` aplica al planner la misma escalera que `kit run`. `--salida` lleva el retorno del subagente (`DONE` o `PAUSED`) o el texto del error; sin `DONE` ni `PAUSED` cuenta como proceso muerto. Imprime `clase=…; accion=…; paso=…` y agrega el intento a `changes/<nombre>/runs.jsonl`. No lanza modelos. Sale con 0 con acción y con 2 por uso.
 
-- Paso 0: la infraestructura (thrashing, `invalid_request`, tope) relanza mientras queden dos relanzamientos por tramo.
-- Paso 1: la primera falla de tarea relanza con handoff cronológico.
-- Paso 2: la segunda falla pide un consejo (`Consejo (tramo N): …` en el plan), sin registro; con el consejo escrito, la misma salida relanza una vez más.
-- Paso 3: agotada la escalera, se propone el nivel superior del builder; corre solo con el sí de la persona (`--paso 3`), una vez tras una falla de tarea. Si termina `DONE`, se cierra con `--resuelto --paso 3`.
-- Paso 4: si el paso 3 falla por tarea, imprime la nota con créditos estimados (`scripts/rates.json`; «sin tarifa» si no hay tarifa) y la pregunta de relevo. Si el relevo termina `DONE`, se cierra con `--resuelto --paso 4`.
-- Entorno, plan, decisión e infraestructura devuelven a la persona con diagnóstico y nunca mencionan relevo.
-- `--resuelto` registra la línea `DONE` con `resuelto_por` (el paso mayor del tramo) y cierra el tramo. Con `--paso 3` o `--paso 4` atribuye la solución a ese paso, con las mismas condiciones que el paso correspondiente.
+- Paso 0: la infraestructura (thrashing, `invalid_request`, tope) relanza mientras quede una corrida del cupo de dos por ticket.
+- Paso 1: la primera falla de tarea relanza con handoff (hasta 40 líneas del error y el `git diff` del intento, cortado a 300).
+- Paso 2: la segunda falla pausa (`PAUSED`, plan `partial`) e imprime las opciones del paso 3; no hay tercera corrida automática.
+- Paso 3: (a) el planner corrige si son hasta 20 líneas en hasta 2 archivos; (b) reescribir o dividir el ticket; (c) un lanzamiento con modelo superior, solo con el sí de la persona (`--paso 3`), nunca con Pi. `escalada: pedir` (por defecto) pregunta; `auto` aplica una opción sin preguntar.
+- Paso 4: una falla de tarea después del paso 3 deja el plan `partial` con un mensaje de hasta 8 líneas y 2–3 opciones cerradas. No hay relevo.
+- Entorno, plan, decisión e infraestructura devuelven a la persona con diagnóstico.
+- `--resuelto --revision-aprobada` registra la línea `DONE` con `resuelto_por` y cierra el tramo. Con `--paso 3` atribuye la solución al paso 3c, con las mismas condiciones.
 

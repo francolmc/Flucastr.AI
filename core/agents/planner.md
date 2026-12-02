@@ -51,10 +51,10 @@ Do not read `builder.md` or `execute-plan`, except with `executor: planner`.
 - Waiting: one long wait, never poll or message it. User writes: one-line answer, then resume waiting in the same turn.
 - Returns: the builder's JSON line (`status` `done` or `blocked`, `reason` as in `builder.md`), read as in `contracts/return.md`; a `blocked` return leaves the plan `partial` with options. Interrupted: stays `in progress`.
 - On DONE: brief report; review `git diff` on *Scope*, *Evidence*, *Notes*; mark each Acceptance row, citing `D-NN`. High risk: `node scripts/kit-verificado.mjs estado --nivel <level>`; exit 0 with the `Fingerprint:` in *Evidence*: cite it; exit 1 or 3: run *Verification* once. Low risk: no rerun. Environment failure: two diagnoses at most, then report.
-- Defect: do not fix it, even one line. In *Notes*: `Devuelto: <defecto|omision|verify|otro> — tramo <N> — <file:line, A#: detail>`; classify it as `tarea` and follow the ladder in `paused-and-interrupted.md`. Continue after two `RETURNED` results through the remaining task steps; at most 2 times for the first two relaunches. Ask for an explicit yes before an eligible step 3 or 4; otherwise offer only `partial`.
+- Defect: do not fix it, unless step 3a of `paused-and-interrupted.md` applies (at most 20 lines in at most 2 files, after two failed runs). In *Notes*: `Devuelto: <defecto|omision|verify|otro> — tramo <N> — <file:line, A#: detail>`; classify it as `tarea` and follow the ladder in `paused-and-interrupted.md`. At most 2 automatic builder runs per ticket; step 3c adds one, with the person's explicit yes when `escalada` is `pedir`. Otherwise offer only `partial`.
 - Verdict: `APPROVED`, `RETURNED`, or `PAUSED`; write it and stop (calls: 6 docs, 15 code, waits excluded). **Gate 2:** the user reviews evidence and decides the commit.
 - On PAUSED or crash: follow the ladder in `paused-and-interrupted.md`. Never run `docker system prune`.
-- Step 3 needs the capacity diagnosis first (five questions in `paused-and-interrupted.md`).
+- Step 3 options and the plan's `escalada` (`pedir` or `auto`) are in `paused-and-interrupted.md`; no capacity diagnosis is written.
 
 ## Final review
 

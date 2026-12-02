@@ -175,27 +175,27 @@ describe("A2: la infraestructura se repite con el mismo modelo", () => {
     assert.equal(r.estado, "done");
   });
 
-  test("invalid_request en las tres corridas: al tercer fallo pausa access con el mismo modelo", () => {
+  test("invalid_request en las dos corridas: al segundo fallo pausa access con el mismo modelo", () => {
     const r = correr({ builder: ["invalid"] });
     assert.equal(r.status, 1);
     assert.match(r.stdout, /^PAUSED: plan=changes\/prueba\/plan\.md; segment=1; motivo=access;/);
-    assert.equal(r.cuenta("builder"), 3, "1 + 2 relanzamientos");
-    assert.deepEqual(r.runs.map((x) => x.clase), ["infra", "infra", "infra"]);
-    assert.deepEqual(r.runs.slice(0, 2).map((x) => x.motivo_relanzamiento), ["infra", "infra"]);
-    assert.equal(r.runs[2].motivo_relanzamiento, null);
-    assert.equal(r.runs[2].resultado, "PAUSED");
-    assert.equal(r.runs[2].relanzamientos, 2);
+    assert.equal(r.cuenta("builder"), 2, "1 + 1 relanzamiento (R08, D-01)");
+    assert.deepEqual(r.runs.map((x) => x.clase), ["infra", "infra"]);
+    assert.equal(r.runs[0].motivo_relanzamiento, "infra");
+    assert.equal(r.runs[1].motivo_relanzamiento, null);
+    assert.equal(r.runs[1].resultado, "PAUSED");
+    assert.equal(r.runs[1].relanzamientos, 1);
     assert.equal(new Set(r.runs.map((x) => x.builder_modelo)).size, 1, "el modelo no cambia");
     assert.equal(r.estado, "partial");
   });
 
-  test("tope de tiempo en las tres corridas: pausa access, tres corridas y clase infra", () => {
+  test("tope de tiempo en las dos corridas: pausa access, dos corridas y clase infra", () => {
     const r = correr({ builder: ["cuelga"] }, { KIT_RUN_TOPE_MS: "300" });
     assert.equal(r.status, 1, r.stdout + r.stderr);
     assert.match(r.stdout, /motivo=access;/);
     assert.match(r.stdout, /superó el tope de 300 ms/);
-    assert.equal(r.cuenta("builder"), 3);
-    assert.equal(r.runs.length, 3);
+    assert.equal(r.cuenta("builder"), 2);
+    assert.equal(r.runs.length, 2);
     assert.ok(r.runs.every((x) => x.clase === "infra"));
   });
 

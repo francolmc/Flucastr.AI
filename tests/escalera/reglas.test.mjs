@@ -1,5 +1,5 @@
 // Reglas del planner para la escalera (tramo 6, A9 de changes/escalera-recuperacion/plan.md): planner.md manda seguir
-// la escalera de core/references/planner/paused-and-interrupted.md; el relevo exige respuesta explícita y estimación.
+// la escalera de core/references/planner/paused-and-interrupted.md; el paso 4 es partial, sin relevo ni --tokens (R08, D-03, D-06).
 // Las frases son literales: si cambian, cambia esta comprobación con ellas, no se debilita.
 
 import assert from "node:assert/strict";
@@ -21,8 +21,10 @@ describe("core/agents/planner.md (A9)", () => {
     assert.ok(!REFERENCIA.includes("offer to execute"));
   });
 
-  test("conserva el límite de dos relanzamientos", () => {
-    assert.ok(PLANNER.includes("at most 2 times"));
+  test("conserva el límite de dos corridas automáticas por ticket y el sí de 3c", () => {
+    assert.ok(PLANNER.includes("At most 2 automatic builder runs per ticket"));
+    assert.ok(PLANNER.includes("at most 20 lines in at most 2 files"));
+    assert.ok(PLANNER.includes("do not fix it"));
   });
 });
 
@@ -35,23 +37,27 @@ describe("referencia de la escalera (A9)", () => {
     for (const clase of ["`infra`", "`entorno`", "`plan`", "`decision`", "`tarea`"]) assert.ok(REFERENCIA.includes(clase), clase);
   });
 
-  test("el relevo exige respuesta explícita con estimación", () => {
-    assert.ok(REFERENCIA.includes("--tokens"));
-    assert.ok(REFERENCIA.includes("Without an explicit yes to step 4, nothing runs."));
-    assert.ok(REFERENCIA.includes("estimate"));
+  test("el paso 4 es partial con mensaje de hasta 8 líneas y sin relevo", () => {
+    assert.ok(REFERENCIA.includes("Step 4: partial"));
+    assert.ok(REFERENCIA.includes("a message of at most 8 lines with 2–3 closed options"));
+    assert.ok(!REFERENCIA.includes("--tokens"));
+    assert.ok(!REFERENCIA.includes("relief to the planner"));
   });
 
-  test("el paso 3 exige el sí cada vez y el nivel se sube según la herramienta", () => {
+  test("el paso 3 exige el sí en 3c y el nivel se sube según la herramienta", () => {
     assert.ok(REFERENCIA.includes("require the person's explicit yes every time"));
     assert.ok(REFERENCIA.includes("`model`"));
     assert.ok(REFERENCIA.includes("Codex uses `kit run --paso 3`"));
-    assert.ok(REFERENCIA.includes("Pi has no single-launch mechanism"));
-    assert.ok(REFERENCIA.includes("describe that limit and offer `partial` unless the person can explicitly authorize an applicable way to launch step 3"));
+    assert.ok(REFERENCIA.includes("Pi never gets 3c"));
+    assert.ok(REFERENCIA.includes("Pi offers 3a and 3b, or `partial`"));
   });
 
-  test("el consejo tiene el límite de 500 tokens y 2000 caracteres", () => {
-    assert.ok(REFERENCIA.includes("500 tokens"));
-    assert.ok(REFERENCIA.includes("2000 characters"));
+  test("sin consejo ni diagnóstico de capacidad; límites de 40 y 300 líneas en el handoff", () => {
+    assert.ok(!REFERENCIA.includes("Consejo"));
+    assert.ok(!REFERENCIA.includes("capacity diagnosis"));
+    assert.ok(!REFERENCIA.includes("500 tokens"));
+    assert.ok(REFERENCIA.includes("up to 40 lines"));
+    assert.ok(REFERENCIA.includes("cut at 300 lines"));
   });
 
   test("explica scripts/kit-escalera.mjs, sus opciones y la devolución de la revisión", () => {
@@ -67,8 +73,8 @@ describe("referencia de la escalera (A9)", () => {
     assert.ok(KIT_RUN.includes("en Pi no hay mecanismo de un solo lanzamiento"));
   });
 
-  test("infra, entorno, plan y decisión nunca llevan relevo", () => {
-    assert.ok(REFERENCIA.includes("never get relief"));
+  test("infra, entorno, plan y decisión no relanzan desde la escalera", () => {
+    assert.ok(REFERENCIA.includes("never relaunch from the ladder"));
   });
 
   test("conserva la limpieza de Docker y la reconstrucción por git status", () => {

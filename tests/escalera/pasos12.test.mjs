@@ -1,6 +1,6 @@
-// Pasos 1 y 2 de la escalera (tramo 3): una falla de tarea sube de a un paso. Casos A4 y A5 de
-// changes/escalera-recuperacion/plan.md. El primer relanzamiento lleva un handoff cronológico; la segunda falla
-// pausa pidiendo consejo y el siguiente kit run exige una nota «Consejo (tramo N):» válida (≤ 2000 caracteres).
+// Pasos 1 y 2 de la escalera (tramo 3, R08): una falla de tarea relanza una vez con handoff; la segunda agota la escalera y
+// kit run no lanza otra corrida sin el sí de la persona (paso 3, o partial). Casos A4 y A5 de
+// changes/escalera-recuperacion/plan.md, y D-01 y D-03 de changes/R08-reintentos/decisions.md.
 // Cada caso corre scripts/kit-run.mjs en un repo git temporal con builder, revisor y verify falsos (KIT_RUN_*).
 
 import assert from "node:assert/strict";
@@ -158,12 +158,10 @@ function reaprobar(raiz, nota) {
   writeFileSync(ruta, texto);
 }
 
-const CONSEJO_TEXTO = "usa solo creado.txt y no toques el resto del repo";
-// Verify falla en las dos primeras corridas; la tercera, cuando la hay, pasa.
 const FALLA_DOS_Y_PASA = { verify: ["falla", "falla", "ok"] };
 
 describe("A4: el primer relanzamiento lleva un handoff cronológico", () => {
-  test("verificación roja una vez: el segundo prompt trae las secciones en orden y Último error ≤ 10 líneas", () => {
+  test("verificación roja una vez: el segundo prompt trae las secciones en orden y Último error ≤ 40 líneas", () => {
     const raiz = repo();
     const r = correr(raiz, { verify: ["falla", "ok"] });
     assert.equal(r.status, 0, r.stdout + r.stderr);
@@ -181,7 +179,7 @@ describe("A4: el primer relanzamiento lleva un handoff cronológico", () => {
     assert.match(handoff, /Decisiones usadas:\n- Resuelto: el archivo creado\.txt es el único entregable\./);
     assert.match(handoff, /- \?\? creado\.txt/);
     const error = handoff.slice(handoff.indexOf("Último error:") + "Último error:".length, handoff.indexOf("Próxima acción:"));
-    assert.ok(error.split("\n").filter((l) => l.trim()).length <= 10, "Último error ≤ 10 líneas");
+    assert.ok(error.split("\n").filter((l) => l.trim()).length <= 40, "Último error ≤ 40 líneas");
     assert.match(error, /verify: fallo simulado/);
     assert.ok(r.prompts[1].includes("Verification failed (exit 1)"), "el texto del error se conserva");
     assert.equal(r.runs[0].paso, 0);
@@ -190,67 +188,35 @@ describe("A4: el primer relanzamiento lleva un handoff cronológico", () => {
   });
 });
 
-describe("A5: la segunda falla pide consejo y el siguiente kit run exige una nota válida", () => {
-  test("segunda falla: pausa motivo=verify y deja en la nota la instrucción de consejo", () => {
+describe("A5: dos fallas de tarea agotan la escalera y no hay tercera corrida (R08, D-01 y D-03)", () => {
+  test("segunda falla: pausa motivo=verify con la opción del paso 3 en el plan, dos corridas y sin revisor", () => {
     const raiz = repo();
     const r = correr(raiz, { verify: ["falla"] });
     assert.equal(r.status, 1, r.stdout + r.stderr);
     assert.match(r.stdout, /^PAUSED: plan=changes\/prueba\/plan\.md; segment=1; motivo=verify;/);
     assert.equal(r.cuenta("builder"), 2);
-    assert.match(r.plan, /paso 2: escribe «Consejo \(tramo 1\): …» y vuelve a lanzar/);
+    assert.match(r.plan, /paso 3 \(la persona aprueba --paso 3 o elige una\)/);
+    assert.doesNotMatch(r.plan, /Consejo/);
     assert.equal(r.estado, "partial");
   });
 
-  test("sin consejo: exit 2 y el plan no cambia", () => {
+  test("escalera agotada: el siguiente kit run sale con 2 sin builder y el plan no cambia", () => {
     const raiz = repo();
     correr(raiz, { verify: ["falla"] });
     reaprobar(raiz);
     const antes = readFileSync(join(raiz, PLAN_REL), "utf8");
     const r = correr(raiz, { verify: ["falla"] });
     assert.equal(r.status, 2, r.stdout + r.stderr);
+    assert.match(r.stderr, /está agotada/);
     assert.equal(readFileSync(join(raiz, PLAN_REL), "utf8"), antes);
     assert.equal(r.cuenta("builder"), 2, "no corre ningún builder nuevo");
   });
 
-  test("consejo de más de 2000 caracteres: exit 2 y el plan no cambia", () => {
+  test("dos fallas de verify aunque la tercera pasara: pausa con dos corridas del builder", () => {
     const raiz = repo();
-    correr(raiz, { verify: ["falla"] });
-    reaprobar(raiz, `Consejo (tramo 1): ${"x".repeat(2001)}`);
-    const antes = readFileSync(join(raiz, PLAN_REL), "utf8");
-    const r = correr(raiz, { verify: ["falla"] });
-    assert.equal(r.status, 2, r.stdout + r.stderr);
-    assert.equal(readFileSync(join(raiz, PLAN_REL), "utf8"), antes);
-    assert.equal(r.cuenta("builder"), 2);
-  });
-
-  test("con consejo válido: una corrida paso 2 que lo incluye; si verifica, DONE", () => {
-    const raiz = repo();
-    correr(raiz, FALLA_DOS_Y_PASA);
-    reaprobar(raiz, `Consejo (tramo 1): ${CONSEJO_TEXTO}`);
     const r = correr(raiz, FALLA_DOS_Y_PASA);
-    assert.equal(r.status, 0, r.stdout + r.stderr);
-    assert.match(r.stdout, /^DONE: plan=changes\/prueba\/plan\.md; segment=1; verify=pasa/);
-    assert.equal(r.cuenta("builder"), 3);
-    assert.ok(r.prompts[2].includes(CONSEJO_TEXTO), "la corrida paso 2 recibe el consejo");
-    const ultima = r.runs.at(-1);
-    assert.equal(ultima.paso, 2);
-    assert.equal(ultima.relanzamientos, 2);
-    assert.equal(ultima.resultado, "DONE");
-    assert.equal(ultima.resuelto_por, 2);
-    assert.equal(r.estado, "done");
-  });
-
-  test("con consejo válido y falla de nuevo: pausa ofreciendo --paso 3", () => {
-    const raiz = repo();
-    correr(raiz, { verify: ["falla"] });
-    reaprobar(raiz, `Consejo (tramo 1): ${CONSEJO_TEXTO}`);
-    const r = correr(raiz, { verify: ["falla"] });
     assert.equal(r.status, 1, r.stdout + r.stderr);
-    assert.match(r.stdout, /motivo=verify;/);
-    assert.match(r.plan, /--paso 3/);
-    assert.equal(r.cuenta("builder"), 3);
-    assert.equal(r.cuenta("reviewer"), 0);
-    assert.equal(r.estado, "partial");
+    assert.equal(r.cuenta("builder"), 2, "la tercera verificación no tiene corrida");
   });
 });
 
@@ -274,48 +240,38 @@ describe("Corrección (a): PAUSED motivo=verify del builder entra en la escalera
     assert.ok(r.prompts[1].includes("Handoff (cronológico):"), "el segundo prompt trae el handoff");
   });
 
-  test("segunda pausa por verify sin consejo: pide consejo y deja la nota", () => {
+  test("segunda pausa por verify: pausa con la opción del paso 3 y sin revisor", () => {
     const raiz = repo();
     const r = correr(raiz, { builder: ["pausa-verify"] });
     assert.equal(r.status, 1, r.stdout + r.stderr);
     assert.match(r.stdout, /^PAUSED: plan=changes\/prueba\/plan\.md; segment=1; motivo=verify;/);
     assert.equal(r.cuenta("builder"), 2);
-    assert.match(r.plan, /paso 2: escribe «Consejo \(tramo 1\): …» y vuelve a lanzar/);
+    assert.match(r.plan, /paso 3 \(la persona aprueba --paso 3 o elige una\)/);
     assert.equal(r.cuenta("reviewer"), 0);
   });
 
-  test("con consejo, una pausa más por verify agota la escalera", () => {
+  test("tras dos pausas por verify, un kit run nuevo sale con 2 sin builder", () => {
     const raiz = repo();
     correr(raiz, { builder: ["pausa-verify"] });
-    reaprobar(raiz, `Consejo (tramo 1): ${CONSEJO_TEXTO}`);
+    reaprobar(raiz);
     const r = correr(raiz, { builder: ["pausa-verify"] });
-    assert.equal(r.status, 1, r.stdout + r.stderr);
-    assert.match(r.stdout, /motivo=verify;/);
-    assert.equal(r.cuenta("builder"), 3);
-    assert.equal(r.runs.at(-1).paso, 2);
-    assert.match(r.plan, /escalera agotada/);
+    assert.equal(r.status, 2, r.stdout + r.stderr);
+    assert.match(r.stderr, /está agotada/);
+    assert.equal(r.cuenta("builder"), 2);
   });
 });
 
-describe("Corrección (b): dos fallas de tarea sin relanzamientos previos piden consejo", () => {
-  test("dos fallas y 0 usados: exit 2 sin builder; con consejo, relanza en paso 2", () => {
+describe("Corrección (b): una falla de tarea con el relanzamiento ya usado no lanza builder", () => {
+  test("registro con una falla de tarea y relanzamientos 1: exit 2 sin builder y sin pedir consejo", () => {
     const raiz = repo();
-    escribirRuns(raiz, [
-      { clase: "tarea", relanzamientos: 0, paso: 0, resultado: "PAUSED" },
-      { clase: "tarea", relanzamientos: 0, paso: 0, resultado: "PAUSED" },
-    ]);
+    escribirRuns(raiz, [{ clase: "tarea", relanzamientos: 1, paso: 1, resultado: "PAUSED" }]);
     const antes = readFileSync(join(raiz, PLAN_REL), "utf8");
     const r = correr(raiz);
     assert.equal(r.status, 2, r.stdout + r.stderr);
-    assert.match(r.stderr, /pide consejo/);
+    assert.match(r.stderr, /está agotada/);
+    assert.doesNotMatch(r.stdout + r.stderr, /consejo/i);
     assert.equal(readFileSync(join(raiz, PLAN_REL), "utf8"), antes);
     assert.equal(r.cuenta("builder"), 0, "no corre ningún builder");
-    reaprobar(raiz, `Consejo (tramo 1): ${CONSEJO_TEXTO}`);
-    const s = correr(raiz);
-    assert.equal(s.status, 0, s.stdout + s.stderr);
-    assert.equal(s.cuenta("builder"), 1);
-    assert.ok(s.prompts[0].includes(CONSEJO_TEXTO), "la corrida paso 2 recibe el consejo");
-    assert.equal(s.runs.at(-1).paso, 2);
   });
 });
 
