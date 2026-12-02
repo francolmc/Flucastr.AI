@@ -67,25 +67,28 @@ textos_wstdin() { # $1: raíz del kit
   local r=$1
   grep -qF '1800000' "$r/core/references/builder/esperas.md" || return 1
   grep -qF 'session_id' "$r/core/references/builder/esperas.md" || return 1
-  grep -qF 'core/references/builder/esperas.md' "$r/core/skills/execute-plan/SKILL.md" || return 1
+  grep -qF 'core/references/builder/esperas.md' "$r/core/skills/execute-plan/references/detalle.md" || return 1
   grep -qF 'session_id' "$r/core/references/planner/codex-waits.md" || return 1
 }
 textos_wstdin . || fallo "8p: falta la receta de write_stdin (session_id y 1800000) en esperas.md, la referencia en execute-plan o codex-waits.md"
 wstdin_sin_1800000="$T8/wstdin_sin_1800000"
 mkdir -p "$wstdin_sin_1800000/core/skills/execute-plan" "$wstdin_sin_1800000/core/references/builder" "$wstdin_sin_1800000/core/references/planner"
-cp core/skills/execute-plan/SKILL.md "$wstdin_sin_1800000/core/skills/execute-plan/"
+mkdir -p "$wstdin_sin_1800000/core/skills/execute-plan/references"
+cp core/skills/execute-plan/references/detalle.md "$wstdin_sin_1800000/core/skills/execute-plan/references/"
 sed 's/1800000/espera larga/g' core/references/builder/esperas.md > "$wstdin_sin_1800000/core/references/builder/esperas.md"
 cp core/references/planner/codex-waits.md "$wstdin_sin_1800000/core/references/planner/"
 if textos_wstdin "$wstdin_sin_1800000"; then fallo "8p: una receta sin «1800000» pasó la comprobación"; fi
 wstdin_sin_session="$T8/wstdin_sin_session"
 mkdir -p "$wstdin_sin_session/core/skills/execute-plan" "$wstdin_sin_session/core/references/builder" "$wstdin_sin_session/core/references/planner"
-cp core/skills/execute-plan/SKILL.md "$wstdin_sin_session/core/skills/execute-plan/"
+mkdir -p "$wstdin_sin_session/core/skills/execute-plan/references"
+cp core/skills/execute-plan/references/detalle.md "$wstdin_sin_session/core/skills/execute-plan/references/"
 sed 's/session_id/sesion/g' core/references/builder/esperas.md > "$wstdin_sin_session/core/references/builder/esperas.md"
 sed 's/session_id/sesion/g' core/references/planner/codex-waits.md > "$wstdin_sin_session/core/references/planner/codex-waits.md"
 if textos_wstdin "$wstdin_sin_session"; then fallo "8p: una receta sin «session_id» pasó la comprobación"; fi
 wstdin_sin_ref="$T8/wstdin_sin_ref"
 mkdir -p "$wstdin_sin_ref/core/skills/execute-plan" "$wstdin_sin_ref/core/references/builder" "$wstdin_sin_ref/core/references/planner"
-sed 's#core/references/builder/esperas.md#otra/espera.md#g' core/skills/execute-plan/SKILL.md > "$wstdin_sin_ref/core/skills/execute-plan/SKILL.md"
+mkdir -p "$wstdin_sin_ref/core/skills/execute-plan/references"
+sed 's#core/references/builder/esperas.md#otra/espera.md#g' core/skills/execute-plan/references/detalle.md > "$wstdin_sin_ref/core/skills/execute-plan/references/detalle.md"
 cp core/references/builder/esperas.md "$wstdin_sin_ref/core/references/builder/"
 cp core/references/planner/codex-waits.md "$wstdin_sin_ref/core/references/planner/"
 if textos_wstdin "$wstdin_sin_ref"; then fallo "8p: un execute-plan sin la referencia a esperas.md pasó la comprobación"; fi
@@ -95,7 +98,7 @@ echo "ok 8p: receta de write_stdin con «session_id» y «1800000» en core/refe
 textos_proceso_rapido() { # $1: raíz del kit
   local r=$1
   grep -qF 'kit-verificado.mjs estado' "$r/core/skills/execute-plan/SKILL.md" || return 1
-  grep -qF 'Fingerprint: <12 hex>' "$r/core/skills/execute-plan/SKILL.md" || return 1
+  grep -qF 'Fingerprint: <12 hex>' "$r/core/skills/execute-plan/references/detalle.md" || return 1
   grep -qF 'kit-verificado.mjs estado' "$r/core/agents/planner.md" || return 1
 }
 textos_proceso_rapido . || fallo "8u: falta la regla de kit-verificado en execute-plan o planner"
@@ -105,13 +108,15 @@ sed 's/kit-verificado.mjs estado/comprobacion previa/' core/skills/execute-plan/
 cp core/agents/planner.md "$rapido_neg_estado/core/agents/"
 if textos_proceso_rapido "$rapido_neg_estado"; then fallo "8u: execute-plan sin «kit-verificado.mjs estado» pasó la comprobación"; fi
 rapido_neg_huella="$T8/rapido_neg_huella"
-mkdir -p "$rapido_neg_huella/core/skills/execute-plan" "$rapido_neg_huella/core/agents"
-sed 's/Fingerprint: <12 hex>/huella corta/' core/skills/execute-plan/SKILL.md > "$rapido_neg_huella/core/skills/execute-plan/SKILL.md"
+mkdir -p "$rapido_neg_huella/core/skills/execute-plan/references" "$rapido_neg_huella/core/agents"
+cp core/skills/execute-plan/SKILL.md "$rapido_neg_huella/core/skills/execute-plan/"
+sed 's/Fingerprint: <12 hex>/huella corta/' core/skills/execute-plan/references/detalle.md > "$rapido_neg_huella/core/skills/execute-plan/references/detalle.md"
 cp core/agents/planner.md "$rapido_neg_huella/core/agents/"
 if textos_proceso_rapido "$rapido_neg_huella"; then fallo "8u: execute-plan sin «Fingerprint: <12 hex>» pasó la comprobación"; fi
 rapido_neg_planner="$T8/rapido_neg_planner"
-mkdir -p "$rapido_neg_planner/core/skills/execute-plan" "$rapido_neg_planner/core/agents"
+mkdir -p "$rapido_neg_planner/core/skills/execute-plan/references" "$rapido_neg_planner/core/agents"
 cp core/skills/execute-plan/SKILL.md "$rapido_neg_planner/core/skills/execute-plan/"
+cp core/skills/execute-plan/references/detalle.md "$rapido_neg_planner/core/skills/execute-plan/references/"
 sed 's/kit-verificado.mjs estado/comprobacion previa/' core/agents/planner.md > "$rapido_neg_planner/core/agents/planner.md"
 if textos_proceso_rapido "$rapido_neg_planner"; then fallo "8u: planner sin «kit-verificado.mjs estado» pasó la comprobación"; fi
 echo "ok 8u: execute-plan con «kit-verificado.mjs estado» y «Fingerprint: <12 hex>», planner con «kit-verificado.mjs estado»; copias sin esas cadenas fallan"

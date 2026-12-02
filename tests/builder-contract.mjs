@@ -5,7 +5,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSyncSeguro } from '../tools/spawn/sync-seguro.mjs';
 
-const skill = readFileSync(new URL('../core/skills/execute-plan/SKILL.md', import.meta.url), 'utf8');
+// El procedimiento vive en SKILL.md y en references/detalle.md (D-07): las comprobaciones leen ambos.
+const skill = readFileSync(new URL('../core/skills/execute-plan/SKILL.md', import.meta.url), 'utf8')
+  + '\n' + readFileSync(new URL('../core/skills/execute-plan/references/detalle.md', import.meta.url), 'utf8');
 const builder = readFileSync(new URL('../core/agents/builder.md', import.meta.url), 'utf8');
 const planificador = readFileSync(new URL('../core/skills/plan-change/SKILL.md', import.meta.url), 'utf8');
 const plannerCore = readFileSync(new URL('../core/agents/planner.md', import.meta.url), 'utf8');
@@ -35,13 +37,13 @@ assert.match(skill, /As soon as a step's check passes, record its evidence in \*
   'A1: la evidencia debe registrarse al completar y comprobar cada paso, antes del siguiente');
 assert.ok(!skill.includes('mark `- [x]`') && !builder.includes('check steps off'),
   'A1: ni la skill ni el builder piden marcar casillas (state.json lleva el avance, D-03)');
-assert.ok(skill.includes('the harness records progress in `state.json`') && builder.includes('the harness writes `state.json` and `handoff.md`'),
-  'A1: el harness escribe el estado en state.json y handoff.md (D-02, D-04)');
+assert.ok(skill.includes('the harness records progress in `state.json`') && builder.includes('never tick steps off'),
+  'A1: el builder no marca pasos; el harness registra el avance en state.json (D-07)');
 assert.ok(!skill.includes('rewrite `notes.md`') && !builder.includes('rewrite `notes.md`'),
   'A1: ni la skill ni el builder reescriben notes.md (lo genera el harness)');
 assert.match(skill, /If a step has no explicit check, leave it unchecked[\s\S]*?If interrupted or incomplete, leave it unchecked/,
   'A2: pasos sin comprobación o interrumpidos deben quedar pendientes con nota');
-assert.match(builder, /never edit \*Scope\* or \*Acceptance\*/,
+assert.match(builder, /never tick steps off or edit \*Scope\* or \*Acceptance\*/,
   'A1: el builder no modifica Scope ni Acceptance');
 assert.match(skill, /before starting the next step; do not accumulate evidence until the segment ends/,
   'A1: la skill requiere evidencia visible por paso');
@@ -80,7 +82,7 @@ assert.ok(skill.includes('checkpoint to *Notes*: files changed') && builder.incl
   'A2: la skill exige checkpoint y el builder conserva la prohibición de commits');
 assert.ok(skill.includes('fails twice for the same cause') && skill.includes('more than twice its measured duration'),
   'A2: la skill detiene el avance en segunda falla o timeout');
-assert.ok(builder.includes('may you also update `segment:`') && builder.includes('add minor resolved questions to *Decisions*'),
+assert.ok(builder.includes('update `segment:`') && builder.includes('add minor decisions to *Decisions*'),
   'A2: el builder autoriza los cambios de tramo y decisiones necesarios, solo en continuidad');
 assert.ok(skill.includes('when pausing set `status: partial`') && skill.includes('reapproves before resumption'),
   'A2: la pausa queda parcial y la reanudación requiere aprobación del planner');
@@ -94,8 +96,8 @@ const decisionesA5 = [
   ['skill: buscar decisions.md', skill, "search `decisions.md` (without it, `Resuelto:`"],
   ['skill: nuevas filas', skill, 'add decisions as new rows there instead'],
   ['skill: aplicar solo activas', skill, 'apply it if `active`'],
-  ['builder: filas de decisions.md', builder, 'You may also add rows to `decisions.md`'],
-  ['builder: citar IDs en retornos', builder, 'cite `D-NN` in returns'],
+  ['builder: filas de decisions.md', builder, 'Add decisions as rows in `decisions.md`'],
+  ['builder: citar IDs en retornos', builder, 'cite `D-NN` in your return'],
 ];
 function validarDecisionesA5(texto, frase, etiqueta) {
   assert.ok(texto.includes(frase), `A5: falta ${etiqueta}: ${frase}`);
@@ -111,21 +113,16 @@ for (const [etiqueta, texto, frase] of decisionesA5) {
 console.log(`ok A5: ${decisionesA5.length} frases de decisions.md presentes y mutaciones detectadas`);
 
 const etiquetasRetorno = [
-  ['DONE line', 'DONE: plan=<path>; segment=<n>; verify=pasa'],
-  ['DONE labels', '`cambios:`'],
-  ['DONE decisions label', '`decisiones:`'],
-  ['DONE review label', '`revisar:`'],
-  ['PAUSED line', 'PAUSED: plan=<path>; segment=<n>; motivo=<ambiguous|design|scope|access|verify>; hecho=<n>/<total>; siguiente=<exact step>; no_intentado=<reason>'],
-  ['PAUSED problem label', '`problema:`'],
-  ['PAUSED options label', '`opciones:`'],
-  ['PAUSED resume label', '`retomar:`'],
-  ['recommended option', '(recommended)'],
-  ['four-line limit', 'at most four lines in total'],
+  ['JSON template', '{"ticket":"<ticket or plan path>","status":"done|blocked","reason":null|"AMBIGUOUS"|"OUT_OF_SCOPE"|"ENV"|"TEST_FAIL"|"DESIGN","note":"<one line, 300 characters>"}'],
+  ['one JSON line first', 'starts with one JSON line'],
+  ['reason null only with done', '`reason` is `null` only with `done`'],
+  ['note without line breaks', 'No line breaks.'],
+  ['first line rule', 'Your first line is the JSON return'],
 ];
 for (const [label, frase] of etiquetasRetorno) {
   assert.ok(builder.includes(frase), `A5: el retorno del builder debe incluir ${label}`);
 }
-console.log(`ok A5: ${etiquetasRetorno.length} etiquetas de retorno y límite de cinco líneas en builder.md`);
+console.log(`ok A5: ${etiquetasRetorno.length} etiquetas del retorno JSON en builder.md`);
 
 const proporcionales = [
   "Test only what you created or modified and its direct dependents: for each A#, the happy path and that criterion's edges.",

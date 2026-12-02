@@ -3,8 +3,40 @@ import { appendFileSync } from "node:fs";
 const ISO_UTC = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/;
 const ESTADOS = new Set(["DONE", "PAUSED", "INVALIDO", "INTERRUMPIDO"]);
 
+const RAZON_A_MOTIVO = new Map([["AMBIGUOUS", "ambiguous"], ["OUT_OF_SCOPE", "scope"], ["ENV", "access"], ["TEST_FAIL", "verify"], ["DESIGN", "design"]]);
+const CLAVES_JSON = ["note", "reason", "status", "ticket"];
+const RUTA_SIN_ESPACIOS = /^[^\s;=]+$/;
+const RUTA_TICKET = /^(.+)\/tickets\/ticket-(\d+)\.md$/;
+
+// Un retorno JSON de una línea (D-01, D-03, D-06) pasa a la línea clásica equivalente; cualquier otro texto vuelve sin cambios.
+export function aLineaClasica(texto) {
+  const completo = String(texto ?? "");
+  const lineas = completo.split(/\r?\n/).filter((l) => l.trim() !== "");
+  if (!(lineas[0] ?? "").trimStart().startsWith("{")) return completo;
+  return (lineas.length === 1 ? traducirJSON(lineas[0].trim()) : null) ?? completo;
+}
+
+function traducirJSON(linea) {
+  let retorno;
+  try {
+    retorno = JSON.parse(linea);
+  } catch {
+    return null;
+  }
+  if (!retorno || typeof retorno !== "object" || Array.isArray(retorno) || Object.keys(retorno).sort().join(",") !== CLAVES_JSON.join(",")) return null;
+  const { ticket, status, reason, note } = retorno;
+  if (typeof ticket !== "string" || !RUTA_SIN_ESPACIOS.test(ticket) || typeof note !== "string" || /[\r\n]/.test(note)) return null;
+  const ticketMatch = ticket.match(RUTA_TICKET);
+  const plan = ticketMatch ? `${ticketMatch[1]}/plan.md` : ticket;
+  const tramo = ticketMatch ? `segment=${Number(ticketMatch[2])}; ` : "";
+  if (status === "done" && reason === null) return `DONE: plan=${plan}; ${tramo}verify=pasa`;
+  const motivo = typeof reason === "string" ? RAZON_A_MOTIVO.get(reason) : undefined;
+  if (status !== "blocked" || !motivo || note.trim() === "" || note.includes("; no_intentado=")) return null;
+  return `PAUSED: plan=${plan}; ${tramo}motivo=${motivo}; hecho=0/0; siguiente=${note}; no_intentado=`;
+}
+
 export function validarRetorno(texto) {
-  const linea = String(texto ?? "").split(/\r?\n/, 1)[0];
+  const linea = aLineaClasica(texto).split(/\r?\n/, 1)[0];
   const done = linea.match(/^DONE: plan=(.+?); (?:segment=(\d+); )?verify=pasa$/);
   if (done) return { ok: true, resultado: "DONE", plan: done[1], tramo: done[2] === undefined ? null : Number(done[2]) };
   const paused = linea.match(/^PAUSED: plan=(.+?); (?:segment=(\d+); )?motivo=(ambiguous|design|scope|access|verify); hecho=(\d+)\/(\d+); siguiente=(.+?); no_intentado=(.*)$/);

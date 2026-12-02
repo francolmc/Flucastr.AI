@@ -38,7 +38,7 @@ import { crearComando } from "../tools/run/commands.mjs";
 import { conNivelSuperior, nivelSuperiorDe } from "../tools/run/nivel.mjs";
 import { leerTokens, notaPaso4 } from "../tools/run/estimar.mjs";
 import { crearResolucionModelos } from "../tools/model-resolution/models.mjs";
-import { registrarTermino } from "../tools/run/termination.mjs";
+import { aLineaClasica, registrarTermino } from "../tools/run/termination.mjs";
 import { anexar, evento, leerEventos } from "../tools/progress/eventos.mjs";
 import { escribirResumen, generarResumen } from "../tools/progress/resumen.mjs";
 import { casillasDelPlan } from "../observability/progress-watch.mjs";
@@ -368,7 +368,7 @@ async function main() {
         final = { pausa: true, motivo: "access", msg: `builder pegado (${pegadoCorte.patron}): ${pegadoCorte.detalle}`, pegado: pegadoCorte, clase: "tarea" };
         break;
       }
-      const primera = c.stdout.trim().split("\n")[0] ?? "";
+      const primera = aLineaClasica(c.stdout.trim()).split("\n")[0] ?? "";
       if (c.error || c.status !== 0) {
         // Proceso muerto: infra se repite con el mismo modelo mientras queden cupos; entorno devuelve a la persona.
         const cl = clasificar({ origen: "builder", status: c.status, error: c.error, salida: ultimasLineas(c.stderr), retorno: primera });

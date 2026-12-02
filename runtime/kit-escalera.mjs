@@ -21,6 +21,7 @@ import { decisionesUsadas, handoff } from "../tools/run/handoff.mjs";
 import { conNivelSuperior } from "../tools/run/nivel.mjs";
 import { leerTokens, notaPaso4 } from "../tools/run/estimar.mjs";
 import { ejecutarPuerta, textoParaBuilder } from "../tools/run/puerta.mjs";
+import { aLineaClasica } from "../tools/run/termination.mjs";
 import { crearResolucionModelos } from "../tools/model-resolution/models.mjs";
 import { casillasDelPlan } from "../observability/progress-watch.mjs";
 
@@ -179,7 +180,8 @@ async function main() {
   } catch (e) {
     fallar(`no se puede leer ${a.salida} (${e.message})`);
   }
-  const retorno = salida.split("\n").map((l) => l.trim()).find((l) => /^(DONE|PAUSED)\b/.test(l)) ?? "";
+  // Un retorno JSON válido cuenta como su línea clásica; uno inválido no se toma por retorno.
+  const retorno = aLineaClasica(salida.split("\n").map((l) => l.trim()).find((l) => /^(DONE|PAUSED)\b/.test(l) || aLineaClasica(l) !== l) ?? "");
   // DONE: la puerta mecánica corre aquí (es la entrada del flujo por subagente). Verde: evidencia por A# y sin cierre.
   // Roja: falla de tarea con la lista exacta, por la misma escalera que un PAUSED de tarea.
   let puertaA = null;
