@@ -84,3 +84,18 @@
 {"t":"2026-12-02T13:50:38.898Z","seg":2,"tipo":"archivo_editado","o":"hook","id":"toolu_01LCsd7bxSEvjC6oX59mUKUv","archivo":"changes/R06c-verify-en-sandbox/plan.md"}
 {"t":"2026-12-02T14:34:40.943Z","seg":2,"tipo":"archivo_editado","o":"hook","id":"toolu_01BKbmeNuqhZUVmZdoYQad1k","archivo":"changes/R07-reglas-a-hooks/plan.md"}
 {"t":"2026-12-02T17:09:25.605Z","seg":2,"tipo":"archivo_editado","o":"hook","id":"toolu_01WqgnAiP4ZefFHwfdLkjNwR","archivo":"changes/R08-reintentos/plan.md"}
+{"t":"2026-12-02T18:10:53.082Z","seg":2,"tipo":"comando_terminado","o":"hook","id":"toolu_01XpHzE4FazgK5UnNeXPo3zY","exit":null}
+{"t":"2026-12-02T18:10:55.647Z","seg":2,"tipo":"comando_iniciado","o":"hook","id":"toolu_01QMn9PTxEBb9DGorXGL2h8T","cmd":"grep -n \"Pendiente antiguo\" changes/P14-doctor/plan.md | cut -c1-200"}
+{"t":"2026-12-02T18:10:56.060Z","seg":2,"tipo":"comando_terminado","o":"hook","id":"toolu_01QMn9PTxEBb9DGorXGL2h8T","exit":null,"ms":412}
+{"t":"2026-12-02T18:10:58.622Z","seg":2,"tipo":"comando_iniciado","o":"hook","id":"toolu_017JQW4Dg1zbfwiGUoLqAxFs","cmd":"python3 - <<'PY'\nimport re\np=\"changes/P14-doctor/plan.md\"\nlines=open(p,encoding=\"utf8\").read().split(\"\\n\")\nout=[]\nfor l in lines:\n    if l.startswith(\"- Pendiente antiguo:\"):\n        continue\n    out…"}
+{"t":"2026-12-02T18:10:59.381Z","seg":2,"tipo":"comando_terminado","o":"hook","id":"toolu_017JQW4Dg1zbfwiGUoLqAxFs","exit":null,"ms":759}
+{"t":"2026-12-02T18:14:46.951Z","seg":2,"tipo":"comando_iniciado","o":"hook","id":"toolu_018V5TpCCbYgNrpZB2esTJRv","cmd":"tail -3 $TMPDIR/verify3.out 2>/dev/null; echo \"--- log:\"; grep -n \"VERIFY OK\\|VERIFY FALLO\" pruebas/.temporales/verify.log | tail -2; grep -o \"Fingerprint: [0-9a-f]\\{12\\}\" pruebas/.temporales/verify.…"}
+{"t":"2026-12-02T18:14:47.554Z","seg":2,"tipo":"comando_terminado","o":"hook","id":"toolu_018V5TpCCbYgNrpZB2esTJRv","exit":null,"ms":603}
+{"t":"2026-12-02T18:14:51.664Z","seg":2,"tipo":"comando_iniciado","o":"hook","id":"toolu_013wSbk7JQcjoDh8RiHHhz2e","cmd":"python3 - <<'PY'\np=\"changes/P14-doctor/plan.md\"\ns=open(p,encoding=\"utf8\").read()\nassert s.count(\"status: partial\")==1\ns=s.replace(\"status: partial\",\"status: done\",1)\nold=\"## Evidence\\n\"\nassert s.coun…"}
+{"t":"2026-12-02T18:14:52.554Z","seg":2,"tipo":"comando_terminado","o":"hook","id":"toolu_013wSbk7JQcjoDh8RiHHhz2e","exit":null,"ms":889}
+{"t":"2026-12-02T18:15:15.364Z","seg":2,"tipo":"comando_iniciado","o":"hook","id":"toolu_01QUa8JsuEdfWKm2Jh3uC5gP","cmd":"ls scripts | grep -i nota; tail -2 changes/P14-doctor/progress.jsonl | cut -c1-300"}
+{"t":"2026-12-02T18:15:15.707Z","seg":2,"tipo":"comando_terminado","o":"hook","id":"toolu_01QUa8JsuEdfWKm2Jh3uC5gP","exit":null,"ms":342}
+{"t":"2026-12-02T18:15:17.444Z","seg":2,"tipo":"comando_iniciado","o":"hook","id":"toolu_01V82SiaU2UExXtwD8iTphxF","cmd":"node scripts/kit-nota.mjs --help 2>&1 | head -15"}
+{"t":"2026-12-02T18:15:18.403Z","seg":2,"tipo":"comando_terminado","o":"hook","id":"toolu_01V82SiaU2UExXtwD8iTphxF","exit":null,"ms":959}
+{"t":"2026-12-02T18:15:20.154Z","seg":2,"tipo":"comando_iniciado","o":"hook","id":"toolu_01Sm3jFXxfuuXW2QRmthtJ6X","cmd":"node scripts/kit-nota.mjs changes/P14-doctor/plan.md nota \"verify final OK (39 pasos, Fingerprint f2c1031d58e8); plan status done; sin commit\" 2>&1 | tail -3"}
+{"t":"2026-12-02T18:15:20.864Z","seg":2,"tipo":"comando_terminado","o":"hook","id":"toolu_01Sm3jFXxfuuXW2QRmthtJ6X","exit":null,"ms":710}

@@ -262,6 +262,11 @@ if [ -n "$PROYECTO" ]; then
     if [ "$quitar" = 0 ]; then printf '%s\n' "$linea" >> "$MANTENER"; fi
   done < "$MANIFIESTO"
 
+  # Marca de versión del kit (lock.sh): la retira siempre; no es de nadie más.
+  if [ -f "$PROYECTO/.claude/flucastr.lock.json" ]; then
+    if [ "$SIMULAR" = 1 ]; then decir "SIMULACIÓN: quitaría la marca de versión: $PROYECTO/.claude/flucastr.lock.json"
+    else rm -f "$PROYECTO/.claude/flucastr.lock.json"; decir "  marca de versión quitada: $PROYECTO/.claude/flucastr.lock.json"; fi
+  fi
   if [ "$settings_local_creado" = 1 ] && [ "$SIMULAR" = 0 ] && [ -f "$AJUSTES" ] && [ ! -L "$AJUSTES" ]; then
     node -e 'const fs=require("fs"); const f=process.argv[1]; try { const j=JSON.parse(fs.readFileSync(f,"utf8")); const vacio=j && Object.getPrototypeOf(j)===Object.prototype && (Object.keys(j).length===0 || (Object.keys(j).length===1 && j.permissions && Object.keys(j.permissions).length===1 && Array.isArray(j.permissions.allow) && j.permissions.allow.length===0)); if (vacio) { fs.unlinkSync(f); console.log("  settings.local.json creado por el kit y vacío: eliminado"); } } catch {}' "$AJUSTES"
   fi

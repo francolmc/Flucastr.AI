@@ -241,6 +241,7 @@ done
 NUEVO="$(mktemp)"
 source "$RAIZ/tools/install/manifest.sh"
 source "$RAIZ/tools/install/links.sh"
+source "$RAIZ/tools/install/lock.sh"
 source "$RAIZ/tools/install/skills.sh"
 trap guardar_manifiesto EXIT
 
@@ -397,6 +398,8 @@ if [ "$INSTALAR_CLAUDE" = 1 ]; then
     instalar_hook_termino_claude
     instalar_hook_progreso_claude
     instalar_hook_compact claude
+    # Marca de versión del kit (D-01), al final: recoge lo registrado en esta instalación.
+    escribir_marca_proyecto "$PROYECTO"
     # v2: sin hook del validador de tareas (era de v1; ver legacy/v1/).
   fi
   refrescar_compactacion_claude_registrada
