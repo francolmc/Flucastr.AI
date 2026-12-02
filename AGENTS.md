@@ -17,7 +17,7 @@ El detalle por tema está en `docs/como-funciona.md`: lee solo la entrada del te
 - Estructura: agentes en `core/agents/` (`planner`, `builder`), skills en `core/skills/`, plantillas en `templates/`, referencias del planner en `core/references/planner/`, contratos en `core/contracts/` (`tests/contracts/`), lo propio de un stack en `core/recipes/`, adaptadores por herramienta en `adapters/`, modelos, esfuerzo y ventanas en `models.json`.
 - Ejecución en `runtime/` (entrada única `scripts/kit <subcomando>`), memoria en `memory/`, observabilidad en `observability/` (`kit report --cambio`); rutas anteriores conservan envoltorios.
 - Glosario: `docs/glosario.md`; ADR: `docs/decisions/`.
-- Traspaso: `changes/<nombre>/plan.md`; decisiones por ID en `decisions.md`; estado en `state.json` y `handoff.md` (≤ 15 líneas), del harness; cerrados en `changes/done/`.
+- Traspaso: `changes/<nombre>/plan.md`; `decisions.md`; `state.json` y `handoff.md` (≤ 15 líneas) del harness; con `tickets/`, el builder lee solo su ticket; cerrados en `changes/done/`.
 - Permisos: lógica en `guardrails/`; rutas anteriores en `scripts/` y `adapters/` son envoltorios. El hook de Claude solo bloquea texto si toda la línea es inerte. Sandbox Docker: exclusión opt-in.
 - Término (`core/contracts/termination.md`): Claude/Pi, `kit-await`; Codex, `kit run` o `kit-await` manual. Pi: corrección única; continuación real no verificada. Hook Claude quizá no registra.
 - Captura de subprocesos: `tools/spawn/sync-seguro.mjs` usa `tools/spawn/mediador.py` cuando fallan los pipes nativos; requiere Python 3.9+ en esa ruta. Plataformas: `docs/spawn-seguro.md`.
