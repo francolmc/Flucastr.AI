@@ -50,3 +50,10 @@
 {"t":"2026-12-02T02:22:26.784Z","seg":2,"tipo":"comando_terminado","o":"hook","id":"toolu_01RVcU478m9DXn5mdoxZZ98s","exit":null,"ms":378}
 {"t":"2026-12-02T02:22:31.420Z","seg":2,"tipo":"comando_iniciado","o":"hook","id":"toolu_01TC3bPG7ifsfeWyizGUPnQS","cmd":"cat > \"$TMPDIR/retorno.txt\" <<'EOF'\nDONE: plan=changes/R02-evidencia-del-harness/plan.md; segment=1; verify=pasa\ncambios: core/agents/builder.md y core/skills/execute-plan/SKILL.md (11868 B total, an…"}
 {"t":"2026-12-02T02:22:31.829Z","seg":2,"tipo":"comando_terminado","o":"hook","id":"toolu_01TC3bPG7ifsfeWyizGUPnQS","exit":null,"ms":409}
+{"t":"2026-12-02T02:52:04.130Z","seg":2,"tipo":"comando_iniciado","o":"hook","id":"toolu_014hAGmBz7XJyZUCDDcrMWqM","cmd":"node scripts/kit-nota.mjs changes/R03-estado-en-json/plan.md blocked \"paso 6: runtime/kit-close.mjs (analizar) debe leer state.json y pasarlo a revisarCierre; fuera de Scope (motivo=scope)\"; echo \"NO…"}
+{"t":"2026-12-02T02:52:04.581Z","seg":2,"tipo":"comando_terminado","o":"hook","id":"toolu_014hAGmBz7XJyZUCDDcrMWqM","exit":null,"ms":450}
+{"t":"2026-12-02T02:56:23.808Z","seg":2,"tipo":"archivo_editado","o":"hook","id":"toolu_01FYfbnihBjsRdW9JKYoZKa2","archivo":"changes/R03-estado-en-json/plan.md"}
+{"t":"2026-12-02T02:56:23.944Z","seg":2,"tipo":"archivo_editado","o":"hook","id":"toolu_01YEDqwoAKrcAAbpTkeG9ZRT","archivo":"changes/R03-estado-en-json/plan.md"}
+{"t":"2026-12-02T02:56:26.240Z","seg":2,"tipo":"comando_iniciado","o":"hook","id":"toolu_01N6DSY6wJfe4Z1GiaLv17t5","cmd":"node scripts/kit-nota.mjs changes/R03-estado-en-json/plan.md blocked \"diseno: la puerta (kit-close DONE) corre antes de registrar; con D-03/D-05 DONE queda bloqueado; 8 fallos en kit-run\" ; echo \"exi…"}
+{"t":"2026-12-02T02:56:26.548Z","seg":2,"tipo":"comando_terminado","o":"hook","id":"toolu_01N6DSY6wJfe4Z1GiaLv17t5","exit":null,"ms":307}
+{"t":"2026-12-02T03:04:40.095Z","seg":2,"tipo":"archivo_editado","o":"hook","id":"toolu_01GPWdW5KLNdHSpmrNXDumvB","archivo":"changes/R03-estado-en-json/plan.md"}

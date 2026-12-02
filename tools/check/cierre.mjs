@@ -118,9 +118,20 @@ function fuentesDe(textoPlan, tramos, segmento) {
   return fuentes;
 }
 
+// Tramos del alcance (N ≤ segment:, o todos) que `estado` (state.json) no da por hechos (D-05).
+// Con DONE, el último del alcance es el que ese DONE cierra: no cuenta (D-08; la puerta corre antes de registrar).
+function tramosPendientes(estado, textoPlan, segmento, resultado) {
+  const total = Math.max(1, (textoPlan.match(/^### Segment \d+/gm) ?? []).length);
+  const ultimo = (segmento ?? total) - (resultado === "DONE" ? 1 : 0);
+  let n = 0;
+  for (let k = 1; k <= ultimo; k++) if (estado.tramos?.[String(k)]?.estado !== "hecho") n++;
+  return n;
+}
+
 // Revisa el cierre de un plan. `tramos` es [{ n, texto }]; `resultado` es "DONE", "PAUSED" o nada.
+// `estado` es el state.json del cambio (o el reconstruido desde runs.jsonl); sin él, cuenta casillas (planes sin runs).
 // Devuelve el informe común (tools/check/informe.mjs). Lanza si `resultado` no es válido.
-export function revisarCierre(textoPlan, tramos = [], { resultado } = {}) {
+export function revisarCierre(textoPlan, tramos = [], { resultado, estado } = {}) {
   if (resultado !== undefined && !RESULTADOS.includes(resultado)) throw new Error(`resultado no válido: ${resultado}`);
   const fm = frontmatter(textoPlan);
   // Plan con formato v1 (sin `status:`): no hay contrato de estado que comparar; no verificable global.
@@ -134,12 +145,15 @@ export function revisarCierre(textoPlan, tramos = [], { resultado } = {}) {
   const pendientes = fuentes.reduce((n, f) => n + f.lineas.filter(l => RE_PENDIENTE.test(l)).length, 0);
   const pasos = fuentes.flatMap(f => pasosDe(f.lineas));
   const hechas = pasos.filter(p => p.hecha);
-  if (pendientes + hechas.length === 0) {
+  if (!estado && pendientes + hechas.length === 0) {
     filas.push({ nivel: "no_verificable", elemento: "casillas", mensaje: "sin casillas `- [ ]` ni `- [x]` en Steps" });
     return crearInforme(filas);
   }
 
-  if (pendientes > 0) {
+  if (estado) {
+    const n = tramosPendientes(estado, textoPlan, segmento, resultado);
+    if (n > 0) filas.push({ nivel: "error", elemento: "tramos", mensaje: `${n} tramos pendientes en state.json` });
+  } else if (pendientes > 0) {
     filas.push({ nivel: "error", elemento: "casillas", mensaje: `${pendientes} casillas pendientes (contador canónico)` });
   }
 

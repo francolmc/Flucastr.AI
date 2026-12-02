@@ -38,11 +38,11 @@ For each `- [ ]` step, in order:
 - Group independent reads into one call and read each file once; rereading relevant material after edits or recovery is allowed. Edit files with `edit`.
 - Workflow: read the file to change; capture its starting state with a command and record the output; make the smallest in-scope change (never omit, defer, or simplify requested work); rerun the same command and compare it with the recorded output.
 - After each coherent unit and at each segment's close, run the `Comprobación rápida` from `AGENTS.md` (Level 1, no Docker) if present; otherwise the step's check. Run the full *Verification* once, at the end, and `Segment verification:` at its declared level.
-- As soon as a step's check passes, mark `- [x]` before starting the next step; do not accumulate checkboxes until the segment ends. Never mark a step whose check failed.
+- As soon as a step's check passes, record its evidence in *Evidence* before starting the next step; do not accumulate evidence until the segment ends. Never record evidence for a step whose check failed. Do not check steps off: the harness records progress in `state.json`.
 - If a step has no explicit check, leave it unchecked and add a *Notes* line naming the step and the missing check; do not invent one or claim completion. If interrupted or incomplete, leave it unchecked and record the exact resumption point in *Notes*.
-- Count pending items with the `bash pendientes-plan` block below (plan path as `$1`); a read error is not zero.
+- Pending steps come from `state.json`. For a plan without it, count `- [ ]` items with the `bash pendientes-plan` block below (plan path as `$1`); a read error is not zero.
 - Fix related issues within scope and record them in *Notes*; record minor decisions there too (with continuity, under *Decisions*).
-- With `decisions.md`, add decisions as new rows there instead; rewrite `notes.md` (its headings, ≤15 lines) per segment and before pausing.
+- With `decisions.md`, add decisions as new rows there instead. Do not write `notes.md` or `handoff.md`: the harness generates `handoff.md` (≤15 lines) from `state.json`.
 - Long output (builds, `verify`, listings): show only the tail and errors; use quiet options when available.
 - Wait for long commands (`verify`, builds) with one call, using the recipe for your tool in `core/references/builder/esperas.md` (kit root). Never loop with `sleep`, `tail`, or status polling.
 

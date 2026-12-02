@@ -16,7 +16,7 @@ const correspondences = [
   {
     contract: 'core/contracts/scope.md',
     source: 'core/agents/builder.md',
-    quote: 'Change code only within *Scope*. In the plan, change only step checkboxes, their evidence, frontmatter `status`, and the *Evidence* and *Notes* sections; never edit *Scope* or *Acceptance*. Only with `continuity: continuous` may you also update `segment:` and add minor resolved questions to *Decisions*. You may also add rows to `decisions.md` and rewrite `notes.md` beside the plan; cite `D-NN` in returns.',
+    quote: 'Change code only within *Scope*. In the plan, change only frontmatter `status` and the *Evidence* and *Notes* sections; never check steps, never edit *Scope* or *Acceptance*. Only with `continuity: continuous` may you also update `segment:` and add minor resolved questions to *Decisions*. You may also add rows to `decisions.md`; the harness writes `state.json` and `handoff.md` beside the plan; cite `D-NN` in returns.',
   },
   {
     contract: 'core/contracts/scope.md',

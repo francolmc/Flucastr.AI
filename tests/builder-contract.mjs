@@ -31,14 +31,20 @@ assert.throws(
   'A6: eliminar la regla del builder debe fallar',
 );
 console.log('ok A6: ambos agentes adaptan sus respuestas al idioma de la persona y las mutaciones negativas fallan');
-assert.match(skill, /As soon as a step's check passes, mark `- \[x\]`[\s\S]*?before starting the next step/,
-  'A1: la casilla debe marcarse al completar y comprobar cada paso, antes del siguiente');
+assert.match(skill, /As soon as a step's check passes, record its evidence in \*Evidence\*[\s\S]*?before starting the next step/,
+  'A1: la evidencia debe registrarse al completar y comprobar cada paso, antes del siguiente');
+assert.ok(!skill.includes('mark `- [x]`') && !builder.includes('check steps off'),
+  'A1: ni la skill ni el builder piden marcar casillas (state.json lleva el avance, D-03)');
+assert.ok(skill.includes('the harness records progress in `state.json`') && builder.includes('the harness writes `state.json` and `handoff.md`'),
+  'A1: el harness escribe el estado en state.json y handoff.md (D-02, D-04)');
+assert.ok(!skill.includes('rewrite `notes.md`') && !builder.includes('rewrite `notes.md`'),
+  'A1: ni la skill ni el builder reescriben notes.md (lo genera el harness)');
 assert.match(skill, /If a step has no explicit check, leave it unchecked[\s\S]*?If interrupted or incomplete, leave it unchecked/,
   'A2: pasos sin comprobación o interrumpidos deben quedar pendientes con nota');
 assert.match(builder, /never edit \*Scope\* or \*Acceptance\*/,
   'A1: el builder no modifica Scope ni Acceptance');
-assert.match(skill, /before starting the next step; do not accumulate checkboxes until the segment ends/,
-  'A1: la skill requiere avance visible por paso');
+assert.match(skill, /before starting the next step; do not accumulate evidence until the segment ends/,
+  'A1: la skill requiere evidencia visible por paso');
 assert.match(planificador, /one explicit check, and its expected result[\s\S]*?`Segment verification:` is additional and never replaces an individual check/,
   'A2/A3: cada paso requiere comprobación propia aunque el tramo tenga verificación');
 assert.ok(

@@ -21,7 +21,8 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "no
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { anotarNotas, comandoVerificacion, fijarEstado, frontmatter, progreso } from "../tools/run/plan.mjs";
+import { anotarNotas, comandoVerificacion, fijarEstado, frontmatter } from "../tools/run/plan.mjs";
+import { escribirEstado, leerRuns, reconstruir, resumenHecho } from "../tools/run/estado.mjs";
 import { correr, correrVigilado, topeMs } from "../tools/run/process.mjs";
 import { MINUTO, configuracion, evaluarPegado } from "../tools/run/pegado.mjs";
 import { fingerprintTree } from "../tools/run/tree-fingerprint.mjs";
@@ -277,7 +278,8 @@ async function main() {
   let final = null;
   // Intento en curso: se completa a medida que corre el builder, la verificación y el revisor.
   let intento = null;
-  const volcarIntento = () => { if (intento !== null) { registrar(rutaRegistro, intento); intento = null; } };
+  // Tras cada registro, state.json y handoff.md se reconstruyen desde runs.jsonl (R03).
+  const volcarIntento = () => { if (intento !== null) { registrar(rutaRegistro, intento); escribirEstado(planPath, texto0); intento = null; } };
   // Intento nuevo: clase null, paso en curso (0 al empezar; un relanzamiento por infraestructura no lo avanza) y resuelto_por null hasta una línea DONE.
   const nuevoIntento = () => ({ ruta: "completa", plan: planRel, tramo: tramo ? Number(tramo) : null, fecha: new Date().toISOString(), herramienta: a.herramienta, builder_modelo: builderModelo, builder_ms: null, verify_ms: null, revisor_ms: null, resultado: null, motivo_relanzamiento: null, relanzamientos, huella_inicio: fingerprintTree(raiz), huella_fin: null, puerta: null, puerta_ms: null, puerta_a: null, clase: null, senal: null, paso: pasoActual, resuelto_por: null });
   // Falla de tarea (verificación, puerta o revisor): la primera relanza con handoff (paso 1); la segunda deja `final`
@@ -478,12 +480,15 @@ async function main() {
   }
 
   // El último intento no se relanza: su resultado es DONE si se aprobó, o PAUSED en otro caso.
-  const { hechos, total } = progreso(planPath);
   if (intento !== null) {
     intento.resultado = final.aprobado ? "DONE" : "PAUSED";
     intento.clase = final.aprobado ? null : (final.clase ?? null);
     intento.senal = final.aprobado ? null : (final.senal ?? null);
     intento.resuelto_por = final.aprobado ? intento.paso : null;
+  }
+  // El «hecho» sale de state.json (R03): el intento final cuenta aunque aún no esté en runs.jsonl.
+  const { hechos, total } = resumenHecho(reconstruir([...leerRuns(dirname(planPath)), ...(intento !== null ? [intento] : [])]), texto0);
+  if (intento !== null) {
     const siguiente = casillasDelPlan(planPath).casillas.find((c) => !c.marcada)?.texto ?? "ninguna";
     registrarTermino(rutaRegistro, intento, intento.resultado, {
       motivo: final.aprobado ? undefined : final.motivo,
@@ -493,6 +498,7 @@ async function main() {
     });
     intento = null;
   }
+  escribirEstado(planPath, texto0);
   cerrarProgreso({ planPath, herramienta: a.herramienta, raiz, desde: inicioPrimera ?? Date.now(), resultado: final.aprobado ? "DONE" : "PAUSED", motivo: final.motivo, corte: corte && !final.aprobado, nombre: planRel });
   // Corte por pegado: nota con lo hecho, la primera casilla pendiente y la causa. Las casillas no se tocan.
   if (final.pegado) {

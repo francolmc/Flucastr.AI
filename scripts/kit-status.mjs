@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Estado de progreso de un plan: lee changes/<nombre>/progress.jsonl y muestra hasta 8 líneas.
-// Solo lectura: no escribe nada y no usa modelo.
+// Los tramos salen de state.json (R03); si falta, se reconstruye desde runs.jsonl. Sin runs: «sin estado».
+// Escribe state.json y handoff.md solo al reconstruirlos; no usa modelo.
 // Uso: node scripts/kit-status.mjs <plan> [--watch] [--intervalo <seg>] [--umbral <seg>]
 //   --watch          repite la salida cada --intervalo segundos hasta Ctrl+C (por defecto 10)
 //   --umbral         segundos sin eventos para «sin actividad» (por defecto 120)
@@ -11,7 +12,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { leerEventos } from "../tools/progress/eventos.mjs";
 import { calcularEstado, UMBRAL_POR_DEFECTO } from "../tools/progress/estado.mjs";
-import { frontmatter, progreso } from "../tools/run/plan.mjs";
+import { frontmatter } from "../tools/run/plan.mjs";
+import { escribirEstado, resumenHecho } from "../tools/run/estado.mjs";
 
 const INTERVALO_POR_DEFECTO = 10;
 // Ventana de «cambió N veces en el último intervalo» (fija; no depende de --intervalo).
@@ -80,35 +82,43 @@ function textoSenal(e) {
   return e.senal;
 }
 
-// Casillas del tramo activo (tramo-<segment>.md junto al plan) si existe; si no, las del plan.
-function casillasActivas(planPath, meta) {
-  const tramo = meta.segment ? join(dirname(planPath), `tramo-${meta.segment}.md`) : null;
-  const ruta = tramo && existsSync(tramo) ? tramo : planPath;
-  const { hechos, total } = progreso(ruta);
+// Tramos hechos/total desde state.json; si falta, lo reconstruye desde runs.jsonl. Sin runs devuelve null («sin estado»).
+function tramosActivos(planPath) {
+  const dir = dirname(planPath);
+  if (!existsSync(join(dir, "runs.jsonl"))) return null;
+  const texto = readFileSync(planPath, "utf8");
+  let estado = null;
+  try {
+    estado = JSON.parse(readFileSync(join(dir, "state.json"), "utf8"));
+  } catch {
+    estado = null;
+  }
+  if (estado === null) estado = escribirEstado(planPath, texto).estado;
+  const { hechos, total } = resumenHecho(estado, texto);
   return `${hechos}/${total}`;
 }
 
-// Devuelve las líneas a imprimir. Sin log, avisa y muestra solo las casillas activas.
+// Devuelve las líneas a imprimir. Sin log, avisa y muestra solo los tramos.
 function resumen(planPath, { ahora, umbral }) {
   const meta = frontmatter(readFileSync(planPath, "utf8"));
-  const casillas = casillasActivas(planPath, meta);
+  const tramos = tramosActivos(planPath) ?? "sin estado";
   const logPath = join(dirname(planPath), "progress.jsonl");
 
   if (!existsSync(logPath)) {
     return [
       `sin progress.jsonl: el builder aún no ha escrito progreso en ${logPath}`,
-      `segmento ${meta.segment ?? "sin dato"} · casillas: ${casillas}`,
+      `segmento ${meta.segment ?? "sin dato"} · tramos: ${tramos}`,
     ];
   }
 
   const { eventos, corruptas } = leerEventos(logPath);
-  const e = calcularEstado(eventos, { ahora, umbralSeg: umbral, intervaloSeg: VENTANA_HUELLA, casillas });
+  const e = calcularEstado(eventos, { ahora, umbralSeg: umbral, intervaloSeg: VENTANA_HUELLA, casillas: tramos });
   const out = [
     `segmento ${e.segmento ?? meta.segment ?? "sin dato"} · paso: ${e.paso ?? "sin dato"}`,
     `última actividad: ${e.segundosDesdeActividad === null ? "ninguna" : `hace ${tiempo(e.segundosDesdeActividad)}`}`,
     `último archivo: ${e.ultimoArchivo ?? "sin dato"}`,
     `último comando: ${textoComando(e.ultimoComando)}`,
-    `casillas: ${casillas}`,
+    `tramos: ${tramos}`,
     `huella: cambió ${e.cambiosHuella} ${e.cambiosHuella === 1 ? "vez" : "veces"} en el último intervalo`,
     `señal: ${textoSenal(e)}`,
   ];

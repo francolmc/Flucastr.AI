@@ -1,0 +1,3 @@
+{"t":"2026-12-02T02:42:33.030Z","seg":1,"tipo":"bloqueo","o":"builder","texto":"diseño: kit-close (puerta) bloquea DONE con casillas pendientes; con D-03 el builder no las marca"}
+{"t":"2026-12-02T02:52:04.498Z","seg":1,"tipo":"bloqueo","o":"builder","texto":"paso 6: runtime/kit-close.mjs (analizar) debe leer state.json y pasarlo a revisarCierre; fuera de Scope (motivo=scope)"}
+{"t":"2026-12-02T02:56:26.505Z","seg":1,"tipo":"bloqueo","o":"builder","texto":"diseno: la puerta (kit-close DONE) corre antes de registrar; con D-03/D-05 DONE queda bloqueado; 8 fallos en kit-run"}

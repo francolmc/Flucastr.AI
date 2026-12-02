@@ -14,6 +14,7 @@ import { fileURLToPath } from "node:url";
 import { frontmatter } from "../tools/run/plan.mjs";
 import { correr } from "../tools/run/process.mjs";
 import { registrar } from "../tools/run/registro.mjs";
+import { escribirEstado } from "../tools/run/estado.mjs";
 import { clasificar } from "../tools/run/clasificar.mjs";
 import { CABECERA_DIAGNOSTICO, MAX_CONSEJO, MAX_DIAGNOSTICO, MAX_RELANZAMIENTOS, PREGUNTAS_CAPACIDAD, consejoDelPlan, decidir, diagnostico, diagnosticoDelPlan, historial, ultimasLineas } from "../tools/run/escalera.mjs";
 import { decisionesUsadas, handoff } from "../tools/run/handoff.mjs";
@@ -143,6 +144,7 @@ async function main() {
     if (cierresActivos.at(-1)?.fecha !== objetivo.fecha) fallar(`el cierre ${objetivo.fecha} no es el último cierre DONE no rectificado`);
     const evento = { ruta: "completa", plan: a.plan, tramo: numTramo, fecha: new Date().toISOString(), resultado: "RECTIFICACION", rectifica_fecha: objetivo.fecha };
     appendFileSync(ruta, `${JSON.stringify(evento)}\n`, { encoding: "utf8", flag: "a" });
+    escribirEstado(planPath);
     console.log(`accion=rectificada; rectifica_fecha=${objetivo.fecha}`);
     return;
   }
@@ -153,6 +155,12 @@ async function main() {
     huella_inicio: null, huella_fin: null, puerta: null, puerta_ms: null, puerta_a: null, clase: null, paso: h.paso, resuelto_por: null, senal: null,
     ...campos,
   });
+  // Cada registro deja state.json y handoff.md reconstruidos desde runs.jsonl (R03).
+  const registrarEstado = (registro) => {
+    const ok = registrar(ruta, registro);
+    escribirEstado(planPath);
+    return ok;
+  };
 
   // --resuelto: la persona (o el planner tras revisar) confirma que el tramo está resuelto. Sin --paso, el paso que lo resolvió
   // es el mayor del tramo; con --paso 3 o --paso 4 (DONE del paso 3 o del relevo) es ese paso, con las mismas condiciones.
@@ -160,7 +168,7 @@ async function main() {
     if (a.paso === 3 && !pasoTresPermitido(h)) fallar(mensajePasoTres(a.plan, h));
     if (a.paso === 4 && !h.pasoTresTarea) fallar("--paso 4 solo vale tras un paso 3 que falló por tarea (relevo)");
     const resueltoPor = a.paso ?? h.paso;
-    const ok = registrar(ruta, base({ resultado: "DONE", paso: resueltoPor, resuelto_por: resueltoPor }));
+    const ok = registrarEstado(base({ resultado: "DONE", paso: resueltoPor, resuelto_por: resueltoPor }));
     console.log(`accion=resuelto; resuelto_por=${resueltoPor}`);
     process.exit(ok ? 0 : 1);
   }
@@ -181,7 +189,7 @@ async function main() {
     const pm = ejecutarPuerta({ planPath, raiz: a.raiz, tramo: numTramo });
     puertaA = pm.filasA;
     if (!pm.bloquea) {
-      const okPuerta = registrar(ruta, base({ resultado: "puerta", puerta: pm.estado, puerta_a: puertaA, paso: null, relanzamientos: null }));
+      const okPuerta = registrarEstado(base({ resultado: "puerta", puerta: pm.estado, puerta_a: puertaA, paso: null, relanzamientos: null }));
       console.log(`accion=puerta; estado=${pm.estado}`);
       process.exit(okPuerta ? 0 : 1);
     }
@@ -219,7 +227,7 @@ async function main() {
   const paso = pasoTres ? 3 : relanza ? (d.paso ?? 0) : h.paso;
   // Relanzar y el paso 3 cuentan como un relanzamiento más (D1 y D3).
   const usados = h.usados + (relanza || pasoTres ? 1 : 0);
-  const ok = registrar(ruta, base({
+  const ok = registrarEstado(base({
     resultado: relanza ? "devuelto" : "PAUSED",
     clase: clas.clase,
     paso,

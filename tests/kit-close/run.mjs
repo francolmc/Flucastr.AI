@@ -391,3 +391,39 @@ describe("CLI: uso y códigos de salida", () => {
     assert.equal(r.codigo, 1);
   });
 });
+
+describe("D-05: el cierre cuenta tramos en state.json, no casillas", () => {
+  const estadoDe = (tramos) => ({
+    version: 1,
+    tramos: Object.fromEntries(Object.entries(tramos).map(([n, e]) => [n, { estado: e, intentos: 1, chequeos: {}, ultimo_motivo: null }])),
+    next: null,
+  });
+  const dosTramos = ["### Segment 1 — Story: uno", "### Segment 2 — Story: dos"];
+
+  test("con state.json en hecho, las casillas sin marcar no bloquean DONE", () => {
+    const texto = plan({ status: "done", pasos: [...PASOS_COMPLETOS, "- [ ] Sin marcar."] });
+    const inf = revisarCierre(texto, [], { resultado: "DONE", estado: estadoDe({ 1: "hecho" }) });
+    assert.equal(hay(inf, "error", /casillas pendientes/), false);
+    assert.equal(hay(inf, "error", /tramos pendientes/), false);
+    assert.equal(inf.codigo, 0);
+  });
+
+  test("un tramo del alcance sin hecho en state.json da error", () => {
+    const texto = plan({ status: "done", pasos: [...dosTramos, ...PASOS_COMPLETOS] });
+    const inf = revisarCierre(texto, [], { resultado: "DONE", estado: estadoDe({ 1: "pausado", 2: "pendiente" }) });
+    assert.equal(hay(inf, "error", /1 tramos pendientes en state\.json/), true);
+    assert.equal(inf.codigo, 1);
+  });
+
+  test("con segment: solo cuentan los tramos ≤ N", () => {
+    const texto = plan({ status: "done", segment: 1, pasos: [...dosTramos, ...PASOS_COMPLETOS] });
+    const inf = revisarCierre(texto, [], { resultado: "DONE", estado: estadoDe({ 1: "hecho" }) });
+    assert.equal(hay(inf, "error", /tramos pendientes/), false);
+  });
+
+  test("sin estado, el conteo de casillas sigue igual (plan sin runs)", () => {
+    const texto = plan({ status: "in progress", pasos: [...PASOS_COMPLETOS, "- [ ] Pendiente."] });
+    const inf = revisarCierre(texto, [], { resultado: "DONE" });
+    assert.equal(hay(inf, "error", /1 casillas pendientes/), true);
+  });
+});
