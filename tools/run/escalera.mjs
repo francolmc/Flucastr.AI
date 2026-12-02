@@ -11,18 +11,27 @@ const QUE_HACER = {
   tarea: "revisar el defecto de verificación, puerta mecánica o revisión que devolvió el intento",
 };
 
-// Relanzamientos de tarea permitidos por tramo (kit run y kit-escalera).
-export const MAX_RELANZAMIENTOS = 2;
-export const MAX_CONSEJO = 2000;
+// Relanzamientos permitidos por tramo (kit run y kit-escalera): 2 corridas del builder en total (D-01).
+export const MAX_RELANZAMIENTOS = 1;
 
-// Consejo del planner: una línea que empieza por «Consejo (tramo N):» (con «- » opcional), con texto distinto de «…»
-// y ≤ 2000 caracteres. Las notas de kit run («- kit run: paso 2: escribe «Consejo …») no cuentan. Devuelve la última o null.
-export function consejoDelPlan(texto, tramo) {
-  let ultimo = null;
-  for (const m of String(texto ?? "").matchAll(new RegExp(`^(?:- )?Consejo \\(tramo ${tramo ?? 1}\\):[ \\t]*(.*)$`, "gm"))) ultimo = m[1].trim();
-  return ultimo && ultimo !== "…" && ultimo.length <= MAX_CONSEJO ? ultimo : null;
+// Opciones del paso 3, tras dos fallos (D-03): sin `modelo_superior` cuando la herramienta es Pi.
+export function opcionesPasoTres({ herramienta } = {}) {
+  const opciones = [
+    { clave: "arreglar_plan", texto: "el planner corrige el defecto si son ≤ 20 líneas y ≤ 2 archivos" },
+    { clave: "dividir_ticket", texto: "reescribir o dividir el ticket" },
+  ];
+  if (herramienta !== "pi") opciones.push({ clave: "modelo_superior", texto: "un lanzamiento con modelo superior (una vez)" });
+  return opciones;
 }
-
+// Texto del paso 3 tras dos fallos (D-03) para kit run y kit-escalera: quién elige según `escalada` (pedir: la persona
+// aprueba --paso 3 o elige una; auto: el planner aplica una sin preguntar). Con Pi no hay paso 3 con modelo superior.
+export function pasoTresTexto(escalada, herramienta) {
+  const opciones = opcionesPasoTres({ herramienta }).map((o) => o.texto).join("; ");
+  if (herramienta === "pi") return `paso 3 sin modelo superior con Pi: ${opciones}`;
+  return `paso 3 (${escalada === "auto" ? "auto: el planner aplica una opción sin preguntar" : "la persona aprueba --paso 3 o elige una"}): ${opciones}`;
+}
+// Paso 4 tras un paso 3 que falla por tarea (D-03, D-06): partial y tres opciones cerradas; no hay relevo.
+export const PASO_CUATRO = "paso 4: partial; opciones: reescribir o dividir el ticket; corregir el plan y relanzar; cerrar como parcial";
 // Historial desde el último DONE vigente. Los cierres rectificados dividen contadores que se reiniciaron;
 // al llegar a la rectificación se consolida el total, pues los registros nuevos usan ese total. Líneas ilegibles se saltan.
 export function historial(lineas, plan, tramo) {
@@ -33,11 +42,11 @@ export function historial(lineas, plan, tramo) {
     if (r && r.plan === plan && (r.tramo ?? null) === (tramo ?? null)) registros.push(r);
   }
   const rectificadas = new Set(registros.filter((r) => r.resultado === "RECTIFICACION").map((r) => r.rectifica_fecha));
-  let base = 0, local = 0, fallasTarea = 0, paso = 0, pasoTresTarea = false;
+  let base = 0, local = 0, fallasTarea = 0, paso = 0, pasoTresTarea = false, ms = 0;
   for (const r of registros) {
     if (r.resultado === "DONE") {
       if (rectificadas.has(r.fecha)) { base += local; local = 0; }
-      else { base = 0; local = 0; fallasTarea = 0; paso = 0; pasoTresTarea = false; }
+      else { base = 0; local = 0; fallasTarea = 0; paso = 0; pasoTresTarea = false; ms = 0; }
     } else if (r.resultado === "RECTIFICACION") {
       local += base; base = 0;
     } else {
@@ -45,61 +54,29 @@ export function historial(lineas, plan, tramo) {
       paso = Math.max(paso, Number(r.paso) || 0);
       if (r.clase === "tarea") fallasTarea++;
       if (r.paso === 3 && r.clase === "tarea") pasoTresTarea = true;
+      // D-05: el tiempo de builder gastado en el ticket cuenta desde el último DONE (un DONE rectificado no lo reinicia).
+      ms += Number(r.builder_ms) || 0;
     }
   }
-  return { usados: base + local, fallasTarea, paso, pasoTresTarea };
+  return { usados: base + local, fallasTarea, paso, pasoTresTarea, ms };
 }
 
 // Clase → acción. Infra relanza solo si quedan cupos (usados < limite); el contador es el mismo de los relanzamientos de tarea (D3).
-export function decidir({ clase, usados = 0, limite = 2, fallasTarea = 0, consejo = false } = {}) {
+export function decidir({ clase, usados = 0, limite = MAX_RELANZAMIENTOS, fallasTarea = 0 } = {}) {
   if (clase === "infra") return { accion: usados < limite ? "relanzar" : "devolver" };
-  if (clase === "tarea") return decidirTarea({ usados, limite, fallasTarea, consejo });
+  if (clase === "tarea") return decidirTarea({ usados, limite });
   return { accion: "devolver" };
 }
 
-// Tarea (verificación, puerta o revisor): la primera falla relanza con handoff (paso 1); la segunda pausa pidiendo
-// consejo; con consejo, el paso 2 es el segundo relanzamiento. Sin cupo o tras el paso 2, se agota.
-function decidirTarea({ usados, limite, fallasTarea, consejo }) {
+// Tarea (verificación, puerta o revisor): la primera falla relanza con handoff (paso 1); sin cupo, se agota (D-01).
+function decidirTarea({ usados, limite }) {
   if (usados >= limite) return { accion: "devolver", agotada: true };
-  if (fallasTarea <= 1) return { accion: "relanzar", paso: 1 };
-  if (fallasTarea === 2) return consejo ? { accion: "relanzar", paso: 2 } : { accion: "consejo" };
-  return { accion: "devolver", agotada: true };
+  return { accion: "relanzar", paso: 1 };
 }
 
 // Línea de diagnóstico para la nota del plan: clase, señal y qué hacer.
 export function diagnostico({ clase, senal }) {
   return `Diagnóstico: clase=${clase}; señal=${senal ?? "desconocida"}; qué hacer=${QUE_HACER[clase] ?? QUE_HACER.tarea}`;
-}
-
-// Diagnóstico de capacidad antes del paso 3 (A7, D-14 y D-17): una línea «Diagnóstico de capacidad (tramo N): 1) …; 2) …; 3) …; 4) …; 5) …»
-// en el plan, con las cinco preguntas respondidas. Lo comparten kit run y kit-escalera. Solo se comprueba la forma.
-export const MAX_DIAGNOSTICO = 2000;
-export const PREGUNTAS_CAPACIDAD = [
-  "¿qué A# o paso falla, y con qué salida o archivo:línea?",
-  "¿qué capacidad falta: contexto, lectura, herramienta, permiso o modelo?",
-  "¿se repite la misma causa en cada intento (sí o no, y cuál)?",
-  "¿qué cambia en el siguiente intento además de repetir el mismo encargo?",
-  "¿qué alternativa más barata se descartó (dividir, corregir el plan, relevo o partial), y por qué?",
-];
-export const CABECERA_DIAGNOSTICO = (tramo) => `Diagnóstico de capacidad (tramo ${tramo ?? 1}): 1) …; 2) …; 3) …; 4) …; 5) …`;
-const FORMA_DIAGNOSTICO = /^1\)\s*(.+?);\s*2\)\s*(.+?);\s*3\)\s*(.+?);\s*4\)\s*(.+?);\s*5\)\s*(.+)$/;
-const RESPUESTA_VACIA = (r) => r.trim() === "" || r.trim() === "…";
-
-// Última línea «Diagnóstico de capacidad (tramo N): …» con las cinco respuestas; null si falta, es muy larga o tiene huecos.
-export function diagnosticoDelPlan(texto, tramo) {
-  let ultimo = null;
-  for (const m of String(texto ?? "").matchAll(new RegExp(`^(?:- )?Diagnóstico de capacidad \\(tramo ${tramo ?? 1}\\):[ \\t]*(.*)$`, "gm"))) ultimo = m[1].trim();
-  if (!ultimo || ultimo.length > MAX_DIAGNOSTICO) return null;
-  const partes = ultimo.match(FORMA_DIAGNOSTICO);
-  return partes && !partes.slice(1).some(RESPUESTA_VACIA) ? ultimo : null;
-}
-
-// Oferta del relanzamiento que sube el nivel (paso 3): con diagnóstico, la aprobación de la persona; sin él, pide el
-// diagnóstico y no nombra el paso 3 (no se propone).
-export function ofertaPasoTres(texto, tramo) {
-  return diagnosticoDelPlan(texto, tramo) !== null
-    ? "Para otro relanzamiento la persona aprueba --paso 3"
-    : `Antes de otro relanzamiento escribe «${CABECERA_DIAGNOSTICO(tramo)}» con las cinco respuestas en el plan y vuelve a lanzar`;
 }
 
 // Últimas n líneas de un texto de salida: solo esto se pasa a clasificar (el stderr del builder puede traer texto del proyecto).

@@ -1,50 +1,36 @@
 // Escalera de recuperación para el flujo por subagente (A8 de changes/escalera-recuperacion/plan.md). El planner pasa el
 // retorno o el error de un subagente builder; el comando imprime clase, acción y paso, y registra el intento en
 // changes/<nombre>/runs.jsonl. No lanza procesos de modelos: reutiliza las funciones de tools/run/ que usa kit run.
-// uso: node scripts/kit-escalera.mjs <plan.md> (--salida <archivo> | --resuelto --revision-aprobada | --rectificar <fecha-ISO-UTC-completa>) [--paso 3|4] [--herramienta claude|pi|codex]
-//      [--tokens entrada,caché,salida] [--raiz <dir>]
+// uso: node scripts/kit-escalera.mjs <plan.md> (--salida <archivo> | --resuelto --revision-aprobada | --rectificar <fecha-ISO-UTC-completa>) [--paso 3] [--herramienta claude|pi|codex] [--raiz <dir>]
 // Con --salida y DONE corre la puerta mecánica (kit-check, kit-scope, kit-close): verde registra «puerta» con la evidencia por A#
 // y no cierra (el cierre es --resuelto); roja es una falla de tarea con la lista exacta.
 // Salida: 0 con acción; 2 por uso o por una combinación no permitida.
-// El paso 3 (propuesta o --paso 3) exige antes el diagnóstico de capacidad en el plan: «Diagnóstico de capacidad (tramo N): 1) …; 2) …; 3) …; 4) …; 5) …».
+// Dos intentos fallidos por tarea agotan la escalera (R08, D-01 y D-03): sale el paso 3 (la persona aprueba --paso 3 o elige
+// una opción, según `escalada`) y, tras un paso 3 que falla por tarea, el paso 4 (partial). Con Pi no hay modelo superior.
 
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { frontmatter } from "../tools/run/plan.mjs";
+import { frontmatter, politicaDelPlan } from "../tools/run/plan.mjs";
 import { correr } from "../tools/run/process.mjs";
 import { registrar } from "../tools/run/registro.mjs";
 import { escribirEstado } from "../tools/run/estado.mjs";
 import { clasificar } from "../tools/run/clasificar.mjs";
-import { CABECERA_DIAGNOSTICO, MAX_CONSEJO, MAX_DIAGNOSTICO, MAX_RELANZAMIENTOS, PREGUNTAS_CAPACIDAD, consejoDelPlan, decidir, diagnostico, diagnosticoDelPlan, historial, ultimasLineas } from "../tools/run/escalera.mjs";
+import { MAX_RELANZAMIENTOS, PASO_CUATRO, decidir, diagnostico, historial, pasoTresTexto, ultimasLineas } from "../tools/run/escalera.mjs";
 import { decisionesUsadas, handoff } from "../tools/run/handoff.mjs";
-import { conNivelSuperior } from "../tools/run/nivel.mjs";
-import { leerTokens, notaPaso4 } from "../tools/run/estimar.mjs";
 import { ejecutarPuerta, textoParaBuilder } from "../tools/run/puerta.mjs";
 import { aLineaClasica } from "../tools/run/termination.mjs";
-import { crearResolucionModelos } from "../tools/model-resolution/models.mjs";
 import { casillasDelPlan } from "../observability/progress-watch.mjs";
 
 const RAIZ_KIT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const HERRAMIENTAS = ["codex", "claude", "pi"];
-// Herramienta → perfil de models.json (igual que kit run).
-const MODELO_HERRAMIENTA = { codex: "codex", claude: "claude-code", pi: "pi" };
-const MODELOS = crearResolucionModelos(RAIZ_KIT);
-const USO = "uso: node scripts/kit-escalera.mjs <plan.md> (--salida <archivo> | --resuelto --revision-aprobada | --rectificar <fecha-ISO-UTC-completa>) [--paso 3|4] [--herramienta claude|pi|codex] [--tokens entrada,caché,salida] [--raiz <dir>]";
-// Paso 3 (y su cierre con --resuelto --revision-aprobada --paso 3): escalera agotada y sin un paso 3 previo con falla de tarea.
+const USO = "uso: node scripts/kit-escalera.mjs <plan.md> (--salida <archivo> | --resuelto --revision-aprobada | --rectificar <fecha-ISO-UTC-completa>) [--paso 3] [--herramienta claude|pi|codex] [--raiz <dir>]";
 // Motivo de relanzamiento en el vocabulario del informe (MOTIVOS de observability/runs-report/informe.mjs): infra,
 // revisor (devolución del revisor) o verify (falla de tarea). La señal (`senal`) se guarda aparte y no cambia.
 const motivoDeRelanzamiento = (clas) => (clas.clase === "infra" ? "infra" : clas.senal === "RETURNED" ? "revisor" : clas.clase === "tarea" ? "verify" : null);
+// Paso 3 (y su cierre con --resuelto --revision-aprobada --paso 3): escalera agotada y sin un paso 3 previo con falla de tarea.
 const pasoTresPermitido = (h) => h.usados >= MAX_RELANZAMIENTOS && h.fallasTarea >= 1 && !h.pasoTresTarea;
 const mensajePasoTres = (plan, h) => `--paso 3 solo vale con la escalera de ${plan} agotada (${h.usados} relanzamientos y ${h.fallasTarea} fallas de tarea en runs.jsonl) y sin paso 3 previo con tarea`;
-// Sin diagnóstico no hay intento que registrar (como el consejo): se imprimen las preguntas y el planner vuelve a llamar.
-function lineasDiagnostico(tramo, paso) {
-  return [
-    `clase=tarea; accion=diagnostico; paso=${paso}`,
-    `Antes de proponer el paso 3, responde las cinco preguntas en el plan como «${CABECERA_DIAGNOSTICO(tramo)}» (una línea, ≤ ${MAX_DIAGNOSTICO} caracteres) y vuelve a llamar con el mismo --salida. Sin registro hasta entonces.`,
-    ...PREGUNTAS_CAPACIDAD.map((p, i) => `${i + 1}) ${p}`),
-  ];
-}
 
 function fallar(mensaje, { conUso = false } = {}) {
   console.error(`error: ${mensaje}`);
@@ -53,7 +39,7 @@ function fallar(mensaje, { conUso = false } = {}) {
 }
 
 function leerArgs(argv) {
-  const a = { plan: null, salida: null, resuelto: false, revisionAprobada: false, rectificar: null, paso: null, herramienta: "codex", tokens: null, raiz: RAIZ_KIT };
+  const a = { plan: null, salida: null, resuelto: false, revisionAprobada: false, rectificar: null, paso: null, herramienta: "codex", raiz: RAIZ_KIT };
   for (let i = 0; i < argv.length; i++) {
     const x = argv[i];
     if (x === "--salida") a.salida = argv[++i] ?? "";
@@ -62,11 +48,10 @@ function leerArgs(argv) {
     else if (x === "--rectificar") a.rectificar = argv[++i] ?? "";
     else if (x === "--paso") {
       const v = argv[++i];
-      if (v !== "3" && v !== "4") fallar("--paso solo admite 3 (nivel superior del builder) o 4 (relevo, con --resuelto)", { conUso: true });
+      if (v !== "3") fallar("--paso solo admite 3 (nivel superior del builder)", { conUso: true });
       a.paso = Number(v);
     }
     else if (x === "--herramienta") a.herramienta = argv[++i];
-    else if (x === "--tokens") a.tokens = argv[++i] ?? "";
     else if (x === "--raiz") a.raiz = resolve(argv[++i] ?? "");
     else if (x.startsWith("--")) fallar(`opción desconocida ${x}`, { conUso: true });
     else if (a.plan === null) a.plan = x;
@@ -77,15 +62,10 @@ function leerArgs(argv) {
   if (modos !== 1) fallar("indica exactamente --salida, --resuelto o --rectificar", { conUso: true });
   if (a.resuelto && !a.revisionAprobada) fallar("--resuelto requiere --revision-aprobada (declaración de quien ejecuta)", { conUso: true });
   if (a.revisionAprobada && !a.resuelto) fallar("--revision-aprobada solo vale con --resuelto", { conUso: true });
-  if (a.rectificar !== null && (a.paso !== null || a.revisionAprobada || a.tokens !== null)) fallar("--rectificar no se combina con --paso, --revision-aprobada ni --tokens", { conUso: true });
+  if (a.rectificar !== null && (a.paso !== null || a.revisionAprobada)) fallar("--rectificar no se combina con --paso ni con --revision-aprobada", { conUso: true });
   if (a.rectificar !== null && (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(a.rectificar) || Number.isNaN(Date.parse(a.rectificar)) || new Date(a.rectificar).toISOString() !== a.rectificar)) fallar("--rectificar espera una fecha ISO UTC completa (YYYY-MM-DDTHH:mm:ss.sssZ)", { conUso: true });
-  if (!a.resuelto && a.paso === 4) fallar("--paso 4 solo vale con --resuelto (relevo que termina DONE)", { conUso: true });
   if (!HERRAMIENTAS.includes(a.herramienta)) fallar(`herramienta «${a.herramienta}» no existe`, { conUso: true });
-  if (a.tokens !== null) {
-    const t = leerTokens(a.tokens);
-    if (t === null) fallar("--tokens espera entrada,caché,salida: tres enteros ≥ 0", { conUso: true });
-    a.tokens = t;
-  }
+  if (a.paso === 3 && a.herramienta === "pi") fallar("--paso 3 no vale con Pi (sin modelo superior)", { conUso: true });
   return a;
 }
 
@@ -99,28 +79,14 @@ function lineasRegistro(ruta) {
   }
 }
 
-// Tarifas de scripts/rates.json del kit; sin archivo legible no hay ninguna: la nota dice «sin tarifa».
-function tarifasDelKit() {
-  try { return JSON.parse(readFileSync(join(RAIZ_KIT, "scripts", "rates.json"), "utf8")).modelos ?? {}; } catch { return {}; }
-}
-
-// Modelo que models.json da a un agente con la herramienta; «?» si no se puede resolver.
-function modeloDe(agente, herramienta) {
-  try { return MODELOS.resolverModelo(agente, MODELO_HERRAMIENTA[herramienta]); } catch { return "?"; }
-}
-
-// Nivel superior del builder y su modelo; null si no hay superior. conNivelSuperior copia la configuración solo durante la llamada.
-async function nivelSuperior(herramienta) {
-  try {
-    return await conNivelSuperior(RAIZ_KIT, async ({ nivel }) => ({ nivel, modelo: modeloDe("builder", herramienta) }));
-  } catch {
-    return null;
-  }
-}
-
 // Archivos cambiados (git status) para el handoff; sin git, texto vacío.
 function archivosTocados(raiz) {
   return correr({ exe: "git", args: ["status", "--porcelain"] }, null, raiz).stdout ?? "";
+}
+
+// Diff del intento (git diff HEAD) para el handoff del relanzamiento (D-02); sin git, texto vacío.
+function diffDelIntento(raiz) {
+  return correr({ exe: "git", args: ["diff", "HEAD"] }, null, raiz).stdout ?? "";
 }
 
 async function main() {
@@ -130,9 +96,12 @@ async function main() {
   const texto = readFileSync(planPath, "utf8");
   const tramo = frontmatter(texto).segment;
   const numTramo = tramo ? Number(tramo) : null;
+  const politica = politicaDelPlan(texto);
   const ruta = join(dirname(planPath), "runs.jsonl");
   const registroLineas = lineasRegistro(ruta);
   const h = historial(registroLineas, a.plan, numTramo);
+  // D-05: tope_min es el tiempo de builder del ticket; gastado, no hay otro relanzamiento ni paso 3.
+  const sinTiempo = h.ms >= politica.tope_min * 60000;
   if (a.rectificar !== null) {
     const filas = [];
     for (const linea of registroLineas) { try { const r = JSON.parse(linea); if (r?.plan === a.plan && (r.tramo ?? null) === (numTramo ?? null)) filas.push(r); } catch {} }
@@ -164,10 +133,9 @@ async function main() {
   };
 
   // --resuelto: la persona (o el planner tras revisar) confirma que el tramo está resuelto. Sin --paso, el paso que lo resolvió
-  // es el mayor del tramo; con --paso 3 o --paso 4 (DONE del paso 3 o del relevo) es ese paso, con las mismas condiciones.
+  // es el mayor del tramo; con --paso 3 (DONE del paso 3) es ese paso, con las mismas condiciones.
   if (a.resuelto) {
     if (a.paso === 3 && !pasoTresPermitido(h)) fallar(mensajePasoTres(a.plan, h));
-    if (a.paso === 4 && !h.pasoTresTarea) fallar("--paso 4 solo vale tras un paso 3 que falló por tarea (relevo)");
     const resueltoPor = a.paso ?? h.paso;
     const ok = registrarEstado(base({ resultado: "DONE", paso: resueltoPor, resuelto_por: resueltoPor }));
     console.log(`accion=resuelto; resuelto_por=${resueltoPor}`);
@@ -202,32 +170,16 @@ async function main() {
     clas = clasificar({ origen: "builder", status: retorno ? 0 : 1, retorno, salida: ultimasLineas(salida) });
   }
 
-  // --paso 3 (aprobado por la persona): solo con la escalera agotada y sin un paso 3 previo con falla de tarea.
+  // --paso 3 (aprobado por la persona): solo con la escalera agotada, sin un paso 3 previo con falla de tarea y con tiempo.
   const pasoTres = a.paso === 3;
   if (pasoTres && !pasoTresPermitido(h)) fallar(mensajePasoTres(a.plan, h));
-  if (pasoTres && diagnosticoDelPlan(texto, numTramo) === null) fallar(`--paso 3 exige el diagnóstico de capacidad en el plan («${CABECERA_DIAGNOSTICO(numTramo)}», con las cinco respuestas)`);
+  if (pasoTres && sinTiempo) fallar(`--paso 3 no cabe en tope_min (${politica.tope_min} min de builder por ticket, ya gastados)`);
 
   const fallasTarea = h.fallasTarea + (clas.clase === "tarea" ? 1 : 0);
-  const consejo = consejoDelPlan(texto, numTramo);
-  const d = decidir({ clase: clas.clase, usados: h.usados, limite: MAX_RELANZAMIENTOS, fallasTarea, consejo: consejo !== null });
-
-  // Consejo pendiente: no hay intento que registrar. El planner lo escribe y vuelve a llamar con el mismo --salida.
-  if (!pasoTres && d.accion === "consejo") {
-    console.log("clase=tarea; accion=consejo; paso=2");
-    console.log(`Escribe «Consejo (tramo ${numTramo ?? 1}): …» en el plan (una línea, ≤ ${MAX_CONSEJO} caracteres) y vuelve a llamar con el mismo --salida. Sin registro hasta entonces.`);
-    process.exit(0);
-  }
-
-  // Escalera agotada con falla de tarea y sin paso 3 previo: antes de proponer el paso 3 hace falta el diagnóstico (A7).
-  const nivel = !pasoTres && d.accion === "devolver" && clas.clase === "tarea" && !h.pasoTresTarea ? await nivelSuperior(a.herramienta) : null;
-  if (nivel && diagnosticoDelPlan(texto, numTramo) === null) {
-    for (const l of lineasDiagnostico(numTramo, h.paso)) console.log(l);
-    process.exit(0);
-  }
-
+  const d = sinTiempo ? { accion: "devolver" } : decidir({ clase: clas.clase, usados: h.usados, limite: MAX_RELANZAMIENTOS, fallasTarea });
   const relanza = !pasoTres && d.accion === "relanzar";
   const paso = pasoTres ? 3 : relanza ? (d.paso ?? 0) : h.paso;
-  // Relanzar y el paso 3 cuentan como un relanzamiento más (D1 y D3).
+  // Relanzar y el paso 3 cuentan como un relanzamiento más (D-01 y D-03).
   const usados = h.usados + (relanza || pasoTres ? 1 : 0);
   const ok = registrarEstado(base({
     resultado: relanza ? "devuelto" : "PAUSED",
@@ -242,28 +194,12 @@ async function main() {
 
   const lineas = [`clase=${clas.clase}; accion=${relanza ? "relanzar" : "devolver"}; paso=${paso}`];
   if (relanza && clas.clase === "tarea") {
-    lineas.push(handoff({ casillas: casillasDelPlan(planPath).casillas, decisiones: decisionesUsadas(texto), archivos: archivosTocados(a.raiz), error: textoError }));
-    if (paso === 2) lineas.push(`Consejo del planner:\n${consejo}`);
+    lineas.push(handoff({ casillas: casillasDelPlan(planPath).casillas, decisiones: decisionesUsadas(texto), archivos: archivosTocados(a.raiz), error: textoError, diff: diffDelIntento(a.raiz) }));
   }
   if (!relanza && clas.clase !== "tarea") lineas.push(diagnostico({ clase: clas.clase, senal: clas.senal }));
-  // Falla de tarea agotada sin paso 3 previo: se propone el paso 3 con el nivel superior, solo con el sí de la persona.
-  // La propuesta solo sale con el diagnóstico ya escrito (el bloque anterior lo exige): «nivel» es el mismo cálculo.
-  if (!relanza && !pasoTres && clas.clase === "tarea" && !h.pasoTresTarea && nivel) {
-    lineas.push(`propuesta: paso 3 con el nivel ${nivel.nivel} (modelo ${nivel.modelo}); solo con tu sí. Si lo das, corre el builder en ese nivel: si termina DONE, cierra con \`--resuelto --revision-aprobada --paso 3\`; si falla, vuelve a llamar con --paso 3 y el mismo --salida.`);
-  }
-  // Paso 3 que falló por tarea: nota paso 4 con los créditos estimados y la pregunta de relevo. Otras clases no la llevan.
-  if (pasoTres && clas.clase === "tarea") {
-    const sup = await nivelSuperior(a.herramienta);
-    lineas.push(notaPaso4({
-      causa: retorno || ultimasLineas(salida),
-      nivel: sup?.nivel ?? "?",
-      modeloBuilder: sup?.modelo ?? "?",
-      modeloPlanner: modeloDe("planner", a.herramienta),
-      tokens: a.tokens,
-      tarifas: tarifasDelKit(),
-      cierre: "si el relevo termina DONE, cierra con `--resuelto --revision-aprobada --paso 4`.",
-    }));
-  }
+  // Escalera agotada por tarea: el paso 3 (por la `escalada` del plan) o, tras un paso 3 que falló por tarea, el paso 4.
+  if (!relanza && clas.clase === "tarea") lineas.push(pasoTres || h.pasoTresTarea ? PASO_CUATRO : pasoTresTexto(politica.escalada, a.herramienta));
+  if (!relanza && sinTiempo) lineas.push(`tope_min del ticket gastado (${politica.tope_min} min de builder): sin otro relanzamiento`);
   for (const l of lineas) console.log(l);
   if (!ok) process.exit(1);
 }

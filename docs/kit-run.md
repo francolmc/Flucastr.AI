@@ -95,19 +95,19 @@ Cuando el builder no termina, `kit run` clasifica la falla (campo `clase` de `ru
 | Clase | Qué es | Acción |
 |---|---|---|
 | `infra` | el proceso murió (thrashing, `invalid_request`, corte por tope o inactividad del builder, corte por tope del revisor) | relanza con el mismo modelo mientras haya cupo; no avanza el paso |
-| `entorno` | espacio, Docker, permisos, navegador, límite de uso, red, corte por tope de la verificación, espera de entrada del builder (`esperando_entrada`) | pausa con diagnóstico; no relanza ni ofrece relevo |
-| `plan` | alcance o plan que el builder no resuelve solo | pausa con diagnóstico; no relanza ni ofrece relevo |
+| `entorno` | espacio, Docker, permisos, navegador, límite de uso, red, corte por tope de la verificación, espera de entrada del builder (`esperando_entrada`) | pausa con diagnóstico; no relanza desde la escalera |
+| `plan` | alcance o plan que el builder no resuelve solo | pausa con diagnóstico; no relanza desde la escalera |
 | `decision` | `ambiguous` o `design` del builder o del revisor | pausa; la persona deja la decisión como fila en `decisions.md` (sin ese archivo, como `Resuelto:`) |
 | `tarea` | defecto de verificación, puerta mecánica o revisión | pasos 1 a 4 |
 
 Pasos para `tarea`:
 
-1. Primera falla: relanza con un handoff (último error, archivos cambiados y estado de las casillas).
-2. Segunda falla: pide consejo. El planner escribe `Consejo (tramo N): …` en *Notes* (hasta 500 tokens, 2000 caracteres) y `kit run` relanza con ese consejo. Es el segundo relanzamiento.
-3. Escalera agotada (dos relanzamientos y al menos una falla de tarea): subir el nivel del builder un tramo solo con tu sí en cada caso. Claude Code lo hace con el parámetro `model` del subagente, solo en ese lanzamiento; Codex usa `kit run --paso 3`; en Pi no hay mecanismo de un solo lanzamiento (`kit run` solo mapea Codex), así que es tu decisión. Si falla por tarea, no se repite.
-4. Relevo al planner, solo tras un paso 3 que falló por tarea y con tu sí: la pregunta muestra el costo estimado con `--tokens entrada,caché,salida`. Sin respuesta explícita no se ejecuta. Si el relevo termina DONE, se cierra con `--resuelto --revision-aprobada --paso 4`. La declaración es explícita de quien ejecuta y no demuestra por sí sola que se haya revisado.
+1. Primera falla: relanza con un handoff (hasta 40 líneas del último error, `git diff` del intento cortado a 300 líneas con aviso, archivos cambiados y estado de las casillas) con contexto limpio. Es la última corrida automática.
+2. Segunda falla: el run se detiene como `PAUSED`, el plan queda `partial` y `kit run` imprime las opciones del paso 3. No hay tercera corrida automática.
+3. Paso 3, una de estas opciones: (a) el planner corrige el defecto si son hasta 20 líneas en hasta 2 archivos, dentro de `Scope`, y el DONE se cierra con `--resuelto --revision-aprobada`; (b) reescribir o dividir el ticket y aprobar el plan de nuevo; (c) un lanzamiento con modelo superior, solo con tu sí: Codex usa `kit run --paso 3` y Claude Code el parámetro `model` del subagente, solo en ese lanzamiento; su DONE se cierra con `--resuelto --revision-aprobada --paso 3`. (c) no se ofrece con Pi, porque en Pi no hay mecanismo de un solo lanzamiento (`kit run` solo mapea Codex). La `escalada` del plan decide: `pedir` (por defecto) te pregunta; `auto` aplica una opción sin preguntar.
+4. Paso 4: una falla de tarea después del paso 3 deja el plan `partial` con un mensaje de hasta 8 líneas y 2–3 opciones cerradas: reescribir o dividir el ticket, corregir el plan y relanzar, o cerrar como parcial. No hay relevo ni `--tokens`.
 
-`--resuelto --revision-aprobada` (con `--paso 3` o `--paso 4` si el DONE viene de esos pasos) cierra el tramo tras la revisión. `--revision-aprobada` declara explícitamente que quien ejecuta ha revisado; el programa no puede comprobarlo. La escalera no cambia los motivos de `PAUSED` ni el límite de dos relanzamientos. Para rectificar un cierre DONE prematuro, `--rectificar <fecha-ISO-UTC-completa>` (por ejemplo, `--rectificar 2026-11-30T01:11:21.981Z`) agrega un evento al registro, sin modificar bytes anteriores; exige la marca temporal exacta para distinguir cierres del mismo día y solo permite un único cierre DONE más reciente no rectificado del plan y tramo activos. La fecha selecciona, no autoriza, y los registros históricos sin rectificación conservan su significado.
+`--resuelto --revision-aprobada` (con `--paso 3` si el DONE viene del paso 3c) cierra el tramo tras la revisión. El tope `tope_min` del plan (25 min de builder por ticket por defecto) limita el tiempo total: gastado, no hay otra corrida. `--revision-aprobada` declara explícitamente que quien ejecuta ha revisado; el programa no puede comprobarlo. La escalera no cambia los motivos de `PAUSED` ni el límite de dos relanzamientos. Para rectificar un cierre DONE prematuro, `--rectificar <fecha-ISO-UTC-completa>` (por ejemplo, `--rectificar 2026-11-30T01:11:21.981Z`) agrega un evento al registro, sin modificar bytes anteriores; exige la marca temporal exacta para distinguir cierres del mismo día y solo permite un único cierre DONE más reciente no rectificado del plan y tramo activos. La fecha selecciona, no autoriza, y los registros históricos sin rectificación conservan su significado.
 
 ## Builder pegado
 

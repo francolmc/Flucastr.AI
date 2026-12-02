@@ -50,17 +50,10 @@ exit 0
 `;
 const PLAN_CONTINUA = PLAN.replace("segment: 1\n", "segment: 1\ncontinuity: continuous\n")
   .replace("- [x] crear creado.txt", "- [ ] crear primero.txt\n- [ ] crear segundo.txt");
-// A7 (D-14, D-17): diagnóstico de capacidad del tramo 1 y runs.jsonl con la escalera agotada o a un paso de estarlo.
-const DIAGNOSTICO = "Diagnóstico de capacidad (tramo 1): 1) la prueba falla en creado.txt; 2) falta lectura del archivo; 3) sí, la misma aserción; 4) el siguiente intento lee el archivo antes de editar; 5) dividir se descartó: el cambio toca un solo archivo.";
-const PLAN_CON_DIAGNOSTICO = PLAN.replace("## Verification", `${DIAGNOSTICO}\n\n## Verification`);
-const PLAN_CON_CONSEJO = PLAN.replace("## Verification", "Consejo (tramo 1): lee creado.txt antes de editar.\n\n## Verification");
-const PLAN_CONSEJO_DIAGNOSTICO = PLAN_CON_CONSEJO.replace("## Verification", `${DIAGNOSTICO}\n\n## Verification`);
 // Una línea de runs.jsonl de kit run para el tramo 1 (la forma que escribe kit run).
 const registroTarea = (campos) => JSON.stringify({ plan: PLAN_REL, tramo: 1, resultado: "devuelto", clase: "tarea", fecha: new Date().toISOString(), ...campos }) + "\n";
 // Escalera agotada: dos relanzamientos y una falla de tarea; el único paso que queda es el 3, con aprobación.
 const sembrarAgotada = (raiz) => writeFileSync(join(raiz, "changes/prueba/runs.jsonl"), registroTarea({ relanzamientos: 2, paso: 2 }));
-// Dos fallas de tarea con un relanzamiento: con consejo, la siguiente falla agota la escalera en la misma corrida.
-const sembrarRelanzada = (raiz) => writeFileSync(join(raiz, "changes/prueba/runs.jsonl"), registroTarea({ relanzamientos: 1, paso: 1 }) + registroTarea({ relanzamientos: 1, paso: 1 }));
 const conPasoTres = (raiz) => ["--root", raiz, "--paso", "3"];
 
 const CABECERA = `#!${process.execPath}\n`;
@@ -352,14 +345,15 @@ caso("A1 ciclo completo: done, builder una vez, revisor en solo lectura", () => 
   assert.match(r.plan, /- kit run: revisión APPROVED/);
 });
 
-// A2: tope de relanzamientos. Verify siempre falla: 3 corridas del builder, partial.
-caso("A2 verify que siempre falla: 2 corridas del builder, la segunda falla pide consejo y partial", () => {
+// A2: tope de corridas (R08, D-01). Verify siempre falla: 2 corridas del builder, partial, sin consejo ni tercera.
+caso("A2 verify que siempre falla: 2 corridas del builder, la segunda falla pausa con las opciones del paso 3 y partial", () => {
   const r = correr("a2", { env: { FAKE_VERIFY_FALLA: "1" } });
   assert.equal(r.status, 1);
   assert.match(r.stdout, /^PAUSED: plan=changes\/prueba\/plan\.md; segment=1; motivo=verify;/);
-  assert.equal(r.cuenta("builder"), 2, "1 + 1 relanzamiento (paso 1); la segunda falla pausa pidiendo consejo");
+  assert.equal(r.cuenta("builder"), 2, "1 + 1 relanzamiento (paso 1); la segunda falla pausa sin tercera corrida");
   assert.equal(r.cuenta("verify"), 2);
-  assert.match(r.plan, /paso 2: escribe «Consejo \(tramo 1\): …» y vuelve a lanzar/);
+  assert.match(r.plan, /paso 3 \(la persona aprueba --paso 3 o elige una\)/);
+  assert.doesNotMatch(r.plan + r.stdout, /Consejo/);
   assert.equal(r.cuenta("reviewer"), 0, "sin verify verde no hay revisión");
   assert.equal(r.estado, "partial");
   const prompts = r.registro.filter(x => x.rol === "builder").map(x => x.entrada);
@@ -438,7 +432,7 @@ caso("A3c RETURNED una vez: vuelve al builder con los defectos y aprueba", () =>
   assert.ok(correccion.includes("The review returned these defects:\n" + JSON.stringify([{ archivo: "creado.txt", linea: 1, criterio: "A1", descripcion: "falta el contenido esperado" }], null, 2)));
   assert.equal(r.estado, "done");
 });
-caso("A3d RETURNED siempre: la segunda devolución pide consejo, partial sin más corridas", () => {
+caso("A3d RETURNED siempre: la segunda devolución agota la escalera, partial sin más corridas", () => {
   const r = correr("a3d", { env: { FAKE_DEVUELVE_HASTA: "99" } });
   assert.equal(r.status, 1);
   assert.equal(r.cuenta("builder"), 2);
@@ -530,13 +524,33 @@ caso("C1 mapeo codex: builder en workspace-write, revisor en read-only con esque
   assert.equal(r.estado, "done");
 });
 
-// C2 (tope de tiempo externo): un builder que no termina se corta; el tope es infraestructura y se repite con el mismo modelo (escalera, paso 0); al tercer corte pausa access.
-caso("C2 tope de tiempo: el builder que no termina se repite y al tercer corte pausa access", () => {
+// C2 (tope de tiempo externo): un builder que no termina se corta; el tope es infraestructura y se repite una vez (R08: dos corridas en total); al segundo corte pausa access.
+caso("C2 tope de tiempo: el builder que no termina se repite una vez y al segundo corte pausa access", () => {
   const r = correr("c2", { codex: true, env: { FAKE_CODEX_CUELGA: "1", KIT_RUN_TOPE_MS: "500" } });
   assert.equal(r.status, 1, r.stdout + r.stderr);
   assert.match(r.stdout, /^PAUSED: plan=changes\/prueba\/plan\.md; segment=1; motivo=access;/);
   assert.match(r.stdout, /superó el tope de 500 ms/);
-  assert.equal(r.cuenta("builder"), 3, "el tope es infra: 1 + 2 relanzamientos");
+  assert.equal(r.cuenta("builder"), 2, "el tope es infra: 1 + 1 relanzamiento");
+  assert.equal(r.estado, "partial");
+});
+
+// A8 (R08, D-05): tope_min es el tiempo de builder del ticket. Gastado en runs.jsonl, kit run no lanza otra corrida.
+caso("A8 tope_min gastado en runs.jsonl: PAUSED motivo=tope sin corrida del builder", () => {
+  const plan = PLAN.replace("status: approved", "status: approved\ntope_min: 1");
+  const r = correr("a8-tope", { plan, antes: (raiz) => writeFileSync(join(raiz, "changes/prueba/runs.jsonl"), registroTarea({ relanzamientos: 0, paso: 0, builder_ms: 60000 })) });
+  assert.equal(r.status, 1, r.stdout + r.stderr);
+  assert.match(r.stdout, /motivo=tope/);
+  assert.equal(r.cuenta("builder"), 0, "el ticket no tiene tiempo para otra corrida");
+  assert.equal(r.estado, "partial");
+});
+
+// A8 (R08, D-04): el revisor pide pausa por decisión (design): no se relanza al builder.
+caso("A8 revisor PAUSED por diseño: una sola corrida del builder, sin relanzar, partial", () => {
+  const defectos = [{ archivo: "creado.txt", linea: 1, criterio: "A1", descripcion: "hace falta una decisión de diseño; comando: `node -e 0`" }];
+  const r = correr("a8-design", { env: { FAKE_VEREDICTO: JSON.stringify({ veredicto: "PAUSED", defectos, menores: [] }) } });
+  assert.equal(r.status, 1, r.stdout + r.stderr);
+  assert.match(r.stdout, /motivo=design/);
+  assert.equal(r.cuenta("builder"), 1, "design no se relanza");
   assert.equal(r.estado, "partial");
 });
 
@@ -910,7 +924,7 @@ caso("puerta-roja-relanza: A# en rojo no llega al revisor y el builder recibe la
   assert.equal(runs.at(-1).puerta, "pasa");
 });
 
-caso("puerta-fuera-de-alcance: un archivo fuera de Scope bloquea sin revisor y la segunda falla pide consejo con motivo scope", () => {
+caso("puerta-fuera-de-alcance: un archivo fuera de Scope bloquea sin revisor y la segunda falla agota la escalera con motivo scope", () => {
   const r = correr("puerta-fuera-de-alcance", { env: { FAKE_BUILDER_FUERA: "1" } });
   assert.equal(r.status, 1, r.stdout + r.stderr);
   assert.match(r.stdout, /motivo=scope/);
@@ -919,7 +933,7 @@ caso("puerta-fuera-de-alcance: un archivo fuera de Scope bloquea sin revisor y l
   assert.equal(r.estado, "partial");
 });
 
-caso("puerta-tercer-fallo: la segunda corrida con la puerta en rojo pide consejo con exit 1 y sin revisor", () => {
+caso("puerta-tercer-fallo: la segunda corrida con la puerta en rojo agota la escalera con exit 1 y sin revisor", () => {
   const r = correr("puerta-tercer-fallo", { env: { FAKE_BUILDER_SIN_ARCHIVO: "1" } });
   assert.equal(r.status, 1, r.stdout + r.stderr);
   assert.match(r.stdout, /motivo=verify/);
@@ -1028,47 +1042,40 @@ caso("M2 mutación sensible: sin la compuerta de la puerta la roja-relanza falla
   }
 });
 
-// A7: sin diagnóstico de capacidad no hay paso 3, ni como oferta ni como corrida; con él, el paso 3 corre una vez.
-caso("A7 sin diagnóstico de capacidad, --paso 3 se rechaza sin correr el builder", () => {
-  const r = correr("a7-rechazo", { antes: sembrarAgotada, opciones: conPasoTres });
+// A7 (R08, D-03): el paso 3 no pide diagnóstico; con la escalera agotada corre el builder una vez y cierra DONE. Con Pi no hay paso 3.
+caso("A7 con Pi, --paso 3 se rechaza sin correr el builder (sin modelo superior)", () => {
+  const r = correr("a7-pi", { antes: sembrarAgotada, opciones: (raiz) => [...conPasoTres(raiz), "--herramienta", "pi"] });
   assert.equal(r.status, 2, r.stdout + r.stderr);
-  assert.match(r.stderr, /--paso 3 exige el diagnóstico de capacidad en el plan/);
+  assert.match(r.stderr, /--paso 3 no vale con Pi/);
   assert.equal(r.cuenta("builder"), 0, "el builder no corre");
   assert.equal(r.estado, "approved");
 });
 
-caso("A7 sin diagnóstico, la escalera agotada no propone el paso 3 y pide el diagnóstico", () => {
-  const r = correr("a7-sin-propuesta", { antes: sembrarAgotada });
-  assert.equal(r.status, 2, r.stdout + r.stderr);
-  assert.match(r.stderr, /la escalera de changes\/prueba\/plan\.md está agotada/);
-  assert.match(r.stderr, /Antes de otro relanzamiento escribe «Diagnóstico de capacidad \(tramo 1\)/);
-  assert.doesNotMatch(r.stdout + r.stderr, /--paso 3/);
-  assert.equal(r.cuenta("builder"), 0);
-  assert.equal(r.estado, "approved");
-});
-
-caso("A7 con diagnóstico escrito, --paso 3 corre el builder una vez y cierra DONE", () => {
-  const r = correr("a7-acepta", { plan: PLAN_CON_DIAGNOSTICO, antes: sembrarAgotada, opciones: conPasoTres });
+caso("A7 --paso 3 sin diagnóstico de capacidad corre el builder una vez y cierra DONE", () => {
+  const r = correr("a7-acepta", { antes: sembrarAgotada, opciones: conPasoTres });
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.match(r.stdout, /^DONE: plan=changes\/prueba\/plan\.md; segment=1; verify=pasa/);
   assert.equal(r.cuenta("builder"), 1, "el paso 3 corre el builder una sola vez");
   assert.equal(r.estado, "done");
 });
 
-caso("A7 sin diagnóstico, la corrida que agota la escalera no propone el paso 3", () => {
-  const r = correr("a7-corrida-sin", { plan: PLAN_CON_CONSEJO, antes: sembrarRelanzada, env: { FAKE_VERIFY_FALLA: "1" } });
-  assert.equal(r.status, 1, r.stdout + r.stderr);
-  assert.match(r.plan, /escalera agotada/);
-  assert.match(r.plan, /Antes de otro relanzamiento escribe «Diagnóstico de capacidad \(tramo 1\)/);
-  assert.doesNotMatch(r.stdout + r.plan, /--paso 3/);
-  assert.equal(r.cuenta("builder"), 1, "la falla que agota la escalera no relanza");
+caso("A7 la escalera agotada ofrece el paso 3 y no pide diagnóstico", () => {
+  const r = correr("a7-sin-propuesta", { antes: sembrarAgotada });
+  assert.equal(r.status, 2, r.stdout + r.stderr);
+  assert.match(r.stderr, /la escalera de changes\/prueba\/plan\.md está agotada/);
+  assert.match(r.stderr, /paso 3 \(la persona aprueba --paso 3 o elige una\)/);
+  assert.doesNotMatch(r.stdout + r.stderr, /Diagnóstico de capacidad/);
+  assert.equal(r.cuenta("builder"), 0);
+  assert.equal(r.estado, "approved");
 });
 
-caso("A7 con diagnóstico escrito, la corrida que agota la escalera sí propone el paso 3", () => {
-  const r = correr("a7-corrida-con", { plan: PLAN_CONSEJO_DIAGNOSTICO, antes: sembrarRelanzada, env: { FAKE_VERIFY_FALLA: "1" } });
+caso("A7 la segunda corrida que agota la escalera propone el paso 3 en la nota del plan", () => {
+  const r = correr("a7-corrida", { env: { FAKE_VERIFY_FALLA: "1" } });
   assert.equal(r.status, 1, r.stdout + r.stderr);
-  assert.match(r.plan, /la persona aprueba --paso 3/);
-  assert.equal(r.cuenta("builder"), 1);
+  assert.match(r.plan, /escalera agotada/);
+  assert.match(r.plan, /la persona aprueba --paso 3 o elige una/);
+  assert.doesNotMatch(r.stdout + r.plan, /Diagnóstico de capacidad/);
+  assert.equal(r.cuenta("builder"), 2, "la segunda falla agota la escalera sin tercera corrida");
 });
 
 // R06c: un fallo del sandbox no se relanza; queda como causa fuera_sandbox y pendiente de la persona en state.json.

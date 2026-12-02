@@ -304,7 +304,7 @@ describe("A6: nivelSuperior y conNivelSuperior", () => {
 
 // --- A7: nota paso 4 y estimación ---
 
-describe("A7: estimación de créditos y nota paso 4", () => {
+describe("A7: estimación de créditos (módulo) y paso 4 sin relevo (R08, D-06)", () => {
   test("leerTokens acepta tres enteros «entrada,caché,salida» y rechaza el resto", () => {
     assert.deepEqual(leerTokens("1,2,3"), { entrada: 1, cache: 2, salida: 3 });
     assert.equal(leerTokens("1,2"), null);
@@ -329,7 +329,7 @@ describe("A7: estimación de créditos y nota paso 4", () => {
     assert.deepEqual(estimar({ tokens: null, modelos: ["gpt-6-luna"], tarifas: TARIFAS }), [{ modelo: "gpt-6-luna", valor: "sin tokens medidos" }]);
   });
 
-  test("paso 3 fallido: pausa con la nota paso 4 («sin tokens medidos»), sin corrida extra y sin relevo ejecutado", () => {
+  test("paso 3 fallido: pausa con paso 4 partial (sin relevo, sin --tokens) y sin corrida extra", () => {
     const raiz = repo(AGOTADA);
     const r = correr(raiz, { args: ["--paso", "3"], guiones: { verify: ["falla"] } });
     assert.equal(r.status, 1, r.stdout + r.stderr);
@@ -337,21 +337,8 @@ describe("A7: estimación de créditos y nota paso 4", () => {
     assert.equal(r.cuenta("builder"), 1, "ninguna corrida extra del builder");
     assert.equal(r.cuenta("verify"), 1, "ninguna verificación extra");
     assert.equal(r.estado, "partial");
-    assert.match(r.plan, /^- kit run: paso 4: .*Créditos del paso 3: «sin tokens medidos» \(estimación\)\. Relevo al planner \(modelo gpt-6\.1-terra\): «sin tokens medidos» \(estimación\)\. Pregunta de relevo/m);
-  });
-
-  test("paso 3 fallido con --tokens y tarifa conocida: la nota trae el crédito del paso 3 y del relevo", () => {
-    const raiz = repo(AGOTADA);
-    const r = correr(raiz, { args: ["--paso", "3", "--tokens", "1000000,0,0"], guiones: { verify: ["falla"] }, origenModelos: ORIGEN_LUNA });
-    assert.equal(r.status, 1, r.stdout + r.stderr);
-    assert.match(r.plan, /- kit run: paso 4: .*Créditos del paso 3: 2\.5 \(estimación\)\. Relevo al planner \(modelo gpt-6-luna\): 2\.5 \(estimación\)/);
-  });
-
-  test("paso 3 fallido con --tokens y sin tarifa: la nota dice «sin tarifa»", () => {
-    const raiz = repo(AGOTADA);
-    const r = correr(raiz, { args: ["--paso", "3", "--tokens", "1000,0,0"], guiones: { verify: ["falla"] } });
-    assert.equal(r.status, 1, r.stdout + r.stderr);
-    assert.match(r.plan, /Créditos del paso 3: «sin tarifa» \(estimación\)\. Relevo al planner \(modelo gpt-6\.1-terra\): «sin tarifa»/);
+    assert.match(r.plan, /paso 4: partial; opciones: reescribir o dividir el ticket; corregir el plan y relanzar; cerrar como parcial/);
+    assert.doesNotMatch(r.plan, /Créditos|relevo al planner|--tokens/i);
   });
 
   test("paso 3 que falla por entorno: diagnóstico sin nota paso 4 ni relevo, y sin corrida extra (A7)", () => {
@@ -363,7 +350,7 @@ describe("A7: estimación de créditos y nota paso 4", () => {
     assert.doesNotMatch(r.plan, /paso 4|relevo/i);
   });
 
-  test("--tokens mal formado sale con 2 sin tocar el plan", () => {
+  test("--tokens ya no existe en kit run: sale con 2 sin tocar el plan", () => {
     const raiz = repo(AGOTADA);
     const r = correr(raiz, { args: ["--paso", "3", "--tokens", "1,2"] });
     assert.equal(r.status, 2, r.stdout + r.stderr);
