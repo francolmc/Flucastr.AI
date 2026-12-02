@@ -452,10 +452,22 @@ async function main() {
         break;
       }
       if (!primera.startsWith("DONE")) {
-        // R06b (D-07): exit 0 sin línea de retorno válida es INVALIDO, nunca DONE. No relanza (entorno, como antes).
-        intento.clase = "entorno";
+        // R07 (D-03): exit 0 sin línea de retorno válida nunca es DONE; es falla de tarea (retorno_invalido, no infra).
+        // Relanza con el motivo exacto dentro del cupo; con el cupo gastado queda INVALIDO.
+        const msgInvalido = `sin línea de retorno válida (bitácora ${intento.builder_log ?? "no escrita"})`;
+        intento.clase = "tarea";
         intento.senal = "retorno_invalido";
-        final = { pausa: true, invalido: true, motivo: "access", msg: `sin línea de retorno válida (bitácora ${intento.builder_log ?? "no escrita"})`, clase: "entorno", senal: "retorno_invalido", log: intento.builder_log };
+        if (relanzamientos < MAX_RELANZAMIENTOS) {
+          intento.resultado = "devuelto";
+          intento.motivo_relanzamiento = "retorno_invalido";
+          relanzamientos++;
+          fallasTarea++;
+          pasoActual = 1;
+          const motivoTexto = `El builder devolvió «${primera.slice(0, 200) || "(vacío)"}», no la línea DONE, PAUSED o el JSON de una línea. Responde con la línea de retorno como primera línea.`;
+          prompt = promptBuilder(planRel, tramo, `${motivoTexto}${resumenParaRelanzar(planPath)}\n\n${textoHandoff({ planPath, raiz, error: motivoTexto })}`, ticketRel);
+          continue;
+        }
+        final = { pausa: true, invalido: true, motivo: "access", msg: msgInvalido, clase: "tarea", senal: "retorno_invalido", log: intento.builder_log };
         break;
       }
 
