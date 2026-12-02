@@ -1,0 +1,2 @@
+{"t":"2026-12-02T18:09:43.477Z","seg":2,"tipo":"bloqueo","o":"builder","texto":"verify sin veredicto (corte en fase 23); relanzar ./verify bloqueado por hook: acción protegida, la hace la persona"}
+{"t":"2026-12-02T18:15:20.808Z","seg":2,"tipo":"nota","o":"builder","texto":"verify final OK (39 pasos, Fingerprint f2c1031d58e8); plan status done; sin commit"}

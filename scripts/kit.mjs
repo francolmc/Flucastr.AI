@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Punto de entrada único del kit: `scripts/kit <subcomando> [argumentos…]`.
 // Reenvía al destino del subcomando con sus argumentos; salida y código son los del destino (stdio heredado).
-// Subcomandos: run, await, check, scope, close, escalera, evidence, report, ventanas. Ver --help.
+// Subcomandos: run, await, check, scope, close, escalera, evidence, report, ventanas, doctor. Ver --help.
 // SIGINT, SIGTERM y SIGHUP se reenvían al hijo; si el hijo muere por señal, kit muere por la misma señal.
 import { spawn } from "node:child_process";
 import { dirname, resolve } from "node:path";
@@ -21,6 +21,7 @@ const DESTINOS = {
   evidence: ["runtime/kit-evidence.mjs"],
   report: ["observability/runs-report.mjs"],
   ventanas: ["scripts/resolver.mjs", "ventanas"],
+  doctor: ["runtime/kit-doctor.mjs"],
 };
 
 const USO = `Uso: scripts/kit <subcomando> [argumentos…]
@@ -35,6 +36,7 @@ Subcomandos:
   evidence   registra en Evidence un comando sin shell: cola real y exit (kit-evidence)
   report     informe de corridas (runs-report)
   ventanas   ventana efectiva por proyecto, herramienta y agente (resolver)
+  doctor     diagnostica la instalación del kit en un proyecto (kit-doctor)
 `;
 
 // Lanza el destino y reenvía las señales. Devuelve el código de salida o la señal con que murió.
