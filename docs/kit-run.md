@@ -86,7 +86,7 @@ Topes de tiempo por rol: builder 25 min, verificación 30 min y revisor 15 min; 
 
 Cada intento guarda la salida completa del builder en `changes/<nombre>/builder-<ticket>-<intento>.log`: `<ticket>` es el tramo (o 1) e `<intento>` cuenta desde 1 en cada corrida. El registro guarda solo `builder_cola` (los últimos 1500 caracteres) y `builder_log` (la ruta). Tras un DONE, un nuevo ciclo vuelve a contar desde 1 y reutiliza el nombre del log.
 
-Un builder que sale con 0 sin una línea de retorno válida (`DONE` o `PAUSED`, JSON de una línea incluido) queda en `terminacion.resultado: INVALIDO`, con `detalle: retorno_invalido; log=<ruta>`. Nunca cuenta como DONE, no relanza y el plan queda `partial`. La primera línea de salida es `INVALIDO: plan=…; detalle=retorno_invalido; log=…` y el proceso sale con 1.
+Un builder que sale con 0 sin una línea de retorno válida (`DONE` o `PAUSED`, JSON de una línea incluido) nunca cuenta como DONE. Es una falla de tarea con la señal `retorno_invalido` (clase `tarea`, R07 D-03, no infra): relanza con el motivo exacto (la primera línea devuelta) dentro del mismo cupo de dos relanzamientos. Agotado el cupo, queda en `terminacion.resultado: INVALIDO`, con `detalle: retorno_invalido; log=<ruta>`, el plan queda `partial` y la primera línea de salida es `INVALIDO: plan=…; detalle=retorno_invalido; log=…` con salida 1.
 
 ## Escalera de recuperación
 
@@ -95,7 +95,7 @@ Cuando el builder no termina, `kit run` clasifica la falla (campo `clase` de `ru
 | Clase | Qué es | Acción |
 |---|---|---|
 | `infra` | el proceso murió (thrashing, `invalid_request`, corte por tope o inactividad del builder, corte por tope del revisor) | relanza con el mismo modelo mientras haya cupo; no avanza el paso |
-| `entorno` | espacio, Docker, permisos, navegador, límite de uso, red, corte por tope de la verificación, espera de entrada del builder (`esperando_entrada`), retorno INVALIDO | pausa con diagnóstico; no relanza ni ofrece relevo |
+| `entorno` | espacio, Docker, permisos, navegador, límite de uso, red, corte por tope de la verificación, espera de entrada del builder (`esperando_entrada`) | pausa con diagnóstico; no relanza ni ofrece relevo |
 | `plan` | alcance o plan que el builder no resuelve solo | pausa con diagnóstico; no relanza ni ofrece relevo |
 | `decision` | `ambiguous` o `design` del builder o del revisor | pausa; la persona deja la decisión como fila en `decisions.md` (sin ese archivo, como `Resuelto:`) |
 | `tarea` | defecto de verificación, puerta mecánica o revisión | pasos 1 a 4 |

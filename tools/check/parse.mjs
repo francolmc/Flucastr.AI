@@ -129,6 +129,29 @@ function tramosEnlazados(texto) {
   return [...new Set([...texto.matchAll(/`(tramo-\d+\.md)`/g)].map(m => m[1]))];
 }
 
+// R07 (D-02): ticket beside the plan (`tickets/ticket-<segment|1>.md`, the same name kit run uses).
+function rutaTicket(ruta, segmentoPlan) {
+  const n = segmentoPlan && /^\d+$/.test(segmentoPlan) ? segmentoPlan : "1";
+  return join(dirname(ruta), "tickets", `ticket-${n}.md`);
+}
+
+// Filas A# desde `## Acceptance` del ticket: cada viñeta «- `comando`; expect …» es una fila, numerada A1, A2…
+function filasDeTicket(texto, cwd) {
+  const lineas = texto.split("\n");
+  const inicio = lineas.findIndex(l => /^## Acceptance\s*$/.test(l));
+  if (inicio < 0) return { filas: [], error: "ticket sin ## Acceptance" };
+  const filas = [];
+  for (let i = inicio + 1; i < lineas.length && !/^## /.test(lineas[i]); i++) {
+    const item = lineas[i].match(/^- (.*)$/);
+    if (!item) continue;
+    const bruto = item[1].trim();
+    const esperado = bruto.match(/;\s*expect\s+(.*?)\.?\s*$/);
+    filas.push(fila({ id: `A${filas.length + 1}`, resultado: "ticket", comprobacion: bruto, esperado: esperado ? esperado[1] : null, formato: "ticket", segmento: null }, cwd));
+  }
+  if (filas.length === 0) return { filas: [], error: "ticket sin comprobaciones en ## Acceptance" };
+  return { filas, error: null };
+}
+
 export function parsearPlan(rutaPlan, { segmento } = {}) {
   const ruta = resolve(rutaPlan);
   const texto = readFileSync(ruta, "utf8");
@@ -138,6 +161,10 @@ export function parsearPlan(rutaPlan, { segmento } = {}) {
   if (segmento !== undefined && !(Number.isInteger(segmento) && segmento > 0)) {
     return { filas: [], error: `segmento no válido: ${segmento}` };
   }
+
+  // Con tickets/ junto al plan, las comprobaciones son las de su ticket; el plan no se lee para A#.
+  const ticket = rutaTicket(ruta, meta.segment);
+  if (existsSync(ticket)) return filasDeTicket(readFileSync(ticket, "utf8"), cwd);
 
   const fuentes = [{ nombre: ruta, lineas: texto.split("\n") }];
   for (const tramo of tramosEnlazados(texto)) {

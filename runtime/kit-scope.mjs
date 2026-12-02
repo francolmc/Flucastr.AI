@@ -83,6 +83,22 @@ const esDispositivo = (lstat, abs) => {
   }
 };
 
+// R07 (D-01): con tickets/ junto al plan, el Scope es `## Files you may edit` de su ticket (mismo nombre que kit run).
+// Devuelve el texto del ticket o null si no existe.
+function ticketDelPlan(dir, segmento) {
+  const ruta = join(dir, "tickets", `ticket-${segmento ?? 1}.md`);
+  return existsSync(ruta) ? readFileSync(ruta, "utf8") : null;
+}
+
+function alcanceDeTicket(textoTicket) {
+  const lineas = textoTicket.split("\n");
+  const inicio = lineas.findIndex(l => /^## Files you may edit\s*$/.test(l.trim()));
+  if (inicio < 0) return { estado: "no_verificable", motivo: "ticket sin Files you may edit", incluidas: [], excluidas: [], avisos: [] };
+  const cuerpo = [];
+  for (let i = inicio + 1; i < lineas.length && !/^## /.test(lineas[i]); i++) cuerpo.push(lineas[i]);
+  return parsearAlcance(["## Scope", ...cuerpo].join("\n"));
+}
+
 export function analizar({ planAbs, raizProyecto, baseOpcion, lstat = lstatSync }) {
   const filas = [];
   const texto = readFileSync(planAbs, "utf8");
@@ -91,7 +107,10 @@ export function analizar({ planAbs, raizProyecto, baseOpcion, lstat = lstatSync 
   const planRel = aRelativa(raizProyecto, planAbs);
   const segmento = campos.segment !== undefined && /^\d+$/.test(campos.segment) ? Number(campos.segment) : undefined;
 
-  const alcance = parsearAlcance(texto, { segmento, tramos: tramosDe(dirname(planAbs)) });
+  const textoTicket = ticketDelPlan(dirname(planAbs), segmento);
+  const alcance = textoTicket !== null
+    ? alcanceDeTicket(textoTicket)
+    : parsearAlcance(texto, { segmento, tramos: tramosDe(dirname(planAbs)) });
   if (alcance.estado !== "ok") {
     filas.push({ nivel: "no_verificable", elemento: planRel, mensaje: `Scope: ${alcance.motivo}` });
     return crearInforme(filas);

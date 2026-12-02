@@ -306,15 +306,16 @@ function correrSalida(nombre, salida, error = "") {
 }
 
 describe("kit run registra la bitácora y el término INVALIDO (A3)", () => {
-  test("invalido: exit 0 sin línea de retorno da INVALIDO, exit 1, estado partial y nunca done", () => {
+  test("invalido: exit 0 sin línea de retorno relanza dentro del cupo y, agotado, da INVALIDO, exit 1, partial y nunca done", () => {
+    // R07 (D-03): cada corrida sin retorno es falla de tarea; el cupo (2 relanzamientos) se agota en la tercera.
     const r = correrSalida("invalido", "hecho\n");
     assert.equal(r.status, 1, r.stderr);
-    assert.match(r.stdout, /^INVALIDO: plan=changes\/prueba\/plan\.md; segment=1; detalle=retorno_invalido; log=changes\/prueba\/builder-1-1\.log\n$/);
-    assert.equal(r.registro.length, 1, JSON.stringify(r.registro));
-    const x = r.registro[0];
+    assert.match(r.stdout, /^INVALIDO: plan=changes\/prueba\/plan\.md; segment=1; detalle=retorno_invalido; log=changes\/prueba\/builder-1-3\.log\n$/);
+    assert.equal(r.registro.length, 3, JSON.stringify(r.registro));
+    const x = r.registro[2];
     assert.equal(x.terminacion.resultado, "INVALIDO");
-    assert.equal(x.terminacion.detalle, "retorno_invalido; log=changes/prueba/builder-1-1.log");
-    assert.equal(x.clase, "entorno");
+    assert.equal(x.terminacion.detalle, "retorno_invalido; log=changes/prueba/builder-1-3.log");
+    assert.equal(x.clase, "tarea");
     assert.equal(x.senal, "retorno_invalido");
     assert.match(r.plan, /^status: partial$/m);
     assert.doesNotMatch(r.plan, /^status: done$/m);
