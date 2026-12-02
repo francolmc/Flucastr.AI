@@ -8,7 +8,22 @@
 node scripts/kit-run.mjs changes/mi-cambio/plan.md --tool codex
 ```
 
-La herramienta predeterminada es `codex`. La opción `--root <dir>` permite señalar la raíz del kit.
+La herramienta predeterminada es `codex`. La opción `--root <dir>` permite señalar la raíz del kit. `--herramienta codex|claude|pi` elige la herramienta (`--tool` es el alias en inglés).
+
+### Comando por herramienta
+
+Cada herramienta arma su comando en `tools/run/commands.mjs`. El prompt siempre entra por stdin, nunca como argumento. `runs.jsonl` guarda el comando del builder en el campo `comando`, sin el prompt y con los secretos (`--api-key`, `--token`, `--password`, `NAME=valor` con nombre secreto) en `***`.
+
+| Herramienta | Builder | Revisor (solo lectura) |
+|-------------|---------|------------------------|
+| codex | `codex exec --sandbox workspace-write -c approval_policy="on-request" -m <modelo> -c model_reasoning_effort=… -C <raíz> -` | `codex exec --sandbox read-only … --output-schema <esquema> -` |
+| claude | `claude -p --permission-mode acceptEdits --permission-prompts none --model <modelo> --effort <esfuerzo>` | `claude -p --permission-mode plan --permission-prompts none --model <modelo> --effort <esfuerzo>` |
+| pi | `pi -p --no-session --model <modelo> --thinking <esfuerzo>` | `pi -p --no-session --model <modelo> --thinking <esfuerzo> --tools read,grep,find,ls` |
+
+- Claude no recibe `--dangerously-skip-permissions` ni ningún modo de bypass: un permiso que pediría entrada se deniega en el acto (`--permission-prompts none`); las reglas deny y el sandbox del proyecto no cambian.
+- Modelo y esfuerzo salen de `models.json` (`scripts/resolver.mjs`), con el nombre de herramienta `claude-code` o `pi` para el perfil correspondiente.
+- `KIT_RUN_BUILDER` y `KIT_RUN_REVIEWER` reemplazan solo el ejecutable; los argumentos siguen la tabla.
+- Pi sin probar en real: los flags vienen de la ayuda de Pi 1.7.0 y los nombres de herramientas de lectura (`read,grep,find,ls`) no están confirmados. La prueba real con Claude Code y Pi (A6, manual) queda pendiente y no es parte de la verificación del builder.
 
 ## Ciclo
 
@@ -53,7 +68,25 @@ Pasos:
 
 Hay un **solo contador de relanzamientos** (máximo dos en total), compartido por fallos de verificación, bloqueos de la puerta y devoluciones del revisor. Al agotarlo, la corrida pausa. El motivo de la pausa por la puerta es `scope` si hubo un archivo fuera de `Scope`, y `verify` en los demás casos. Las fallas de infraestructura del builder también consumen ese contador, sin avanzar la escalera; el paso 3 de la escalera cuenta como un relanzamiento más y solo se hace con tu sí.
 
-El builder dispone de hasta 45 minutos por corrida, la verificación y la puerta 30 minutos y la revisión 15 minutos. `KIT_RUN_TOPE_MS` reemplaza esos topes por un valor común en milisegundos.
+El builder dispone de hasta 25 minutos por corrida (R06b), la verificación y la puerta 30 minutos y la revisión 15 minutos. `KIT_RUN_TOPE_MS` reemplaza esos topes por un valor común en milisegundos.
+
+## Cortes y topes
+
+`kit run` corta al builder por tope de tiempo, por inactividad o porque espera entrada. Cada corte mata el grupo de procesos (SIGTERM y, a los 10 s, SIGKILL) y el intento final queda con `terminacion.resultado: INTERRUMPIDO` y `terminacion.detalle: causa=<causa>`. Los intentos intermedios quedan `devuelto` y su `senal` lleva la causa.
+
+| Causa | Cuándo | Clase | Umbral por defecto | Variable |
+|---|---|---|---|---|
+| `tope` | el builder supera el tope de su corrida | `infra` (relanza) | 25 min | `KIT_RUN_TOPE_MS` |
+| `inactividad` | durante el umbral no cambian los bytes de salida, el tamaño de `progress.jsonl` ni la huella del árbol | `infra` (relanza) | 15 min | `KIT_RUN_INACTIVIDAD_MS` |
+| `esperando_entrada` | igual que la inactividad, y la última línea de salida parece una pregunta (`[y/N]`, `(y/n)`, `?` al final, contraseña, proceed, permiso) | `entorno` (no relanza) | 15 min | `KIT_RUN_INACTIVIDAD_MS` |
+
+Topes de tiempo por rol: builder 25 min, verificación 30 min y revisor 15 min; `KIT_RUN_TOPE_MS` los reemplaza a todos. La huella del árbol se mide como mucho cada 30 s (D-17); el sondeo de salida y de `progress.jsonl` es continuo.
+
+## Bitácora y retorno INVALIDO
+
+Cada intento guarda la salida completa del builder en `changes/<nombre>/builder-<ticket>-<intento>.log`: `<ticket>` es el tramo (o 1) e `<intento>` cuenta desde 1 en cada corrida. El registro guarda solo `builder_cola` (los últimos 1500 caracteres) y `builder_log` (la ruta). Tras un DONE, un nuevo ciclo vuelve a contar desde 1 y reutiliza el nombre del log.
+
+Un builder que sale con 0 sin una línea de retorno válida (`DONE` o `PAUSED`, JSON de una línea incluido) queda en `terminacion.resultado: INVALIDO`, con `detalle: retorno_invalido; log=<ruta>`. Nunca cuenta como DONE, no relanza y el plan queda `partial`. La primera línea de salida es `INVALIDO: plan=…; detalle=retorno_invalido; log=…` y el proceso sale con 1.
 
 ## Escalera de recuperación
 
@@ -61,8 +94,8 @@ Cuando el builder no termina, `kit run` clasifica la falla (campo `clase` de `ru
 
 | Clase | Qué es | Acción |
 |---|---|---|
-| `infra` | el proceso murió (thrashing, `invalid_request`, corte por tope del builder o del revisor) | relanza con el mismo modelo mientras haya cupo; no avanza el paso |
-| `entorno` | espacio, Docker, permisos, navegador, límite de uso, red, corte por tope de la verificación | pausa con diagnóstico; no relanza ni ofrece relevo |
+| `infra` | el proceso murió (thrashing, `invalid_request`, corte por tope o inactividad del builder, corte por tope del revisor) | relanza con el mismo modelo mientras haya cupo; no avanza el paso |
+| `entorno` | espacio, Docker, permisos, navegador, límite de uso, red, corte por tope de la verificación, espera de entrada del builder (`esperando_entrada`), retorno INVALIDO | pausa con diagnóstico; no relanza ni ofrece relevo |
 | `plan` | alcance o plan que el builder no resuelve solo | pausa con diagnóstico; no relanza ni ofrece relevo |
 | `decision` | `ambiguous` o `design` del builder o del revisor | pausa; la persona deja la decisión como fila en `decisions.md` (sin ese archivo, como `Resuelto:`) |
 | `tarea` | defecto de verificación, puerta mecánica o revisión | pasos 1 a 4 |
@@ -119,6 +152,8 @@ Cada intento agrega una línea a `changes/<nombre>/runs.jsonl`. Dos campos descr
 - `paso`: el paso de la escalera en que corrió el intento (0 al empezar, 1 a 4 en los relanzamientos).
 - `resuelto_por`: el paso que cerró el tramo; `kit run` lo escribe en su línea DONE y, en el flujo por subagente, `--resuelto` lo escribe. Null mientras no cierre.
 - `builder_modelo`: el modelo con que corrió el builder.
+- `herramienta` y `comando`: la herramienta (`codex`, `claude` o `pi`) y el ejecutable con sus argumentos. El prompt no va; los valores tras `--api-key`, `--token` o `--password` y los `NOMBRE=valor` secretos salen como `***` (D-10).
+- `builder_log` y `builder_cola`: la ruta de la bitácora del builder y los últimos 1500 caracteres de su salida (ver «Bitácora y retorno INVALIDO»).
 
 Un relanzamiento causado por la puerta deja `motivo_relanzamiento: "puerta"`. El registro solo mide; no cambia la decisión. `node scripts/runs-report.mjs` agrega estos campos junto con los demás.
 
@@ -126,7 +161,7 @@ Un relanzamiento causado por la puerta deja `motivo_relanzamiento: "puerta"`. El
 
 La primera línea informa `DONE` si la puerta pasa y el revisor aprueba; el plan queda en estado `done`.
 
-Si el ciclo no puede terminar, informa `PAUSED`; el plan queda en estado `partial`. El proceso devuelve código 0 para `done`, 1 para `partial` y 2 si el uso es incorrecto, el plan no está aprobado o falta una de las herramientas de la puerta.
+Si el ciclo no puede terminar, informa `PAUSED`; el plan queda en estado `partial`. Un builder que sale con 0 sin retorno válido informa `INVALIDO` (ver «Bitácora y retorno INVALIDO»), también con estado `partial`. El proceso devuelve código 0 para `done`, 1 para `partial` o `INVALIDO`, y 2 si el uso es incorrecto, el plan no está aprobado o falta una de las herramientas de la puerta.
 
 ## Esperar el término del builder
 
