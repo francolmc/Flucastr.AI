@@ -81,17 +81,17 @@ const correspondences = [
   {
     contract: 'core/contracts/states.md',
     source: 'core/skills/execute-plan/SKILL.md',
-    quote: 'By default, an execution ends when the active segment is complete.',
+    quote: 'By default an execution ends when the active segment is complete.',
   },
   {
     contract: 'core/contracts/states.md',
     source: 'core/skills/execute-plan/SKILL.md',
-    quote: 'Only with `continuity: continuous` may you continue through approved segments of the same story in one run; do not move on to another story.',
+    quote: 'Only with `continuity: continuous` may you continue through approved segments of the same story in one run; never move to another story.',
   },
   {
     contract: 'core/contracts/states.md',
     source: 'core/skills/execute-plan/SKILL.md',
-    quote: 'Advance only if verification passes, the work stays in Scope, and no user decision is needed. Keep `status: in progress` while advancing; when using `PAUSED`, set `status: partial`, with a resumable note describing progress, remaining work, and cause.',
+    quote: 'Advance only if verification passes, the work stays in Scope, and no user decision is needed. While advancing keep `status: in progress`; when pausing set `status: partial` with a resumable note (progress, remaining work, cause).',
   },
   {
     contract: 'core/contracts/states.md',
@@ -106,7 +106,7 @@ const correspondences = [
   {
     contract: 'core/contracts/return.md',
     source: 'core/agents/builder.md',
-    quote: '`DONE: plan=<path>; segment=<n>; verify=pasa`, then `cambios:`, `evidencia:` (command, `exit N`, `Fingerprint`), `decisiones:`, and `revisar:`; at most five lines in total.',
+    quote: '`DONE: plan=<path>; segment=<n>; verify=pasa`, then `cambios:`, `decisiones:`, and `revisar:`; at most four lines in total.',
   },
   {
     contract: 'core/contracts/return.md',

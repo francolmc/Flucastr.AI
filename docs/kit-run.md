@@ -112,6 +112,8 @@ Cada intento agrega una línea a `changes/<nombre>/runs.jsonl`. Dos campos descr
 
 - `puerta`: `pasa`, `falla`, `no_verificable`, o `null` si la puerta no llegó a correr.
 - `puerta_ms`: duración de la puerta en milisegundos.
+- `puerta_a`: evidencia por A# de la puerta (R02): lista de `{id, estado, comando, exit, cola, huella}` con la cola de hasta 40 líneas y la huella del árbol; null si el plan no tiene criterios A# o la puerta no corrió. `kit-check --json` entrega las filas a `kit run`, que las guarda aquí.
+- Tras `DONE` en `kit-escalera`, la salida corre la puerta: si pasa, la línea registra `resultado: "puerta"` y el plan no se cierra; si falla, la línea queda `devuelto` con `puerta_a` y el comando y exit del A# en rojo.
 - `clase`: la clase de la falla (`infra`, `entorno`, `plan`, `decision` o `tarea`); null si el intento no falló.
 - `senal`: la señal concreta que llevó a esa clase (p. ej. `thrashing` para el builder que muere por autocompactación, `puerta` o `RETURNED` para una falla de tarea); null si el intento no falló.
 - `paso`: el paso de la escalera en que corrió el intento (0 al empezar, 1 a 4 en los relanzamientos).

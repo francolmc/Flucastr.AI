@@ -610,7 +610,7 @@ caso("V5 la nota del plan lleva revisor=<modelo>:<esfuerzo>", () => {
 });
 
 // Registro de intentos (changes/prueba/runs.jsonl): una línea por intento; solo el intento final tiene terminacion.
-const CAMPOS_REGISTRO = ["ruta", "plan", "tramo", "fecha", "herramienta", "builder_modelo", "builder_ms", "verify_ms", "puerta", "puerta_ms", "revisor_ms", "resultado", "motivo_relanzamiento", "relanzamientos", "huella_inicio", "huella_fin", "clase", "paso", "resuelto_por", "senal", "terminacion"];
+const CAMPOS_REGISTRO = ["ruta", "plan", "tramo", "fecha", "herramienta", "builder_modelo", "builder_ms", "verify_ms", "puerta", "puerta_ms", "puerta_a", "revisor_ms", "resultado", "motivo_relanzamiento", "relanzamientos", "huella_inicio", "huella_fin", "clase", "paso", "resuelto_por", "senal", "terminacion"];
 function leerRuns(raiz) {
   const ruta = join(raiz, "changes/prueba/runs.jsonl");
   return existsSync(ruta) ? readFileSync(ruta, "utf8").split("\n").filter(Boolean).map(l => JSON.parse(l)) : null;
@@ -734,7 +734,7 @@ caso("puerta-faltante: sin una herramienta es no verificable y no bloquea", () =
 
 caso("puerta-verde: las tres herramientas pasan sin lista", () => {
   const p = puertaCon({
-    "kit-check.mjs": { code: 0, stdout: "A1 | ok | npm test | 12 pruebas\n", stderr: "" },
+    "kit-check.mjs": { code: 0, stdout: JSON.stringify({ filas: [{ id: "A1", estado: "pasa", comando: "npm test", exit: 0, cola: "12 pruebas", motivo: null }] }), stderr: "" },
     "kit-scope.mjs": SCOPE_OK,
     "kit-close.mjs": CLOSE_OK,
   });
@@ -747,34 +747,34 @@ caso("puerta-verde: las tres herramientas pasan sin lista", () => {
 
 caso("puerta-roja: falla de Scope y de verificación con lista exacta y motivo scope", () => {
   const p = puertaCon({
-    "kit-check.mjs": { code: 1, stdout: "A1 | falla | npm test | exit 1 | motivo: boom\n", stderr: "" },
+    "kit-check.mjs": { code: 1, stdout: JSON.stringify({ filas: [{ id: "A1", estado: "falla", comando: "npm test", exit: 1, cola: "boom", motivo: "exit 1, se esperaba 0" }] }), stderr: "" },
     "kit-scope.mjs": { code: 1, stdout: JSON.stringify({ filas: [{ nivel: "error", elemento: "src/x.js", mensaje: "fuera de Scope" }] }), stderr: "" },
     "kit-close.mjs": CLOSE_OK,
   });
   assert.equal(p.estado, "falla");
   assert.equal(p.bloquea, true);
   assert.equal(p.motivo, "scope");
-  assert.deepEqual(p.lista, ["A1: motivo: boom", "fuera de alcance: src/x.js"]);
+  assert.deepEqual(p.lista, ["A1: exit 1, se esperaba 0; boom (comando: npm test; exit 1)", "fuera de alcance: src/x.js"]);
   const texto = textoParaBuilder(p);
   assert.match(texto, /^La puerta mecánica \(kit-check, kit-scope, kit-close\) no pasó\./);
-  assert.match(texto, /^- A1: motivo: boom$/m);
+  assert.match(texto, /^- A1: exit 1, se esperaba 0; boom \(comando: npm test; exit 1\)$/m);
   assert.match(texto, /^- fuera de alcance: src\/x\.js$/m);
 });
 
 caso("puerta-roja-verify: solo kit-check falla y el motivo es verify", () => {
   const p = puertaCon({
-    "kit-check.mjs": { code: 1, stdout: "A3 | falla | npm test | motivo: x\n", stderr: "" },
+    "kit-check.mjs": { code: 1, stdout: JSON.stringify({ filas: [{ id: "A3", estado: "falla", comando: "npm test", exit: 1, cola: "", motivo: "motivo: x" }] }), stderr: "" },
     "kit-scope.mjs": SCOPE_OK,
     "kit-close.mjs": CLOSE_OK,
   });
   assert.equal(p.bloquea, true);
   assert.equal(p.motivo, "verify");
-  assert.deepEqual(p.lista, ["A3: motivo: x"]);
+  assert.deepEqual(p.lista, ["A3: motivo: x (comando: npm test; exit 1)"]);
 });
 
 caso("puerta-no-verificable: bloqueado no bloquea y va al revisor como no automatizable", () => {
   const p = puertaCon({
-    "kit-check.mjs": { code: 3, stdout: "A2 | bloqueado | npm test | sin cola\n", stderr: "" },
+    "kit-check.mjs": { code: 3, stdout: JSON.stringify({ filas: [{ id: "A2", estado: "bloqueado", comando: "npm test", exit: null, cola: "", motivo: "sin cola" }] }), stderr: "" },
     "kit-scope.mjs": SCOPE_OK,
     "kit-close.mjs": CLOSE_OK,
   });
@@ -813,7 +813,7 @@ caso("puerta-salida-2: uso o plan mal formado no bloquea y se nombra", () => {
 
 caso("A5 promptRevisor con el resultado de la puerta lo incluye; sin él no cambia", () => {
   const p = puertaCon({
-    "kit-check.mjs": { code: 3, stdout: "A2 | bloqueado | npm test | sin cola\n", stderr: "" },
+    "kit-check.mjs": { code: 3, stdout: JSON.stringify({ filas: [{ id: "A2", estado: "bloqueado", comando: "npm test", exit: null, cola: "", motivo: "sin cola" }] }), stderr: "" },
     "kit-scope.mjs": SCOPE_OK,
     "kit-close.mjs": CLOSE_OK,
   });

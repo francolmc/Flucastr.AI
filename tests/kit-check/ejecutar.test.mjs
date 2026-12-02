@@ -71,14 +71,14 @@ test("ambiguo: falta comando da no-automatizable (A4)", () => {
   assert.equal(r.estado, "no-automatizable");
 });
 
-test("salida: redactada y recortada a la cola de 20 líneas (A5)", () => {
-  const codigo = "for (let i = 1; i <= 30; i++) console.log(i === 30 ? 'API_KEY=supersecreto123' : 'linea ' + i)";
+test("salida: redactada y recortada a la cola de 40 líneas (A5)", () => {
+  const codigo = "for (let i = 1; i <= 50; i++) console.log(i === 50 ? 'API_KEY=supersecreto123' : 'linea ' + i)";
   const r = ejecutarFila(fila("exit 0", `node -e "${codigo}"`, { cwd: dir }), { timeoutMs: MS });
   assert.equal(r.estado, "pasa");
   const lineas = r.salida.split("\n");
-  assert.equal(lineas.length, 20);
+  assert.equal(lineas.length, 40);
   assert.equal(lineas[0], "linea 11");
-  assert.equal(lineas[19], "API_KEY=[redactado]");
+  assert.equal(lineas[39], "API_KEY=[redactado]");
   assert.equal(r.salida.includes("supersecreto123"), false);
 });
 

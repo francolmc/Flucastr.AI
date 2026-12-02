@@ -7,6 +7,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { correr, topeMs } from "./process.mjs";
+import { fingerprintTree } from "./tree-fingerprint.mjs";
 
 export const HERRAMIENTAS = ["kit-check.mjs", "kit-scope.mjs", "kit-close.mjs"];
 const DIR_POR_OMISION = fileURLToPath(new URL("../../runtime/", import.meta.url));
@@ -27,7 +28,7 @@ export function filasCheck(stdout) {
   return filas;
 }
 
-// Filas de kit-scope o kit-close con --json; null si la salida no es el JSON esperado.
+// Filas de kit-check --json, kit-scope y kit-close (`{"filas": […]}`); null si la salida no es ese JSON.
 function filasJson(stdout) {
   try {
     const j = JSON.parse(stdout);
@@ -42,9 +43,14 @@ function colaCorta(t) {
   return lineas.length ? lineas[lineas.length - 1].slice(0, 200) : "";
 }
 
+// Detalle de un A# en rojo: motivo y última línea de la cola (como la tabla de kit-check).
+function detalleCheck(f) {
+  return [f.motivo, f.estado === "falla" ? colaCorta(f.cola) : ""].filter(Boolean).join("; ") || "-";
+}
+
 // Convierte la salida de una herramienta en listas: lista (bloquea), noAuto (no bloquea) y avisos.
 function analizarSalida(nombre, r) {
-  const out = { nombre, codigo: r.status, lista: [], noAuto: [], avisos: [], alcance: false };
+  const out = { nombre, codigo: r.status, lista: [], noAuto: [], avisos: [], alcance: false, filasA: [] };
   if (r.error || r.status === null) {
     out.noAuto.push(`${nombre}: no terminó (${r.error ?? "sin código de salida"})`);
     return out;
@@ -55,9 +61,16 @@ function analizarSalida(nombre, r) {
   }
 
   if (nombre === "kit-check.mjs") {
-    for (const f of filasCheck(r.stdout)) {
-      if (f.estado === "falla") out.lista.push(`${f.id}: ${f.detalle}`);
-      else if (f.estado === "bloqueado" || f.estado === "no-automatizable") out.noAuto.push(`${f.id}: ${f.estado}`);
+    const filas = filasJson(r.stdout);
+    if (filas === null) {
+      out.noAuto.push(`${nombre}: salida sin JSON`);
+    } else {
+      // Evidencia por A#: comando, exit y cola de cada fila (sin la huella, que se añade al final).
+      out.filasA = filas.map(f => ({ id: f.id, estado: f.estado, comando: f.comando ?? null, exit: f.exit ?? null, cola: f.cola ?? "" }));
+      for (const f of filas) {
+        if (f.estado === "falla") out.lista.push(`${f.id}: ${detalleCheck(f)} (comando: ${f.comando}; exit ${f.exit ?? "-"})`);
+        else if (f.estado === "bloqueado" || f.estado === "no-automatizable") out.noAuto.push(`${f.id}: ${f.estado}`);
+      }
     }
   } else {
     const filas = filasJson(r.stdout);
@@ -89,10 +102,10 @@ function analizarSalida(nombre, r) {
 export function ejecutarPuerta({ planPath, raiz, tramo, dirHerramientas = DIR_POR_OMISION }) {
   const faltan = herramientasFaltantes(dirHerramientas);
   if (faltan.length) {
-    return { estado: "no_verificable", bloquea: false, motivo: null, lista: [], noAutomatizables: [`faltan: ${faltan.join(", ")}`], avisos: [], codigos: {} };
+    return { estado: "no_verificable", bloquea: false, motivo: null, lista: [], noAutomatizables: [`faltan: ${faltan.join(", ")}`], avisos: [], codigos: {}, filasA: [] };
   }
   const argumentos = {
-    "kit-check.mjs": [planPath, ...(tramo ? ["--segment", String(tramo)] : [])],
+    "kit-check.mjs": [planPath, ...(tramo ? ["--segment", String(tramo)] : []), "--json"],
     "kit-scope.mjs": [planPath, "--json"],
     "kit-close.mjs": [planPath, "--resultado", "DONE", "--json"],
   };
@@ -114,7 +127,10 @@ export function ejecutarPuerta({ planPath, raiz, tramo, dirHerramientas = DIR_PO
   const motivo = bloquea ? (resultados.some(r => r.alcance) ? "scope" : "verify") : null;
   const estado = bloquea ? "falla" : noAutomatizables.length ? "no_verificable" : "pasa";
   const codigos = Object.fromEntries(resultados.map(r => [r.nombre, r.codigo]));
-  return { estado, bloquea, motivo, lista, noAutomatizables, avisos, codigos };
+  // Evidencia por A# (kit-check): id, estado, comando, exit, cola y la huella del árbol al terminar las comprobaciones.
+  const huella = fingerprintTree(raiz);
+  const filasA = resultados.find(r => r.nombre === "kit-check.mjs")?.filasA.map(f => ({ ...f, huella })) ?? [];
+  return { estado, bloquea, motivo, lista, noAutomatizables, avisos, codigos, filasA };
 }
 
 // Texto que recibe el builder al relanzar por la puerta: la lista exacta de lo que falta.

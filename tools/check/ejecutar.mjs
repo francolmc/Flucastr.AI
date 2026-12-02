@@ -5,7 +5,7 @@ import { accionProtegida, META } from "../../scripts/permissions-hook.mjs";
 import { redactar, truncar } from "../progress/eventos.mjs";
 
 const TIMEOUT_POR_OMISION = 60_000;
-const LINEAS_COLA = 20;
+const LINEAS_COLA = 40;
 const LIMITE_SALIDA = 2000;
 
 // Solo se automatizan estas formas del texto «esperado». Lo demás no se ejecuta.

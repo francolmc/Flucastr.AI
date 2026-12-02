@@ -3,6 +3,8 @@
 // changes/<nombre>/runs.jsonl. No lanza procesos de modelos: reutiliza las funciones de tools/run/ que usa kit run.
 // uso: node scripts/kit-escalera.mjs <plan.md> (--salida <archivo> | --resuelto --revision-aprobada | --rectificar <fecha-ISO-UTC-completa>) [--paso 3|4] [--herramienta claude|pi|codex]
 //      [--tokens entrada,caché,salida] [--raiz <dir>]
+// Con --salida y DONE corre la puerta mecánica (kit-check, kit-scope, kit-close): verde registra «puerta» con la evidencia por A#
+// y no cierra (el cierre es --resuelto); roja es una falla de tarea con la lista exacta.
 // Salida: 0 con acción; 2 por uso o por una combinación no permitida.
 // El paso 3 (propuesta o --paso 3) exige antes el diagnóstico de capacidad en el plan: «Diagnóstico de capacidad (tramo N): 1) …; 2) …; 3) …; 4) …; 5) …».
 
@@ -17,6 +19,7 @@ import { CABECERA_DIAGNOSTICO, MAX_CONSEJO, MAX_DIAGNOSTICO, MAX_RELANZAMIENTOS,
 import { decisionesUsadas, handoff } from "../tools/run/handoff.mjs";
 import { conNivelSuperior } from "../tools/run/nivel.mjs";
 import { leerTokens, notaPaso4 } from "../tools/run/estimar.mjs";
+import { ejecutarPuerta, textoParaBuilder } from "../tools/run/puerta.mjs";
 import { crearResolucionModelos } from "../tools/model-resolution/models.mjs";
 import { casillasDelPlan } from "../observability/progress-watch.mjs";
 
@@ -147,7 +150,7 @@ async function main() {
     ruta: "completa",
     plan: a.plan, tramo: numTramo, fecha: new Date().toISOString(), herramienta: a.herramienta, builder_modelo: null,
     builder_ms: null, verify_ms: null, revisor_ms: null, resultado: null, motivo_relanzamiento: null, relanzamientos: h.usados,
-    huella_inicio: null, huella_fin: null, puerta: null, puerta_ms: null, clase: null, paso: h.paso, resuelto_por: null, senal: null,
+    huella_inicio: null, huella_fin: null, puerta: null, puerta_ms: null, puerta_a: null, clase: null, paso: h.paso, resuelto_por: null, senal: null,
     ...campos,
   });
 
@@ -169,10 +172,25 @@ async function main() {
     fallar(`no se puede leer ${a.salida} (${e.message})`);
   }
   const retorno = salida.split("\n").map((l) => l.trim()).find((l) => /^(DONE|PAUSED)\b/.test(l)) ?? "";
-  if (retorno.startsWith("DONE")) fallar("la salida dice DONE: el resultado final se registra con --resuelto tras la revisión", { conUso: false });
-
-  // Sin DONE ni PAUSED el texto cuenta como proceso muerto (clasificar lo lee con status 1).
-  const clas = clasificar({ origen: "builder", status: retorno ? 0 : 1, retorno, salida: ultimasLineas(salida) });
+  // DONE: la puerta mecánica corre aquí (es la entrada del flujo por subagente). Verde: evidencia por A# y sin cierre.
+  // Roja: falla de tarea con la lista exacta, por la misma escalera que un PAUSED de tarea.
+  let puertaA = null;
+  let textoError = salida;
+  let clas;
+  if (retorno.startsWith("DONE")) {
+    const pm = ejecutarPuerta({ planPath, raiz: a.raiz, tramo: numTramo });
+    puertaA = pm.filasA;
+    if (!pm.bloquea) {
+      const okPuerta = registrar(ruta, base({ resultado: "puerta", puerta: pm.estado, puerta_a: puertaA, paso: null, relanzamientos: null }));
+      console.log(`accion=puerta; estado=${pm.estado}`);
+      process.exit(okPuerta ? 0 : 1);
+    }
+    clas = { clase: "tarea", senal: "puerta" };
+    textoError = textoParaBuilder(pm);
+  } else {
+    // Sin DONE ni PAUSED el texto cuenta como proceso muerto (clasificar lo lee con status 1).
+    clas = clasificar({ origen: "builder", status: retorno ? 0 : 1, retorno, salida: ultimasLineas(salida) });
+  }
 
   // --paso 3 (aprobado por la persona): solo con la escalera agotada y sin un paso 3 previo con falla de tarea.
   const pasoTres = a.paso === 3;
@@ -206,13 +224,15 @@ async function main() {
     clase: clas.clase,
     paso,
     relanzamientos: usados,
-    motivo_relanzamiento: relanza ? motivoDeRelanzamiento(clas) : null,
+    motivo_relanzamiento: relanza ? (clas.senal === "puerta" ? "puerta" : motivoDeRelanzamiento(clas)) : null,
     senal: clas.senal,
+    puerta: puertaA ? "falla" : null,
+    puerta_a: puertaA,
   }));
 
   const lineas = [`clase=${clas.clase}; accion=${relanza ? "relanzar" : "devolver"}; paso=${paso}`];
   if (relanza && clas.clase === "tarea") {
-    lineas.push(handoff({ casillas: casillasDelPlan(planPath).casillas, decisiones: decisionesUsadas(texto), archivos: archivosTocados(a.raiz), error: salida }));
+    lineas.push(handoff({ casillas: casillasDelPlan(planPath).casillas, decisiones: decisionesUsadas(texto), archivos: archivosTocados(a.raiz), error: textoError }));
     if (paso === 2) lineas.push(`Consejo del planner:\n${consejo}`);
   }
   if (!relanza && clas.clase !== "tarea") lineas.push(diagnostico({ clase: clas.clase, senal: clas.senal }));
