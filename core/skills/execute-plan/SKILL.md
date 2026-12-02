@@ -31,6 +31,16 @@ In continuous mode, a check that fails twice for the same cause pauses (`motivo=
 
 Use the `Segment verification:` line for its check; if this is the plan's final segment, also run the complete *Verification*. Without `segment:`, the plan has one segment. When a story ends, leave a summary for the planner.
 
+## Ticket mode
+
+When the launch says `Execute ticket <path>`, the ticket replaces the plan and *Scope* for this run:
+
+- Read the ticket and `AGENTS.md` only. Never read `plan.md`, `tramo-N.md` or `exploracion.md`.
+- No branch steps: the planner created the branch before launch (D-07). Ignore `repos:` and `Branch:`.
+- Edit only the paths in the ticket's *Files you may edit*.
+- Write evidence to `tickets/evidencia-<n>.md` and notes to `tickets/notes.md`, never to `plan.md`.
+- Finish with the ticket's *Return* line (literal DONE or PAUSED, with its `plan=` and `segment=`).
+
 ## Execution loop
 
 For each `- [ ]` step, in order:

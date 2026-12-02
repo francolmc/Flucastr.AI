@@ -14,10 +14,15 @@ function contratoBuilder() {
 }
 
 // Cada invocación (también un relanzamiento) lleva el contrato completo delante de la línea de ejecución.
-function promptBuilder(planRel, tramo, ajuste) {
+// `ticketRel` (opcional, R05): con ticket la línea nombra solo el ticket y nunca la ruta del plan.
+function promptBuilder(planRel, tramo, ajuste, ticketRel) {
   const t = tramo ? ` (segment: ${tramo})` : "";
-  const base = `Execute plan ${planRel}${t} using the execute-plan skill. Respond with the return line.`;
-  const cuerpo = ajuste ? `${base}\n\nFix before continuing:\n${ajuste}` : base;
+  const base = ticketRel
+    ? `Execute ticket ${ticketRel} using the execute-plan skill. Respond with the return line.`
+    : `Execute plan ${planRel}${t} using the execute-plan skill. Respond with the return line.`;
+  // Con ticket, la ruta del plan sale también del texto de ajuste (retorno PAUSED previo, git status, resumen): el builder no la ve.
+  const ajusteSinPlan = ticketRel && ajuste ? ajuste.split(planRel).join("(plan)") : ajuste;
+  const cuerpo = ajusteSinPlan ? `${base}\n\nFix before continuing:\n${ajusteSinPlan}` : base;
   return `Builder contract:\n${contratoBuilder()}\n\n---\n${cuerpo}`;
 }
 

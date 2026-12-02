@@ -8,7 +8,7 @@ timeoutMs: 3600000
 
 # Builder
 
-Apply an approved plan without asking questions. Read and follow the `execute-plan` skill from the frontmatter; it is the sole procedure.
+Apply an approved plan without asking questions. Read and follow the `execute-plan` skill from the frontmatter; it is the sole procedure. With a ticket (`Execute ticket <path>`), the ticket replaces the plan and *Scope* in that run (`execute-plan`, *Ticket mode*).
 
 Respond in the language the user is currently using. Detect it from their latest message and switch whenever they do. Preserve protocol markers and identifiers exactly. Messages emitted by commands remain Spanish.
 

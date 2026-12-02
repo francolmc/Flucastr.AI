@@ -196,6 +196,14 @@ async function main() {
   }
   const tramo = fm.segment;
   const continuidad = fm.continuity === "continuous";
+  // R05 (D-01): con `tickets/` junto al plan, el builder recibe solo tickets/ticket-<n>.md (n = segment, o 1). Sin la carpeta, no cambia nada.
+  const archivoTicket = `ticket-${tramo ?? 1}.md`;
+  const carpetaTickets = join(dirname(planPath), "tickets");
+  const ticketRel = existsSync(carpetaTickets) ? join(dirname(planRel), "tickets", archivoTicket) : undefined;
+  if (ticketRel !== undefined && !existsSync(join(carpetaTickets, archivoTicket))) {
+    console.error(`error: falta ${ticketRel} (la carpeta tickets/ existe junto a ${planRel})`);
+    process.exit(2);
+  }
   const verificacion = comandoVerificacion(texto0);
   const pieza = tramo ? `segment=${tramo}; ` : "";
   const veredictoOut = (linea) => console.log(linea);
@@ -263,17 +271,17 @@ async function main() {
   let modeloPaso3 = null;
   let etiquetaPaso3 = null;
   let fallosVerificacion = new Set();
-  let prompt = promptBuilder(planRel, tramo, null);
+  let prompt = promptBuilder(planRel, tramo, null, ticketRel);
   if (pasoTres) {
     const ultimo = ultimoErrorDelPlan(texto0);
     const consejoTres = consejoDelPlan(texto0, tramo);
-    prompt = promptBuilder(planRel, tramo, `${ultimo}\n\n${textoHandoff({ planPath, raiz, error: ultimo })}${consejoTres ? `\n\nConsejo del planner:\n${consejoTres}` : ""}`);
+    prompt = promptBuilder(planRel, tramo, `${ultimo}\n\n${textoHandoff({ planPath, raiz, error: ultimo })}${consejoTres ? `\n\nConsejo del planner:\n${consejoTres}` : ""}`, ticketRel);
   } else if (consejo !== null) {
     // Relanzamiento 2 con el consejo: conserva el último error del plan y añade el handoff.
     relanzamientos++;
     pasoActual = 2;
     const ultimo = ultimoErrorDelPlan(texto0);
-    prompt = promptBuilder(planRel, tramo, `${ultimo}\n\n${textoHandoff({ planPath, raiz, error: ultimo })}\n\nConsejo del planner:\n${consejo}`);
+    prompt = promptBuilder(planRel, tramo, `${ultimo}\n\n${textoHandoff({ planPath, raiz, error: ultimo })}\n\nConsejo del planner:\n${consejo}`, ticketRel);
   }
   let final = null;
   // Intento en curso: se completa a medida que corre el builder, la verificación y el revisor.
@@ -293,7 +301,7 @@ async function main() {
       relanzamientos++;
       pasoActual = d.paso;
       const bloqueConsejo = d.paso === 2 ? `\n\nConsejo del planner:\n${consejo}` : "";
-      prompt = promptBuilder(planRel, tramo, `${cuerpo}${resumenParaRelanzar(planPath)}\n\n${textoHandoff({ planPath, raiz, error: cuerpo })}${bloqueConsejo}`);
+      prompt = promptBuilder(planRel, tramo, `${cuerpo}${resumenParaRelanzar(planPath)}\n\n${textoHandoff({ planPath, raiz, error: cuerpo })}${bloqueConsejo}`, ticketRel);
       return true;
     }
     if (d.accion === "consejo") {

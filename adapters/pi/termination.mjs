@@ -4,7 +4,8 @@ import { homedir } from "node:os";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { registrarTermino, validarRetorno } from "../../tools/run/termination.mjs";
 
-const MARCADOR = /^(?:Task: )?FLUCASTR-LAUNCH: plan=([^;\r\n]+); segment=(\d+); desde=(\d+)$/m;
+// `; ticket=<ruta>` es opcional (R05, D-06); el marcador sigue dando plan, tramo y desde.
+const MARCADOR = /^(?:Task: )?FLUCASTR-LAUNCH: plan=([^;\r\n]+); segment=(\d+); (?:ticket=[^;\r\n]+; )?desde=(\d+)$/m;
 
 export function extraerTexto(mensaje) {
   const contenido = mensaje?.content;
