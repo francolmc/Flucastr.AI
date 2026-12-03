@@ -1,0 +1,11 @@
+### Segment 1 — Story: la skill plan-change enseña la regla de cobertura
+Files: `core/skills/plan-change/references/cobertura.md`, `core/skills/plan-change/SKILL.md`
+WHEN el pedido supera 8 KB / 3 tramos THEN la skill manda detallar los primeros tramos y dejar el resto `pending` en el mismo plan (A1, A2)
+Acceptance:
+- A1: `core/skills/plan-change/references/cobertura.md` define: `## Request` numerado; `## Coverage` con columnas `item | scope | status | where`; estados `in segment`, `done`, `pending`, `dropped`; `dropped` solo por la persona con motivo en la fila; tramos hechos van a un archivo de tramo (tramo-N) con su fila en el índice; el planner informa una línea (totales y pendientes nombrados) al pedir aprobación y al cerrar; un plan con `pending` no va a `changes/done/` y sigue con el siguiente `segment:`; solo el planner edita Coverage; marca `cobertura: 1`, planes sin ella siguen válidos; sin `## Alcance`. Check `for t in '## Request' '## Coverage' 'in segment' pending dropped 'tramo-N' 'cobertura: 1' 'changes/done'; do grep -q -- "$t" core/skills/plan-change/references/cobertura.md || echo FALTA $t; done`; expect sin salida.
+- A2: core/skills/plan-change/SKILL.md ≤ 6144 B, nombra `core/skills/plan-change/references/cobertura.md`, ya no contiene «split the work into two plans» y dice que el resto queda `pending` en el mismo plan. Check `node --test tests/context-size/*.test.mjs && ! grep -q 'split the work into two plans' core/skills/plan-change/SKILL.md`; expect exit 0.
+TODO:
+- [ ] Crear `core/skills/plan-change/references/cobertura.md` con la regla completa de A1, concisa, en inglés operativo (A1). Check: el bucle de A1; expect sin salida.
+- [ ] En core/skills/plan-change/SKILL.md, reemplazar «Beyond that, split the work into two plans» por el comportamiento nuevo y nombrar `core/skills/plan-change/references/cobertura.md` en References (A2). Check: grep de A2; expect sin coincidencias.
+- [ ] Recortar redacción redundante de core/skills/plan-change/SKILL.md hasta ≤ 6144 B sin quitar frases que exigen pruebas (A2). Check: `node --test tests/context-size/*.test.mjs tests/contracts/*.test.mjs`; expect exit 0.
+Segment verification: `node --test tests/context-size/*.test.mjs tests/contracts/*.test.mjs` — level 1; exit 0; covers A1, A2.
