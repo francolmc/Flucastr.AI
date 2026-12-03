@@ -37,5 +37,8 @@ Rules:
 - A finished tramo goes to its own `tramo-N.md` in the change folder, with one row in the index.
 - Only the planner edits Coverage, and only at its review. The builder never edits it.
 - A plan with any `pending` row does not go to `changes/done/`. It continues with its next `segment:`.
+- A# convention: the `scope` cell names the criteria the row covers (for example `A1, A2`); a row with no criteria uses `—`.
+
+Review: `node scripts/review-plan.mjs <plan>` prints `cobertura:` warnings for a plan with the marker (missing item row, invalid status, A# with no row, `dropped` without a reason, missing section). Fix each one in the plan. Only the person can set `dropped`: when a warning needs it, ask them, and never set it yourself.
 
 Report: when the planner asks for approval and when it closes, it writes one line with the totals by status and the pending items by number, for example `Coverage: 5 done, 1 in segment, 2 pending (items 7, 8).`

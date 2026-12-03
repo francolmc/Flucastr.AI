@@ -427,3 +427,35 @@ describe("D-05: el cierre cuenta tramos en state.json, no casillas", () => {
     assert.equal(hay(inf, "error", /1 casillas pendientes/), true);
   });
 });
+
+describe("A4: cobertura con pending no cierra", () => {
+  // Plan con «cobertura: 1» (o sin él) y una tabla Coverage con las filas dadas.
+  function conCobertura(texto, filas, marcador = true) {
+    return texto
+      .replace("type: code", `${marcador ? "cobertura: 1\n" : ""}type: code`)
+      .replace("## Steps", `## Coverage\n| item | scope | status | where |\n|------|-------|--------|-------|\n${filas.join("\n")}\n\n## Steps`);
+  }
+  const FILAS_PENDIENTE = ["| 1 | A1 | done | tramo-1.md |", "| 2 | — | pending | segment 2 |"];
+  const FILAS_HECHAS = ["| 1 | A1 | done | tramo-1.md |", "| 2 | — | done | tramo-2.md |"];
+
+  test("con cobertura: 1 y una fila pending da error y no cierra", () => {
+    const inf = revisarCierre(conCobertura(plan({ status: "done" }), FILAS_PENDIENTE), [], { resultado: "DONE" });
+    assert.equal(hay(inf, "error", /pending/), true);
+    assert.equal(inf.codigo, 1);
+  });
+
+  test("con cobertura: 1 y sin pending cierra igual que sin el marcador", () => {
+    const base = plan({ status: "done" });
+    const sin = revisarCierre(base, [], { resultado: "DONE" });
+    const con = revisarCierre(conCobertura(base, FILAS_HECHAS), [], { resultado: "DONE" });
+    assert.equal(hay(con, "error", /pending/), false);
+    assert.equal(con.codigo, sin.codigo);
+    assert.equal(con.codigo, 0);
+  });
+
+  test("sin el marcador, una fila pending no cambia el cierre", () => {
+    const inf = revisarCierre(conCobertura(plan({ status: "done" }), FILAS_PENDIENTE, false), [], { resultado: "DONE" });
+    assert.equal(hay(inf, "error", /pending/), false);
+    assert.equal(inf.codigo, 0);
+  });
+});
