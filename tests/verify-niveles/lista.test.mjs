@@ -1,5 +1,6 @@
-// A4 (P19): la lista de pasos no cambia: tools/verify/areas.json tiene los mismos 39 ids (sin importar el orden) que
-// la línea base (changes/P19-verify-por-niveles/pasos-antes.txt) y que las llamadas «paso» de ./verify y sus scripts.
+// A4 (P19): la lista de pasos no cambia salvo lo añadido después: tools/verify/areas.json tiene los mismos ids (sin importar
+// el orden) que la línea base de P19 (changes/done/P19-verify-por-niveles/pasos-antes.txt, 39 pasos) más el 30 (P22),
+// y que las llamadas «paso» de ./verify y sus scripts.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -8,8 +9,9 @@ import { RAIZ } from './clon.mjs';
 
 const leer = (rel) => readFileSync(path.join(RAIZ, rel), 'utf8');
 const idsAreas = () => JSON.parse(leer('tools/verify/areas.json')).pasos.map((p) => p.id);
-const idsBaseline = () => leer('changes/P19-verify-por-niveles/pasos-antes.txt')
+const idsBaseline = () => leer('changes/done/P19-verify-por-niveles/pasos-antes.txt')
   .split('\n').map((l) => l.match(/^== (\S+)\.$/)).filter(Boolean).map((m) => m[1]);
+const BASE_P19 = 39;
 const idsEnVerify = () => {
   const archivos = ['verify', ...readdirSync(path.join(RAIZ, 'tools', 'verify'))
     .filter((f) => f.endsWith('.sh')).map((f) => path.join('tools', 'verify', f))];
@@ -20,10 +22,12 @@ const idsEnVerify = () => {
   return ids;
 };
 
-test('A4: areas.json tiene los 39 pasos de la línea base', () => {
+test('A4: areas.json tiene los 39 pasos de la línea base de P19 y el 30 de P22', () => {
   const base = idsBaseline();
-  assert.equal(base.length, 39, `la línea base tiene ${base.length} pasos`);
-  assert.deepEqual([...idsAreas()].sort(), [...base].sort());
+  assert.equal(base.length, BASE_P19, `la línea base tiene ${base.length} pasos`);
+  const esperados = [...base, '30'];
+  assert.equal(esperados.length, 40);
+  assert.deepEqual([...idsAreas()].sort(), [...esperados].sort());
 });
 
 test('A4: cada paso de la lista se llama en ./verify o en sus scripts, y ninguno sobra', () => {

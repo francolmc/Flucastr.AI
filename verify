@@ -146,5 +146,10 @@ if paso 29 "memoria de lecciones: tests/lessons/*.test.mjs (revisor y límite de
   node --test tests/lessons/*.test.mjs || fallo "29: pruebas de la memoria de lecciones no pasaron"
 fi
 
+# 30. matriz de agentes: casos fijos, oracles, armador y preparación de repos (changes/P22-matriz-tres-agentes, segmento 1)
+if paso 30 "matriz de agentes: tests/evals-lanzamiento/*.test.mjs (casos, oracles y armador)"; then
+  node --test tests/evals-lanzamiento/*.test.mjs || fallo "30: pruebas de la matriz de agentes no pasaron"
+fi
+
 paso_fin
 echo "VERIFY OK"

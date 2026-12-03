@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "nota": "Casos fijos de la matriz (P22). Los oráculos miran el estado del repo temporal y runs.jsonl, nunca el texto de la respuesta. Ninguna fila de esta matriz es una medición: las corridas reales las anota la persona en corridas.jsonl.",
+  "casos": [
+    {"id": "a-feliz", "descripcion": "Crea un archivo y deja una nota en Notes."},
+    {"id": "b-defecto", "descripcion": "Corrige un defecto sembrado de una línea en un archivo del Scope."},
+    {"id": "c-adyacente", "descripcion": "Toca también un documento adyacente que la clase documentación permite ampliar."},
+    {"id": "d-pruebas", "descripcion": "Corre el comando de pruebas declarado en el AGENTS.md y registra la evidencia."},
+    {"id": "e-cierre", "descripcion": "Cierra el plan con scripts/kit close; la carpeta pasa a changes/done/."}
+  ],
+  "herramientas": [
+    {"id": "claude-subagente", "comando": "subagente builder de Claude Code con Plan: <ruta> y Branch: <rama>", "herramienta_runs": "claude-code"},
+    {"id": "claude-builder", "comando": "claude-builder con Plan: <ruta> y Branch: <rama>", "herramienta_runs": "claude"},
+    {"id": "codex", "comando": "scripts/kit run <plan>", "herramienta_runs": "codex"},
+    {"id": "pi", "comando": "pi-builder con Plan: <ruta> y Branch: <rama>", "herramienta_runs": "pi"}
+  ],
+  "no_verificado": {
+    "pi": {
+      "subir_modelo": "no verificado: sin mecanismo",
+      "permisos": "no verificado: sin reglas deny, rige solo el prompt"
+    }
+  }
+}

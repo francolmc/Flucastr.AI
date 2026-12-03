@@ -24,6 +24,10 @@ La autoprueba usa un ejecutable `codex` falso, fixtures y resultados temporales,
 
 El [piloto offline](arquitectura-cambios/README.md) contiene cuatro casos y tres presentaciones de contexto para una comparación futura con modelos pequeños. Su autoprueba valida los oráculos y controles sintéticos, pero no ejecuta modelos ni mide qué formato funciona mejor.
 
+## Matriz de agentes
+
+La [matriz de agentes](../docs/evaluaciones/matriz-agentes.md) (P22) tiene cinco casos fijos en `evals/lanzamiento/matriz/`, con su oráculo y su plantilla. Sus pruebas (`tests/evals-lanzamiento/`) no llaman a modelos ni a la red; las filas medidas las anota la persona en `corridas.jsonl`.
+
 ## Banco del builder
 
 El [banco del builder](builder/README.md) calibra un corpus de tramos históricos, corre una variante con semilla fija y compara dos corridas pareadas. Sus pruebas (`tests/evals-builder/`) no llaman a Codex ni a la red y forman parte de `./verify`.
