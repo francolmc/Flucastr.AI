@@ -1,9 +1,11 @@
+# Listas de reglas: fuera de `if paso 6` para que los pasos 6b y 7 las vean también cuando el paso 6 sale reutilizado.
+REGLAS_DENY=("Read(./.env)" "Read(./.env.*)" "Read(./**/.env)" "Read(./**/.env.*)" "Read(./.ssh/**)" "Read(./.aws/**)" "Read(./**/.ssh/**)" "Read(./**/.aws/**)" "Read(~/.ssh/**)" "Read(~/.aws/**)" "Read(./**/*.pem)" "Read(./**/*.key)" "Read(./**/*.p12)" "Read(./**/*.pfx)" "Read(./**/id_rsa)" "Read(./**/id_ed25519)" "Read(./**/id_ecdsa)" "Bash(git commit *)" "Bash(git push *)" "Bash(git merge *)" "Bash(gh pr create *)" "Bash(gh pr merge *)" "Bash(git * commit *)" "Bash(git * push *)" "Bash(bash -c *)" "Bash(sh -c *)" "Bash(zsh -c *)" "Bash(git -c * merge *)")
+REGLAS_DENY_NUEVAS=("Read(./**/.env)" "Read(./**/.env.*)" "Read(./.ssh/**)" "Read(./.aws/**)" "Read(./**/.ssh/**)" "Read(./**/.aws/**)" "Read(~/.ssh/**)" "Read(~/.aws/**)" "Read(./**/*.pem)" "Read(./**/*.key)" "Read(./**/*.p12)" "Read(./**/*.pfx)" "Read(./**/id_rsa)" "Read(./**/id_ed25519)" "Read(./**/id_ecdsa)" "Bash(git * commit *)" "Bash(git * push *)" "Bash(bash -c *)" "Bash(sh -c *)" "Bash(zsh -c *)" "Bash(git -c * merge *)")
+
 # 6. reglas deny del proyecto: install.sh y uninstall.sh reales, con un HOME temporal por escenario
 if paso 6 "reglas deny del proyecto (instalar, reinstalar, desinstalar, JSON roto)"; then
 T6=$(mktemp -d) || fallo "no pude crear el temporal"
 trap '[ -n "${T6:-}" ] && rm -rf "$T6"' EXIT
-REGLAS_DENY=("Read(./.env)" "Read(./.env.*)" "Read(./**/.env)" "Read(./**/.env.*)" "Read(./.ssh/**)" "Read(./.aws/**)" "Read(./**/.ssh/**)" "Read(./**/.aws/**)" "Read(~/.ssh/**)" "Read(~/.aws/**)" "Read(./**/*.pem)" "Read(./**/*.key)" "Read(./**/*.p12)" "Read(./**/*.pfx)" "Read(./**/id_rsa)" "Read(./**/id_ed25519)" "Read(./**/id_ecdsa)" "Bash(git commit *)" "Bash(git push *)" "Bash(git merge *)" "Bash(gh pr create *)" "Bash(gh pr merge *)" "Bash(git * commit *)" "Bash(git * push *)" "Bash(bash -c *)" "Bash(sh -c *)" "Bash(zsh -c *)" "Bash(git -c * merge *)")
-REGLAS_DENY_NUEVAS=("Read(./**/.env)" "Read(./**/.env.*)" "Read(./.ssh/**)" "Read(./.aws/**)" "Read(./**/.ssh/**)" "Read(./**/.aws/**)" "Read(~/.ssh/**)" "Read(~/.aws/**)" "Read(./**/*.pem)" "Read(./**/*.key)" "Read(./**/*.p12)" "Read(./**/*.pfx)" "Read(./**/id_rsa)" "Read(./**/id_ed25519)" "Read(./**/id_ecdsa)" "Bash(git * commit *)" "Bash(git * push *)" "Bash(bash -c *)" "Bash(sh -c *)" "Bash(zsh -c *)" "Bash(git -c * merge *)")
 
 # Cada escenario: $T6/<nombre>/home (con .claude, para que Claude Code se detecte) y $T6/<nombre>/proj
 nuevo_escenario() { mkdir -p "$T6/$1/home/.claude" "$T6/$1/proj/.claude"; }
