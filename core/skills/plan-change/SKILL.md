@@ -9,7 +9,7 @@ The plan is the full handoff to a context-free builder. Explore with evidence (n
 
 ## Template
 
-`changes/<name>/plan.md`. Start from `templates/plan.md` (relative to this skill); `references/template.md` is an identical copy and the field guide.
+`changes/<name>/plan.md`. Start from `templates/plan.md`; `references/template.md` is an identical copy and the field guide.
 
 ```markdown
 ---
@@ -37,8 +37,7 @@ type: code   # docs: only documents
 ## Steps
 ```
 
-New plans use `format: 2`, the short template in `references/template.md`: only Goal, Scope, Verification, and Steps are required; each segment needs Files, A# with a command, TODO, and Segment verification. Otherwise every heading and field is required. Optional fields serve high-risk A# or add useful information.
-
+New plans use `format: 2`, the short template in `references/template.md`: only Goal, Scope, Verification, and Steps are required; each segment needs Files, A# with a command, TODO, and Segment verification. Otherwise every heading and field is required.
 For code plans, `## Exploration` inventories `Superficie:` as `Cambia`, `Puede cambiar`, and `No tocar`. Trace product paths to importers, tests, wrappers, docs, verification scripts, and byte caps. Classify evidenced paths; state exclusions, not time limits. In `## Scope`, optional `Scope ampliable para <clase>:` lines list user-approved backticked paths or globs; classes: `pruebas`, `inventarios`, `envoltorios`, `documentación`, `registros del cambio`.
 
 Under `## Steps`, each story is a `### Segment N — Story: <outcome>`, dependencies first:
@@ -68,7 +67,7 @@ End the file with these sections, written by the builder:
 ## Notes
 ```
 
-Also write `changes/<name>/decisions.md` (one row per resolved decision) and `notes.md` (`references/records.md`). The plan cites decisions by ID and never restates them.
+Also write `changes/<name>/decisions.md` and `notes.md` (`references/records.md`). The plan cites decisions by ID and never restates them.
 
 ## Segment rules
 
@@ -79,16 +78,17 @@ Also write `changes/<name>/decisions.md` (one row per resolved decision) and `no
 
 ## Short Plans by Default
 
-- At most 8 KB and 3 segments per plan; `review-plan` enforces both. Beyond that, split the work into two plans. A line `Excepción de tamaño: <reason>` with a non-empty reason raises the cap to 12 KB.
+- At most 8 KB and 3 segments per plan; `review-plan` enforces both. Beyond that, the rest stays `pending` in the same plan (`core/skills/plan-change/references/cobertura.md`). A line `Excepción de tamaño: <reason>` with a non-empty reason raises the cap to 12 KB.
 - Two changes in one request: ask the user their order before writing.
 - Verify only what you touch and its direct dependents: for each A#, the happy path and that criterion's edges.
 
 ## References
 
-Read only what applies:
+Read what applies:
 
 - `references/template.md`: short template (`format: 2`, the default).
 - `references/ticket.md`: `format: 3` tickets (`ticket-<name>.md`).
+- `core/skills/plan-change/references/cobertura.md`: Request and Coverage.
 - `references/rules.md`: before writing a plan: scope, `base:`, executor test, assumptions, durations, states.
 - `references/segments.md`: two or more segments, `tramo-N.md`, `/compact`, `Resuelto:`, continuity and sensitivity tests.
 - `references/verification.md`: choosing Verification levels (`Comprobación rápida`, Level 2), `type: docs`, risk.

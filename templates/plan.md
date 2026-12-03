@@ -8,6 +8,7 @@ Write `changes/<name>/plan.md` (a short lowercase name with hyphens):
 ---
 status: draft
 format: 2
+cobertura: 1
 branch: feature/<name>
 base: <branch>   # optional; without it, the remote's main branch
 repos: [<folder>, ...]
@@ -20,6 +21,16 @@ type: code   # docs if the change only touches documents
 
 ## Goal
 One or two sentences: what will work and for whom.
+
+## Request
+1. <lo pedido, en palabras de la persona>
+
+## Coverage
+| item | scope | status | where |
+|------|-------|--------|-------|
+| 1 | <qué cubre la fila> | in segment | segment 1 |
+
+Statuses: `in segment`, `done`, `pending`, `dropped`. Pending items stay here; the planner updates this table.
 
 ## Exploration (optional)
 For code plans, add a `Superficie:` inventory grouped as `Cambia`, `Puede cambiar`, and `No tocar`. Include evidenced importers/consumers, tests, wrappers, docs, verification scripts, and byte caps.

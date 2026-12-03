@@ -55,10 +55,12 @@ Lo de la v1 está en `old/v1/` (`legacy/`, `definitions/`, `features/`, `pruebas
 
 `old/v1/registro/` no se lee salvo pedido explícito de la persona usuaria. `pruebas/.temporales/` (3,9 GB, ignorado por git) no se borra ni se mueve sin pedido.
 
+- Cobertura de alcance: un plan con `cobertura: 1` trae `## Request` (lo pedido, numerado) y `## Coverage` (filas `in segment`, `done`, `pending` o `dropped`). El formato está en `core/skills/plan-change/references/cobertura.md` y las reglas del planner en `core/references/planner/cobertura.md`. El planner informa totales al pedir aprobación y al cerrar; un plan con filas `pending` no pasa a `changes/done/` y sigue con su siguiente `segment:`. Solo el planner edita Coverage, y solo la persona marca `dropped`.
+
 ## Piso de contexto del planner
 
-- Tamaños: `core/skills/plan-change/SKILL.md` ≤ 6144 bytes (4366 hoy); `core/agents/planner.md` ≤ 8192 (8191 hoy); `AGENTS.md` ≤ 6144 (4434 hoy). Los comprueba `tests/context-size/sizes.test.mjs` (paso 23 de `./verify`).
-- Referencias del planner en `core/references/planner/`: `progress-report.md`, `paused-and-interrupted.md`, `codex-waits.md`, `review-extras.md` y `planning.md`. `core/agents/planner.md` las nombra por archivo y el planner las lee solo cuando las necesita; `sizes.test.mjs` comprueba que existan.
+- Tamaños: `core/skills/plan-change/SKILL.md` ≤ 6144 bytes (4366 hoy); `core/agents/planner.md` ≤ 8192 (8186 hoy); `AGENTS.md` ≤ 6144 (4434 hoy). Los comprueba `tests/context-size/sizes.test.mjs` (paso 23 de `./verify`).
+- Referencias del planner en `core/references/planner/`: `cobertura.md`, `progress-report.md`, `paused-and-interrupted.md`, `codex-waits.md`, `review-extras.md` y `planning.md`. `core/agents/planner.md` las nombra por archivo y el planner las lee solo cuando las necesita; `sizes.test.mjs` comprueba que existan.
 - Referencias de `plan-change` en `core/skills/plan-change/references/`: `template.md`, `rules.md`, `segments.md` y `verification.md`; `SKILL.md` las nombra y la prueba comprueba que existan.
 - Herramientas excluidas del planner en Claude Code (`disallowedTools` en la cabecera de `core/agents/planner.md`): `Artifact`, `ScheduleWakeup`, `SendFeedback` y `ReportFindings`. Pi no recibe esa clave: `adapters/pi/agent-tools.mjs` la quita de la cabecera. Los plugins y conectores de la persona usuaria no los controla el kit.
 - Hook tras compactar: entrada `SessionStart` con matcher `compact`, que ejecuta `node "$(cat "$HOME/.flucastr-ai/raiz")/scripts/after-compact.mjs"`. La ruta instalada es un envoltorio de compatibilidad para `memory/after-compact.mjs`. Claude Code la guarda en `.claude/settings.local.json`; Codex, en `.codex/hooks.json`, y pide aprobarla la primera vez. La instala `install.sh --project` (`adapters/shared/compact-hook.mjs`, `tools/install/compact-hook.sh`).
