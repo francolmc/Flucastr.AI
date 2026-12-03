@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Punto de entrada único del kit: `scripts/kit <subcomando> [argumentos…]`.
 // Reenvía al destino del subcomando con sus argumentos; salida y código son los del destino (stdio heredado).
-// Subcomandos: run, await, check, scope, close, escalera, evidence, report, ventanas, doctor, estado. Ver --help.
+// Subcomandos: run, await, check, scope, close, escalera, evidence, report, ventanas, doctor, estado, matriz. Ver --help.
 // SIGINT, SIGTERM y SIGHUP se reenvían al hijo; si el hijo muere por señal, kit muere por la misma señal.
 import { spawn } from "node:child_process";
 import { dirname, resolve } from "node:path";
@@ -23,6 +23,7 @@ const DESTINOS = {
   ventanas: ["scripts/resolver.mjs", "ventanas"],
   doctor: ["runtime/kit-doctor.mjs"],
   estado: ["scripts/kit-status.mjs", "--linea"],
+  matriz: ["runtime/kit-matriz.mjs"],
 };
 
 const USO = `Uso: scripts/kit <subcomando> [argumentos…]
@@ -39,6 +40,7 @@ Subcomandos:
   ventanas   ventana efectiva por proyecto, herramienta y agente (resolver)
   doctor     diagnostica la instalación del kit en un proyecto (kit-doctor)
   estado     una línea de estado de un plan: tramo, paso, A#, actividad (kit-status --linea)
+  matriz     tabla de la matriz de agentes de P22 en Markdown (kit-matriz)
 `;
 
 // Lanza el destino y reenvía las señales. Devuelve el código de salida o la señal con que murió.
