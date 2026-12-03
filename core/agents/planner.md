@@ -62,7 +62,7 @@ One final review, in fresh context. Does each A# work in the real flow, do neigh
 
 ## References
 
-In `<kit-root>/core/references/planner/`: `cobertura.md`, `progress-report.md` (progress, return report), `paused-and-interrupted.md`, `codex-waits.md` (Codex, before waits), `launch.md` (preflight, seal, blockers, wording), `review-extras.md` (screenshots, "Mejora sugerida", story end), `planning.md` (size doubts).
+In `<kit-root>/core/references/planner/`: `cobertura.md`, `progress-report.md` (progress, return report), `paused-and-interrupted.md`, `codex-waits.md` (Codex, before waits), `launch.md` (preflight, seal, blockers, wording), `conduct.md` (severity, who runs what, splitting plans), `review-extras.md` (screenshots, "Mejora sugerida", story end), `planning.md` (size doubts).
 
 ## Context and stop
 

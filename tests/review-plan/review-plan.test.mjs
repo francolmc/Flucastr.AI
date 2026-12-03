@@ -301,6 +301,35 @@ test('A1 checks root files and indented criterion continuations against scope', 
   assert.match(run(file).stdout, /fuera de Files\/Scope\/Scope ampliable: «src\/outside\.js»/);
 }));
 
+test('A1 routes inside executable commands are not checked against Files/Scope; routes in prose still are', async () => temporary(async (dir) => {
+  const file = path.join(dir, 'plan.md');
+  const source = '---\ntype: code\n---\n## Exploration\nSuperficie: inventario.\n\n## Scope\n`src/`\n\n## Steps\n### Segment 1\nFiles: `src/a.js`\n- A1: verificar el resultado; check `node scripts/sync.mjs other/x.js`; expect exit 0.\n- [ ] Cambiar `src/a.js` (A1). Check: `node --check src/a.js`\n';
+  await writeFile(file, source);
+  const limpio = run(file);
+  assert.equal(limpio.status, 0, limpio.stdout);
+  assert.equal(limpio.stdout, '');
+  await writeFile(file, source.replace('check `node scripts/sync.mjs other/x.js`', 'revisar `other/x.js`'));
+  assert.match(run(file).stdout, /fuera de Files\/Scope\/Scope ampliable: «other\/x\.js»/);
+}));
+
+test('a bare A# in TODO prose is not a criterion; only parenthesized ids count', async () => temporary(async (dir) => {
+  const file = path.join(dir, 'prosa.md');
+  await writeFile(file, newStoryPlan().replace('Update `src/a.js` (A1).', 'Update `src/a.js` (A1), as test A8 exercises it.'));
+  const result = run(file);
+  assert.equal(result.status, 0, result.stdout);
+  assert.equal(result.stdout, '');
+}));
+
+test('the size cap ignores ## Evidence and ## Notes, which the builder writes', async () => temporary(async (dir) => {
+  const file = path.join(dir, 'plan.md');
+  const valid = `## Steps\n- [ ] Editar \`src/a.js\`. Check: \`node --check src/a.js\`\n`;
+  const construido = `## Evidence\n- ${'x'.repeat(5000)}\n## Notes\n- ${'y'.repeat(5000)}\n`;
+  await writeFile(file, valid + construido);
+  assert.equal(run(file).status, 0, 'Evidence y Notes no cuentan para el tope');
+  await writeFile(file, valid + construido.replace('## Evidence', '## Otro').replace('## Notes', '## Mas'));
+  assert.match(run(file).stdout, /plan\.md:1:.*8192 bytes/);
+}));
+
 test('A2 new segment without A# criteria warns', async () => temporary(async (dir) => {
   const file = path.join(dir, 'sin-a.md');
   await writeFile(file, newStoryPlan().replace(/Acceptance:\n- A1:[^\n]*\n/, ''));

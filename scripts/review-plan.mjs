@@ -78,9 +78,17 @@ const formatoCorto = async (file, source) => {
 };
 
 // D-03: sin razón, tope 8192 bytes; con «Excepción de tamaño: <razón>», tope 12288.
+// El tope de tamaño mide lo que escribe el planner: ## Evidence y ## Notes los llena el builder durante la ejecución.
+const writtenByPlanner = (source) => {
+  let skip = false;
+  return source.split(/\r?\n/).filter((line) => {
+    if (/^##\s+/.test(line)) skip = /^##\s+(?:Evidence|Notes)\s*$/i.test(line);
+    return !skip;
+  }).join('\n');
+};
 const sizeWarnings = (source, file) => {
   const hasException = source.split(/\r?\n/).some((line) => /^\s*Excepción de tamaño\s*:\s*\S/i.test(line));
-  const size = Buffer.byteLength(source, 'utf8');
+  const size = Buffer.byteLength(writtenByPlanner(source), 'utf8');
   if (hasException && size > 12288) return [`${file}:1: el plan supera 12288 bytes incluso con «Excepción de tamaño»; parte el cambio`];
   if (!hasException && size > 8192) return [`${file}:1: el plan supera 8192 bytes; parte el cambio o declara «Excepción de tamaño: <razón>»`];
   return [];
@@ -207,7 +215,9 @@ function analyze(source, file, corto = false, planDeCodigo = false, superficieVa
         if (/^\s*(?:[-*]\s*)?(?:Acceptance\s+)?A\d+\s*:/i.test(line)) {
           for (let i = offset + 1; i < relevant.length && /^\s+\S/.test(relevant[i]) && !/^\s*(?:[-*]\s*)?(?:Acceptance\s+)?A\d+\s*:|^\s*-\s*\[/i.test(relevant[i]); i++) block.push(relevant[i]);
         }
-        for (const route of criterionPaths(block.join('\n')).filter((candidate) => !candidate.endsWith('/'))) {
+        // Una orden ejecutable (`node scripts/x.mjs`, `npm --prefix dir test`) solo se corre: sus rutas no son archivos a editar.
+        const sinOrdenes = block.join('\n').replace(/`([^`]+)`/g, (span, contenido) => (COMMAND_RE.test(contenido.trim()) ? ' ' : span));
+        for (const route of criterionPaths(sinOrdenes).filter((candidate) => !candidate.endsWith('/'))) {
           const inside = allowed.some((candidate) => candidate === route || candidate.endsWith('/') && route.startsWith(candidate));
           if (!inside) warn(chunk.start + offset + 1, `ruta de A# fuera de Files/Scope/Scope ampliable: «${route}»`);
         }
@@ -234,7 +244,9 @@ function analyze(source, file, corto = false, planDeCodigo = false, superficieVa
       if (!/^\s*-\s*\[[ xX]\]/m.test(chunkText)) warn(chunkLine, 'historia nueva: falta TODO con pasos en casillas');
       const criteria = [...chunkText.matchAll(/^\s*(?:[-*]\s*)?(?:Acceptance\s+)?A(\d+)\s*:/gim)].map((match) => `A${match[1]}`);
       const behaviorCriteria = [...chunkText.matchAll(/\bWHEN\b[\s\S]*?\bTHEN\b[^\n]*?\b(A\d+)\b/gim)].map((match) => match[1]);
-      const todoCriteria = [...chunkText.matchAll(/^\s*-\s*\[[ xX]\].*?\b(A\d+)\b/gim)].map((match) => match[1]);
+      // Solo cuentan los ids entre paréntesis, p. ej. «(A1)» o «(A1, A2)»; un «prueba A8» en prosa no es un criterio.
+      const todoCriteria = [...chunkText.matchAll(/^\s*-\s*\[[ xX]\].*$/gim)].flatMap((linea) =>
+        [...linea[0].matchAll(/\(\s*(A\d+(?:\s*(?:,|;|y|and)\s*A\d+)*)\s*\)/g)].flatMap((grupo) => grupo[1].match(/A\d+/g)));
       if (criteria.length === 0) warn(chunkLine, 'historia nueva: falta al menos un criterio A#');
       if (corto) {
         relevant.forEach((line, offset) => {

@@ -2,6 +2,7 @@
 <Una frase: qué es.>
 
 idioma: <idioma de la persona>
+aprobacion: <por-plan (por defecto) | por-prompt>   # opcional; por-prompt: un plan derivado de un prompt ya aprobado nace approved y la evidencia se aprueba una vez al cerrar la cadena
 
 repos:
   - ruta: <carpeta del repo hijo>
@@ -14,6 +15,14 @@ repos:
 - Correr en local: `...` (opcional)
 - Servicio: `...` (opcional)
 - Acceptance: `...` (opcional)
+
+## Quién ejecuta qué
+| Acción | Dónde corre | Quién | Qué demuestra |
+|--------|-------------|-------|---------------|
+| migraciones | <despliegue, local, ...> | <servidor / agente / persona> | <o —> |
+| verificación (`./verify`) | <local, Docker, ...> | <agente / persona> | <qué comprueba> |
+| despliegue | <servidor> | <persona> | — |
+| secretos | — | <persona> | — |
 
 ## Reglas
 - <Restricción no obvia del código, 1.>

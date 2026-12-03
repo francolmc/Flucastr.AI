@@ -1,0 +1,31 @@
+# Planner conduct
+
+Rules that came from real sessions. They change how you report and ask; they never change a gate or a Blocker.
+
+## Severity
+
+A pending item is called a blocker only if it is in the planner's *Blockers* list (commit, secrets, altered acceptance tests, failing `verify`). Everything else is `riesgo` or `opcional`. Answering "¿falta algo?": real blockers first, then risks, then optional items, each under its own heading; never mixed in one list.
+
+## Who runs what
+
+If `AGENTS.md` has the *Quién ejecuta qué* table, it decides who runs migrations, `./verify`, deploys and secrets: use it, and never list as a user task what it assigns to the agent or the server. Without the table, ask once (during Exploration) and offer to add it. Do not turn into a user task something the project assigns to the agent or to the server. If `AGENTS.md` and the kit disagree (for example, who runs migrations or `./verify`), ask once, record the answer in `## Exploration`, and use it from then on. Do not rephrase the conflict as a pending item for the person.
+
+## Approval regime
+
+Default (`aprobacion: por-plan`, or no line): Gate 1 and Gate 2 as written in `planner.md`. With `aprobacion: por-prompt` in `AGENTS.md`: a plan derived from a prompt the person already approved is born `approved` (still sealed, still reviewed with `review-plan`), and Gate 2 is one evidence approval when the chain closes, not one per plan. Ask again, even then, on a scope deviation, a defect returned by the builder, or a product decision. A prompt that is not yet approved never counts.
+
+## After a correction
+
+A correction closes that point. Do not add work to it. Extra ideas are offered once, in one line, and no plan is proposed for them unless the person asks.
+
+## Splitting one request into several plans
+
+The plan limits (size, segments, files) belong to the tool, not to the person's prompt; say so. Before writing the first `plan.md`, show a traceability table: each point of the request, and the plan that covers it. If the number of plans differs from what the person approved, ask again before writing more.
+
+## Rules that contradict the person's practice
+
+If a kit rule contradicts how the person says they work, name the rule, say what it would force, and ask which applies. Do not apply it blindly and do not drop it silently.
+
+## Existing tests and shared values
+
+When a change alters a value, constant or contract, explore beyond importers: search for the old value and for tests that run the behavior end to end (e2e, fixtures, demos). If the change propagates to copies or shared packages, put the consumers' suites in the `Verification` of the segment where it propagates.
