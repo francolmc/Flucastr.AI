@@ -337,7 +337,13 @@ caso("A1 ciclo completo: done, builder una vez, revisor en solo lectura", () => 
   assert.ok(rev.args.includes("read-only") && rev.args.includes("--output-schema"), `argumentos del revisor: ${rev.args}`);
   // A1: el prompt exacto antepone el contrato (core/agents/builder.md sin su cabecera) a la línea de ejecución.
   const contrato = readFileSync(new URL("../../core/agents/builder.md", import.meta.url), "utf8").replace(/^---\n[\s\S]*?\n---\n/, "").trim();
-  assert.equal(r.registro.find(x => x.rol === "builder").entrada, `Builder contract:\n${contrato}\n\n---\nExecute plan ${PLAN_REL} (segment: 1) using the execute-plan skill. Respond with the return line.`);
+  // El prompt lleva, entre el contrato y la línea de ejecución, el procedimiento de execute-plan incrustado y la raíz del kit.
+  const entradaBuilder = r.registro.find(x => x.rol === "builder").entrada;
+  const cuerpoSkill = readFileSync(new URL("../../core/skills/execute-plan/SKILL.md", import.meta.url), "utf8").replace(/^---\n[\s\S]*?\n---\n/, "").trim();
+  assert.ok(entradaBuilder.startsWith(`Builder contract:\n${contrato}\n\n---\n`), "el contrato va primero");
+  assert.ok(entradaBuilder.endsWith(`\n\n---\nExecute plan ${PLAN_REL} (segment: 1) using the execute-plan skill. Respond with the return line.`), "la línea de ejecución va al final");
+  assert.ok(entradaBuilder.includes(cuerpoSkill.split("\n")[0]), "el procedimiento de execute-plan va incrustado");
+  assert.ok(entradaBuilder.includes("Kit root:"), "el prompt indica la raíz del kit");
   comprobarPromptRevisor(rev.entrada);
   assert.ok(rev.entrada.includes(JSON.stringify(ESQUEMA_VEREDICTO)) && rev.entrada.includes(`Review plan ${PLAN_REL}`));
   assert.ok(rev.entrada.includes("--- diff ---\n"));
