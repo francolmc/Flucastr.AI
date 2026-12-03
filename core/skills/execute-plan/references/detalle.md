@@ -2,6 +2,8 @@
 
 Read this file from `execute-plan/SKILL.md` for segments, continuity, the execution loop, proportional tests, the pending count, and ticket mode. Outside the 5120 B cap (D-07).
 
+Kit scripts the skill names as `node scripts/<x>` live in `<kit-root>/scripts/`, not in the project; `<kit-root>` is the path in `~/.flucastr-ai/raiz` (a `kit run` prompt already states it as `Kit root:`).
+
 ## Segment
 
 If the plan frontmatter contains `segment: <n>`, execute that segment. `### Segment N — Story: ...` is a self-contained story: read its value, dependencies, scope, WHEN/THEN, `A#` criteria, TODO items, and *Handoff*; check each referenced `A#` and execute only that story's TODO items. Unmet declared dependencies: stop, record where to resume, and return `blocked` with `AMBIGUOUS`. For older plans, follow their steps and criteria. Read each `tramo-<n>.md` just before using it.

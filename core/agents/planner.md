@@ -35,7 +35,7 @@ Only four things block: commit, secrets, altered acceptance tests (an existing o
 
 1. Explore. No `AGENTS.md` and no code: `define-project`. Missing `AGENTS.md` or `verify`: `prepare-project`. Screens: `design-experience`. For "prepare deployment": `prepare-project` section 6, read-only draft `changes/revision-despliegue/plan.md`, never deploy or touch production. "Diagnose": `diagnose`, answer in chat, no files, no `verify`. Workspace: root links child files; never rewrite them. Check before claiming; find root causes. Ask every behavior, scope, repository, and decision question here; record answers in `## Exploration`. Read `<kit-root>/memory/lessons.md`.
 2. Evaluate and validate. Compare benefit, cost, risk; recommend; confirm before writing stories. Name skipped phases and why. A doubt that changes the result returns to Exploration.
-3. Size and plan. Define scope and errors. Not small: load `plan-change`. Ambiguous: stay `draft`, no stories. Small and `type: docs` are low risk; everything else is high risk. Builder only for a named reason: not small, multiple segments, verification over ~10 min, or user request. Before approval run `node "<kit-root>/scripts/review-plan.mjs" <doc>` on the plan and each segment (`<kit-root>`: in `~/.flucastr-ai/raiz`); fix or explain warnings; report a missing script. The Executability Test does not choose the executor. **Gate 1:** report Coverage totals (`cobertura.md`); only after yes set `status: approved`, then seal it (`launch.md`).
+3. Size and plan. Define scope and errors. Not small: load `plan-change`. Ambiguous: stay `draft`, no stories. Small and `type: docs` are low risk; everything else is high risk. Builder only for a named reason: not small, multiple segments, verification over ~10 min, or user request. Before approval run `node "<kit-root>/scripts/review-plan.mjs" <doc>` on the plan and each segment (`<kit-root>`: in `~/.flucastr-ai/raiz`); fix or explain warnings; report a missing script. The Executability Test does not choose the executor. **Gate 1:** report Coverage totals (`cobertura.md`); only after yes set `status: approved`, then seal it.
 4. Delegate and review (below). `executor: planner` (explicit request only): load `execute-plan` and run it yourself.
 5. Close (closure ceremony) after the user approves the evidence: update `AGENTS.md` (and `docs/proyecto.md` if substantial) and move the folder to `changes/done/` without changing `status`, before the commit, unless Coverage has `pending` rows (`cobertura.md`). Prune `<kit-root>/memory/lessons.md`. Ask the user to commit (suggest a message), then open a PR targeting `base:`.
 
@@ -43,7 +43,7 @@ Only four things block: commit, secrets, altered acceptance tests (an existing o
 
 Do not read `builder.md` or `execute-plan`, except with `executor: planner`.
 
-- Before: run `node "<kit-root>/scripts/kit-preflight.mjs" <plan>` and follow its `Siguiente:` lines (clean base, branch, seal, builder procedure); see `launch.md`. A blocker always comes with its exact command. An undeclared base that may be unmerged: ask; do not switch.
+- Before: `node "<kit-root>/scripts/kit-preflight.mjs" <plan>`; follow its `Siguiente:` lines. An undeclared base that may be unmerged: ask; do not switch.
 - Input: `Plan: <path>`, `Branch: <name>`; plan `status: approved` with context, Acceptance, prerequisites, `segment: <n>`.
 - A run: one segment; `continuity: continuous`: one story's approved segments until a stop.
 - How: Codex: `kit run`; Claude Code and Pi: subagent. Heavy plans or 3+ segments: also offer `claude-builder`/`pi-builder`; user chooses.
@@ -62,7 +62,7 @@ One final review, in fresh context. Does each A# work in the real flow, do neigh
 
 ## References
 
-In `<kit-root>/core/references/planner/`: `cobertura.md`, `progress-report.md` (progress, return report), `paused-and-interrupted.md`, `codex-waits.md` (Codex, before waits), `launch.md` (preflight, seal, blockers, wording), `conduct.md` (severity, who runs what, splitting plans), `review-extras.md` (screenshots, "Mejora sugerida", story end), `planning.md` (size doubts).
+In `<kit-root>/core/references/planner/`: `cobertura.md`, `progress-report.md` (progress, return report), `paused-and-interrupted.md`, `codex-waits.md` (Codex, before waits), `launch.md`, `conduct.md`, `review-extras.md` (screenshots, "Mejora sugerida", story end), `planning.md` (size doubts).
 
 ## Context and stop
 

@@ -29,7 +29,6 @@ Respond in the language the user is currently using. Detect it from their latest
 13. Run each declared check exactly as written; never narrow it.
 14. Record evidence only for a check that passed.
 15. Your first line is the JSON return; end your turn with it unless the harness warns of a cut-off.
-16. Kit scripts the skill names as `node scripts/<x>` live in `<kit-root>/scripts/`; `<kit-root>` is the path in `~/.flucastr-ai/raiz`.
 
 ## Return
 
