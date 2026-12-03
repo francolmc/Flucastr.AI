@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSyncSeguro } from '../../tools/spawn/sync-seguro.mjs';
@@ -15,15 +15,27 @@ const temporary = async (callback) => {
   try { await callback(dir); } finally { await rm(dir, { recursive: true, force: true }); }
 };
 
-// A1: los planes de P15 y P16 (leídos en su sitio, en changes/done/) fallan por tamaño.
-test('A1 P15 fails above 12288 bytes even with its exception; P16 fails above 8192 without a valid exception', () => {
-  const p15 = run(path.join(root, 'changes/done/P15-core-planner-builder/plan.md'));
+// A1: un plan grande falla por tamaño. Antes se probaba con los planes archivados P15 y P16, pero su peso venía en buena parte de
+// ## Evidence y ## Notes (los escribe el builder y ya no cuentan para el tope); por eso se usan planes sintéticos cuyo exceso es del planner.
+test('A1 a plan above 12288 bytes fails even with its exception; above 8192 fails without a valid exception; Evidence and Notes do not count', async () => temporary(async (dir) => {
+  const cuerpo = (relleno) => `## Steps\n- [ ] Editar \`src/a.js\`. Check: \`node --check src/a.js\`\n\n## Scope\n${'x'.repeat(relleno)}\n`;
+  const conExcepcion = path.join(dir, 'plan.md');
+  await writeFile(conExcepcion, `${cuerpo(12400)}\nExcepción de tamaño: plan de migración por diseño\n`);
+  const p15 = run(conExcepcion);
   assert.equal(p15.status, 1, p15.stdout);
   assert.match(p15.stdout, /plan\.md:1:.*12288 bytes/);
-  const p16 = run(path.join(root, 'changes/done/P16-permisos-y-sandbox/plan.md'));
+  const sinExcepcion = path.join(dir, 'sin', 'plan.md');
+  await mkdir(path.dirname(sinExcepcion));
+  await writeFile(sinExcepcion, `${cuerpo(8300)}\nExcepción de tamaño:\n`);
+  const p16 = run(sinExcepcion);
   assert.equal(p16.status, 1, p16.stdout);
   assert.match(p16.stdout, /plan\.md:1:.*8192 bytes/);
-});
+  // El mismo plan, con el exceso dentro de ## Evidence, queda bajo el tope.
+  const construido = path.join(dir, 'construido', 'plan.md');
+  await mkdir(path.dirname(construido));
+  await writeFile(construido, `${cuerpo(100)}\n## Evidence\n${'x'.repeat(12400)}\n`);
+  assert.equal(run(construido).status, 0);
+}));
 
 // A2: tickets (ticket-*.md) con los límites de D-04.
 test('A2 a valid ticket that follows ticket.md passes', async () => temporary(async (dir) => {
