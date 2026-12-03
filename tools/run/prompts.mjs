@@ -3,6 +3,9 @@ import { fileURLToPath } from "node:url";
 
 const COLA = 1500;
 const CONTRATO_BUILDER = fileURLToPath(new URL("../../core/agents/builder.md", import.meta.url));
+const SKILL_EJECUTAR = fileURLToPath(new URL("../../core/skills/execute-plan/SKILL.md", import.meta.url));
+const DETALLE_EJECUTAR = fileURLToPath(new URL("../../core/skills/execute-plan/references/detalle.md", import.meta.url));
+const RAIZ_KIT = fileURLToPath(new URL("../../", import.meta.url)).replace(/[\\/]$/, "");
 
 function cola(t) {
   return t.length > COLA ? `…${t.slice(-COLA)}` : t;
@@ -11,6 +14,19 @@ function cola(t) {
 // Cuerpo de core/agents/builder.md sin su cabecera (el bloque inicial entre `---`). Falla si falta el archivo.
 function contratoBuilder() {
   return readFileSync(CONTRATO_BUILDER, "utf8").replace(/^---\n[\s\S]*?\n---\n/, "").trim();
+}
+
+// El procedimiento (SKILL.md de execute-plan) viaja dentro del prompt: el builder no tiene que descubrirlo buscando archivos
+// (rg no sigue enlaces simbólicos y cada herramienta busca skills en rutas distintas). Falla si falta el archivo.
+function procedimientoBuilder() {
+  const skill = readFileSync(SKILL_EJECUTAR, "utf8").replace(/^---\n[\s\S]*?\n---\n/, "").trim();
+  return [
+    "Skill execute-plan (included here; this is the procedure to follow, do not search for it):",
+    skill,
+    "",
+    `Supporting file of the skill, read it when the skill says so: ${DETALLE_EJECUTAR}`,
+    `Kit root: ${RAIZ_KIT}. Where the skill says \`node scripts/<x>\`, run \`node ${RAIZ_KIT}/scripts/<x>\`.`,
+  ].join("\n");
 }
 
 // Cada invocación (también un relanzamiento) lleva el contrato completo delante de la línea de ejecución.
@@ -23,7 +39,7 @@ function promptBuilder(planRel, tramo, ajuste, ticketRel) {
   // Con ticket, la ruta del plan sale también del texto de ajuste (retorno PAUSED previo, git status, resumen): el builder no la ve.
   const ajusteSinPlan = ticketRel && ajuste ? ajuste.split(planRel).join("(plan)") : ajuste;
   const cuerpo = ajusteSinPlan ? `${base}\n\nFix before continuing:\n${ajusteSinPlan}` : base;
-  return `Builder contract:\n${contratoBuilder()}\n\n---\n${cuerpo}`;
+  return `Builder contract:\n${contratoBuilder()}\n\n---\n${procedimientoBuilder()}\n\n---\n${cuerpo}`;
 }
 
 function claveFalloVerificacion(v) {

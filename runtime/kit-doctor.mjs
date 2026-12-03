@@ -2,6 +2,7 @@
 // Doctor de la instalación del kit (P14). Compara lo que el kit deja en un proyecto con una instalación de
 // referencia armada en un HOME y un proyecto temporales (D-03). Solo lee, salvo `marcar` (escribe la marca).
 // Uso: scripts/kit doctor [proyecto] [--fix]      node runtime/kit-doctor.mjs marcar <proyecto> <manifiesto>
+//      scripts/kit doctor --skills   revisa solo las skills instaladas (Claude Code, Pi, Codex) contra core/skills/; sale 1 si hay hallazgos
 // Salidas: 0 sana · 1 hallazgos corregibles · 2 uso o entorno · 3 hay EDITADO (no se toca; decide la persona).
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
@@ -10,6 +11,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSyncSeguro } from "../tools/spawn/sync-seguro.mjs";
+import { revisarSkillsInstaladas, textoSkillsInstaladas } from "../tools/check/skills-instaladas.mjs";
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const MARCA = "flucastr.lock.json";
@@ -478,6 +480,11 @@ function principal(argv) {
   if (argv[0] === "marcar") {
     if (argv.length !== 3) throw new ErrorDoctor("uso: kit-doctor.mjs marcar <proyecto> <manifiesto>");
     return marcar(argv[1], argv[2]);
+  }
+  if (argv.length === 1 && argv[0] === "--skills") {
+    const hallazgos = revisarSkillsInstaladas({ raizKit: RAIZ });
+    process.stdout.write(textoSkillsInstaladas(hallazgos));
+    return hallazgos.length ? 1 : 0;
   }
   const opciones = argv.filter((a) => a.startsWith("--"));
   const extra = opciones.filter((a) => a !== "--fix");

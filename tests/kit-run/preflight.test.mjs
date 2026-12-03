@@ -1,0 +1,173 @@
+// Preflight del builder: (A) el prompt lleva el procedimiento, (C) el repo se evalúa con el comando que resuelve cada bloqueo,
+// (D) las skills instaladas se comparan con core/skills/, (E) el sello detecta cambios al plan aprobado.
+// Sin red ni CLIs reales; los temporales se borran al salir.
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { after, describe, test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { revisarSkillsInstaladas } from "../../tools/check/skills-instaladas.mjs";
+import { entradasDeStatus, evaluarRepo, sellarPlan, verificarSello } from "../../tools/run/preflight.mjs";
+import { promptBuilder } from "../../tools/run/prompts.mjs";
+
+const KIT = fileURLToPath(new URL("../../", import.meta.url)).replace(/\/$/, "");
+const tmp = mkdtempSync(join(tmpdir(), "kit-preflight-"));
+after(() => rmSync(tmp, { recursive: true, force: true }));
+
+describe("A: el prompt del builder lleva el procedimiento", () => {
+  test("incluye la skill, la ruta absoluta de su detalle y la línea de ejecución", () => {
+    const p = promptBuilder("changes/x/plan.md", "1", null, undefined);
+    assert.match(p, /Skill execute-plan \(included here/);
+    assert.match(p, /# Execute a plan/);
+    assert.ok(p.includes(`${KIT}/core/skills/execute-plan/references/detalle.md`), "falta la ruta absoluta del detalle");
+    assert.ok(p.includes(`node ${KIT}/scripts/<x>`), "falta la raíz del kit para los scripts");
+    assert.match(p, /Execute plan changes\/x\/plan\.md \(segment: 1\) using the execute-plan skill/);
+  });
+
+  test("con ticket, el plan sigue sin aparecer en el prompt", () => {
+    const p = promptBuilder("changes/x/plan.md", "1", "falló changes/x/plan.md", "changes/x/tickets/ticket-1.md");
+    assert.match(p, /Execute ticket changes\/x\/tickets\/ticket-1\.md/);
+    assert.ok(!p.includes("changes/x/plan.md"), "el plan no debe verse con ticket");
+  });
+});
+
+describe("E: sello del plan", () => {
+  const plan = (scope = "- a.txt", evidencia = "") => `---
+status: draft
+branch: feature/x
+repos: [.]
+---
+# T
+
+## Goal
+Hacer algo.
+
+## Scope
+${scope}
+
+## Verification
+\`./verify\`
+
+## Steps
+### Segment 1 — Story: x
+- [ ] paso
+
+## Evidence
+${evidencia}
+## Notes
+`;
+
+  test("lo que escribe el builder o el planner no rompe el sello; cambiar Scope sí", () => {
+    const dir = join(tmp, "sello");
+    mkdirSync(dir);
+    const ruta = join(dir, "plan.md");
+    writeFileSync(ruta, plan());
+    assert.equal(verificarSello(ruta).estado, "sin-sello");
+    const hash = sellarPlan(ruta);
+    assert.match(readFileSync(ruta, "utf8"), new RegExp(`^approved_hash: ${hash}$`, "m"));
+    assert.equal(verificarSello(ruta).estado, "ok");
+
+    // Evidence, Notes, status y las líneas de kit run cambian durante la ejecución.
+    const cambiado = readFileSync(ruta, "utf8")
+      .replace("status: draft", "status: in progress")
+      .replace("## Evidence\n", "## Evidence\n- A1: pasó con `node x`\n")
+      .concat("- kit run: PAUSED (verify): algo\n");
+    writeFileSync(ruta, cambiado);
+    assert.equal(verificarSello(ruta).estado, "ok");
+
+    writeFileSync(ruta, cambiado.replace("- a.txt", "- a.txt\n- b.txt"));
+    const v = verificarSello(ruta);
+    assert.equal(v.estado, "distinto");
+    assert.notEqual(v.sellado, v.actual);
+
+    // Sellar de nuevo reemplaza la línea, no la duplica.
+    sellarPlan(ruta);
+    assert.equal((readFileSync(ruta, "utf8").match(/^approved_hash:/gm) ?? []).length, 1);
+    assert.equal(verificarSello(ruta).estado, "ok");
+  });
+
+  test("un tramo-N.md junto al plan también entra en el sello", () => {
+    const dir = join(tmp, "sello-tramo");
+    mkdirSync(dir);
+    const ruta = join(dir, "plan.md");
+    writeFileSync(ruta, plan());
+    writeFileSync(join(dir, "tramo-1.md"), "### Segment 1 — Story: x\nFiles: `a.txt`\n");
+    sellarPlan(ruta);
+    assert.equal(verificarSello(ruta).estado, "ok");
+    writeFileSync(join(dir, "tramo-1.md"), "### Segment 1 — Story: x\nFiles: `a.txt`, `b.txt`\n");
+    assert.equal(verificarSello(ruta).estado, "distinto");
+  });
+});
+
+describe("C: estado del repositorio", () => {
+  test("entradasDeStatus separa estado y ruta, y descarta el origen de un renombrado", () => {
+    const e = entradasDeStatus("M  a.txt\0 D b.txt\0R  nuevo.txt\0viejo.txt\0?? c.txt\0");
+    assert.deepEqual(e, [
+      { x: "M", y: " ", ruta: "a.txt" },
+      { x: " ", y: "D", ruta: "b.txt" },
+      { x: "R", y: " ", ruta: "nuevo.txt" },
+      { x: "?", y: "?", ruta: "c.txt" },
+    ]);
+  });
+
+  const git = (cwd, ...args) => {
+    const r = spawnSync("git", args, { cwd, encoding: "utf8" });
+    assert.equal(r.status, 0, `git ${args.join(" ")}: ${r.stderr}`);
+  };
+
+  test("base limpia salvo changes/<nombre>/ es OK; un retiro del índice bloquea y dice cómo resolverlo", () => {
+    const repo = join(tmp, "repo");
+    mkdirSync(repo);
+    git(repo, "init", "-q");
+    git(repo, "config", "user.email", "t@example.com");
+    git(repo, "config", "user.name", "t");
+    git(repo, "config", "commit.gpgsign", "false");
+    writeFileSync(join(repo, "a.txt"), "1");
+    git(repo, "add", "a.txt");
+    git(repo, "commit", "-q", "-m", "inicial");
+    const planDir = join(repo, "changes", "x");
+    mkdirSync(planDir, { recursive: true });
+    writeFileSync(join(planDir, "plan.md"), "---\nstatus: approved\n---\n");
+
+    const limpio = evaluarRepo({ raiz: repo, repo: ".", planDir, rama: "feature/x", base: undefined });
+    assert.deepEqual(limpio.map((h) => h.nivel), ["OK"], JSON.stringify(limpio));
+
+    git(repo, "rm", "--cached", "-q", "a.txt");
+    const sucio = evaluarRepo({ raiz: repo, repo: ".", planDir, rama: "feature/x", base: undefined });
+    const bloqueo = sucio.find((h) => h.nivel === "BLOQUEA" && /preparados/.test(h.detalle));
+    assert.ok(bloqueo, JSON.stringify(sucio));
+    assert.match(bloqueo.detalle, /a\.txt/);
+    assert.match(bloqueo.siguiente, /git restore --staged/);
+  });
+});
+
+describe("D: skills instaladas contra core/skills/", () => {
+  test("detecta la falta, el enlace de una instalación anterior y el nombre que no coincide", () => {
+    const kit = join(tmp, "kit");
+    const skill = join(kit, "core", "skills", "execute-plan");
+    mkdirSync(skill, { recursive: true });
+    writeFileSync(join(skill, "SKILL.md"), "---\nname: execute-plan\ndescription: x\n---\n# Execute a plan\n");
+    const home = join(tmp, "home");
+    const destino = join(home, ".claude", "skills");
+    mkdirSync(destino, { recursive: true });
+    // Instalación anterior al renombrado: enlace en español hacia una carpeta que ya no existe.
+    symlinkSync(join(kit, "core", "skills", "ejecutar-plan"), join(destino, "ejecutar-plan"));
+    // `templates` lo instala el kit junto a las skills y no es una skill.
+    symlinkSync(join(kit, "templates"), join(destino, "templates"));
+
+    const antes = revisarSkillsInstaladas({ raizKit: kit, home, env: {} });
+    assert.ok(antes.some((h) => h.nivel === "FALTANTE" && h.skill === "execute-plan"), JSON.stringify(antes));
+    assert.ok(antes.some((h) => h.nivel === "OBSOLETO" && h.skill === "ejecutar-plan"), JSON.stringify(antes));
+    assert.ok(!antes.some((h) => h.skill === "templates"), "templates no es una skill");
+
+    rmSync(join(destino, "ejecutar-plan"));
+    symlinkSync(skill, join(destino, "execute-plan"));
+    assert.deepEqual(revisarSkillsInstaladas({ raizKit: kit, home, env: {} }), []);
+
+    writeFileSync(join(skill, "SKILL.md"), "---\nname: otro-nombre\n---\n");
+    const roto = revisarSkillsInstaladas({ raizKit: kit, home, env: {} });
+    assert.ok(roto.some((h) => h.nivel === "ROTO" && h.skill === "execute-plan"), JSON.stringify(roto));
+  });
+});

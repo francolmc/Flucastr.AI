@@ -42,6 +42,7 @@ import { anexar, evento, leerEventos } from "../tools/progress/eventos.mjs";
 import { escribirResumen, generarResumen } from "../tools/progress/resumen.mjs";
 import { casillasDelPlan } from "../observability/progress-watch.mjs";
 import { barrer } from "../tools/temporales/barrido.mjs";
+import { problemaDeSkillEjecutar, verificarSello } from "../tools/run/preflight.mjs";
 
 const RAIZ_KIT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const VIGILANTE = join(RAIZ_KIT, "scripts", "progress-watch.mjs");
@@ -246,6 +247,15 @@ async function main() {
   // Puerta mecánica: sin las tres herramientas no hay forma de comprobar el resultado; sale antes de tocar el plan.
   const faltan = herramientasFaltantes();
   if (faltan.length) uso(`faltan herramientas de la puerta mecánica en runtime/: ${faltan.join(", ")}`);
+  // El procedimiento del builder viaja dentro del prompt: sin su archivo no hay builder útil, así que sale antes de tocar el plan.
+  const problemaSkill = problemaDeSkillEjecutar(RAIZ_KIT);
+  if (problemaSkill) uso(`falta el procedimiento del builder: ${problemaSkill}`);
+  // Sello (approved_hash): si el plan cambió después de aprobarse, no se lanza. Sin sello (planes anteriores), no cambia nada.
+  const sello = verificarSello(planPath);
+  if (sello.estado === "distinto") {
+    console.error(`error: el plan cambió después de sellarse (sellado ${sello.sellado}, ahora ${sello.actual}); muestre el cambio a la persona, obtenga un nuevo sí y corra: node scripts/kit-preflight.mjs sellar ${planRel}`);
+    process.exit(2);
+  }
 
   // El registro va junto al plan (changes/<nombre>/runs.jsonl). registrar nunca lanza.
   const rutaRegistro = join(dirname(planPath), "runs.jsonl");
