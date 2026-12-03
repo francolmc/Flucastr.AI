@@ -131,3 +131,4 @@
 {"t":"2026-12-03T20:37:04.608Z","seg":2,"tipo":"comando_terminado","o":"hook","id":"toolu_01BQSKhgE396EWpD3K6vafA2","exit":null,"ms":792}
 {"t":"2026-12-03T20:37:07.418Z","seg":2,"tipo":"comando_iniciado","o":"hook","id":"toolu_01Y7QA8nYcV3iL7cMqkhy1A6","cmd":"tail -n 45 pruebas/.temporales/verify.log | head -n 30; echo; echo ---; grep -c \"\" pruebas/.temporales/verify.log"}
 {"t":"2026-12-03T20:37:07.849Z","seg":2,"tipo":"comando_terminado","o":"hook","id":"toolu_01Y7QA8nYcV3iL7cMqkhy1A6","exit":null,"ms":431}
+{"t":"2026-12-03T21:06:30.094Z","seg":2,"tipo":"archivo_editado","o":"hook","id":"toolu_01YGmwVmF2PdpsayChQxnu9g","archivo":"changes/cobertura-chequeo/plan.md"}

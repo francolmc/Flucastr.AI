@@ -4,6 +4,7 @@
 // El conteo de casillas es el del contador canónico de core/skills/execute-plan/SKILL.md (awk '/^- \[ \]/').
 
 import { crearInforme } from "./informe.mjs";
+import { analizarCobertura } from "./cobertura.mjs";
 
 const RE_PENDIENTE = /^- \[ \]/;
 const RE_HECHA = /^- \[x\]/i;
@@ -141,6 +142,12 @@ export function revisarCierre(textoPlan, tramos = [], { resultado, estado } = {}
   const segmento = /^\d+$/.test(fm.segment ?? "") ? Number(fm.segment) : undefined;
   const fuentes = fuentesDe(textoPlan, tramos, segmento);
   const filas = [];
+
+  // Cobertura (D-05): con «cobertura: 1», un ítem con fila «pending» no cierra; sin el marcador no hay filas.
+  const { pendientes: pendientesCobertura } = analizarCobertura(textoPlan);
+  if (pendientesCobertura.length > 0) {
+    filas.push({ nivel: "error", elemento: "cobertura", mensaje: `ítems pending en Coverage: ${pendientesCobertura.join(", ")}; el plan no cierra` });
+  }
 
   const pendientes = fuentes.reduce((n, f) => n + f.lineas.filter(l => RE_PENDIENTE.test(l)).length, 0);
   const pasos = fuentes.flatMap(f => pasosDe(f.lineas));

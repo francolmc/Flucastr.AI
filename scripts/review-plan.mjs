@@ -2,6 +2,7 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { checkDecisions } from '../tools/check/decisiones.mjs';
+import { analizarCobertura, tieneCobertura } from '../tools/check/cobertura.mjs';
 
 const HELP = `Uso: node scripts/review-plan.mjs <plan.md>
 
@@ -34,7 +35,10 @@ Con «format: 3» el plan usa ## Tickets (tabla id | objetivo | depende de | A#)
 tiene ## Steps. Un archivo «ticket-*.md» se revisa con 2048 bytes, ≤ 3 archivos en
 «Files you may edit» y ≤ 3 comprobaciones en «Acceptance».
 Si hay decisions.md junto al plan, también revisa las decisiones citadas (IDs D-NN;
-avisos «decisiones:»; formato en records.md). Sin decisions.md solo avisa si el plan cita un ID.`;
+avisos «decisiones:»; formato en records.md). Sin decisions.md solo avisa si el plan cita un ID.
+Con «cobertura: 1» en el frontmatter revisa Request y Coverage (avisos «cobertura:») y
+escribe en stderr una línea «nota: cobertura» con los totales; los enlaces a tramo-N.md
+en líneas «done» no cuentan para el tope de 3 tramos (formato en references/cobertura.md).`;
 
 const productPath = (value) => !/\.md\b/i.test(value) && !/(^|\/)(test|tests|pruebas|spec|specs)(\/|$)/i.test(value);
 const routeTokens = (text) => [...text.matchAll(/(?:^|[\s`(])((?:\.?\/?[\w@.-]+\/)+[\w@.-]*\/?)(?=$|[\s`,;)])/gm)].map((m) => m[1]);
@@ -166,7 +170,11 @@ function analyze(source, file, corto = false, planDeCodigo = false, superficieVa
     if (isNewStory(lines[i])) storyHeads.push(i);
   }
   const hasContinuity = lines.some((line) => /^\s*continuity\s*:\s*continuous\b/i.test(line));
-  const linkedTramos = new Set(lines.slice(stepsHeader + 1, stepsEnd).flatMap((line) => line.match(/tramo-\d+\.md/g) ?? []));
+  // Con «cobertura: 1», un enlace a tramo-N.md en una línea «done» es un tramo cerrado y no cuenta para el tope.
+  const conCobertura = tieneCobertura(source);
+  const linkedTramos = new Set(lines.slice(stepsHeader + 1, stepsEnd)
+    .filter((line) => !(conCobertura && /\bdone\b/i.test(line)))
+    .flatMap((line) => line.match(/tramo-\d+\.md/g) ?? []));
   const tramoCount = Math.max(trancheHeads.length, linkedTramos.size);
   if (tramoCount > 3 && !hasException) {
     warn(stepsHeader + 1, `el plan tiene ${tramoCount} tramos (máximo 3); parte el cambio o declara «Excepción de tamaño: <razón>»`);
@@ -375,6 +383,14 @@ try {
     const explorationEnd = exploration.findIndex((line, index) => index > explorationHeader && /^##\s+/.test(line));
     const superficieValida = explorationHeader >= 0 && exploration.slice(explorationHeader + 1, explorationEnd < 0 ? undefined : explorationEnd).some((line) => /\bSuperficie\s*:/i.test(line));
     warnings = analyze(source, file, await formatoCorto(file, source), context.code, superficieValida, context.source);
+  }
+  // Cobertura: solo planes (no tramos ni tickets) con el marcador; la nota va a stderr con o sin avisos.
+  if (!ticket && !/^tramo-\d+\.md$/i.test(path.basename(file))) {
+    const cobertura = analizarCobertura(source);
+    if (cobertura.activo) {
+      warnings.push(...cobertura.avisos.map(({ linea, mensaje }) => `${file}:${linea}: ${mensaje}`));
+      console.error(cobertura.nota);
+    }
   }
   const registryFile = path.join(path.dirname(file), 'decisions.md');
   const registry = await readFile(registryFile, 'utf8').catch((error) => {
