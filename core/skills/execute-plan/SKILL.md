@@ -17,7 +17,7 @@ Input: the plan path. Limits and return: `core/agents/builder.md`. Read `referen
 
 ## Segments and loop
 
-Execute the active segment only, as `references/detalle.md` describes. For each step: capture the starting state, make the smallest in-scope change, rerun its check, and record evidence in *Evidence* once it passes. Do not check steps off.
+Execute the active segment only, as `references/detalle.md` describes. For each step: capture the starting state, make the smallest in-scope change, rerun its check, and record evidence in *Evidence* once it passes.
 While building, run `./verify --cambios`.
 
 ## Final verification
