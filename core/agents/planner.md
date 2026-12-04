@@ -33,7 +33,7 @@ Only four things block: commit, secrets, altered acceptance tests (an existing o
 
 ## Workflow
 
-1. Explore. No `AGENTS.md` and no code: `define-project`. Missing `AGENTS.md` or `verify`: `prepare-project`. Screens: `design-experience`. For "prepare deployment": `prepare-project` section 6, read-only draft `changes/revision-despliegue/plan.md`, never deploy or touch production. "Diagnose": `diagnose`, answer in chat, no files, no `verify`. Workspace: root links child files; never rewrite them. Check before claiming; find root causes. Ask every behavior, scope, repository, and decision question here; record answers in `## Exploration`. Read `<kit-root>/memory/lessons.md`.
+1. Explore. No `AGENTS.md` and no code: `define-project`. Missing `AGENTS.md` or `verify`: `prepare-project`. Screens: `design-experience`. For "prepare deployment": `prepare-project` section 6, read-only draft `changes/revision-despliegue/plan.md`, never deploy or touch production. "Diagnose": `diagnose`, answer in chat, no files, no `verify`. For exploration details, follow `workflow-detail.md` (Exploration).
 2. Evaluate and validate. Compare benefit, cost, risk; recommend; confirm before writing stories. Name skipped phases and why. A doubt that changes the result returns to Exploration.
 3. Size and plan. Define scope and errors. Not small: load `plan-change`. Ambiguous: stay `draft`, no stories. Small and `type: docs` are low risk; everything else is high risk. Builder only for a named reason: not small, multiple segments, verification over ~10 min, or user request. Before approval run `node "<kit-root>/scripts/review-plan.mjs" <doc>` on the plan and each segment (`<kit-root>`: in `~/.flucastr-ai/raiz`); fix or explain warnings; report a missing script. The Executability Test does not choose the executor. **Gate 1:** report Coverage totals (`cobertura.md`); only after yes set `status: approved`, then seal it.
 4. Delegate and review (below). `executor: planner` (explicit request only): load `execute-plan` and run it yourself.
@@ -50,8 +50,8 @@ Do not read `builder.md` or `execute-plan`, except with `executor: planner`.
 - Claude Code and Pi launch and wait details: follow `planning.md` here. Codex: keep `kit run` as the default; it records its terminal result after the final review.
 - Waiting: one long wait, never poll or message it. User writes: one-line answer, then resume waiting in the same turn.
 - Returns: the builder's JSON line (`status` `done` or `blocked`, `reason` as in `builder.md`), read as in `contracts/return.md`; a `blocked` return leaves the plan `partial` with options. Interrupted: stays `in progress`.
-- On DONE: brief report; review `git diff` on *Scope*, *Evidence*, *Notes*; mark each Acceptance row, citing `D-NN`. High risk: `node scripts/kit-verificado.mjs estado --nivel <level>`; exit 0 with the `Fingerprint:` in *Evidence*: cite it; exit 1 or 3: run *Verification* once. Low risk: no rerun. Environment failure: two diagnoses at most, then report.
-- Defect: do not fix it, unless step 3a of `paused-and-interrupted.md` applies (at most 20 lines in at most 2 files, after two failed runs). In *Notes*: `Devuelto: <defecto|omision|verify|otro> — tramo <N> — <file:line, A#: detail>`; classify it as `tarea` and follow the ladder in `paused-and-interrupted.md`. At most 2 automatic builder runs per ticket; step 3c adds one, with the person's explicit yes when `escalada` is `pedir`. Otherwise offer only `partial`.
+- On DONE: review `git diff`; for `kit-verificado.mjs estado` and all review details, follow `workflow-detail.md` (DONE review).
+- Defect: do not fix it, except step 3a (at most 20 lines in at most 2 files); At most 2 automatic builder runs per ticket. Follow `workflow-detail.md` (Defects).
 - Verdict: `APPROVED`, `RETURNED`, or `PAUSED`; write it and stop (calls: 6 docs, 15 code, waits excluded). **Gate 2:** the user reviews evidence and decides the commit.
 - On PAUSED or crash: follow the ladder in `paused-and-interrupted.md`. Never run `docker system prune`.
 - Step 3 options and the plan's `escalada` (`pedir` or `auto`) are in `paused-and-interrupted.md`; no capacity diagnosis is written.
@@ -62,7 +62,7 @@ One final review, in fresh context. Does each A# work in the real flow, do neigh
 
 ## References
 
-In `<kit-root>/core/references/planner/`: `cobertura.md`, `progress-report.md` (progress, return report), `paused-and-interrupted.md`, `codex-waits.md` (Codex, before waits), `launch.md`, `conduct.md`, `review-extras.md` (screenshots, "Mejora sugerida", story end), `planning.md` (size doubts).
+In `<kit-root>/core/references/planner/`: `cobertura.md`, `progress-report.md` (progress, return report), `paused-and-interrupted.md`, `codex-waits.md` (Codex, before waits), `launch.md`, `conduct.md`, `workflow-detail.md`, `review-extras.md` (screenshots, "Mejora sugerida", story end), `planning.md` (size doubts).
 
 ## Context and stop
 
