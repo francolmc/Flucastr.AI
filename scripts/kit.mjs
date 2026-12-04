@@ -4,6 +4,7 @@
 // Subcomandos: run, await, check, scope, close, escalera, evidence, report, ventanas, doctor, estado, matriz. Ver --help.
 // SIGINT, SIGTERM y SIGHUP se reenvían al hijo; si el hijo muere por señal, kit muere por la misma señal.
 import { spawn } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -41,6 +42,7 @@ Subcomandos:
   doctor     diagnostica la instalación del kit en un proyecto (kit-doctor)
   estado     una línea de estado de un plan: tramo, paso, A#, actividad (kit-status --linea)
   matriz     tabla de la matriz de agentes de P22 en Markdown (kit-matriz)
+  piso       piso de arranque aproximado de Pi (--herramienta pi)
 `;
 
 // Lanza el destino y reenvía las señales. Devuelve el código de salida o la señal con que murió.
@@ -64,12 +66,45 @@ function correr(ruta, args) {
   });
 }
 
+function pisoPi(args) {
+  if (args.length !== 2 || args[0] !== "--herramienta" || args[1] !== "pi") {
+    process.stderr.write("uso: scripts/kit piso --herramienta pi\n");
+    return 2;
+  }
+  if (!process.env.PI_SESSION_FILE) {
+    process.stderr.write("piso: falta la sesión de Pi\n");
+    return 1;
+  }
+  let texto;
+  try { texto = readFileSync(process.env.PI_SESSION_FILE, "utf8"); }
+  catch { process.stderr.write("piso: no se puede leer la sesión de Pi\n"); return 1; }
+  for (const linea of texto.split("\n")) {
+    if (!linea.trim()) continue;
+    let entrada;
+    try { entrada = JSON.parse(linea); }
+    catch { process.stderr.write("piso: sesión de Pi inválida\n"); return 1; }
+    if (entrada?.type !== "message" || entrada.message?.role !== "assistant") continue;
+    const uso = entrada.message.usage;
+    const valores = [uso?.input, uso?.cacheRead, uso?.cacheWrite];
+    const total = valores.reduce((s, v) => s + (typeof v === "number" ? v : 0), 0);
+    if (!valores.every((v) => Number.isSafeInteger(v) && v >= 0) || !Number.isSafeInteger(total) || total <= 0) {
+      process.stderr.write("piso: primera respuesta sin uso válido\n");
+      return 1;
+    }
+    process.stdout.write(`piso de arranque aproximado: ${total}\n`);
+    return 0;
+  }
+  process.stderr.write("piso: la sesión no contiene una respuesta del asistente\n");
+  return 1;
+}
+
 async function principal(argv) {
   if (argv.length === 0) {
     process.stderr.write(`kit: falta el subcomando\n${USO}`);
     return 2;
   }
   const [sub, ...resto] = argv;
+  if (sub === "piso") return pisoPi(resto);
   if (sub === "--help" || sub === "-h") {
     process.stdout.write(USO);
     return 0;
