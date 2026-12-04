@@ -17,10 +17,12 @@ repos:
 - Acceptance: `...` (opcional)
 
 ## Quién ejecuta qué
+Por defecto, todo lo local es del agente (migraciones locales o de prueba, `./verify`, pruebas, Docker, montaje local). Esta tabla solo cambia ese valor por defecto.
+
 | Acción | Dónde corre | Quién | Qué demuestra |
 |--------|-------------|-------|---------------|
-| migraciones | <despliegue, local, ...> | <servidor / agente / persona> | <o —> |
-| verificación (`./verify`) | <local, Docker, ...> | <agente / persona> | <qué comprueba> |
+| migraciones | <local / despliegue en el servidor> | <agente (local) / servidor (despliegue)> | <o —> |
+| verificación (`./verify`) | <local, Docker, ...> | <agente> | <qué comprueba> |
 | despliegue | <servidor> | <persona> | — |
 | secretos | — | <persona> | — |
 

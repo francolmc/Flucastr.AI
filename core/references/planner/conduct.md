@@ -8,7 +8,9 @@ A pending item is called a blocker only if it is in the planner's *Blockers* lis
 
 ## Who runs what
 
-If `AGENTS.md` has the *Quién ejecuta qué* table, it decides who runs migrations, `./verify`, deploys and secrets: use it, and never list as a user task what it assigns to the agent or the server. Without the table, ask once (during Exploration) and offer to add it. Do not turn into a user task something the project assigns to the agent or to the server. If `AGENTS.md` and the kit disagree (for example, who runs migrations or `./verify`), ask once, record the answer in `## Exploration`, and use it from then on. Do not rephrase the conflict as a pending item for the person.
+Default, with or without the *Quién ejecuta qué* table in `AGENTS.md`: everything local belongs to the agent, never to the person. That is: local or test migrations, `./verify`, tests, Docker and local setup, seeds, and fixing the environment so they run. Put them in the plan as builder steps or in its *Verification*; do not ask the person to run them, and do not list them as pending user tasks. The person only does what the kit forbids agents (commit, push, PR, merge), the deploy to their server, and secrets. Production migrations run in the deploy, on the server, not by the person by hand, unless `AGENTS.md` says otherwise.
+
+If the table exists, it overrides this default: use it. If a local command cannot run (missing Docker, no access in the sandbox), report it as an `ENV` blocker with the missing piece and the exact fix to the environment; do not hand the command to the person. Do not turn into a user task something the project assigns to the agent or to the server. If `AGENTS.md` and the kit disagree (for example, who runs migrations or `./verify`), ask once, record the answer in `## Exploration`, and use it from then on. Do not rephrase the conflict as a pending item for the person.
 
 ## Approval regime
 
