@@ -1,5 +1,14 @@
 # Cómo funciona el kit (v2)
 
+## Detalle operativo
+
+- Si el builder no termina: escalera de recuperación (`kit run`; con subagentes, `scripts/kit-escalera.mjs`). 2 intentos por ticket, luego paso 3 (`escalada` del plan); clase plan: corregir en `changes/` y pedir sí para relanzar. Tras cada DONE el harness corre los A# (con `tickets/`, los del ticket; retorno malo relanza) y deja `puerta_a` en `runs.jsonl`.
+- Término (`core/contracts/termination.md`): Claude/Pi, `kit-await`; Codex, `kit run` o `kit-await` manual. Pi: corrección única; continuación real no verificada. Hook Claude quizá no registra.
+- Captura de subprocesos: `tools/spawn/sync-seguro.mjs` usa `tools/spawn/mediador.py` cuando fallan los pipes nativos; requiere Python 3.9+ en esa ruta. Plataformas: `docs/spawn-seguro.md`.
+- Evaluaciones: `evals/builder/` mide tramos históricos, sin decidir A/B (`changes/done/evals-builder/linea-base.md`); `evals/lanzamiento/`: cuatro casos offline.
+
+## Funcionamiento
+
 - Entrada única: `scripts/kit <subcomando>` (run, await, check, scope, close, escalera, evidence, report, ventanas, matriz) reenvía a `runtime/` (implementaciones de run, await, check, scope, close, escalera, evidence), `observability/runs-report.mjs` (report) y `scripts/resolver.mjs ventanas`. Pasa stdio, reenvía SIGINT, SIGTERM y SIGHUP al hijo y sale con su código; sin subcomando o desconocido, uso y código 2. `scripts/kit-*.mjs` son envoltorios. Pruebas: `tests/kit/*.test.mjs` (paso 28 de `./verify`).
 - Aceptación: `node --test tests/acceptance/*.test.mjs` corre un archivo por flujo (`builder-contract`, `kit-run`, `uso`); filtro por flujo con `--test-name-pattern=<flujo>`. Los envoltorios están en `tests/acceptance/` y no cambian las suites que envuelven.
 - Dos agentes: `planner` (nivel medio con esfuerzo `medium`: investiga, planifica y revisa; solo edita el producto en un «cambio pequeño», definido por seis condiciones en `core/agents/planner.md`; ante la duda, builder) y `builder` (nivel bajo, esfuerzo `high`: ejecuta toda edición de un plan). Revisión: riesgo bajo no repite `verify`; cada revisión anota hasta 3 «Mejora sugerida» desde `docs/practicas-por-tecnologia.md`. Los niveles se traducen a modelos en `models.json`. El planner no rinde en nivel bajo (probado 2026-11-09): se queda en medio y se ahorra con el esfuerzo. El planner no cierra el turno tras un avance parcial: solo se detiene por pregunta pendiente, Gate 1, Gate 2, builder en ejecución o bloqueo real (`core/agents/planner.md`, «Keep going until a stop point»).
@@ -59,7 +68,7 @@ Lo de la v1 está en `old/v1/` (`legacy/`, `definitions/`, `features/`, `pruebas
 
 ## Piso de contexto del planner
 
-- Tamaños: `core/skills/plan-change/SKILL.md` ≤ 6144 bytes (6141 hoy, `wc -c`); `core/agents/planner.md` ≤ 8192 (8186 hoy); `AGENTS.md` ≤ 6144 (6141 hoy). Los comprueba `tests/context-size/sizes.test.mjs` (paso 23 de `./verify`).
+- Tamaños: `core/skills/plan-change/SKILL.md` ≤ 6144 bytes (6141 hoy, `wc -c`); `core/agents/planner.md` ≤ 8192 (8186 hoy); `AGENTS.md` ≤ 6144. Los comprueba `tests/context-size/sizes.test.mjs` (paso 23 de `./verify`).
 - Referencias del planner en `core/references/planner/`: `cobertura.md`, `progress-report.md`, `paused-and-interrupted.md`, `codex-waits.md`, `review-extras.md` y `planning.md`. `core/agents/planner.md` las nombra por archivo y el planner las lee solo cuando las necesita; `sizes.test.mjs` comprueba que existan.
 - Referencias de `plan-change` en `core/skills/plan-change/references/`: `template.md`, `rules.md`, `segments.md` y `verification.md`; `SKILL.md` las nombra y la prueba comprueba que existan.
 - Herramientas excluidas del planner en Claude Code (`disallowedTools` en la cabecera de `core/agents/planner.md`): `Artifact`, `ScheduleWakeup`, `SendFeedback` y `ReportFindings`. Pi no recibe esa clave: `adapters/pi/agent-tools.mjs` la quita de la cabecera. Los plugins y conectores de la persona usuaria no los controla el kit.

@@ -13,15 +13,13 @@ El detalle por tema está en `docs/como-funciona.md`: lee solo la entrada del te
 - Salida de `./verify`: solo un resumen (en rojo, la cola del paso que falló); detalle en `pruebas/.temporales/verify.log`: lee su cola o filtra. Pasa en el sandbox de Claude Code y Codex; si rechaza un comando: `fuera_sandbox` y un pendiente en `state.json`.
 - Rama base: `main`. Liberar a `main` lo hace la persona usuaria a mano.
 - Ritmo: plan ≤ 8 KB y 3 tramos (salvo `Excepción de tamaño:`), corto por defecto (`format: 2`), una revisión final, `./verify` una vez (segundo fallo: pausa) y `kit run` lanza codex, claude y pi; por defecto solo en Codex hasta R06c.
-- Si el builder no termina: escalera de recuperación (`kit run`; con subagentes, `scripts/kit-escalera.mjs`). 2 intentos por ticket, luego paso 3 (`escalada` del plan); clase plan: corregir en `changes/` y pedir sí para relanzar. Tras cada DONE el harness corre los A# (con `tickets/`, los del ticket; retorno malo relanza) y deja `puerta_a` en `runs.jsonl`.
+- Si el builder no termina y puerta por A#: `docs/como-funciona.md` («Detalle operativo»).
 - Estructura: agentes en `core/agents/` (`planner`, `builder`), skills en `core/skills/`, plantillas en `templates/`, referencias del planner en `core/references/planner/`, contratos en `core/contracts/` (`tests/contracts/`), lo propio de un stack en `core/recipes/`, adaptadores por herramienta en `adapters/`, modelos, esfuerzo y ventanas en `models.json`.
 - Ejecución en `runtime/` (`scripts/kit <subcomando>`), memoria en `memory/` (`lessons.md`: solo planner), observabilidad en `observability/` (`kit report`); rutas viejas: envoltorios.
 - Glosario: `docs/glosario.md`; ADR: `docs/decisions/`.
 - Traspaso: `changes/<nombre>/plan.md`; `decisions.md`; `state.json` y `handoff.md` (≤ 15 líneas) del harness; con `tickets/`, el builder lee solo su ticket; cerrados en `changes/done/`.
 - Permisos: lógica en `guardrails/`. El hook de Claude solo bloquea texto si toda la línea es inerte. Sandbox Docker: exclusión opt-in.
-- Término (`core/contracts/termination.md`): Claude/Pi, `kit-await`; Codex, `kit run` o `kit-await` manual. Pi: corrección única; continuación real no verificada. Hook Claude quizá no registra.
-- Captura de subprocesos: `tools/spawn/sync-seguro.mjs` usa `tools/spawn/mediador.py` cuando fallan los pipes nativos; requiere Python 3.9+ en esa ruta. Plataformas: `docs/spawn-seguro.md`.
-- Evaluaciones: `evals/builder/` mide tramos históricos, sin decidir A/B (`changes/done/evals-builder/linea-base.md`); `evals/lanzamiento/`: cuatro casos offline.
+- Término, captura de subprocesos y evaluaciones: `docs/como-funciona.md` («Detalle operativo»).
 
 ## Invariantes
 
