@@ -40,24 +40,13 @@ type: code   # docs: only documents
 New plans use `format: 2`, the short template in `references/template.md`: only Goal, Scope, Verification, and Steps are required; each segment needs Files, A# with a command, TODO, and Segment verification. Otherwise every heading and field is required.
 For code plans, `## Exploration` inventories `Superficie:` as `Cambia`, `Puede cambiar`, and `No tocar`. Trace product paths to importers, tests, wrappers, docs, verification scripts, and byte caps. Classify evidenced paths; state exclusions, not time limits. In `## Scope`, optional `Scope ampliable para <clase>:` lines list user-approved backticked paths or globs; classes: `pruebas`, `inventarios`, `envoltorios`, `documentación`, `registros del cambio`.
 
-Under `## Steps`, each story is a `### Segment N — Story: <outcome>`, dependencies first:
+Under `## Steps`, each story is a `### Segment N — Story: <outcome>`, dependencies first. See example in `references/story-example.md`.
 
 ```markdown
-### Segment 1 — Story: <useful outcome>
-As <user> I want <capability> so that <value>. (optional)
-Dependencies: none ("Not applicable") | Segment <N> — <required result and reason> | External — <system, tool, requirement, or external contract needed and reason>; identify the real dependencies. (optional)
-Contracts to keep: <interfaces and behavior that must stay; or "Not applicable">. (optional)
-Paths likely to change: <concrete paths likely to change; if a test uses one, say whether it can move or be archived and which test must be updated; or "Not applicable">. (optional)
-Concrete example of the expected result: <action or input and observable result; or "Not applicable">. (optional)
-Scope: <up to three product files>
-Files: <product file paths, comma-separated>
-WHEN <situation> THEN <observable result> (A1)
-Acceptance:
-- A1: <verifiable result>; check with <command or review>; expect <result>.
-TODO:
-- [ ] <action on file/path> (A1). Check: `<command or signal>`; expect <result>.
-Segment verification: `<command>` — level 1; exit 0; covers A1.
-Handoff: <minimal context, closed decisions, paths, example, how to resume>. (optional)
+Dependencies: External — <system, tool, requirement, or external contract needed and reason>; identify the real dependencies. (optional)
+Contracts to keep: <interfaces and behavior; or "Not applicable">. (optional)
+Paths likely to change: <if a test uses one, say whether it can move or be archived and which test must be updated; or "Not applicable">. (optional)
+Concrete example of the expected result: <action and result; or "Not applicable">. (optional)
 ```
 
 End the file with these sections, written by the builder:
