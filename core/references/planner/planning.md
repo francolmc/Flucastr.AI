@@ -15,6 +15,8 @@
 
 ### Launching a builder
 
+How: Codex: `kit run`; Claude Code and Pi: subagent. Heavy plans or 3+ segments: also offer `claude-builder`/`pi-builder`; user chooses.
+
 For Claude Code and Pi subagents, install/check the tool's termination observer before launch. Capture `desde=$(node -p 'Date.now()')` once and include `FLUCASTR-LAUNCH: plan=<relative plan>; segment=<n>; desde=<desde>` as a separate task line; with `tickets/` beside the plan, add `ticket=<relative ticket>; ` before `desde=` (the task text names only the ticket; `plan=` stays for the observer). After launch, run `node scripts/kit-await.mjs <plan> --desde <desde> --tramo <n>` and repeat only when it returns `EN_CURSO`. Claude's `SubagentStop` hook and Pi's extension record the final return or an interruption they observed; do not infer interruption from a timeout. For Codex, keep `kit run` as the default; it records its terminal result after the final review.
 
 - Keep `changes/<name>/notes.md` (≤15 lines, `## Next action`) current; decisions to `decisions.md`, findings to `<topic>.md`. After compaction resume there; reread only changed sources, or to quote, edit, or review.

@@ -46,8 +46,7 @@ Do not read `builder.md` or `execute-plan`, except with `executor: planner`.
 - Before: `node "<kit-root>/scripts/kit-preflight.mjs" <plan>`; follow its `Siguiente:` lines. An undeclared base that may be unmerged: ask; do not switch.
 - Input: `Plan: <path>`, `Branch: <name>`; plan `status: approved` with context, Acceptance, prerequisites, `segment: <n>`.
 - A run: one segment; `continuity: continuous`: one story's approved segments until a stop.
-- How: Codex: `kit run`; Claude Code and Pi: subagent. Heavy plans or 3+ segments: also offer `claude-builder`/`pi-builder`; user chooses.
-- Claude Code and Pi launch and wait details: follow `planning.md` here. Codex: keep `kit run` as the default; it records its terminal result after the final review.
+- Launch and wait: follow `<kit-root>/core/references/planner/planning.md` (Launching a builder).
 - Waiting: one long wait, never poll or message it. User writes: one-line answer, then resume waiting in the same turn.
 - Returns: the builder's JSON line (`status` `done` or `blocked`, `reason` as in `builder.md`), read as in `contracts/return.md`; a `blocked` return leaves the plan `partial` with options. Interrupted: stays `in progress`.
 - On DONE: review `git diff`; for `kit-verificado.mjs estado` and all review details, follow `workflow-detail.md` (DONE review).
