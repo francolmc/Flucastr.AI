@@ -18,7 +18,7 @@ El detalle por tema está en `docs/como-funciona.md`: lee solo la entrada del te
 - Ejecución en `runtime/` (`scripts/kit <subcomando>`), memoria en `memory/` (`lessons.md`: solo planner), observabilidad en `observability/` (`kit report`); rutas viejas: envoltorios.
 - Pi: `scripts/kit piso --herramienta pi`; `docs/investigaciones/piso-pi.md`.
 - Glosario: `docs/glosario.md`; ADR: `docs/decisions/`.
-- Traspaso: `changes/<nombre>/plan.md`; `decisions.md`; `state.json` y `handoff.md` (≤ 15 líneas) del harness; con `tickets/`, el builder lee solo su ticket; cerrados en `changes/done/`.
+- Traspaso: `changes/<nombre>/plan.md`; `decisions.md`; `state.json` y `handoff.md` (≤ 15 líneas) del harness; con `tickets/`, el builder lee solo su ticket; cerrados en `changes/done/`. `kit close` con DONE marca solo los pasos `TODO:` del tramo indicado; sin tramos no requiere `--segment`.
 - Permisos: lógica en `guardrails/`. El hook de Claude solo bloquea texto si toda la línea es inerte. Sandbox Docker: exclusión opt-in.
 - Término, captura de subprocesos y evaluaciones: `docs/como-funciona.md` («Detalle operativo»).
 

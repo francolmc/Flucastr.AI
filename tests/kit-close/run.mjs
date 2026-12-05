@@ -104,7 +104,7 @@ describe("A1: casillas pendientes", () => {
 
   test("el conteo coincide con el awk canónico sobre el mismo fixture en disco", () => {
     const texto = plan({
-      status: "in progress",
+      status: "partial",
       pasos: [...PASOS_COMPLETOS, "- [ ] Pendiente uno.", "- [ ] Pendiente dos.", "- [ ] Pendiente tres."],
     });
     const tramo1 = "## Steps\n- [ ] Tramo uno pendiente. Check: `node tests/t.mjs`\n";
@@ -115,7 +115,7 @@ describe("A1: casillas pendientes", () => {
     const esperado = awkPendientes(planPath, archivos);
     assert.equal(esperado, 5);
 
-    const r = cli(planPath, ["--resultado", "DONE", "--json"]);
+    const r = cli(planPath, ["--resultado", "PAUSED", "--json"]);
     const informe = JSON.parse(r.salida);
     const fila = informe.filas.find(f => f.nivel === "error" && f.elemento === "casillas");
     assert.ok(fila, "debe haber una fila de casillas");
@@ -367,6 +367,141 @@ describe("formato: etiqueta antes de $ y plan v1 sin status:", () => {
   test("sensibilidad: el mismo plan con status: done no se trata como v1", () => {
     const inf = revisarCierre(plan(), [], { resultado: "DONE" });
     assert.ok(!hay(inf, "no_verificable", /formato v1/));
+  });
+});
+
+describe("DONE marca solo el segmento indicado", () => {
+  test("A1 continuación: plan sin tramos marca todos los TODO de Steps sin --segment", () => {
+    const texto = plan({
+      status: "done",
+      pasos: ["TODO:", "- [ ] paso uno. Check: `node tests/uno.mjs`", "- [ ] paso dos. Check: `node tests/dos.mjs`"],
+      criterios: "- A1: [ ] criterio Acceptance intacto.",
+      notas: "- [ ] decisión intacta.",
+    });
+    const planPath = escribirPlan(texto);
+    const esperado = texto.replaceAll("- [ ] paso", "- [x] paso");
+    cli(planPath, ["--resultado", "DONE"]);
+    assert.equal(readFileSync(planPath, "utf8"), esperado);
+  });
+
+  test("A2 continuación: solo cambian las dos líneas TODO con y sin tramos", () => {
+    for (const segmentado of [true, false]) {
+      const pasos = [
+        ...(segmentado ? ["### Segment 1 — Story: primera"] : []),
+        "Acceptance:", "- [ ] criterio del tramo.",
+        "TODO:", "- [ ] paso 1.", "- [ ] paso 2.",
+        "Segment verification:",
+        ...(segmentado ? ["### Segment 2 — Story: segunda", "TODO:", "- [ ] paso 3."] : []),
+      ];
+      const texto = plan({ status: "done", segment: segmentado ? 1 : undefined, pasos, criterios: "- [ ] criterio global." })
+        .replace("## Acceptance", "## Decisions\n- [ ] decisión.\n\n## Acceptance");
+      const planPath = escribirPlan(texto);
+      cli(planPath, ["--resultado", "DONE", ...(segmentado ? ["--segment", "1"] : [])]);
+      const antes = texto.split("\n");
+      const despues = readFileSync(planPath, "utf8").split("\n");
+      const diff = antes.flatMap((linea, i) => linea === despues[i] ? [] : [{ antes: linea, despues: despues[i] }]);
+      assert.deepEqual(diff, [
+        { antes: "- [ ] paso 1.", despues: "- [x] paso 1." },
+        { antes: "- [ ] paso 2.", despues: "- [x] paso 2." },
+      ]);
+      for (const linea of ["- [ ] criterio del tramo.", "- [ ] decisión.", "- [ ] criterio global."]) assert.ok(despues.includes(linea));
+    }
+  });
+
+  const segmentos = [
+    "### Segment 1 — Story: primero",
+    "TODO:",
+    "- [ ] uno. Check: `node tests/a.mjs`",
+    "- [ ] dos. Check: `node tests/b.mjs`",
+    "- [ ] tres. Check: `node tests/c.mjs`",
+    "### Segment 2 — Story: segundo",
+    "TODO:",
+    "- [ ] cuatro. Check: `node tests/d.mjs`",
+    "- [ ] cinco. Check: `node tests/e.mjs`",
+    "- [ ] seis. Check: `node tests/f.mjs`",
+  ];
+
+  test("DONE de segmento 1 marca solo sus tres TODO; plan completo e idempotencia", () => {
+    const texto = plan({
+      status: "done",
+      segment: 1,
+      pasos: segmentos,
+      criterios: "- A1: [ ] criterio Acceptance intacto.",
+      notas: "- Sin novedades.",
+    }).replace("## Acceptance", "## Decisions\n- [ ] decisión ya registrada; intacta.\n\n## Acceptance");
+    const planPath = escribirPlan(texto);
+    const esperado = texto.replace("- [ ] uno", "- [x] uno").replace("- [ ] dos", "- [x] dos").replace("- [ ] tres", "- [x] tres");
+    const primera = cli(planPath, ["--resultado", "DONE", "--segment", "1"]);
+    assert.equal(readFileSync(planPath, "utf8"), esperado);
+    assert.ok(esperado.includes("## Acceptance\n- A1: [ ] criterio Acceptance intacto."));
+    assert.ok(esperado.includes("## Decisions\n- [ ] decisión ya registrada; intacta."));
+    const despuesPrimera = readFileSync(planPath, "utf8");
+    cli(planPath, ["--resultado", "DONE", "--segment", "1"]);
+    assert.equal(readFileSync(planPath, "utf8"), despuesPrimera);
+    assert.match(primera.salida, /DONE/);
+  });
+
+  test("sin --segment, DONE no modifica el plan", () => {
+    const planPath = escribirPlan(plan({ status: "done", segment: 1, pasos: segmentos }));
+    const antes = createHash("sha256").update(readFileSync(planPath)).digest("hex");
+    cli(planPath, ["--resultado", "DONE"]);
+    assert.equal(createHash("sha256").update(readFileSync(planPath)).digest("hex"), antes);
+  });
+
+  test("PAUSED no modifica el plan", () => {
+    const planPath = escribirPlan(plan({ status: "partial", segment: 1, pasos: segmentos, notas: "- Blocked: seguir luego." }));
+    const antes = createHash("sha256").update(readFileSync(planPath)).digest("hex");
+    cli(planPath, ["--resultado", "PAUSED", "--segment", "1"]);
+    assert.equal(createHash("sha256").update(readFileSync(planPath)).digest("hex"), antes);
+  });
+
+  test("INVALIDO, INTERRUMPIDO y resultados desconocidos salen sin modificar", () => {
+    for (const resultado of ["INVALIDO", "INTERRUMPIDO", "QUIZA"]) {
+      const planPath = escribirPlan(plan({ status: "done", segment: 1, pasos: segmentos }));
+      const antes = createHash("sha256").update(readFileSync(planPath)).digest("hex");
+      assert.equal(cli(planPath, ["--resultado", resultado, "--segment", "1"]).codigo, 2);
+      assert.equal(createHash("sha256").update(readFileSync(planPath)).digest("hex"), antes);
+    }
+  });
+
+  test("marca solo el archivo tramo-N correspondiente si los pasos están fuera del plan", () => {
+    const pasosTramo = "## Steps\nTODO:\n- [ ] uno\n- [ ] dos\n- [ ] tres\n";
+    const planPath = escribirPlan(plan({ status: "done", segment: 1 }), { 1: pasosTramo, 2: pasosTramo });
+    const antesPlan = readFileSync(planPath, "utf8");
+    cli(planPath, ["--resultado", "DONE", "--segment", "1"]);
+    assert.equal(readFileSync(planPath, "utf8"), antesPlan);
+    assert.equal(readFileSync(join(dirname(planPath), "tramo-1.md"), "utf8"), pasosTramo.replaceAll("- [ ]", "- [x]"));
+    assert.equal(readFileSync(join(dirname(planPath), "tramo-2.md"), "utf8"), pasosTramo);
+  });
+
+  test("plan sin encabezados de tramos marca solo TODO de Steps", () => {
+    const texto = plan({
+      status: "done",
+      pasos: ["TODO:", "- [ ] paso único. Check: `node tests/unico.mjs`"],
+      criterios: "- A1: [ ] criterio fuera de Steps.",
+      notas: "- [ ] decisión fuera de Steps.",
+    });
+    const planPath = escribirPlan(texto);
+    const esperado = texto.replace("- [ ] paso único", "- [x] paso único");
+    cli(planPath, ["--resultado", "DONE", "--segment", "1"]);
+    assert.equal(readFileSync(planPath, "utf8"), esperado);
+  });
+
+  test("plan segmentado sin --segment avisa y conserva todos sus bytes", () => {
+    const texto = plan({ status: "done", segment: 1, pasos: segmentos });
+    const planPath = escribirPlan(texto);
+    const antes = createHash("sha256").update(texto).digest("hex");
+    const r = cli(planPath, ["--resultado", "DONE"]);
+    assert.match(r.salida, /plan segmentado; use --segment N/);
+    assert.equal(createHash("sha256").update(readFileSync(planPath)).digest("hex"), antes);
+  });
+
+  test("un segmento inexistente no degrada a marcar todos los segmentos", () => {
+    const texto = plan({ status: "done", segment: 1, pasos: segmentos });
+    const planPath = escribirPlan(texto);
+    const antes = createHash("sha256").update(texto).digest("hex");
+    cli(planPath, ["--resultado", "DONE", "--segment", "9"]);
+    assert.equal(createHash("sha256").update(readFileSync(planPath)).digest("hex"), antes);
   });
 });
 

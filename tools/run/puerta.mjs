@@ -107,7 +107,7 @@ export function ejecutarPuerta({ planPath, raiz, tramo, dirHerramientas = DIR_PO
   const argumentos = {
     "kit-check.mjs": [planPath, ...(tramo ? ["--segment", String(tramo)] : []), "--json"],
     "kit-scope.mjs": [planPath, "--json"],
-    "kit-close.mjs": [planPath, "--resultado", "DONE", "--json"],
+    "kit-close.mjs": [planPath, "--resultado", "DONE", ...(tramo ? ["--segment", String(tramo)] : []), "--json"],
   };
   const resultados = HERRAMIENTAS.map(nombre => {
     const r = correr(
