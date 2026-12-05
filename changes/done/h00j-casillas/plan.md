@@ -1,5 +1,5 @@
 ---
-status: partial
+status: done
 format: 2
 branch: fix/h00j-casillas
 base: main
@@ -45,6 +45,8 @@ TODO:
 Segment verification: `node --test tests/kit-close/run.mjs && ./verify` — level 3; exit 0 y VERIFY OK; cubre A1, A2, A3, A4.
 
 ## Evidence
+- Revisión posterior al parche: `node --test tests/kit-close/run.mjs` — 48 pruebas pasaron, incluidas A1, A2 y protección SHA-256 de resultados no DONE.
+- Revisión posterior al commit: `./verify` — VERIFY OK; 2 pasos ejecutados y 38 reutilizados; Fingerprint: e3b0c44298fc.
 - A1: `node --test --test-name-pattern='A1 continuación' tests/kit-close/run.mjs` — exit 0; 1 prueba pasada, 0 fallidas.
 - A2: `node --test --test-name-pattern='A2 continuación' tests/kit-close/run.mjs` — exit 0; 1 prueba pasada, 0 fallidas.
 - A3: `node --test tests/kit-close/run.mjs` — exit 0; 48 pruebas pasadas, 0 fallidas.
