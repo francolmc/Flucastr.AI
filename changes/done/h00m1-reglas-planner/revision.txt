@@ -1,0 +1,1 @@
+PAUSED: referencia a atascos.md sin ruta válida ni instrucción de lectura; motivo=verify; A2: core/agents/planner.md:11 no identifica core/references/planner/atascos.md ni indica aplicar sus reglas
