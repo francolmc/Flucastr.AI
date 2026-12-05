@@ -1,7 +1,8 @@
 #!/usr/bin/env node
-// Cierre mecánico de un plan antes de la revisión: casillas, evidencia, A# y status. Solo lectura; no usa modelo.
-// Uso: node scripts/kit-close.mjs <plan> [--resultado DONE|PAUSED] [--json] [--help]
+// Cierre mecánico de un plan antes de la revisión: casillas, evidencia, A# y status. No usa modelo.
+// Uso: node scripts/kit-close.mjs <plan> [--resultado DONE|PAUSED] [--segment N] [--json] [--help]
 //   --resultado   resultado que devolvió el builder (DONE o PAUSED); sin él, la coherencia del status es no verificable
+//   --segment     tramo cuyos pasos TODO se marcan al cerrar con DONE
 //   --json        salida JSON (mismo contenido que la tabla)
 //   --help        imprime este uso y sale con 0
 // Tabla en stdout: nivel | elemento | detalle. Códigos de salida:
@@ -10,14 +11,14 @@
 //   3  no verificable: sin casillas, sin Evidence parseable o sin --resultado
 //   2  uso o plan inexistente (no ejecuta nada)
 
-import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join, resolve } from "node:path";
 import { revisarCierre } from "../tools/check/cierre.mjs";
-import { tabla } from "../tools/check/informe.mjs";
+import { crearInforme, tabla } from "../tools/check/informe.mjs";
 import { leerRuns, reconstruir } from "../tools/run/estado.mjs";
 
-const USO = "Uso: node scripts/kit-close.mjs <plan> [--resultado DONE|PAUSED] [--json] [--help]\n";
+const USO = "Uso: node scripts/kit-close.mjs <plan> [--resultado DONE|PAUSED] [--segment N] [--json] [--help]\n";
 const RESULTADOS = ["DONE", "PAUSED"];
 
 function uso(msg) {
@@ -26,12 +27,17 @@ function uso(msg) {
 }
 
 function leerArgs(argv) {
-  const opts = { plan: null, resultado: undefined, json: false, ayuda: false };
+  const opts = { plan: null, resultado: undefined, segment: undefined, json: false, ayuda: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--help" || a === "-h") opts.ayuda = true;
     else if (a === "--json") opts.json = true;
-    else if (a === "--resultado") {
+    else if (a === "--segment") {
+      const valor = argv[i + 1];
+      if (valor === undefined || !/^\d+$/.test(valor) || Number(valor) < 1) uso("--segment necesita un entero positivo");
+      opts.segment = Number(valor);
+      i++;
+    } else if (a === "--resultado") {
       const valor = argv[i + 1];
       if (valor === undefined || valor.startsWith("--")) uso("--resultado necesita un valor (DONE o PAUSED)");
       if (!RESULTADOS.includes(valor)) uso(`--resultado no válido: ${valor} (DONE o PAUSED)`);
@@ -71,6 +77,65 @@ export function analizar({ planAbs, resultado }) {
   return revisarCierre(texto, tramosDe(dir), { resultado, estado: estadoDe(dir) });
 }
 
+// Marca exclusivamente TODO en Steps; nunca toca Acceptance, Decisions u otras secciones.
+function marcarSegmento(texto, segmento, archivoDeTramo = false) {
+  const lineas = texto.split(/(?<=\n)/);
+  const encabezado = new RegExp(`^### Segment ${segmento}(?:\\s|—|-)`);
+  let inicio = lineas.findIndex(l => encabezado.test(l));
+  const tieneSegmentos = /^### Segment \d+/m.test(texto);
+  let fin;
+  if (inicio < 0 && !archivoDeTramo && tieneSegmentos) return { texto, cambios: 0 };
+  if (inicio < 0 && !archivoDeTramo) {
+    // Plan no segmentado: el único tramo es la sección Steps.
+    inicio = lineas.findIndex(l => /^## Steps\s*$/.test(l));
+    if (inicio < 0) return { texto, cambios: 0 };
+    fin = lineas.findIndex((l, i) => i > inicio && /^## \S/.test(l));
+  } else if (inicio >= 0) {
+    fin = lineas.findIndex((l, i) => i > inicio && (/^### Segment \d+/.test(l) || /^## \S/.test(l)));
+  } else {
+    // tramo-N.md: sus pasos están en Steps o, si el archivo solo contiene pasos, en todo el archivo.
+    inicio = lineas.findIndex(l => /^## Steps\s*$/.test(l));
+    fin = inicio < 0 ? lineas.length : lineas.findIndex((l, i) => i > inicio && /^## \S/.test(l));
+  }
+  if (fin < 0) fin = lineas.length;
+  let cambios = 0;
+  let enTodo = false;
+  for (let i = inicio + 1; i < fin; i++) {
+    const l = lineas[i];
+    if (/^TODO:\s*$/.test(l)) { enTodo = true; continue; }
+    if (/^\S/.test(l) && !/^- /.test(l)) { enTodo = false; continue; }
+    if (enTodo && /^- \[ \]/.test(l)) {
+      lineas[i] = l.replace(/^- \[ \]/, "- [x]");
+      cambios++;
+    }
+  }
+  return { texto: lineas.join(""), cambios };
+}
+
+function planSegmentado(texto) {
+  return /^### Segment \d+/m.test(texto);
+}
+
+function aplicarMarcado(planAbs, segmento) {
+  let cambios = 0;
+  const textoPlan = readFileSync(planAbs, "utf8");
+  const planMarcado = marcarSegmento(textoPlan, segmento);
+  if (planMarcado.cambios) {
+    writeFileSync(planAbs, planMarcado.texto);
+    cambios += planMarcado.cambios;
+  }
+  const tramoPath = join(dirname(planAbs), `tramo-${segmento}.md`);
+  if (existsSync(tramoPath) && statSync(tramoPath).isFile()) {
+    const textoTramo = readFileSync(tramoPath, "utf8");
+    const tramoMarcado = marcarSegmento(textoTramo, segmento, true);
+    if (tramoMarcado.cambios) {
+      writeFileSync(tramoPath, tramoMarcado.texto);
+      cambios += tramoMarcado.cambios;
+    }
+  }
+  return cambios;
+}
+
 export function principal(argv) {
   const opts = leerArgs(argv);
   if (opts.ayuda) {
@@ -81,7 +146,18 @@ export function principal(argv) {
   const planAbs = resolve(process.cwd(), opts.plan);
   if (!existsSync(planAbs) || !statSync(planAbs).isFile()) uso(`no existe el plan: ${opts.plan}`);
 
-  const informe = analizar({ planAbs, resultado: opts.resultado });
+  let informe = analizar({ planAbs, resultado: opts.resultado });
+  if (opts.resultado === "DONE" && (opts.segment !== undefined || !planSegmentado(readFileSync(planAbs, "utf8")))) {
+    const segmento = opts.segment ?? 1;
+    if (aplicarMarcado(planAbs, segmento) > 0) informe = analizar({ planAbs, resultado: opts.resultado });
+  }
+  if (opts.resultado === "DONE" && opts.segment === undefined && planSegmentado(readFileSync(planAbs, "utf8"))) {
+    informe = crearInforme([...informe.filas, {
+      nivel: "aviso",
+      elemento: "segmento",
+      mensaje: "plan segmentado; use --segment N para marcar solo ese tramo",
+    }]);
+  }
   if (opts.json) process.stdout.write(JSON.stringify(informe, null, 2) + "\n");
   else process.stdout.write(tabla(informe) + "\n");
   return informe.codigo;

@@ -760,6 +760,24 @@ caso("puerta-faltante: sin una herramienta es no verificable y no bloquea", () =
   assert.deepEqual(herramientasFaltantes(), []);
 });
 
+caso("puerta propaga --segment a kit-close", () => {
+  const dirHerramientas = herramientasFalsas({
+    "kit-check.mjs": { code: 0, stdout: JSON.stringify({ filas: [] }), stderr: "" },
+    "kit-scope.mjs": SCOPE_OK,
+    "kit-close.mjs": { code: 0, stdout: JSON.stringify({ filas: [] }), stderr: "" },
+  });
+  const argsPath = join(dirHerramientas, "args.json");
+  writeFileSync(join(dirHerramientas, "kit-close.mjs"), `import { writeFileSync } from "node:fs"; writeFileSync(${JSON.stringify(argsPath)}, JSON.stringify(process.argv.slice(2))); process.stdout.write(${JSON.stringify(JSON.stringify({ filas: [] }))});`);
+  try {
+    const p = ejecutarPuerta({ planPath: PLAN_REL, raiz: tmpdir(), tramo: 2, dirHerramientas });
+    assert.equal(p.estado, "pasa");
+    const closeArgs = JSON.parse(readFileSync(argsPath, "utf8"));
+    assert.deepEqual(closeArgs, [PLAN_REL, "--resultado", "DONE", "--segment", "2", "--json"]);
+  } finally {
+    rmSync(dirHerramientas, { recursive: true, force: true });
+  }
+});
+
 caso("puerta-verde: las tres herramientas pasan sin lista", () => {
   const p = puertaCon({
     "kit-check.mjs": { code: 0, stdout: JSON.stringify({ filas: [{ id: "A1", estado: "pasa", comando: "npm test", exit: 0, cola: "12 pruebas", motivo: null }] }), stderr: "" },
