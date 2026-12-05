@@ -94,7 +94,7 @@ export function problemaDeSkillEjecutar(raizKit = RAIZ_KIT_DEFECTO) {
 // ---------- Estado del repositorio ----------
 
 const git = (args, cwd) => {
-  const r = spawnSync("git", args, { cwd, encoding: "utf8" });
+  const r = spawnSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
   return { status: r.status, stdout: r.stdout ?? "", stderr: r.stderr ?? "" };
 };
 
@@ -194,7 +194,7 @@ export function preflight({ planPath, raiz, raizKit = RAIZ_KIT_DEFECTO, home, en
 
   const revisor = path.join(raizKit, "scripts", "review-plan.mjs");
   if (existsSync(revisor)) {
-    const r = spawnSync(process.execPath, [revisor, planPath], { encoding: "utf8" });
+    const r = spawnSync(process.execPath, [revisor, planPath], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
     const avisos = (r.stdout ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
     agregar(avisos.length
       ? { nivel: "ADVERTENCIA", tema: "review-plan", detalle: `${avisos.length} aviso(s): ${lista(avisos)}`, siguiente: "corregirlos o explicarlos antes de pedir la aprobación" }

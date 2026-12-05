@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "tramos": {
+    "1": {
+      "estado": "pausado",
+      "intentos": 2,
+      "chequeos": {},
+      "ultimo_motivo": "motivo=scope"
+    }
+  },
+  "next": 1
+}

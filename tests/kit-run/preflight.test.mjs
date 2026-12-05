@@ -113,7 +113,7 @@ describe("C: estado del repositorio", () => {
   });
 
   const git = (cwd, ...args) => {
-    const r = spawnSync("git", args, { cwd, encoding: "utf8" });
+    const r = spawnSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
     assert.equal(r.status, 0, `git ${args.join(" ")}: ${r.stderr}`);
   };
 

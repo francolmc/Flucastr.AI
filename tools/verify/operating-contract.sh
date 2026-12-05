@@ -45,13 +45,14 @@ textos_executor() { # $1: raíz del kit
   grep -qF '20 words' "$r/core/skills/plan-change/SKILL.md" || return 1
   if grep -qF '60 words' "$r/core/skills/plan-change/SKILL.md"; then return 1; fi
   grep -qF 'executor: planner' "$r/core/agents/planner.md" || return 1
-  grep -qF 'claude-builder' "$r/core/agents/planner.md" || return 1
+  grep -qF 'claude-builder' "$r/core/references/planner/planning.md" || return 1
   grep -qF 'pi-builder' "$r/README.md" || return 1
 }
 textos_executor . || fallo "8d: falta algún texto de executor o de pasos atómicos"
 eneg="$T8/eneg"
-mkdir -p "$eneg/core/skills/plan-change" "$eneg/core/agents"
+mkdir -p "$eneg/core/skills/plan-change" "$eneg/core/agents" "$eneg/core/references/planner"
 cp core/agents/planner.md "$eneg/core/agents/"
+cp core/references/planner/planning.md "$eneg/core/references/planner/"
 cp README.md "$eneg/"
 sed 's/executor:/executor/g' core/skills/plan-change/SKILL.md > "$eneg/core/skills/plan-change/SKILL.md"
 if textos_executor "$eneg"; then fallo "8d: una copia de plan-change sin executor: pasó la comprobación"; fi
