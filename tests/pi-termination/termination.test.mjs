@@ -50,6 +50,7 @@ test("Pi termination asks once to correct invalid or mismatched returns, but acc
   assert.equal(invalid.continue, true);
   assert.equal(invalid.entries[0].display, false);
   assert.match(invalid.entries[0].content, /Corrígelo una sola vez/);
+  assert.match(invalid.entries[0].content, /primer renglón una línea JSON válida del contrato del builder con las claves \{"ticket","status","reason","note"\} para ese plan/);
   assert.equal(crearSolicitudCorreccion({ entradas: marker, retorno: "PAUSED: retorno incompleto", correccionSolicitada: true }), null);
 
   const otherPlan = "DONE: plan=changes/otro/plan.md; segment=4; verify=pasa";
@@ -65,6 +66,32 @@ test("Pi termination asks once to correct invalid or mismatched returns, but acc
   const record = JSON.parse(readFileSync(join(dir, "changes/prueba/runs.jsonl"), "utf8"));
   assert.equal(record.terminacion.resultado, "INVALIDO");
   assert.match(record.terminacion.detalle, /no cumple el contrato/);
+});
+
+test("Pi correlates JSON plan returns and rejects mismatched segments and plans", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "flucastr-pi-json-return-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const plan = "changes/prueba/plan.md";
+  mkdirSync(join(dir, "changes/prueba"), { recursive: true });
+  writeFileSync(join(dir, plan), "---\nsegment: 1\n---\n");
+  const marker = [{ type: "message", message: { role: "user", content: `FLUCASTR-LAUNCH: plan=${plan}; segment=1; desde=1` } }];
+  const report = "\n\n```acceptance-report\nA1: pasa\n```";
+  const json = (ticket, status, reason, note) => JSON.stringify({ ticket, status, reason, note }) + report;
+  const done = json(plan, "done", null, "Listo");
+  const blocked = json(plan, "blocked", "DESIGN", "Revisar diseño");
+  const otherSegment = `DONE: plan=${plan}; segment=2; verify=pasa`;
+  const otherPlan = json("changes/otro/plan.md", "done", null, "Listo");
+  assert.equal(crearSolicitudCorreccion({ entradas: marker, retorno: done }), null);
+  assert.equal(crearSolicitudCorreccion({ entradas: marker, retorno: blocked }), null);
+  assert.ok(crearSolicitudCorreccion({ entradas: marker, retorno: otherSegment }));
+  assert.ok(crearSolicitudCorreccion({ entradas: marker, retorno: otherPlan }));
+  for (const retorno of [done, blocked, otherSegment, otherPlan]) {
+    registrarCierre({ cwd: dir, entradas: [...marker, { type: "message", message: { role: "assistant", content: retorno } }], aborted: false });
+  }
+  const records = readFileSync(join(dir, "changes/prueba/runs.jsonl"), "utf8").trim().split("\n").map(JSON.parse);
+  assert.deepEqual(records.map((record) => record.terminacion.resultado), ["DONE", "PAUSED", "INVALIDO", "INVALIDO"]);
+  assert.ok(records.every((record) => record.tramo === 1));
+  assert.equal(records[1].terminacion.motivo, "design");
 });
 
 test("Pi termination extracts only text blocks and records valid and invalid returns", (t) => {

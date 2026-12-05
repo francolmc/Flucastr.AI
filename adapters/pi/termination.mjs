@@ -35,12 +35,12 @@ export function crearSolicitudCorreccion({ entradas, retorno, correccionSolicita
   const marca = leerMarcador(entradas);
   if (!marca || correccionSolicitada) return null;
   const validado = validarRetorno(retorno);
-  if (validado.ok && validado.plan === marca.plan && validado.tramo === marca.tramo) return null;
+  if (validado.ok && validado.plan === marca.plan && (validado.tramo === null || validado.tramo === marca.tramo)) return null;
   return {
     entries: [{
       type: "custom_message",
       customType: "flucastr-pi-termination-correction",
-      content: `El primer renglón de tu retorno no cumple el contrato de terminación o no coincide con el marcador de lanzamiento (plan=${marca.plan}; segment=${marca.tramo}). Corrígelo una sola vez y devuelve exactamente un primer renglón válido DONE o PAUSED para ese plan y tramo; conserva el resto de tu respuesta.`,
+      content: `El primer renglón de tu retorno no cumple el contrato de terminación o no coincide con el marcador de lanzamiento (plan=${marca.plan}; segment=${marca.tramo}). Corrígelo una sola vez y devuelve como primer renglón una línea JSON válida del contrato del builder con las claves {"ticket","status","reason","note"} para ese plan; conserva el resto de tu respuesta.`,
       display: false,
     }],
     continue: true,
@@ -59,7 +59,7 @@ export function registrarCierre({ cwd, entradas, aborted, fecha }) {
   const final = [...(entradas ?? [])].reverse().find((entrada) => entrada?.type === "message" && entrada.message?.role === "assistant");
   const retorno = extraerTexto(final?.message);
   const validado = validarRetorno(retorno);
-  if (!validado.ok || validado.plan !== plan.relativo || validado.tramo !== marca.tramo) {
+  if (!validado.ok || validado.plan !== plan.relativo || (validado.tramo !== null && validado.tramo !== marca.tramo)) {
     return registrarTermino(destino, intento, "INVALIDO", { detalle: validado.ok ? "el retorno no coincide con el marcador de lanzamiento" : validado.error, retorno }, fecha);
   }
   const detalles = validado.resultado === "PAUSED"
