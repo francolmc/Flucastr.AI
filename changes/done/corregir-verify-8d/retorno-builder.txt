@@ -1,0 +1,1 @@
+{"ticket":"changes/corregir-verify-8d/plan.md","status":"blocked","reason":"OUT_OF_SCOPE","note":"Segmento 1: corregí la referencia y aislé el fixture; pruebas de tamaño 11/11. ./verify se detuvo en el paso 19 por findings fuera de alcance. Última línea: VERIFY FALLO: paso 19 (exit 1); no lo repetí. Sin commit."}

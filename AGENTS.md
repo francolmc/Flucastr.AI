@@ -9,7 +9,7 @@ Kit de agentes y skills para trabajar con IA en Claude Code, Pi y Codex. Un solo
 El detalle por tema está en `docs/como-funciona.md`: lee solo la entrada del tema que tocas.
 
 - Aceptación: `node --test tests/acceptance/*.test.mjs` corre un archivo por flujo (`builder-contract`, `kit-run`, `uso`, `structure`).
-- `verify`: `./verify`; `--cambios`; qué comprueba, en `README.md` («Verificación»). Modo remoto: `VERIFY_TARGET=<url> ./verify`, solo lectura salvo `VERIFY_PERMITIR_ESCRITURA=1`.
+- `verify`: `./verify`; `--cambios`; `--sin-cache` ejecuta todos los pasos sin reutilizarlos. Qué comprueba, en `README.md` («Verificación»). Modo remoto: `VERIFY_TARGET=<url> ./verify`, solo lectura salvo `VERIFY_PERMITIR_ESCRITURA=1`.
 - Salida de `./verify`: solo un resumen (en rojo, la cola del paso que falló); detalle en `pruebas/.temporales/verify.log`: lee su cola o filtra. Pasa en el sandbox de Claude Code y Codex; si rechaza un comando: `fuera_sandbox` y un pendiente en `state.json`.
 - Rama base: `main`. Liberar a `main` lo hace la persona usuaria a mano.
 - Ritmo: plan ≤ 8 KB y 3 tramos (salvo `Excepción de tamaño:`), corto por defecto (`format: 2`), una revisión final, `./verify` una vez (segundo fallo: pausa) y `kit run` lanza codex, claude y pi; por defecto solo en Codex hasta R06c.
