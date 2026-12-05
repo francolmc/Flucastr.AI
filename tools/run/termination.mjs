@@ -11,9 +11,11 @@ const RUTA_TICKET = /^(.+)\/tickets\/ticket-(\d+)\.md$/;
 // Un retorno JSON de una línea (D-01, D-03, D-06) pasa a la línea clásica equivalente; cualquier otro texto vuelve sin cambios.
 export function aLineaClasica(texto) {
   const completo = String(texto ?? "");
-  const lineas = completo.split(/\r?\n/).filter((l) => l.trim() !== "");
-  if (!(lineas[0] ?? "").trimStart().startsWith("{")) return completo;
-  return (lineas.length === 1 ? traducirJSON(lineas[0].trim()) : null) ?? completo;
+  const lineas = [...completo.matchAll(/[^\n]+/g)].filter((l) => l[0].trim() !== "");
+  if (!(lineas[0]?.[0] ?? "").trimStart().startsWith("{")) return completo;
+  const traducida = traducirJSON(lineas[0][0].trim());
+  if (traducida === null) return completo;
+  return lineas[1] ? `${traducida}\n${completo.slice(lineas[1].index)}` : traducida;
 }
 
 function traducirJSON(linea) {

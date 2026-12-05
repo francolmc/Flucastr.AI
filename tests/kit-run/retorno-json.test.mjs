@@ -39,6 +39,29 @@ test("un retorno JSON seguido de línea vacía sigue válido (A1)", () => {
   assert.equal(validarRetorno(`${hecha()}\n`).resultado, "DONE");
 });
 
+test("done seguido de acceptance-report conserva el bloque", () => {
+  const resto = "```acceptance-report\nresultado: pasa\n```\n";
+  const texto = `\n${hecha()}\n\n${resto}`;
+  assert.equal(aLineaClasica(texto), `DONE: plan=changes/x/plan.md; segment=2; verify=pasa\n${resto}`);
+  assert.equal(validarRetorno(texto).resultado, "DONE");
+});
+
+test("blocked DESIGN seguido de prosa conserva la prosa", () => {
+  const texto = `${bloqueada("DESIGN")}\n\nDetalles de diseño.\r\nOtra línea.`;
+  assert.equal(aLineaClasica(texto), "PAUSED: plan=changes/x/plan.md; segment=2; motivo=design; hecho=0/0; siguiente=nota; no_intentado=\nDetalles de diseño.\r\nOtra línea.");
+  assert.equal(validarRetorno(texto).motivo, "design");
+});
+
+test("JSON inválido seguido de texto no cambia", () => {
+  const texto = `${hecha({ reason: "ENV" })}\nTexto adicional`;
+  assert.equal(aLineaClasica(texto), texto);
+  assert.equal(validarRetorno(texto).ok, false);
+});
+
+test("dos líneas JSON conservan la segunda tras traducir la primera", () => {
+  assert.equal(aLineaClasica(`${hecha()}\n${hecha()}`), `DONE: plan=changes/x/plan.md; segment=2; verify=pasa\n${hecha()}`);
+});
+
 test("líneas inválidas se rechazan (A1)", () => {
   const casos = {
     "clave extra": linea({ ticket: RUTA_TICKET, status: "done", reason: null, note: "ok", extra: 1 }),
@@ -48,7 +71,6 @@ test("líneas inválidas se rechazan (A1)", () => {
     "estado desconocido": linea({ ticket: RUTA_TICKET, status: "other", reason: null, note: "ok" }),
     "nota vacía": bloqueada("ENV", { note: "  " }),
     "nota con separador": bloqueada("ENV", { note: "x; no_intentado=y" }),
-    "dos líneas": `${hecha()}\n${hecha()}`,
     "JSON roto": "{\"ticket\":",
     "arreglo": "[1,2]",
   };
