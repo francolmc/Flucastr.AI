@@ -9,6 +9,7 @@ Write `changes/<name>/plan.md` (a short lowercase name with hyphens):
 status: draft
 format: 2
 cobertura: 1
+prueba-primero: 1   # opt-in; exige fallo previo para node --test
 branch: feature/<name>
 base: <branch>   # optional; without it, the remote's main branch
 repos: [<folder>, ...]
@@ -47,8 +48,9 @@ Scope ampliable para <clase>: <optional, one line per class (pruebas, inventario
 Files: `<path>`, ... (at most 3)
 WHEN <situation> THEN <observable result> (A1)
 Acceptance:
-- A1: <verifiable result>; check `<command>`; expect <result>. Without a command: "revisión manual".
+- A1: <result>; check `<command>`; expect <result>. For `node --test` with the mark, add `Falla antes: <command before the change>; esperado exit distinto de 0`. Or: "revisión manual".
 TODO:
+- [ ] Antes de editar, corre <comando>: debe fallar; pega la salida en Evidence.
 - [ ] <action on a file> (A1). Check: `<command>`; expect <result>.
 Segment verification: `<command>` — level 1; exit 0; covers A1.
 ```
