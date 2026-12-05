@@ -51,10 +51,10 @@ Acceptance:
 - A2: Las pruebas de tamaño pasan. Check: `node --test tests/context-size/*.test.mjs`; expect exit 0.
 - A3: Las tres llamadas no usan stdin pipe y conservan captura y comportamiento. Check: `node tests/spawn-seguro/estatico.mjs && node --test tests/kit-run/preflight.test.mjs`; expect exit 0.
 TODO:
-- [ ] Confirmar referencia (A1). Check: `grep -n 'claude-builder' core/references/planner/planning.md`; expect coincidencia; si falta, localizarlo e interrumpir sin editar.
-- [ ] Cambiar búsqueda y copiar referencia en fixture de `tools/verify/operating-contract.sh` (A1). Check: `git diff -- tools/verify/operating-contract.sh`; expect las otras cinco exigencias y el mensaje intactos.
-- [ ] Corregir tres llamadas en `tools/run/preflight.mjs` y `tests/kit-run/preflight.test.mjs` (A3). Check: `node tests/spawn-seguro/estatico.mjs && node --test tests/kit-run/preflight.test.mjs`; expect exit 0 y comportamiento intacto.
-- [ ] Comprobar `tools/verify/operating-contract.sh` y registrar resultado (A2). Check: `node --test tests/context-size/*.test.mjs` (≈1 min); expect exit 0.
+- [x] Confirmar referencia (A1). Check: `grep -n 'claude-builder' core/references/planner/planning.md`; expect coincidencia; si falta, localizarlo e interrumpir sin editar.
+- [x] Cambiar búsqueda y copiar referencia en fixture de `tools/verify/operating-contract.sh` (A1). Check: `git diff -- tools/verify/operating-contract.sh`; expect las otras cinco exigencias y el mensaje intactos.
+- [x] Corregir tres llamadas en `tools/run/preflight.mjs` y `tests/kit-run/preflight.test.mjs` (A3). Check: `node tests/spawn-seguro/estatico.mjs && node --test tests/kit-run/preflight.test.mjs`; expect exit 0 y comportamiento intacto.
+- [x] Comprobar `tools/verify/operating-contract.sh` y registrar resultado (A2). Check: `node --test tests/context-size/*.test.mjs` (≈1 min); expect exit 0.
 Segment verification: `node --test tests/context-size/*.test.mjs && ./verify` — nivel 3, completo (≈10 min); exit 0 y última línea `VERIFY OK`; covers A1, A2, A3. Registrar última línea y resultado en Notes. Si falla otro paso distinto del 19, pausar y reportar paso y causa sin ampliar alcance.
 
 ## Evidence
