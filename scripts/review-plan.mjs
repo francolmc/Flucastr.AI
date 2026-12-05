@@ -147,13 +147,33 @@ function planTicketsWarnings(source, file, superficieValida, planDeCodigo) {
   return warnings;
 }
 
+function firstFailureWarnings(source, file) {
+  const lines = source.split(/\r?\n/);
+  const warnings = [];
+  const warn = (line, message) => warnings.push(`${file}:${line}: ${message}`);
+  const checkFirstFailure = () => {
+    if (frontmatterValue(source, 'prueba-primero') !== '1') return;
+    lines.forEach((line, index) => {
+      const criterion = line.match(/^\s*(?:[-*]\s*)?(?:Acceptance\s+)?(A\d+)\s*:/i)?.[1];
+      if (!criterion || /revisi[oó]n\s+manual/i.test(line) || line.includes('suite general sin pruebas nuevas o modificadas')) return;
+      const block = [line];
+      for (let i = index + 1; i < lines.length && /^\s+\S/.test(lines[i]) && !/^\s*(?:[-*]\s*)?(?:Acceptance\s+)?A\d+\s*:/i.test(lines[i]); i++) block.push(lines[i]);
+      const commands = [...block.join('\n').matchAll(/`([^`]+)`/g)].map((match) => match[1].trim());
+      if (commands.some((value) => /^node\s+--test\b/.test(value)) && !/Falla antes:\s*`[^`]+`\s*;\s*esperado exit distinto de 0\b/i.test(line)) {
+        warn(index + 1, `${criterion} requiere «Falla antes: <comando contra el código sin el cambio>; esperado exit distinto de 0» en la misma línea`);
+      }
+    });
+  };
+  checkFirstFailure();
+  return warnings;
+}
+
 function analyze(source, file, corto = false, planDeCodigo = false, superficieValida = false, scopeSource = source) {
   const lines = source.split(/\r?\n/);
   const warnings = [];
   const warn = (line, message) => warnings.push(`${file}:${line}: ${message}`);
   const hasException = lines.some((line) => /^\s*Excepción de tamaño\s*:\s*\S/i.test(line));
   warnings.push(...sizeWarnings(source, file));
-
   const isNewStory = (line) => /^###\s+Segment\s+\d+\s+[—–-]\s*Story\s*:/i.test(line.trim());
   const storyTitle = (line) => line.match(/Story\s*:\s*(.*)$/i)?.[1].trim() ?? '';
   const hasNewFormat = lines.some(isNewStory) || lines.some((line) => /^\s*(?:WHEN\b|TODO\s*:)/i.test(line));
@@ -396,6 +416,7 @@ try {
     const superficieValida = explorationHeader >= 0 && exploration.slice(explorationHeader + 1, explorationEnd < 0 ? undefined : explorationEnd).some((line) => /\bSuperficie\s*:/i.test(line));
     warnings = analyze(source, file, await formatoCorto(file, source), context.code, superficieValida, context.source);
   }
+  if (!ticket) warnings.push(...firstFailureWarnings(source, file));
   // Cobertura: solo planes (no tramos ni tickets) con el marcador; la nota va a stderr con o sin avisos.
   if (!ticket && !/^tramo-\d+\.md$/i.test(path.basename(file))) {
     const cobertura = analizarCobertura(source);

@@ -1,0 +1,1 @@
+PAUSED: revisión rechazada; motivo=verify; A1: planes format 3 con prueba-primero: 1 eluden la regla porque la rama planTicketsWarnings nunca llama checkFirstFailure. A2: Evidence no contiene salida de prueba contra el review-plan anterior al cambio; el nuevo fallo citado ocurrió contra la primera implementación, no el original.

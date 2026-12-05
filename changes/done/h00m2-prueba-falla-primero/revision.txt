@@ -1,0 +1,1 @@
+PAUSED: revisión rechazada; motivo=verify; A1 solo se aplica a historias format 2 y no a criterios globales o formato completo; excepción D-02 se acepta fuera de la línea A#; A3 carece de prueba explícita de ./verify; Evidence no incluye salida del fallo previo solicitada.

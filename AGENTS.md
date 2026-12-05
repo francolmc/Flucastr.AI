@@ -31,7 +31,7 @@ El detalle por tema está en `docs/como-funciona.md`: lee solo la entrada del te
 - Hay pruebas que exigen frases literales (`tools/verify/`, `tests/builder-contract.mjs`, `tests/continuity/`): al mover una frase, mueve su comprobación sin debilitarla.
 - `spawnSync`, `execFileSync` y `execSync` no usan stdin como pipe: usa `tools/spawn/sync-seguro.mjs` o `stdio` `ignore`/`inherit` (paso 19 de `./verify`).
 - Un script nuevo que cree temporales los limpia también al fallar (`tests/temporales/estatico.test.mjs`, paso 24).
-- Antes de pedir aprobación de un plan: `node scripts/review-plan.mjs <plan>`.
+- Antes de pedir aprobación de un plan: `node scripts/review-plan.mjs <plan>`. Con `prueba-primero: 1`, los A# con `node --test` exigen evidencia declarada de fallo previo; excepción: «suite general sin pruebas nuevas o modificadas».
 - Skills: `core/skills/*/SKILL.md`, `name` igual a carpeta; auxiliares en `scripts/` o `references/`.
 
 ## Reglas
