@@ -34,7 +34,7 @@ The run stops as `PAUSED` and the plan becomes `partial`. There is no third auto
 
 ## Step 3: one fix (needs a choice)
 
-- **3a, planner fix**: the planner corrects the defect itself when it is at most 20 lines in at most 2 files, inside *Scope*. Its DONE closes with `--resuelto --revision-aprobada`.
+- **3a, planner fix**: the planner corrects the defect itself when it is at most 20 lines in at most 2 files, inside *Scope*. For authorization after two consecutive rejections, follow rule 1 in `atascos.md`; this does not change step 3a's limits. Its DONE closes with `--resuelto --revision-aprobada`.
 - **3b, rewrite or split**: rewrite or split the ticket, then approve the plan again.
 - **3c, higher model**: one launch with a higher model (Claude Code and Codex only). Codex uses `kit run --paso 3`; Claude Code uses the subagent's `model` for that launch only. Its DONE closes with `--resuelto --revision-aprobada --paso 3`.
 

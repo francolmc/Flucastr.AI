@@ -1,0 +1,1 @@
+{"t":"2026-12-05T23:04:56.805Z","seg":1,"tipo":"bloqueo","o":"builder","texto":"./verify --sin-cache falló dos veces: el paso 8g exige el literal load `execute-plan` en planner.md; la redacción compactada ya no lo contiene. Sin reintento a…"}

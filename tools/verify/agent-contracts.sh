@@ -1,9 +1,10 @@
-# 8i. el builder ejecuta siempre: plan-change dice «unless the user explicitly asks you to execute» y no «Falla la 2 o la 4»; planner dice «explicit user request»; una copia de plan-change con «Falla la 2 o la 4» debe fallar
+# 8i. builder por defecto y excepción de atascos: plan-change y planner incluyen regla 1; una copia con «Falla la 2 o la 4» debe fallar
 textos_builder() { # $1: raíz del kit
   local r=$1
-  grep -qF 'unless the user explicitly asks you to execute' "$r/core/skills/plan-change/SKILL.md" || return 1
+  grep -qF 'explicitly asks for planner execution' "$r/core/skills/plan-change/SKILL.md" || return 1
+  grep -qF 'the narrow exception in rule 1 of `atascos.md` applies' "$r/core/skills/plan-change/SKILL.md" || return 1
   ! grep -qF 'Falla la 2 o la 4' "$r/core/skills/plan-change/SKILL.md" || return 1
-  grep -qF 'explicit user request' "$r/core/agents/planner.md" || return 1
+  grep -qF '`executor: planner` requires explicit user request for planner execution or `atascos.md` rule 1' "$r/core/agents/planner.md" || return 1
 }
 textos_builder . || fallo "8i: falta algún texto de builder por defecto"
 cons_neg="$T8/cons_neg"
@@ -11,7 +12,7 @@ mkdir -p "$cons_neg/core/skills/plan-change" "$cons_neg/core/agents"
 cp core/agents/planner.md "$cons_neg/core/agents/"
 { cat core/skills/plan-change/SKILL.md; echo 'Falla la 2 o la 4: `executor: planner`.'; } > "$cons_neg/core/skills/plan-change/SKILL.md"
 if textos_builder "$cons_neg"; then fallo "8i: una copia de plan-change con «Falla la 2 o la 4» pasó la comprobación"; fi
-echo "ok 8i: plan-change dice «unless the user explicitly asks you to execute» sin «Falla la 2 o la 4»; planner dice «explicit user request»; copia con «Falla la 2 o la 4» falla"
+echo "ok 8i: planner requiere solicitud explícita de ejecución o excepción de atascos; copia con «Falla la 2 o la 4» falla"
 
 # 8k. planner sin permisos amplios: core/agents/planner.md trae «You may create or edit only files», «APPROVED», «do not fix it» y «one long wait», y no trae «Fuera de eso no tienes límites»; copias sin «You may create or edit only files» o con esa frase deben fallar
 textos_planner() { # $1: raíz del kit

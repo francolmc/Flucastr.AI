@@ -18,7 +18,7 @@ format: 2   # default; 3 = tickets, see references/ticket.md
 branch: feature/<name>
 base: <branch>   # optional
 repos: [<folder>, ...]
-executor: builder   # planner only if the user asked
+executor: builder   # planner for user request or atascos rule 1
 segment: 1   # segmented plans
 continuity: continuous   # optional
 type: code   # docs: only documents
@@ -62,7 +62,7 @@ Also write `changes/<name>/decisions.md` and `notes.md` (`references/records.md`
 
 - **Verifiable segments:** each covers declared A#, has one level 1 `Segment verification:` (exact command, expected exit) and a `Handoff:` with an example (optional with `format: 2`). One functional unit, at most three product files; split only for another checkable A#. Level 2 only ends a story; Level 3 only ends the plan.
 - **Atomic steps:** one line, one action, one explicit check, and its expected result, about 20 words. `Segment verification:` is additional and never replaces an individual check.
-- `executor:` is `builder` unless the user explicitly asks you to execute; apply the executability test.
+- `executor:` is `builder` unless the user explicitly asks for planner execution or the narrow exception in rule 1 of `atascos.md` applies; apply the executability test.
 - `repos:` is required (`[.]` for one repository). Statuses: `draft`, `approved`, `in progress`, `done`, `partial`.
 
 ## Short Plans by Default
