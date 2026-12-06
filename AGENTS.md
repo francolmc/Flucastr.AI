@@ -16,6 +16,7 @@ El detalle por tema está en `docs/como-funciona.md`: lee solo la entrada del te
 - Si el builder no termina y puerta por A#: `docs/como-funciona.md` («Detalle operativo»).
 - Estructura: agentes en `core/agents/` (`planner`, `builder`), skills en `core/skills/`, plantillas en `templates/`, referencias del planner en `core/references/planner/`, contratos en `core/contracts/` (`tests/contracts/`), lo propio de un stack en `core/recipes/`, adaptadores por herramienta en `adapters/`, modelos, esfuerzo y ventanas en `models.json`.
 - Ejecución en `runtime/` (`scripts/kit <subcomando>`), memoria en `memory/` (`lessons.md`: solo planner), observabilidad en `observability/` (`kit report`); rutas viejas: envoltorios.
+- Reconstrucción aislada: `evals/builder/lib/reconstruir.mjs` copia un commit en un repo independiente; `--limpiar` exige marcador y rechaza enlaces en la ruta.
 - Pi: `scripts/kit piso --herramienta pi`; `docs/investigaciones/piso-pi.md`.
 - Glosario: `docs/glosario.md`; ADR: `docs/decisions/`.
 - Traspaso: `changes/<nombre>/plan.md`; `decisions.md`; `state.json` y `handoff.md` (≤ 15 líneas) del harness; con `tickets/`, el builder lee solo su ticket; cerrados en `changes/done/`. `kit close` con DONE marca solo los pasos `TODO:` del tramo indicado; sin tramos no requiere `--segment`.
