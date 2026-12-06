@@ -262,7 +262,7 @@ Reglas para los agentes: no hacen commit, push, PR, merge ni despliegue; no leen
 
 | Comando | Para qué |
 |---|---|
-| `node scripts/kit-run.mjs <plan> --tool codex` | Automatiza ejecutar → verificar → revisar un plan aprobado (`docs/kit-run.md`). Hasta 2 relanzamientos; devuelve `DONE` (código 0) o `PAUSED` (1). |
+| `node scripts/kit-run.mjs <plan> --tool codex` | Automatiza ejecutar → verificar → revisar un plan aprobado (`docs/kit-run.md`). Hasta un relanzamiento automático; devuelve `DONE` (código 0) o `PAUSED` (1). |
 | `node scripts/review-plan.mjs <plan>` | Revisor heurístico de planes antes de pedir aprobación. |
 | `node scripts/usage.mjs` | Medidor de costos de solo lectura: tokens por día, proyecto y modelo; con `--sessions`, créditos estimados. Informe en `docs/evaluaciones/costos.md`. |
 | `node scripts/observe.mjs start\|status\|stop\|report` | Observador de Docker (datos en `~/.flucastr-ai/observador/`, nada sale del equipo). |

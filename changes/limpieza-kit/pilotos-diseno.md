@@ -20,14 +20,18 @@ Estado: exploración; no autoriza ejecución ni cambia el estado del plan histó
 
 - `claude --help` ofrece `--max-budget-usd` en dólares solo con `--print`. No identifica equivalencia con un crédito Claude ni demuestra un tope compartido entre builder y revisor. `tools/run/commands.mjs` no añade esa opción a los procesos Claude; no hay límite global demostrado.
 - `codex exec --help` y `pi --help`, filtrados por budget/cost/limit, no mostraron un límite monetario aplicable. Es una observación de la ayuda local, no prueba de que no exista otro mecanismo.
-- `tools/run/escalera.mjs` fija `MAX_RELANZAMIENTOS = 1`: existe un relanzamiento automático compartido. `tope_min` y `KIT_RUN_TOPE_MS` son límites de tiempo, no de gasto; no garantizan un solo intento. Hay que resolver este control antes de correr el piloto, sin simular una restricción que no existe.
+- `tools/run/escalera.mjs` fija `MAX_RELANZAMIENTOS = 1`: por defecto existe un relanzamiento automático compartido. El tramo 5 añadió `--sin-reintentos` / `--no-retries`: como máximo un builder y un revisor por invocación, con pruebas simuladas y sin omitir la escalera agotada. `tope_min` y `KIT_RUN_TOPE_MS` siguen siendo límites de tiempo, no de gasto; la opción tampoco limita el consumo interno de una llamada ni las invocaciones manuales.
+
+## Aclaración externa sobre créditos Claude
+
+Consulta de documentación pública de Anthropic: [Manage usage credits for paid Claude plans](https://support.claude.com/en/articles/12429409-manage-usage-credits-for-paid-claude-plans). Describe créditos de uso de planes personales Pro/Max/Ultra, distintos de créditos API; Claude y Claude Code comparten el consumo de créditos de uso, que continúa hasta el límite mensual o agotar saldo con recarga automática desactivada. Esto no identifica qué significa el «1 crédito» de la persona ni acredita un límite exclusivo por piloto, la unidad o el estado efectivo de su cuenta. No se accedió a la cuenta ni se cambiaron ajustes. La persona confirmó que agotó el uso incluido de su suscripción, pagó uso adicional y le queda como máximo 1 crédito para Claude; también confirmó que la recarga automática está desactivada. Según la fuente, con recarga desactivada el consumo de créditos de uso continúa hasta agotar saldo o alcanzar el límite mensual. Es un límite compartido de cuenta, no un presupuesto exclusivo del piloto ni evidencia de atribución por proceso; la persona debe evitar otros consumos durante la medición. No se ha comprobado la unidad de facturación ni cómo distinguir consumo incluido si la cuota se reinicia.
 
 ## Corridas propuestas, aún no autorizadas
 
 - Codex: un cambio real representativo para medir A4, máximo un piloto; sin correcciones ni relanzamientos automáticos si no puede garantizarse el presupuesto. Éxito A4: ambos costes medibles, builder > 0, razón revisor/builder < 3 y sin ediciones ni sondeos del principal. Una muestra pasa el piloto, no demuestra rendimiento estadístico general.
-- Claude: un recorrido real del builder, verify, puerta y revisor en repo aislado, únicamente si se demuestra un mecanismo que respete como máximo **1 crédito Claude en total**, o si la persona controla y confirma explícitamente otro límite equivalente. El medidor actual devuelve `null` para costes Claude; un supuesto tipo de cambio o un máximo en dólares no prueba equivalencia. Sin mecanismo seguro, no lanzar y registrar bloqueo.
+- Claude: un recorrido real del builder, verify, puerta y revisor en repo aislado, únicamente tras verificar cómo se aplican al piloto el saldo compartido restante y la recarga desactivada que confirmó la persona, evitar cualquier otro consumo simultáneo y recibir autorización expresa. El medidor actual devuelve `null` para costes Claude; un supuesto tipo de cambio o un máximo en dólares no prueba equivalencia ni atribución por proceso. Si la cuenta cambia de cuota, saldo, recarga o unidad, o no puede comprobarse el control, no lanzar y registrar bloqueo.
 - Pi: un recorrido real análogo, con un límite explícito todavía por determinar. No se considera éxito un retorno simulado o incompleto.
-- En cualquier recorrido, primer fallo o permiso inesperado: parar y registrar; no usar modos de bypass. Si el harness no permite impedir relanzamientos, el plan debe diseñar un control verificable antes de cualquier corrida real.
+- En cualquier recorrido, usar `--sin-reintentos`; al primer fallo o permiso inesperado, parar y registrar; no usar modos de bypass. El control de intentos no sustituye al límite verificable de gasto.
 
 ## Después de las pruebas
 
@@ -38,6 +42,6 @@ Estado: exploración; no autoriza ejecución ni cambia el estado del plan histó
 ## Decisiones necesarias antes de historias ejecutables
 
 - Presupuesto total para Codex y Pi y unidad verificable; la persona pidió que sean pocos pero no fijó una cifra.
-- Fuente y mecanismo efectivo del límite de 1 crédito Claude para ambos procesos y sus reintentos; actualmente desconocidos.
-- Cambio representativo, forma de atribución de costes y cómo verificar que el número de intentos queda limitado sin manipular protección o aceptación.
+- La persona confirmó saldo máximo de 1 crédito de uso adicional y recarga desactivada. Falta acordar la comprobación previa al piloto, excluir actividad simultánea y resolver atribución por proceso; el saldo es compartido, no un límite dedicado.
+- Cambio representativo y forma de atribución de costes. El límite de intentos por invocación tiene pruebas simuladas; aún no es evidencia de un recorrido real.
 - Momento y autorización expresa de cada corrida con coste. La aprobación de preparación sin gasto no autoriza ejecuciones reales.

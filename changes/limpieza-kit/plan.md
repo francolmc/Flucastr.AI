@@ -1,5 +1,5 @@
 ---
-status: approved
+status: partial
 format: 2
 cobertura: 1
 prueba-primero: 1
@@ -31,7 +31,7 @@ Permitir pilotos de `kit run` con un intento por invocación, sin relanzamientos
 | 3 | A5: archivos históricos autorizados | done | historial-tramos-1-4.md |
 | 3 | — resto de conciliación histórica | pending | después de segment 5 |
 | 4 | — política de compatibilidad y consumidores | pending | después de segment 5 |
-| 5 | A6, A7: control y compatibilidad | in segment | segment 5 |
+| 5 | A6, A7: control y compatibilidad | done | segment 5 |
 | 5 | — límite monetario y pilotos reales | pending | requiere presupuesto y autorización posterior |
 
 ## Exploration
@@ -60,14 +60,21 @@ Acceptance:
 - A6: `node --test tests/kit-run/sin-reintentos.test.mjs` (≈1 min); esperado exit 0. Con falsos, cada escenario lanza exactamente un builder y, si llega a revisión, exactamente un revisor: error o retorno inválido del builder, fallo de verify, puerta roja, revisor devuelto y fallo de infraestructura del revisor; el primer fallo devuelve pausa sin afirmar éxito ni ofrecer automáticamente un modelo superior. Camino feliz completa con un builder y un revisor. Falla antes: `node --test tests/kit-run/sin-reintentos.test.mjs`; esperado exit distinto de 0. Sin modelos ni red.
 - A7: `node --test tests/kit-run/sin-reintentos.test.mjs` (≈1 min); esperado exit 0. Alias idénticos; opción junto a `--paso 3` devuelve 2 antes de lanzar hijos; sin opción las pruebas existentes siguen comprobando el relanzamiento habitual. Cada invocación nueva es independiente; no garantiza límite de gasto ni de invocaciones manuales. Falla antes: `node --test tests/kit-run/sin-reintentos.test.mjs`; esperado exit distinto de 0.
 TODO:
-- [ ] Crear pruebas integradas con falsos, casos de A6 y A7, y limpieza de temporales (A6, A7). Check: `node --test tests/kit-run/sin-reintentos.test.mjs`; esperado exit distinto de 0 antes de implementación y registrar causa.
-- [ ] Implementar los alias y rechazar combinación con paso 3 antes de iniciar procesos (A7). Check: `node --test tests/kit-run/sin-reintentos.test.mjs`; registrar resultado.
-- [ ] Respetar modo de un intento en las cuatro vías sin alterar comportamiento normal ni declarar escalera global agotada (A6, A7). Check: `node --test tests/kit-run/sin-reintentos.test.mjs`; exit 0.
-- [ ] Documentar opción, pausa, alias, incompatibilidad y que no limita gasto ni invocaciones manuales en `docs/kit-run.md` (A6, A7). Check: `rg -n -- '--sin-reintentos|--no-retries' docs/kit-run.md`; exit 0 y revisión manual.
-- [ ] Comprobar compatibilidad sin modificar pruebas existentes (A7). Check: `node tests/kit-run/run.mjs`; exit 0 (≈1 min).
+- [x] Crear pruebas integradas con falsos, casos de A6 y A7, y limpieza de temporales (A6, A7). Check: `node --test tests/kit-run/sin-reintentos.test.mjs`; esperado exit distinto de 0 antes de implementación y registrar causa.
+- [x] Implementar los alias y rechazar combinación con paso 3 antes de iniciar procesos (A7). Check: `node --test tests/kit-run/sin-reintentos.test.mjs`; registrar resultado.
+- [x] Respetar modo de un intento en las cuatro vías sin alterar comportamiento normal ni declarar escalera global agotada (A6, A7). Check: `node --test tests/kit-run/sin-reintentos.test.mjs`; exit 0.
+- [x] Documentar opción, pausa, alias, incompatibilidad y que no limita gasto ni invocaciones manuales en `docs/kit-run.md` (A6, A7). Check: `rg -n -- '--sin-reintentos|--no-retries' docs/kit-run.md`; exit 0 y revisión manual.
+- [x] Comprobar compatibilidad sin modificar pruebas existentes (A7). Check: `node tests/kit-run/run.mjs`; exit 0 (≈1 min).
 Segment verification: `node --test tests/kit-run/sin-reintentos.test.mjs` — level 1; exit 0; covers A6, A7.
 
 ## Evidence
+- Revisión del planner: `./verify --sin-cache` exit 0, VERIFY OK; 40 pasos, 0 reutilizados, 247 s; fingerprint cee95e4ab2cc.
+- `node --test tests/kit-run/sin-reintentos.test.mjs`: exit 0; 8 pruebas integradas cubren fallos A6, modo feliz, ambos alias, rechazo con `--paso 3`, protección ante escalera agotada e invocación nueva independiente.
+- Base aislada reconstruida desde `HEAD`: `node --test tests/kit-run/sin-reintentos.test.mjs` exit 1; reproduce el fallo previo porque ambos alias eran opciones desconocidas; copia temporal limpiada con el marcador de reconstrucción.
+- `node tests/kit-run/run.mjs`: exit 0, 66 casos; el modo predeterminado conserva los relanzamientos probados.
+- `rg -n -- '--sin-reintentos|--no-retries' docs/kit-run.md`: exit 0; contrato, protección de escalera y limitaciones documentados.
+- `./verify --cambios`: exit 0, VERIFY OK; 40 pasos, corrieron 8 y reutilizados 3; Fingerprint: cee95e4ab2cc.
 
 ## Notes
-Claude sigue bloqueado: su máximo de 1 crédito no tiene equivalencia ni control total comprobado. No ejecutar pilotos reales sin presupuesto y aprobación específicos. Las filas pending impiden archivar este plan.
+Decisión de la persona: corregir el bypass de la escalera y completar A6/A7, con fallo previo reproducido en copia aislada sin perder el trabajo parcial. `--sin-reintentos` ya no omite el rechazo por escalera agotada.
+Checkpoint segment 5 completo: modificados `runtime/kit-run.mjs`, `tests/kit-run/sin-reintentos.test.mjs` y `docs/kit-run.md`; ambas opciones paran sin relanzar en fallos de builder, retorno inválido, verify, puerta y revisor; camino feliz una vez, paso 3 rechazado, escalera agotada protegida e invocación nueva independiente. Base aislada reconstruida desde HEAD falló con alias desconocidos (exit 1); prueba integrada pasa (8/8). `node tests/kit-run/run.mjs` pasa (66 casos) y `./verify --cambios` pasa (40 pasos; Fingerprint cee95e4ab2cc). No modelos ni pilotos reales. Claude sigue bloqueado: su máximo de 1 crédito no tiene equivalencia ni control total comprobado. No ejecutar pilotos reales sin presupuesto y aprobación específicos. Las filas pending impiden archivar este plan.
