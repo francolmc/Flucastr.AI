@@ -43,7 +43,7 @@ flowchart TB
 
 | Pieza | Quién | Qué hace |
 |---|---|---|
-| `planner` | agente (nivel medio, esfuerzo `medium`) | Entiende lo que pides, investiga, diagnostica, escribe el plan, lo delega y revisa el resultado. |
+| `planner` | agente (nivel medio, esfuerzo `high`) | Entiende lo que pides, investiga, diagnostica, escribe el plan, lo delega y revisa el resultado. |
 | `builder` | agente (nivel bajo, esfuerzo `high`) | Ejecuta un plan aprobado, corre `verify` y deja evidencia. No cierra nada ni hace commit. |
 | Puerta 1 | persona usuaria | Aprueba `changes/<nombre>/plan.md` antes de construir. |
 | Puerta 2 | persona usuaria | Revisa la evidencia y decide el commit. |
@@ -205,7 +205,7 @@ Los agentes declaran **nivel** (`high`, `medium`, `low`), nunca un modelo. `mode
 | medium | `claude-sonnet-5-5` | `openai/gpt-6.1-terra` | `gpt-6.1-terra` |
 | low | `claude-haiku-5-5` | `openai/gpt-6-luna` | `gpt-6-luna` |
 
-- `planner`: medio, esfuerzo `medium`, compacta a 60 000 tokens. `builder`: bajo, esfuerzo `high`.
+- `planner`: medio, esfuerzo `high`; compacta al disparo de 267000 tokens en Claude Code (ventana 300000) y de 200000 en Codex; en Pi, ventana 272000 y disparo 180000. `builder`: bajo, esfuerzo `high`.
 - El esfuerzo se traduce a `effort` (Claude Code), `thinking` (Pi) o `model_reasoning_effort` (Codex; `max` se escribe `xhigh`).
 - `kit_run.reviewer` (medio, esfuerzo `low`) define el revisor de `kit run`; sin esa clave, es el planner.
 - La resolución la hace `scripts/resolver.mjs` (con piezas en `tools/resolver/` y `tools/model-resolution/`).
@@ -262,7 +262,7 @@ Reglas para los agentes: no hacen commit, push, PR, merge ni despliegue; no leen
 
 | Comando | Para qué |
 |---|---|
-| `node scripts/kit-run.mjs <plan> --tool codex` | Automatiza ejecutar → verificar → revisar un plan aprobado (`docs/kit-run.md`). Hasta 2 relanzamientos; devuelve `DONE` (código 0) o `PAUSED` (1). |
+| `node scripts/kit-run.mjs <plan> --tool codex` | Automatiza ejecutar → verificar → revisar un plan aprobado (`docs/kit-run.md`). Hasta un relanzamiento automático; devuelve `DONE` (código 0) o `PAUSED` (1). |
 | `node scripts/review-plan.mjs <plan>` | Revisor heurístico de planes antes de pedir aprobación. |
 | `node scripts/usage.mjs` | Medidor de costos de solo lectura: tokens por día, proyecto y modelo; con `--sessions`, créditos estimados. Informe en `docs/evaluaciones/costos.md`. |
 | `node scripts/observe.mjs start\|status\|stop\|report` | Observador de Docker (datos en `~/.flucastr-ai/observador/`, nada sale del equipo). |
@@ -298,9 +298,9 @@ flowchart LR
 
 **Pendiente** (`TODO.md`): usarla en un proyecto real con web, API y base de datos; probar la instalación remota; un plan de varios archivos y el caso `PARCIAL` en Pi; una sesión real de Codex con el builder como subagente; usarla en 2 o 3 proyectos antes de borrar `old/`.
 
-**Cambios abiertos en `changes/`:** `kit-run` (aprobado); `cola-docker`, `proceso-rapido`, `una-espera-write-stdin` y `verificacion-general` (borradores); `prueba-informe` (hecho, sin archivar).
+`changes/` conserva planes y borradores. **Archivados:** `changes/done/prueba-informe` y `changes/done/h01a-registrar-corridas`.
 
-**Siguiente mejora anotada** (`docs/mejoras.md`): `resultado.json` con fingerprint para no repetir corridas ya verificadas (`changes/proceso-rapido`).
+**Siguiente mejora anotada** (`docs/mejoras.md`): `resultado.json` con fingerprint para no repetir corridas ya verificadas.
 
 ## 12. Idioma
 

@@ -1,6 +1,6 @@
 # Estructura objetivo del kit
 
-Este mapa separa el destino propuesto de lo que existe hoy. Una carpeta marcada «falta» no se crea en este cambio: el prompt responsable indica dónde se planifica su implementación. Las rutas actuales se contrastaron en el checkout, sin leer históricos protegidos.
+Este mapa conserva la fotografía del destino propuesto y del repositorio al elaborarlo; sus estados no se mantienen actualizados. Una carpeta marcada «falta» no se creó en este cambio: el prompt responsable indicaba dónde se planificaba su implementación. Las rutas se contrastaron en el checkout de entonces, sin leer históricos protegidos. Para orientarse en la estructura vigente, consulta [AGENTS.md](../../AGENTS.md), que no pretende ser un inventario exhaustivo.
 
 Árbol objetivo propuesto, desde la raíz del kit:
 
@@ -23,9 +23,9 @@ harness/
 └── scripts/
 ```
 
-El árbol expresa la forma de destino; la tabla detalla el estado actual de cada carpeta y el prompt responsable.
+El árbol expresa la forma de destino; la tabla conserva el estado de cada carpeta al elaborar el mapa y el prompt responsable.
 
-| Carpeta de destino | Estado actual | Dónde vive hoy | Prompt responsable |
+| Carpeta de destino | Estado al elaborar el mapa | Dónde vivía entonces | Prompt responsable |
 |---|---|---|---|
 | `harness/` | Falta como carpeta; el punto de entrada del proyecto ya existe | `AGENTS.md`, `README.md`, `install.sh`, `verify` en raíz | P00 |
 | `core/contracts/` | Existe, parcial | `core/contracts/verification.md` | P02 |

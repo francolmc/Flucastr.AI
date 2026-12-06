@@ -250,14 +250,13 @@ describe("kit run corta al builder que no avanza (A2)", () => {
   test("interrumpido: silencio sin pregunta es inactividad (infra) y agota la escalera", () => {
     const r = correrColgado("silencio", "silencio", { KIT_RUN_INACTIVIDAD_MS: "1500" });
     assert.equal(r.status, 1, r.stderr);
-    assert.equal(r.registro.length, 3, JSON.stringify(r.registro));
-    for (const x of r.registro.slice(0, 2)) {
-      assert.equal(x.resultado, "devuelto");
-      assert.equal(x.motivo_relanzamiento, "infra");
-      assert.equal(x.senal, "inactividad");
-    }
-    assert.equal(r.registro[2].terminacion.resultado, "INTERRUMPIDO");
-    assert.equal(r.registro[2].terminacion.detalle, "causa=inactividad");
+    assert.equal(r.registro.length, 2, JSON.stringify(r.registro));
+    assert.equal(r.registro[0].resultado, "devuelto");
+    assert.equal(r.registro[0].motivo_relanzamiento, "infra");
+    assert.equal(r.registro[0].senal, "inactividad");
+    assert.equal(r.registro[1].terminacion.resultado, "INTERRUMPIDO");
+    assert.equal(r.registro[1].terminacion.detalle, "causa=inactividad");
+    assert.equal(r.registro[1].relanzamientos, 1);
     assert.ok(r.procesos.every((pid) => !vivo(pid)), `procesos vivos: ${r.procesos}`);
   });
 
@@ -307,14 +306,16 @@ function correrSalida(nombre, salida, error = "") {
 
 describe("kit run registra la bitácora y el término INVALIDO (A3)", () => {
   test("invalido: exit 0 sin línea de retorno relanza dentro del cupo y, agotado, da INVALIDO, exit 1, partial y nunca done", () => {
-    // R07 (D-03): cada corrida sin retorno es falla de tarea; el cupo (2 relanzamientos) se agota en la tercera.
+    // Cada corrida sin retorno es falla de tarea; se agota el cupo tras un relanzamiento.
     const r = correrSalida("invalido", "hecho\n");
     assert.equal(r.status, 1, r.stderr);
-    assert.match(r.stdout, /^INVALIDO: plan=changes\/prueba\/plan\.md; segment=1; detalle=retorno_invalido; log=changes\/prueba\/builder-1-3\.log\n$/);
-    assert.equal(r.registro.length, 3, JSON.stringify(r.registro));
-    const x = r.registro[2];
+    assert.match(r.stdout, /^INVALIDO: plan=changes\/prueba\/plan\.md; segment=1; detalle=retorno_invalido; log=changes\/prueba\/builder-1-2\.log\n$/);
+    assert.equal(r.registro.length, 2, JSON.stringify(r.registro));
+    assert.equal(r.registro[0].resultado, "devuelto");
+    assert.equal(r.registro[0].motivo_relanzamiento, "retorno_invalido");
+    const x = r.registro[1];
     assert.equal(x.terminacion.resultado, "INVALIDO");
-    assert.equal(x.terminacion.detalle, "retorno_invalido; log=changes/prueba/builder-1-3.log");
+    assert.equal(x.terminacion.detalle, "retorno_invalido; log=changes/prueba/builder-1-2.log");
     assert.equal(x.clase, "tarea");
     assert.equal(x.senal, "retorno_invalido");
     assert.match(r.plan, /^status: partial$/m);

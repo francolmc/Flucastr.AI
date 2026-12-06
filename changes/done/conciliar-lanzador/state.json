@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "tramos": {
+    "1": {
+      "estado": "en_curso",
+      "intentos": 1,
+      "chequeos": {},
+      "ultimo_motivo": null
+    },
+    "2": {
+      "estado": "devuelto",
+      "intentos": 1,
+      "chequeos": {},
+      "ultimo_motivo": "verify"
+    }
+  },
+  "next": 1
+}

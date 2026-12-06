@@ -8,7 +8,7 @@
 node scripts/kit-run.mjs changes/mi-cambio/plan.md --tool codex
 ```
 
-La herramienta predeterminada es `codex`. La opción `--root <dir>` permite señalar la raíz del kit. `--herramienta codex|claude|pi` elige la herramienta (`--tool` es el alias en inglés).
+La herramienta predeterminada es `codex`. La opción `--root <dir>` permite señalar la raíz del kit. `--herramienta codex|claude|pi` elige la herramienta (`--tool` es el alias en inglés). `--sin-reintentos` (alias `--no-retries`) limita esta invocación a un builder y, si llega a revisión, un revisor; ante cualquier fallo se detiene sin relanzar ni ofrecer automáticamente un modelo superior. No permite omitir la protección de escalera agotada: la invocación se rechaza si hacen falta autorización y `--paso 3`. Es incompatible con `--paso 3` y debe usarse en cada invocación que se quiera limitar. No limita el gasto de una llamada ni el número de invocaciones manuales; sin esta opción el comportamiento predeterminado no cambia.
 
 ### Comando por herramienta
 
@@ -23,7 +23,11 @@ Cada herramienta arma su comando en `tools/run/commands.mjs`. El prompt siempre 
 - Claude no recibe `--dangerously-skip-permissions` ni ningún modo de bypass: un permiso que pediría entrada se deniega en el acto (`--permission-prompts none`); las reglas deny y el sandbox del proyecto no cambian.
 - Modelo y esfuerzo salen de `models.json` (`scripts/resolver.mjs`), con el nombre de herramienta `claude-code` o `pi` para el perfil correspondiente.
 - `KIT_RUN_BUILDER` y `KIT_RUN_REVIEWER` reemplazan solo el ejecutable; los argumentos siguen la tabla.
-- Pi sin probar en real: los flags vienen de la ayuda de Pi 1.7.0 y los nombres de herramientas de lectura (`read,grep,find,ls`) no están confirmados. La prueba real con Claude Code y Pi (A6, manual) queda pendiente y no es parte de la verificación del builder.
+- El ciclo real completo de `kit run` con Claude Code y Pi sigue pendiente; las respuestas reales mínimas de ambos modelos no lo demuestran. Las pruebas de lanzadores usan ejecutables falsos.
+
+### Política de validación
+
+En cada cambio, ejecuta las pruebas automatizadas relevantes y `./verify`; los ejecutables falsos comprueban el ciclo, los argumentos y los fallos sin gastar cuota, pero no demuestran el comportamiento de un proveedor real. Cuando cambie un adaptador, ejecuta además sus pruebas específicas. Una prueba real se decide según el riesgo o antes de una versión importante, con presupuesto y autorización explícitos; no es obligatoria para cada cambio. La razón histórica de coste principal/builder < 3 es una meta de rendimiento que se mide periódicamente, no una condición de cierre de cada cambio. El piloto histórico dio aproximadamente 6,6 y sigue siendo un fallo, no evidencia de que la meta actual se cumpla.
 
 ## Ciclo
 
@@ -43,16 +47,16 @@ kit run <plan>
 │    kit-close --resultado DONE --json  │  (3 y 2 = «no verificable», no bloquea)
 │     │ pasa          └─ falla ─────────┤
 │     ▼                                 ▼
-│   revisor (modelo, solo lectura)   ¿relanzamientos < 2?
+│   revisor (modelo, solo lectura)   ¿relanzamientos < 1?
 │   recibe el resultado de la puerta    │ sí: relanzamientos++ y el builder recibe
 │     │                                 │     lista EXACTA (A# rojos, archivos fuera
 │     ├─ APPROVED ─▶ DONE (exit 0)      │     de alcance, casillas sin evidencia,
 │     ├─ PAUSED ───▶ PAUSED (design)    │     omisiones) + progress-resumen.md
-│     └─ RETURNED ─▶ ¿relanzamientos<2? │
+│     └─ RETURNED ─▶ ¿relanzamientos<1? │
 │                    sí ──────────────┐ │
 └─────────────────────────────────────┴─┘
                      no / escalera agotada ─▶ PAUSED (exit 1; motivo scope|verify|design)
-Contador de relanzamientos: UNO solo, compartido por verify, puerta y revisor.
+Contador de relanzamientos automáticos: UNO solo, compartido por verify, puerta y revisor.
 ```
 
 Pasos:
@@ -66,7 +70,7 @@ Pasos:
    - Si la puerta pasa, el revisor recibe su resultado para enfocarse en diseño, riesgos y lo que no se pudo automatizar.
 5. Con la puerta aprobada, un proceso nuevo revisa el diff en modo de solo lectura. Si devuelve defectos, el builder se relanza con esos defectos y el flujo vuelve a verificación.
 
-Hay un **solo contador de relanzamientos** (máximo dos en total), compartido por fallos de verificación, bloqueos de la puerta y devoluciones del revisor. Al agotarlo, la corrida pausa. El motivo de la pausa por la puerta es `scope` si hubo un archivo fuera de `Scope`, y `verify` en los demás casos. Las fallas de infraestructura del builder también consumen ese contador, sin avanzar la escalera; el paso 3 de la escalera cuenta como un relanzamiento más y solo se hace con tu sí.
+Hay un **solo contador de relanzamientos automáticos** (máximo uno), compartido por fallos de verificación, bloqueos de la puerta, devoluciones del revisor y fallas de infraestructura del builder. Al agotarlo, la corrida pausa; no hay una tercera corrida automática. El motivo de la pausa por la puerta es `scope` si hubo un archivo fuera de `Scope`, y `verify` en los demás casos. El paso 3 ofrece las opciones descritas abajo; solo la opción de un lanzamiento con modelo superior es una corrida adicional fuera del límite automático y requiere tu autorización explícita.
 
 El builder dispone de hasta 25 minutos por corrida (R06b), la verificación y la puerta 30 minutos y la revisión 15 minutos. `KIT_RUN_TOPE_MS` reemplaza esos topes por un valor común en milisegundos.
 
@@ -86,7 +90,7 @@ Topes de tiempo por rol: builder 25 min, verificación 30 min y revisor 15 min; 
 
 Cada intento guarda la salida completa del builder en `changes/<nombre>/builder-<ticket>-<intento>.log`: `<ticket>` es el tramo (o 1) e `<intento>` cuenta desde 1 en cada corrida. El registro guarda solo `builder_cola` (los últimos 1500 caracteres) y `builder_log` (la ruta). Tras un DONE, un nuevo ciclo vuelve a contar desde 1 y reutiliza el nombre del log.
 
-Un builder que sale con 0 sin una línea de retorno válida (`DONE` o `PAUSED`, JSON de una línea incluido) nunca cuenta como DONE. Es una falla de tarea con la señal `retorno_invalido` (clase `tarea`, R07 D-03, no infra): relanza con el motivo exacto (la primera línea devuelta) dentro del mismo cupo de dos relanzamientos. Agotado el cupo, queda en `terminacion.resultado: INVALIDO`, con `detalle: retorno_invalido; log=<ruta>`, el plan queda `partial` y la primera línea de salida es `INVALIDO: plan=…; detalle=retorno_invalido; log=…` con salida 1.
+Un builder que sale con 0 sin una línea de retorno válida (`DONE` o `PAUSED`, JSON de una línea incluido) nunca cuenta como DONE. Es una falla de tarea con la señal `retorno_invalido` (clase `tarea`, R07 D-03, no infra): relanza con el motivo exacto (la primera línea devuelta) dentro del mismo cupo de un relanzamiento automático. Agotado el cupo, queda en `terminacion.resultado: INVALIDO`, con `detalle: retorno_invalido; log=<ruta>`, el plan queda `partial` y la primera línea de salida es `INVALIDO: plan=…; detalle=retorno_invalido; log=…` con salida 1.
 
 ## Escalera de recuperación
 
@@ -104,10 +108,10 @@ Pasos para `tarea`:
 
 1. Primera falla: relanza con un handoff (hasta 40 líneas del último error, `git diff` del intento cortado a 300 líneas con aviso, archivos cambiados y estado de las casillas) con contexto limpio. Es la última corrida automática.
 2. Segunda falla: el run se detiene como `PAUSED`, el plan queda `partial` y `kit run` imprime las opciones del paso 3. No hay tercera corrida automática.
-3. Paso 3, una de estas opciones: (a) el planner corrige el defecto si son hasta 20 líneas en hasta 2 archivos, dentro de `Scope`, y el DONE se cierra con `--resuelto --revision-aprobada`; (b) reescribir o dividir el ticket y aprobar el plan de nuevo; (c) un lanzamiento con modelo superior, solo con tu sí: Codex usa `kit run --paso 3` y Claude Code el parámetro `model` del subagente, solo en ese lanzamiento; su DONE se cierra con `--resuelto --revision-aprobada --paso 3`. (c) no se ofrece con Pi, porque en Pi no hay mecanismo de un solo lanzamiento (`kit run` solo mapea Codex). La `escalada` del plan decide: `pedir` (por defecto) te pregunta; `auto` aplica una opción sin preguntar.
+3. Paso 3, una de estas opciones: (a) el planner corrige el defecto si son hasta 20 líneas en hasta 2 archivos, dentro de `Scope`, y el DONE se cierra con `--resuelto --revision-aprobada`; (b) reescribir o dividir el ticket y aprobar el plan de nuevo; (c) un lanzamiento adicional con modelo superior, que siempre requiere tu sí: Codex usa `kit run --paso 3` y Claude Code el parámetro `model` del subagente, solo en ese lanzamiento; su DONE se cierra con `--resuelto --revision-aprobada --paso 3`. (c) no se ofrece con Pi, porque en Pi no hay mecanismo de un solo lanzamiento (`kit run` solo mapea Codex). La `escalada` del plan decide cómo elegir entre (a) y (b): `pedir` (por defecto) te pregunta; `auto` hace que el planner aplique una de ellas sin preguntar. Esa modalidad no autoriza el lanzamiento adicional de modelo superior (c).
 4. Paso 4: una falla de tarea después del paso 3 deja el plan `partial` con un mensaje de hasta 8 líneas y 2–3 opciones cerradas: reescribir o dividir el ticket, corregir el plan y relanzar, o cerrar como parcial. No hay relevo ni `--tokens`.
 
-`--resuelto --revision-aprobada` (con `--paso 3` si el DONE viene del paso 3c) cierra el tramo tras la revisión. El tope `tope_min` del plan (25 min de builder por ticket por defecto) limita el tiempo total: gastado, no hay otra corrida. `--revision-aprobada` declara explícitamente que quien ejecuta ha revisado; el programa no puede comprobarlo. La escalera no cambia los motivos de `PAUSED` ni el límite de dos relanzamientos. Para rectificar un cierre DONE prematuro, `--rectificar <fecha-ISO-UTC-completa>` (por ejemplo, `--rectificar 2026-11-30T01:11:21.981Z`) agrega un evento al registro, sin modificar bytes anteriores; exige la marca temporal exacta para distinguir cierres del mismo día y solo permite un único cierre DONE más reciente no rectificado del plan y tramo activos. La fecha selecciona, no autoriza, y los registros históricos sin rectificación conservan su significado.
+`--resuelto --revision-aprobada` (con `--paso 3` si el DONE viene del paso 3c) cierra el tramo tras la revisión. El tope `tope_min` del plan (25 min de builder por ticket por defecto) limita el tiempo total: gastado, no hay otra corrida. `--revision-aprobada` declara explícitamente que quien ejecuta ha revisado; el programa no puede comprobarlo. La escalera no cambia los motivos de `PAUSED` ni el límite de un relanzamiento automático. Para rectificar un cierre DONE prematuro, `--rectificar <fecha-ISO-UTC-completa>` (por ejemplo, `--rectificar 2026-11-30T01:11:21.981Z`) agrega un evento al registro, sin modificar bytes anteriores; exige la marca temporal exacta para distinguir cierres del mismo día y solo permite un único cierre DONE más reciente no rectificado del plan y tramo activos. La fecha selecciona, no autoriza, y los registros históricos sin rectificación conservan su significado.
 
 ## Builder pegado
 

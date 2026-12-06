@@ -106,11 +106,12 @@ function uso(mensaje) {
 }
 
 function leerArgs(argv) {
-  const a = { plan: null, herramienta: "codex", raiz: RAIZ_KIT, paso: null };
+  const a = { plan: null, herramienta: "codex", raiz: RAIZ_KIT, paso: null, sinReintentos: false };
   for (let i = 0; i < argv.length; i++) {
     const x = argv[i];
     if (x === "--herramienta" || x === "--tool") a.herramienta = argv[++i];
     else if (x === "--root") a.raiz = resolve(argv[++i] ?? "");
+    else if (x === "--sin-reintentos" || x === "--no-retries") a.sinReintentos = true;
     else if (x === "--paso") { if (argv[++i] !== "3") uso("--paso solo admite 3 (subir el nivel del builder un tramo)"); a.paso = 3; }
     else if (x.startsWith("--")) uso(`opción desconocida ${x}`);
     else if (a.plan === null) a.plan = x;
@@ -118,6 +119,7 @@ function leerArgs(argv) {
   }
   if (!a.plan) uso("falta el plan");
   if (!HERRAMIENTAS.includes(a.herramienta)) uso(`herramienta «${a.herramienta}» no existe`);
+  if (a.sinReintentos && a.paso === 3) uso("--sin-reintentos no se combina con --paso 3");
   return a;
 }
 
@@ -326,7 +328,7 @@ async function main() {
   // las opciones del paso 3 (o del paso 4 tras un paso 3). Devuelve true si relanza.
   const fallaTarea = ({ cuerpo, motivoRelanzamiento, motivo, msg, senal }) => {
     fallasTarea++;
-    const d = decidir({ clase: "tarea", usados: relanzamientos, limite: MAX_RELANZAMIENTOS, fallasTarea });
+    const d = a.sinReintentos ? { accion: "devolver" } : decidir({ clase: "tarea", usados: relanzamientos, limite: MAX_RELANZAMIENTOS, fallasTarea });
     if (d.accion === "relanzar") {
       intento.resultado = "devuelto";
       intento.motivo_relanzamiento = motivoRelanzamiento;
@@ -335,7 +337,7 @@ async function main() {
       prompt = promptBuilder(planRel, tramo, `${cuerpo}${resumenParaRelanzar(planPath)}\n\n${textoHandoff({ planPath, raiz, error: cuerpo })}`, ticketRel);
       return true;
     }
-    final = { pausa: true, motivo, msg: `escalera agotada: ${msg}. ${pasoTres ? PASO_CUATRO : pasoTresTexto(politica.escalada, a.herramienta)}`, clase: "tarea", senal };
+    final = { pausa: true, motivo, msg: a.sinReintentos ? `${msg}; modo sin reintentos: se pausa sin relanzar ni subir de modelo` : `escalera agotada: ${msg}. ${pasoTres ? PASO_CUATRO : pasoTresTexto(politica.escalada, a.herramienta)}`, clase: "tarea", senal };
     return false;
   };
   // Señal de progreso: el log va junto al plan; bloqueo «corte por tope» lo escribe kit run (origen kitrun).
@@ -430,7 +432,7 @@ async function main() {
         // R06c: un fallo del sandbox no se relanza; queda como pendiente de la persona.
         const causaSb = causaSandbox(`${c.error ?? ""}\n${c.stderr ?? ""}`);
         if (causaSb) { intento.causa = causaSb; intento.comando_pendiente = `scripts/kit run ${planRel}`; }
-        if (!causaSb && decidir({ clase: cl.clase, usados: relanzamientos, limite: MAX_RELANZAMIENTOS }).accion === "relanzar") {
+        if (!a.sinReintentos && !causaSb && decidir({ clase: cl.clase, usados: relanzamientos, limite: MAX_RELANZAMIENTOS }).accion === "relanzar") {
           intento.resultado = "devuelto";
           intento.motivo_relanzamiento = "infra";
           relanzamientos++;
@@ -458,7 +460,7 @@ async function main() {
         const msgInvalido = `sin línea de retorno válida (bitácora ${intento.builder_log ?? "no escrita"})`;
         intento.clase = "tarea";
         intento.senal = "retorno_invalido";
-        if (relanzamientos < MAX_RELANZAMIENTOS) {
+        if (!a.sinReintentos && relanzamientos < MAX_RELANZAMIENTOS) {
           intento.resultado = "devuelto";
           intento.motivo_relanzamiento = "retorno_invalido";
           relanzamientos++;
@@ -539,7 +541,7 @@ async function main() {
           const cl = clasificar({ origen: "revisor", status: r.status, error: r.error, salida: ultimasLineas(r.stderr) });
           intento.clase = cl.clase;
           intento.senal = cl.senal;
-          if (decidir({ clase: cl.clase, usados: relanzamientos, limite: MAX_RELANZAMIENTOS }).accion !== "relanzar") return { r, modificado: false, clase: cl.clase, senal: cl.senal };
+          if (a.sinReintentos || decidir({ clase: cl.clase, usados: relanzamientos, limite: MAX_RELANZAMIENTOS }).accion !== "relanzar") return { r, modificado: false, clase: cl.clase, senal: cl.senal };
           intento.resultado = "devuelto";
           intento.motivo_relanzamiento = "infra";
           volcarIntento();

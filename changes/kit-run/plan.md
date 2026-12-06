@@ -1,5 +1,5 @@
 ---
-status: approved
+status: partial
 branch: feature/kit-run
 base: main
 repos: [.]
@@ -125,6 +125,7 @@ $ git check-ignore pruebas/kit-run/run.mjs
 exit 1 (ya no está ignorado)
 
 ## Notes
+- Conciliación posterior: la persona adoptó una política de validación proporcional, documentada en `changes/done/limpieza-kit/decisions.md`. Este plan queda `partial` porque A4 no se cumplió y los recorridos reales completos con Claude y Pi no se han demostrado. Las pruebas directas mínimas de modelos no los sustituyen. El objetivo <3 pasa a seguimiento periódico, no a requisito de cada cambio; no se cambian las casillas ni la evidencia histórica. Se conserva `runs.jsonl` en esta ruta porque el informe depende de ella. No archivar sin adaptar y probar ese consumidor.
 - Decisión menor: la verificación del plan se toma de su primer código en `## Verificación` (`./verify`); `KIT_RUN_VERIFY` lo reemplaza por un ejecutable en pruebas.
 - Tramo 2 (constructor, pasos 1 y 2; sin gastar cuota): el mapeo a `codex exec` toma modelo y esfuerzo de `resolver.mjs` (constructor para el constructor, `principal` para el revisor), para que no corran con el modelo por defecto de Codex. Topes de tiempo: constructor 45 min, revisor 15 min, verify 30 min; `KIT_RUN_TOPE_MS` los fija para las pruebas. Un tope superado cuenta como `motivo=acceso` y no relanza. El preflight valida el mapeo antes de tocar el plan: si `modelos.json` no lo resuelve, sale con exit 2 y el plan queda como estaba.
 - Banderas de `codex exec` (`-m`, `-c`, `-C`, `--output-schema`, prompt por stdin con `-`) confirmadas con `codex exec --help` local. No se ha ejecutado `codex` real; eso queda para el piloto (tercer paso del tramo 2).

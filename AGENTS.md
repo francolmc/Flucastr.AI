@@ -1,22 +1,22 @@
 # Flucastr.AI
 
-Kit de agentes y skills para trabajar con IA en Claude Code, Pi y Codex. Un solo repo (remoto: `francolmc/Flucastr.AI`). **Versión 2 en `main`** (en uso real; pendientes en `TODO.md`).
+Kit de agentes y skills para Claude Code, Pi y Codex. Repo: `francolmc/Flucastr.AI`. **Versión 2 en `main`**; pendientes en `TODO.md`.
 
 ## Cómo funciona (v2)
 
 - Puerta 0: comprensión, riesgo y capacidad de retomar (`planner.md`); `core/references/planner/atascos.md` acota el parche del planner tras dos rechazos del mismo defecto.
 
-El detalle por tema está en `docs/como-funciona.md`: lee solo la entrada del tema que tocas.
+Detalle por tema: `docs/como-funciona.md` (lee solo la entrada pertinente).
 
 - Aceptación: `node --test tests/acceptance/*.test.mjs` corre un archivo por flujo (`builder-contract`, `kit-run`, `uso`, `structure`).
-- `verify`: `./verify`; `--cambios`; `--sin-cache` ejecuta todos los pasos sin reutilizarlos. Qué comprueba, en `README.md` («Verificación»). Modo remoto: `VERIFY_TARGET=<url> ./verify`, solo lectura salvo `VERIFY_PERMITIR_ESCRITURA=1`. Con `TMPDIR` bajo Git puede fallar el paso 13; usar `TMPDIR=/tmp`. Regresión 5d aislada: `node --test tests/verify/aislamiento-5d.test.mjs`.
-- Salida de `./verify`: solo un resumen (en rojo, la cola del paso que falló); detalle en `pruebas/.temporales/verify.log`: lee su cola o filtra. Pasa en el sandbox de Claude Code y Codex; si rechaza un comando: `fuera_sandbox` y un pendiente en `state.json`.
+- `verify`: `./verify`; `--cambios`; `--sin-cache` ejecuta todos los pasos sin reutilizarlos. Qué comprueba, en `README.md` («Verificación»). Modo remoto: `VERIFY_TARGET=<url> ./verify`, solo lectura salvo `VERIFY_PERMITIR_ESCRITURA=1`. Con `TMPDIR` bajo Git puede fallar el paso 13; usar `TMPDIR=/tmp`. Paso 13 incluye lanzador simulado. Regresión 5d aislada: `node --test tests/verify/aislamiento-5d.test.mjs`.
+- `./verify` muestra un resumen; en rojo, la cola del paso fallido. Detalle: `pruebas/.temporales/verify.log` (lee la cola o filtra). Pasa en sandbox Claude Code y Codex; si rechaza un comando: `fuera_sandbox` y pendiente en `state.json`.
 - Rama base: `main`. Liberar a `main` lo hace la persona usuaria a mano.
-- Ritmo: plan ≤ 8 KB y 3 tramos (salvo `Excepción de tamaño:`), corto por defecto (`format: 2`), una revisión final, `./verify` una vez (segundo fallo: pausa) y `kit run` lanza codex, claude y pi; por defecto solo en Codex hasta R06c.
+- Ritmo: plan ≤ 8 KB, 3 tramos (salvo `Excepción de tamaño:`), corto (`format: 2`), una revisión final y `./verify` una vez (segundo fallo: pausa). `kit run` lanza codex, claude y pi; solo Codex por defecto hasta R06c.
 - Si el builder no termina y puerta por A#: `docs/como-funciona.md` («Detalle operativo»).
 - Estructura: agentes en `core/agents/` (`planner`, `builder`), skills en `core/skills/`, plantillas en `templates/`, referencias del planner en `core/references/planner/`, contratos en `core/contracts/` (`tests/contracts/`), lo propio de un stack en `core/recipes/`, adaptadores por herramienta en `adapters/`, modelos, esfuerzo y ventanas en `models.json`.
 - Ejecución en `runtime/` (`scripts/kit <subcomando>`), memoria en `memory/` (`lessons.md`: solo planner), observabilidad en `observability/` (`kit report`); rutas viejas: envoltorios.
-- Reconstrucción aislada: `evals/builder/lib/reconstruir.mjs` copia un commit en un repo independiente; `--limpiar` exige marcador y rechaza enlaces en la ruta.
+- Reconstrucción aislada: `evals/builder/lib/reconstruir.mjs` copia un commit a otro repo; `--limpiar` exige marcador y rechaza enlaces.
 - Pi: `scripts/kit piso --herramienta pi`; `docs/investigaciones/piso-pi.md`.
 - Glosario: `docs/glosario.md`; ADR: `docs/decisions/`.
 - Traspaso: `changes/<nombre>/plan.md`; `decisions.md`; `state.json` y `handoff.md` (≤ 15 líneas) del harness; con `tickets/`, el builder lee solo su ticket; cerrados en `changes/done/`. `kit close` con DONE marca solo los pasos `TODO:` del tramo indicado; sin tramos no requiere `--segment`.
