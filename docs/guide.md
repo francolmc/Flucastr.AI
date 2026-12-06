@@ -6,7 +6,7 @@ Kit personal de agentes y skills para trabajar con IA en Claude Code, Pi y Codex
 
 Dos agentes y dos puertas humanas:
 
-- **`planner`** (nivel medio, esfuerzo `medium`): entiende la intención de la persona usuaria, investiga, diagnostica, escribe el plan y verifica el resultado.
+- **`planner`** (nivel medio, esfuerzo `high`): entiende la intención de la persona usuaria, investiga, diagnostica, escribe el plan y verifica el resultado.
 - **`builder`** (nivel bajo, esfuerzo `high`): aplica el plan aprobado, corre `verify` y deja la evidencia.
 - **Puerta 1**: la persona usuaria aprueba `changes/<nombre>/plan.md` antes de construir.
 - **Puerta 2**: la persona usuaria revisa la evidencia antes de dar algo por hecho.
