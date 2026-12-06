@@ -61,7 +61,7 @@
   },
 
   "agents": {
-    "planner": { "level": "medium", "effort": "medium", "compact_at": { "claude-code": 267000, "codex": 200000 } },
+    "planner": { "level": "medium", "effort": "high", "compact_at": { "claude-code": 267000, "codex": 200000 } },
     "builder": { "level": "low", "effort": "high", "compact_at": { "claude-code": 167000, "codex": 150000 } }
   },
 
