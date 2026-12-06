@@ -1,0 +1,1 @@
+PAUSED: plan=changes/verify-aislamiento-5d/plan.md; segment=1; motivo=verify; hecho=0/0; siguiente=Aislamiento 5d y regresión añadidos; prueba específica pasa. ./verify --sin-cache falló dos veces en paso 13 con EISDIR. A3 pendiente; no se intentó una tercera corrida.; no_intentado=

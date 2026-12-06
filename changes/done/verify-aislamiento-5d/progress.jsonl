@@ -1,0 +1,1 @@
+{"t":"2026-12-06T14:31:58.460Z","seg":1,"tipo":"bloqueo","o":"builder","texto":"./verify --sin-cache falló dos veces en el paso 13: tests kit-run reportan EISDIR; verificación completa no concluyó"}
