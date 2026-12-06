@@ -89,6 +89,16 @@ function textoHandoff({ planPath, raiz, error }) {
   return handoff({ casillas: casillasDelPlan(planPath).casillas, decisiones: decisionesUsadas(texto), archivos, error: error || bloqueo, diff });
 }
 
+function razonDelRetorno(salida) {
+  try {
+    const valor = JSON.parse(salida.split("\n").find((linea) => linea.trim() !== "")?.trim() ?? "");
+    if (!valor || typeof valor !== "object" || Array.isArray(valor) || Object.keys(valor).sort().join(",") !== "note,reason,status,ticket") return null;
+    return typeof valor.reason === "string" ? valor.reason : null;
+  } catch {
+    return null;
+  }
+}
+
 function uso(mensaje) {
   console.error(`error: ${mensaje}`);
   console.error("uso: node scripts/kit-run.mjs <plan.md> [--herramienta codex|claude|pi] [--root <dir>]");
@@ -185,6 +195,14 @@ function resumenParaRelanzar(planPath) {
 // Bitácora del builder (R06b, D-09): la salida completa va a changes/<nombre>/builder-<ticket>-<intento>.log.
 // Devuelve true si la escribió; si no, avisa por stderr y el registro no guarda la ruta. Nunca lanza.
 const COLA_REGISTRO = 1500;
+// Mide el tiempo de espera de kit run, que conserva la semántica histórica de builder_ms.
+async function medirAsync(fn) {
+  const inicio = process.hrtime.bigint();
+  const valor = await fn();
+  const ms = Number((process.hrtime.bigint() - inicio) / 1000000n);
+  return { valor, ms };
+}
+
 function escribirBitacora(ruta, c) {
   try {
     writeFileSync(ruta, `${c.stdout ?? ""}${c.stderr ? `\n--- stderr ---\n${c.stderr}` : ""}`);
@@ -193,14 +211,6 @@ function escribirBitacora(ruta, c) {
     console.error(`kit-run: no se pudo escribir la bitácora ${ruta} (${e.message})`);
     return false;
   }
-}
-
-// Versión asíncrona de medir: el builder corre con correrVigilado (puede cortarse por pegado o por tope).
-async function medirAsync(fn) {
-  const inicio = process.hrtime.bigint();
-  const valor = await fn();
-  const ms = Number((process.hrtime.bigint() - inicio) / 1000000n);
-  return { valor, ms };
 }
 
 async function main() {
@@ -311,7 +321,7 @@ async function main() {
   // Tras cada registro, state.json y handoff.md se reconstruyen desde runs.jsonl (R03).
   const volcarIntento = () => { if (intento !== null) { registrar(rutaRegistro, intento); escribirEstado(planPath, texto0); intento = null; } };
   // Intento nuevo: clase null, paso en curso (0 al empezar; un relanzamiento por infraestructura no lo avanza) y resuelto_por null hasta una línea DONE.
-  const nuevoIntento = () => ({ ruta: "completa", plan: planRel, tramo: tramo ? Number(tramo) : null, fecha: new Date().toISOString(), herramienta: a.herramienta, comando: comandoBuilder, builder_modelo: builderModelo, builder_log: null, builder_cola: null, builder_ms: null, verify_ms: null, revisor_ms: null, resultado: null, motivo_relanzamiento: null, relanzamientos, huella_inicio: fingerprintTree(raiz), huella_fin: null, puerta: null, puerta_ms: null, puerta_a: null, clase: null, senal: null, causa: null, comando_pendiente: null, paso: pasoActual, resuelto_por: null });
+  const nuevoIntento = () => ({ ruta: "completa", plan: planRel, tramo: tramo ? Number(tramo) : null, fecha: new Date().toISOString(), herramienta: a.herramienta, comando: comandoBuilder, builder_modelo: builderModelo, builder_log: null, builder_cola: null, builder_ms: null, minutos: null, modelo: null, esfuerzo: null, reason: null, intento: relanzamientos + 1, verify_ms: null, revisor_ms: null, resultado: null, motivo_relanzamiento: null, relanzamientos, huella_inicio: fingerprintTree(raiz), huella_fin: null, puerta: null, puerta_ms: null, puerta_a: null, clase: null, senal: null, causa: null, comando_pendiente: null, paso: pasoActual, resuelto_por: null });
   // Falla de tarea (verificación, puerta o revisor): la primera relanza con handoff (paso 1); sin cupo se agota con
   // las opciones del paso 3 (o del paso 4 tras un paso 3). Devuelve true si relanza.
   const fallaTarea = ({ cuerpo, motivoRelanzamiento, motivo, msg, senal }) => {
@@ -342,6 +352,8 @@ async function main() {
         final = { pausa: true, motivo: "tope", msg: `tope de tiempo del ticket agotado (${politica.tope_min} min de builder en tope_min); no hay otra corrida`, clase: "infra", senal: "tope_ticket" };
         break;
       }
+      // La duración nueva empieza antes de preparar intento; builder_ms sigue midiendo la llamada histórica.
+      const inicioBuilder = process.hrtime.bigint();
       // Relanzamientos previos a este intento: el intento que relanza deja 0 y el siguiente 1.
       intento = nuevoIntento();
       // El builder (execute-plan, paso 3) pone «in progress» al empezar; cada corrida, relanzamientos incluidos, arranca con «approved».
@@ -377,6 +389,7 @@ async function main() {
       };
       // El tope de la corrida es el del builder (25 min o KIT_RUN_TOPE_MS) sin pasar del tiempo que le queda al ticket (D-05).
       const correrBuilder = () => correrVigilado(comando("BUILDER", a.herramienta, raiz), prompt, raiz, {
+        elapsedStartNs: inicioBuilder.toString(),
         tope: Math.min(topeMs("BUILDER"), topeTicketMs - gastadoMs),
         intervaloMs: intervaloVigilancia,
         vigilar: vigilarBuilder,
@@ -388,13 +401,17 @@ async function main() {
           return correrBuilder();
         })
         : correrBuilder()));
-      vigilante?.kill("SIGTERM");
       const c = cm.valor;
+      const builderMs = cm.ms;
+      vigilante?.kill("SIGTERM");
       // Corte del builder por tope, inactividad o espera de entrada (R06b): queda como causa del intento.
       const causaCorte = causaInterrupcion(c.error);
       if (causaCorte) { corte = true; bloqueoCorte(causaCorte); }
-      intento.builder_ms = cm.ms;
-      gastadoMs += cm.ms;
+      intento.builder_ms = builderMs;
+      intento.minutos = Number.isFinite(c.elapsedMs) ? c.elapsedMs / 60000 : null;
+      [intento.modelo, intento.esfuerzo = null] = intento.builder_modelo.split(":");
+      intento.reason = razonDelRetorno(c.stdout ?? "");
+      gastadoMs += builderMs;
       intento.huella_fin = fingerprintTree(raiz);
       // Bitácora (D-09): la salida completa va al log del intento; el registro guarda solo la cola y la ruta.
       const nombreBitacora = `builder-${tramo ?? 1}-${relanzamientos + 1}.log`;
