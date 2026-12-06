@@ -1,0 +1,1 @@
+PAUSED: plan=changes/h02a-reconstruir-caso/plan.md; segment=1; motivo=verify; hecho=0/1; siguiente=corregir A3 enlaces simbólicos en directorios padres; no_intentado=prueba de ruta con padre enlace
