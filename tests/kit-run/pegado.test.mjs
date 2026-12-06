@@ -113,8 +113,11 @@ describe("correrVigilado (A6–A8)", () => {
       intervaloMs: 50,
       vigilar: () => ({ cortar: false }),
     });
-    assert.deepEqual(asincrono, sincrono);
-    assert.equal(asincrono.status, 0);
+    assert.equal(asincrono.status, sincrono.status);
+    assert.equal(asincrono.error, sincrono.error);
+    assert.equal(asincrono.stdout, sincrono.stdout);
+    assert.equal(asincrono.stderr, sincrono.stderr);
+    assert.ok(Number.isFinite(asincrono.elapsedMs) && asincrono.elapsedMs >= 0);
     assert.equal(asincrono.stdout, "eco:hola");
   });
 

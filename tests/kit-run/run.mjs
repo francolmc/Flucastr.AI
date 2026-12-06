@@ -85,6 +85,10 @@ const corridas = readFileSync(process.env.KR_LOG, "utf8").split("\\n").filter(l 
 const sinArchivo = process.env.FAKE_BUILDER_SIN_ARCHIVO === "1" || corridas <= Number(process.env.FAKE_BUILDER_SIN_ARCHIVO_HASTA || 0);
 if (!sinArchivo) writeFileSync(join(process.cwd(), "creado.txt"), "hecho\\n");
 if (process.env.FAKE_BUILDER_FUERA === "1") writeFileSync(join(process.cwd(), "extra.txt"), "fuera de Scope\\n");
+if (process.env.FAKE_BUILDER_JSON === "1") {
+  console.log("\\n" + JSON.stringify({ ticket: "changes/prueba/plan.md", status: "blocked", reason: "OUT_OF_SCOPE", note: "excedió Scope" }));
+  process.exit(0);
+}
 if (readFileSync(planPath, "utf8").includes("continuity: continuous")) {
   let plan = readFileSync(planPath, "utf8").replace("- [ ] crear primero.txt", "- [x] crear primero.txt")
     .replace("- [ ] crear segundo.txt", "- [x] crear segundo.txt")
@@ -537,6 +541,14 @@ caso("C2 tope de tiempo: el builder que no termina se repite una vez y al segund
   assert.match(r.stdout, /^PAUSED: plan=changes\/prueba\/plan\.md; segment=1; motivo=access;/);
   assert.match(r.stdout, /superó el tope de 500 ms/);
   assert.equal(r.cuenta("builder"), 2, "el tope es infra: 1 + 1 relanzamiento");
+  const runs = leerRuns(r.raiz);
+  assert.equal(runs.length, 2);
+  for (const [i, x] of runs.entries()) {
+    assert.equal(x.intento, i + 1);
+    assert.ok(Number.isFinite(x.minutos) && x.minutos >= 0);
+    assert.equal(x.reason, null);
+    assert.ok(x.modelo && x.esfuerzo, "un corte conserva el perfil usado por el builder");
+  }
   assert.equal(r.estado, "partial");
 });
 
@@ -638,7 +650,7 @@ caso("V5 la nota del plan lleva revisor=<modelo>:<esfuerzo>", () => {
 });
 
 // Registro de intentos (changes/prueba/runs.jsonl): una línea por intento; solo el intento final tiene terminacion.
-const CAMPOS_REGISTRO = ["ruta", "plan", "tramo", "fecha", "herramienta", "comando", "builder_modelo", "builder_log", "builder_cola", "builder_ms", "verify_ms", "puerta", "puerta_ms", "puerta_a", "revisor_ms", "resultado", "motivo_relanzamiento", "relanzamientos", "huella_inicio", "huella_fin", "clase", "causa", "comando_pendiente", "paso", "resuelto_por", "senal", "terminacion"];
+const CAMPOS_REGISTRO = ["ruta", "plan", "tramo", "fecha", "herramienta", "comando", "builder_modelo", "builder_log", "builder_cola", "builder_ms", "verify_ms", "puerta", "puerta_ms", "puerta_a", "revisor_ms", "resultado", "motivo_relanzamiento", "relanzamientos", "huella_inicio", "huella_fin", "clase", "causa", "comando_pendiente", "paso", "resuelto_por", "senal", "terminacion", "minutos", "modelo", "esfuerzo", "reason", "intento"];
 function leerRuns(raiz) {
   const ruta = join(raiz, "changes/prueba/runs.jsonl");
   return existsSync(ruta) ? readFileSync(ruta, "utf8").split("\n").filter(Boolean).map(l => JSON.parse(l)) : null;
@@ -658,6 +670,11 @@ caso("R1 registro: una corrida aprobada deja 1 línea con término y duraciones 
   assert.match(x.fecha, /^\d{4}-\d{2}-\d{2}T/);
   assert.equal(x.herramienta, "codex");
   assert.match(x.builder_modelo, /^[^:\s]+:[^:\s]+$/);
+  assert.equal(x.modelo, x.builder_modelo.split(":")[0]);
+  assert.equal(x.esfuerzo, x.builder_modelo.split(":")[1]);
+  assert.ok(Number.isFinite(x.minutos) && x.minutos >= 0);
+  assert.equal(x.reason, null);
+  assert.equal(x.intento, x.relanzamientos + 1);
   for (const k of ["builder_ms", "verify_ms", "revisor_ms", "puerta_ms"]) assert.ok(Number.isInteger(x[k]) && x[k] >= 0, `${k}=${x[k]}`);
   assert.equal(x.puerta, "pasa");
   assert.equal(x.resultado, "DONE");
@@ -670,6 +687,15 @@ caso("R1 registro: una corrida aprobada deja 1 línea con término y duraciones 
   assert.match(x.terminacion.fecha, /^\d{4}-\d{2}-\d{2}T/);
   assert.equal(typeof x.huella_inicio, "string");
   assert.equal(typeof x.huella_fin, "string");
+});
+
+caso("R1 JSON del builder registra reason, y reason del revisor no lo reemplaza", () => {
+  const r = correr("r1-json", { env: { FAKE_BUILDER_JSON: "1" } });
+  assert.equal(r.status, 1, r.stderr);
+  const x = leerRuns(r.raiz)[0];
+  assert.equal(x.reason, "OUT_OF_SCOPE");
+  assert.ok(Number.isFinite(x.minutos) && x.minutos >= 0);
+  assert.equal(x.intento, 1);
 });
 
 // R2: verify rojo y luego verde: 2 líneas (devuelto/verify, DONE con relanzamientos 1).
@@ -1125,6 +1151,10 @@ caso("R06c builder muerto por EPERM del sandbox: 1 intento, 0 relanzamientos, ca
   assert.equal(runs.length, 1, `líneas: ${runs?.length}`);
   assert.equal(runs[0].causa, "fuera_sandbox");
   assert.equal(runs[0].resultado, "PAUSED");
+  assert.ok(Number.isFinite(runs[0].minutos) && runs[0].minutos >= 0);
+  assert.ok(runs[0].modelo && runs[0].esfuerzo);
+  assert.equal(runs[0].reason, null);
+  assert.equal(runs[0].intento, 1);
   const estado = JSON.parse(readFileSync(join(r.raiz, "changes/prueba/state.json"), "utf8"));
   assert.equal(estado.pendiente_persona.causa, "fuera_sandbox");
 });

@@ -59,6 +59,7 @@ def main(path):
         if cfg.get("gid") is not None: kwargs["group"] = cfg["gid"]
         if cfg.get("umask") is not None: kwargs["umask"] = cfg["umask"]
         if os.name == "posix": kwargs["start_new_session"] = bool(cfg.get("newSession", False))
+        elapsed_start_ns = int(cfg.get("elapsedStartNs", time.monotonic_ns()))
         proc = subprocess.Popen(argv, **kwargs)
         global _ACTIVE
         _ACTIVE = proc
@@ -97,6 +98,7 @@ def main(path):
                     key.data.write(chunk)
                 seen += len(chunk)
         code = proc.wait()
+        result["elapsedMs"] = (time.monotonic_ns() - elapsed_start_ns) // 1_000_000
         _ACTIVE = None
         if code < 0:
             result["signal"] = signal.Signals(-code).name

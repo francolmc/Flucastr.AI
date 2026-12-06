@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { test } from "node:test";
+import { spawnSyncSeguro } from "../../tools/spawn/sync-seguro.mjs";
 import { MAX_LINEAS_HANDOFF, escribirEstado, handoffTexto, leerRuns, reconstruir, resumenHecho } from "../../tools/run/estado.mjs";
 import { registrar } from "../../tools/run/registro.mjs";
 
@@ -62,6 +64,23 @@ test("una línea corrupta de runs.jsonl se ignora", () => conDir((dir) => {
   writeFileSync(join(dir, "runs.jsonl"), `${JSON.stringify(DONE)}\n{"truncad`);
   assert.equal(leerRuns(dir).length, 1);
 }));
+
+test("los registros antiguos sin los cinco datos nuevos se leen y reconstruyen igual (A2)", () => conDir((dir) => {
+  const antiguo = { ...DONE };
+  writeFileSync(join(dir, "runs.jsonl"), `${JSON.stringify(antiguo)}\n`);
+  const leidos = leerRuns(dir);
+  assert.deepEqual(leidos, [antiguo]);
+  assert.deepEqual(reconstruir(leidos), reconstruir([DONE]));
+}));
+
+test("A1: corrida real de kit run escribe y valida los cinco campos, incluido JSON, cortes y relanzamiento", () => {
+  const suite = fileURLToPath(new URL("./run.mjs", import.meta.url));
+  const r = spawnSyncSeguro(process.execPath, [suite], { encoding: "utf8", timeout: 120000 });
+  assert.equal(r.status, 0, `${r.stdout}\n${r.stderr}`);
+  assert.match(r.stdout, /R1 registro: una corrida aprobada deja 1 línea/);
+  assert.match(r.stdout, /R1 JSON del builder registra reason/);
+  assert.match(r.stdout, /C2 tope de tiempo: el builder que no termina/);
+});
 
 test("state.json borrado se reconstruye idéntico desde runs.jsonl (A2)", () => conDir((dir, planPath) => {
   writeFileSync(join(dir, "runs.jsonl"), `${JSON.stringify(DONE)}\n`);

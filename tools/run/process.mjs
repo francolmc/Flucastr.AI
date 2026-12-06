@@ -62,14 +62,15 @@ function correr(cmd, prompt, cwd, shell = false, tope = undefined) {
 // - `tope` (ms) igual que en `correr`: `error` queda como `superó el tope de N ms`.
 // - El prompt entra por archivo temporal como stdin (sin pipe, como sync-seguro).
 // Devuelve la misma forma que `correr`: {status, error, stdout, stderr}. Un error del callback se ignora.
-function correrVigiladoNativo(cmd, prompt, cwd, { shell, tope, intervaloMs, vigilar }) {
+export function correrVigiladoNativo(cmd, prompt, cwd, { shell = false, tope, intervaloMs = 30000, vigilar = null, elapsedStartNs = process.hrtime.bigint().toString() }) {
   return new Promise((resolve) => {
     const dir = mkdtempSync(join(tmpdir(), "kit-run-vigilado-"));
     const archivo = join(dir, "stdin"); writeFileSync(archivo, prompt ?? ""); const fd = openSync(archivo, "r");
     let stdout = "", stderr = "", bytes = 0, error = null, hijo = null, terminado = false;
+    let elapsedMs = null;
     let timerTope = null, timerVigila = null, timerMuerte = null;
     const matar = (motivo) => { if (error !== null || terminado || !hijo) return; error = motivo; try { process.kill(-hijo.pid, "SIGTERM"); } catch {} timerMuerte = setTimeout(() => { try { process.kill(-hijo.pid, "SIGKILL"); } catch {} }, 10000); };
-    const finalizar = (status) => { if (terminado) return; terminado = true; clearTimeout(timerTope); clearInterval(timerVigila); clearTimeout(timerMuerte); try { closeSync(fd); } catch {} rmSync(dir, { recursive: true, force: true }); resolve({ status, error, stdout, stderr }); };
+    const finalizar = (status) => { if (terminado) return; terminado = true; elapsedMs = Number((process.hrtime.bigint() - BigInt(elapsedStartNs)) / 1000000n); clearTimeout(timerTope); clearInterval(timerVigila); clearTimeout(timerMuerte); try { closeSync(fd); } catch {} rmSync(dir, { recursive: true, force: true }); resolve({ status, error, stdout, stderr, elapsedMs }); };
     try { hijo = spawn(cmd.exe, cmd.args ?? [], { cwd, stdio: [fd, "pipe", "pipe"], shell, detached: true }); }
     catch (e) { error = e.message; finalizar(null); return; }
     hijo.stdout.setEncoding("utf8"); hijo.stderr.setEncoding("utf8");
@@ -80,9 +81,8 @@ function correrVigiladoNativo(cmd, prompt, cwd, { shell, tope, intervaloMs, vigi
   });
 }
 
-export function correrVigilado(cmd, prompt, cwd, { shell = false, tope = undefined, intervaloMs = 30000, vigilar = null } = {}) {
-  const opciones = { shell, tope, intervaloMs, vigilar };
-  if (capturaNativaDisponible()) return correrVigiladoNativo(cmd, prompt, cwd, opciones);
+export function correrVigiladoMediado(cmd, prompt, cwd, { shell = false, tope = undefined, intervaloMs = 30000, vigilar = null, elapsedStartNs = process.hrtime.bigint().toString() } = {}) {
+  const opciones = { shell, tope, intervaloMs, vigilar, elapsedStartNs };
   return new Promise((resolve) => {
     let dir, entrada, stdoutPath, stderrPath, metaPath, pidPath, configPath;
     try {
@@ -92,7 +92,7 @@ export function correrVigilado(cmd, prompt, cwd, { shell = false, tope = undefin
       writeFileSync(entrada, prompt ?? ""); writeFileSync(stdoutPath, ""); writeFileSync(stderrPath, "");
       writeFileSync(configPath, JSON.stringify({ argv: [cmd.exe, ...(cmd.args ?? [])], cwd, shell,
         input: entrada, stdout: stdoutPath, stderr: stderrPath, meta: metaPath, pidfile: pidPath,
-        timeout: 0, newSession: true, killSignal: "SIGTERM" }));
+        timeout: 0, newSession: true, killSignal: "SIGTERM", elapsedStartNs }));
     } catch (e) {
       if (dir) rmSync(dir, { recursive: true, force: true });
       resolve({ status: null, error: e.message, stdout: "", stderr: "" }); return;
@@ -124,7 +124,7 @@ export function correrVigilado(cmd, prompt, cwd, { shell = false, tope = undefin
       try { stderr = readFileSync(stderrPath, "utf8"); } catch { /* fallo antes de crear salida */ }
       limpiar();
       resolve({ status: Object.hasOwn(meta, "status") ? meta.status : status,
-        error: error ?? meta.error?.message ?? null, stdout, stderr });
+        error: error ?? meta.error?.message ?? null, stdout, stderr, elapsedMs: meta.elapsedMs ?? null });
     };
     try {
       hijo = spawn(PYTHON, [MEDIADOR, configPath], { cwd, stdio: "ignore", detached: true });
@@ -137,6 +137,11 @@ export function correrVigilado(cmd, prompt, cwd, { shell = false, tope = undefin
       try { const decision = vigilar(infoSalidaArchivos(stdoutPath, stderrPath)); if (decision?.cortar) matar(`cortado: ${decision.motivo}`); } catch { /* callback observacional */ }
     }, intervaloMs);
   });
+}
+
+export function correrVigilado(cmd, prompt, cwd, opciones = {}) {
+  if (capturaNativaDisponible()) return correrVigiladoNativo(cmd, prompt, cwd, { shell: false, tope: undefined, intervaloMs: 30000, vigilar: null, ...opciones });
+  return correrVigiladoMediado(cmd, prompt, cwd, opciones);
 }
 
 export { correr, inactividadMs, topeMs };

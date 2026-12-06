@@ -5,7 +5,7 @@ import { spawnSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { correrVigilado } from "../../tools/run/process.mjs";
+import { correrVigilado, correrVigiladoMediado, correrVigiladoNativo } from "../../tools/run/process.mjs";
 import { execFileSyncSeguro, spawnSyncSeguro, spawnSyncMediado, capturaNativaDisponible } from "../../tools/spawn/sync-seguro.mjs";
 
 const restosTemporales = () =>
@@ -139,6 +139,24 @@ caso("sync conserva timeout y espera la salida tras la señal", () => {
   const inicio = Date.now();
   const r = spawnSyncSeguro(process.execPath, ["-e", "process.on('SIGTERM',()=>setTimeout(()=>process.exit(0),250));setInterval(()=>{},1000)"], { timeout: 100, killSignal: "SIGTERM" });
   assert.equal(r.error.code, "ETIMEDOUT"); assert.equal(r.status, 0); assert.ok(Date.now() - inicio >= 250);
+});
+
+caso("async captura nativa incluye preparación en process.mjs y termina antes de limpiar", async () => {
+  const elapsedStartNs = process.hrtime.bigint().toString();
+  await new Promise((resolve) => setTimeout(resolve, 250)); // simula preparación entre inicio del intento y captura del proceso
+  const r = await correrVigiladoNativo({ exe: process.execPath, args: ["-e", "setTimeout(()=>process.stdout.write('nativo'),150)"] }, "", process.cwd(), { tope: 5000, elapsedStartNs });
+  assert.equal(r.stdout, "nativo");
+  assert.equal(r.status, 0);
+  assert.ok(Number.isInteger(r.elapsedMs) && r.elapsedMs >= 350, `elapsedMs=${r.elapsedMs}`);
+});
+
+caso("mediador Python incluye arranque/preparación del mediador y termina antes de limpiar", async () => {
+  const elapsedStartNs = process.hrtime.bigint().toString();
+  await new Promise((resolve) => setTimeout(resolve, 250)); // simula el intervalo de preparación antes de iniciar Python
+  const r = await correrVigiladoMediado({ exe: process.execPath, args: ["-e", "setTimeout(()=>process.stdout.write('mediado'),150)"] }, "", process.cwd(), { tope: 5000, elapsedStartNs });
+  assert.equal(r.stdout, "mediado");
+  assert.equal(r.status, 0);
+  assert.ok(Number.isInteger(r.elapsedMs) && r.elapsedMs >= 350, `elapsedMs=${r.elapsedMs}`);
 });
 
 caso("async captura ambos flujos y conserva exit no cero", async () => {
