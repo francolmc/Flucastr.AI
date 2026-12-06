@@ -111,7 +111,7 @@ describe("A2: ventana de Claude Code por agente", () => {
     const home = instalar(modelosCon());
     const planner = readFileSync(join(home, ".local", "bin", "claude-planner"), "utf8");
     assert.match(planner, / --autocompact 300000/);
-    assert.match(planner, / --effort medium/);
+    assert.match(planner, / --effort high/);
     const builder = readFileSync(join(home, ".local", "bin", "claude-builder"), "utf8");
     assert.match(builder, /exec claude --agent builder --effort high --autocompact 200000 /);
     const agenteBuilder = readFileSync(join(home, ".claude", "agents", "builder.md"), "utf8");
