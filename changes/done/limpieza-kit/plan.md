@@ -29,10 +29,11 @@ Permitir pilotos de `kit run` con un intento por invocación, sin relanzamientos
 | 1 | — auditoría y plan | done | historial-tramos-1-4.md |
 | 2 | A1–A4: verify y documentación | done | historial-tramos-1-4.md |
 | 3 | A5: archivos históricos autorizados | done | historial-tramos-1-4.md |
-| 3 | — resto de conciliación histórica | pending | después de segment 5 |
-| 4 | — política de compatibilidad y consumidores | pending | después de segment 5 |
+| 3 | — clasificación histórica y estado honesto de kit-run | done | clasificacion-pendientes.md y changes/kit-run/plan.md |
+| 4 | — mapa y política conservadora de compatibilidad | done | compatibilidad-conciliacion.md |
 | 5 | A6, A7: control y compatibilidad | done | segment 5 |
-| 5 | — límite monetario y pilotos reales | pending | requiere presupuesto y autorización posterior |
+| 5 | — exigir pilotos y <3 para cerrar la limpieza | dropped | D-06: la persona los dejó como seguimiento según riesgo; no se declaran cumplidos |
+| 5 | — conciliar pruebas de lanzador con el límite actual | done | changes/done/conciliar-lanzador/plan.md |
 
 ## Exploration
 Un repositorio, base `main`, rama ya creada. Tramos previos y evidencia: `historial-tramos-1-4.md`; inventario: `inventario.md`; pilotos: `pilotos-diseno.md`. La persona confirmó un modo optativo sin relanzamientos, sin gasto ni cambios al comportamiento por defecto (D-05). `runtime/kit-run.mjs` tiene cuatro caminos de relanzamiento: tarea, builder/infra, continuidad y revisor/infra; `tools/run/escalera.mjs` fija el límite compartido en 1. `--paso 3` permite modelo superior. El dispatcher `scripts/kit.mjs` reenvía argumentos, el envoltorio `scripts/kit-run.mjs` llama al runtime. `tests/kit-run/run.mjs`, `tests/kit-run/lanzador.test.mjs` y `tests/escalera/` ejercitan flujos; `docs/kit-run.md` documenta opciones. `./verify --sin-cache` pasó 40 pasos, fingerprint b0140b7ffc7a antes de este tramo.
@@ -68,6 +69,8 @@ TODO:
 Segment verification: `node --test tests/kit-run/sin-reintentos.test.mjs` — level 1; exit 0; covers A6, A7.
 
 ## Evidence
+- Resolución de incidencia: `changes/done/conciliar-lanzador/plan.md`, pruebas del lanzador 18/18 y `./verify --sin-cache` 40 pasos; fingerprint ab6cd1b1f920.
+- `node --test tests/kit-run/lanzador.test.mjs`: exit 1; 16 pasan, 2 fallan por expectativas antiguas de tres corridas; detalle en `incidencia-lanzador.md`. No se modificaron esas pruebas ni se cierra la limpieza.
 - Revisión del planner: `./verify --sin-cache` exit 0, VERIFY OK; 40 pasos, 0 reutilizados, 247 s; fingerprint cee95e4ab2cc.
 - `node --test tests/kit-run/sin-reintentos.test.mjs`: exit 0; 8 pruebas integradas cubren fallos A6, modo feliz, ambos alias, rechazo con `--paso 3`, protección ante escalera agotada e invocación nueva independiente.
 - Base aislada reconstruida desde `HEAD`: `node --test tests/kit-run/sin-reintentos.test.mjs` exit 1; reproduce el fallo previo porque ambos alias eran opciones desconocidas; copia temporal limpiada con el marcador de reconstrucción.
@@ -77,4 +80,4 @@ Segment verification: `node --test tests/kit-run/sin-reintentos.test.mjs` — le
 
 ## Notes
 Decisión de la persona: corregir el bypass de la escalera y completar A6/A7, con fallo previo reproducido en copia aislada sin perder el trabajo parcial. `--sin-reintentos` ya no omite el rechazo por escalera agotada.
-Checkpoint segment 5 completo: modificados `runtime/kit-run.mjs`, `tests/kit-run/sin-reintentos.test.mjs` y `docs/kit-run.md`; ambas opciones paran sin relanzar en fallos de builder, retorno inválido, verify, puerta y revisor; camino feliz una vez, paso 3 rechazado, escalera agotada protegida e invocación nueva independiente. Base aislada reconstruida desde HEAD falló con alias desconocidos (exit 1); prueba integrada pasa (8/8). `node tests/kit-run/run.mjs` pasa (66 casos) y `./verify --cambios` pasa (40 pasos; Fingerprint cee95e4ab2cc). No modelos ni pilotos reales. Claude sigue bloqueado: su máximo de 1 crédito no tiene equivalencia ni control total comprobado. No ejecutar pilotos reales sin presupuesto y aprobación específicos. Las filas pending impiden archivar este plan.
+Checkpoint segment 5 completo: modificados `runtime/kit-run.mjs`, `tests/kit-run/sin-reintentos.test.mjs` y `docs/kit-run.md`; ambas opciones paran sin relanzar en fallos de builder, retorno inválido, verify, puerta y revisor; camino feliz una vez, paso 3 rechazado, escalera agotada protegida e invocación nueva independiente. Base aislada reconstruida desde HEAD falló con alias desconocidos (exit 1); prueba integrada pasa (8/8). `node tests/kit-run/run.mjs` pasa (66 casos) y `./verify --cambios` pasa (40 pasos; Fingerprint cee95e4ab2cc). No modelos ni pilotos reales. D-06: los recorridos reales completos de `kit run` con Claude y Pi y la medición actual de <3 siguen sin demostrar; no se exigen para cerrar la limpieza. No ejecutar pilotos con coste sin autorización y presupuesto específicos. `changes/kit-run/` queda parcial y sin archivar; su registro sigue alimentando el informe.

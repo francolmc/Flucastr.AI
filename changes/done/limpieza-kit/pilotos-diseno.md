@@ -33,6 +33,12 @@ Consulta de documentación pública de Anthropic: [Manage usage credits for paid
 - Pi: un recorrido real análogo, con un límite explícito todavía por determinar. No se considera éxito un retorno simulado o incompleto.
 - En cualquier recorrido, usar `--sin-reintentos`; al primer fallo o permiso inesperado, parar y registrar; no usar modos de bypass. El control de intentos no sustituye al límite verificable de gasto.
 
+## Comprobaciones reales mínimas autorizadas por la persona
+
+- Pi: `pi --no-session -p --model openai/gpt-6-luna --thinking low --tools read,grep,find,ls 'Responde solamente: OK'` devolvió `OK`, exit 0, una invocación.
+- Claude: `claude -p --permission-mode plan --permission-prompts none --model claude-haiku-5-5 --effort low --max-turns 1 --max-budget-usd 0.10 'Responde solamente: OK'` devolvió `OK`, exit 0, una invocación. Aviso del CLI: la sesión puede vencer hasta 2026-12-07. El límite del comando se expresó en USD; no se ha comprobado el consumo en créditos ni una equivalencia.
+- Son pruebas directas de conexión con modelos, **no** recorridos de `kit run`, no ejercitan builder/verify/puerta/revisor y no demuestran A4. No se midieron costes por rol, no se repitieron llamadas y no se usaron credenciales explícitas.
+
 ## Después de las pruebas
 
 - Contrastar resultados con los criterios históricos y el comportamiento actual; si algo falla, diagnosticar y planificar su corrección, no marcarlo cumplido.

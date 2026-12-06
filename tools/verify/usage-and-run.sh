@@ -7,8 +7,9 @@ echo "ok 12: pruebas del medidor pasaron sobre los fixtures"
 fi
 if paso 13 "kit run: arnés con builder, verify y revisor simulados"; then
 node tests/kit-run/run.mjs || fallo "13: pruebas de kit run (scripts/kit-run.mjs) no pasaron"
+node --test tests/kit-run/lanzador.test.mjs || fallo "13: pruebas del lanzador (tests/kit-run/lanzador.test.mjs) no pasaron"
 node --test tests/escalera/*.test.mjs || fallo "13: pruebas de la escalera de recuperación (tests/escalera) no pasaron"
-echo "ok 13: pruebas de kit run y de la escalera pasaron con los CLIs simulados"
+echo "ok 13: pruebas de kit run, del lanzador y de la escalera pasaron con los CLIs simulados"
 
 # 14. informe de corridas: scripts/runs-report.mjs sobre fixtures con cifras conocidas (A6 a A9; A10 la cubre este paso)
 fi

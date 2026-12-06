@@ -1,0 +1,4 @@
+{"t":"2026-12-06T15:49:29.053Z","seg":3,"tipo":"bloqueo","o":"builder","texto":"./verify --sin-cache falla en paso 23: AGENTS.md mide 6225 bytes y supera el límite 6144; ruta fuera de Scope, sin editar ni reintentar"}
+{"t":"2026-12-06T19:56:53.932Z","seg":5,"tipo":"bloqueo","o":"builder","texto":"Cambios fuera de changes/limpieza-kit/ ya presentes en el árbol; se pausa antes de editar por requisito de árbol limpio fuera del cambio."}
+{"t":"2026-12-06T20:18:13.943Z","seg":5,"tipo":"bloqueo","o":"builder","texto":"A6/A7 siguen sin pruebas integradas de las vías de relanzamiento; la nueva prueba solo cubre rechazo de combinación. No se capturó el fallo previo requerido; c…"}
+{"t":"2026-12-06T20:30:01.559Z","seg":5,"tipo":"nota","o":"builder","texto":"Segment 5 implementado: pruebas A6/A7 integradas pasan, escalera agotada protegida, modo normal compatible; verificación --cambios pasó."}

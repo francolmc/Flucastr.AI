@@ -1,0 +1,1 @@
+PAUSED: plan=changes/conciliar-lanzador/plan.md; segment=2; motivo=verify; hecho=0/1; siguiente=Corregir A3 en docs/kit-run.md: rama RETURNED mantiene relanzamientos<2; distinguir paso 3 general y corrida adicional de modelo superior.; no_intentado=revision final

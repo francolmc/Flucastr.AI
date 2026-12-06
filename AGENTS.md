@@ -9,7 +9,7 @@ Kit de agentes y skills para Claude Code, Pi y Codex. Repo: `francolmc/Flucastr.
 Detalle por tema: `docs/como-funciona.md` (lee solo la entrada pertinente).
 
 - Aceptación: `node --test tests/acceptance/*.test.mjs` corre un archivo por flujo (`builder-contract`, `kit-run`, `uso`, `structure`).
-- `verify`: `./verify`; `--cambios`; `--sin-cache` ejecuta todos los pasos sin reutilizarlos. Qué comprueba, en `README.md` («Verificación»). Modo remoto: `VERIFY_TARGET=<url> ./verify`, solo lectura salvo `VERIFY_PERMITIR_ESCRITURA=1`. Con `TMPDIR` bajo Git puede fallar el paso 13; usar `TMPDIR=/tmp`. Regresión 5d aislada: `node --test tests/verify/aislamiento-5d.test.mjs`.
+- `verify`: `./verify`; `--cambios`; `--sin-cache` ejecuta todos los pasos sin reutilizarlos. Qué comprueba, en `README.md` («Verificación»). Modo remoto: `VERIFY_TARGET=<url> ./verify`, solo lectura salvo `VERIFY_PERMITIR_ESCRITURA=1`. Con `TMPDIR` bajo Git puede fallar el paso 13; usar `TMPDIR=/tmp`. Paso 13 incluye lanzador simulado. Regresión 5d aislada: `node --test tests/verify/aislamiento-5d.test.mjs`.
 - `./verify` muestra un resumen; en rojo, la cola del paso fallido. Detalle: `pruebas/.temporales/verify.log` (lee la cola o filtra). Pasa en sandbox Claude Code y Codex; si rechaza un comando: `fuera_sandbox` y pendiente en `state.json`.
 - Rama base: `main`. Liberar a `main` lo hace la persona usuaria a mano.
 - Ritmo: plan ≤ 8 KB, 3 tramos (salvo `Excepción de tamaño:`), corto (`format: 2`), una revisión final y `./verify` una vez (segundo fallo: pausa). `kit run` lanza codex, claude y pi; solo Codex por defecto hasta R06c.
