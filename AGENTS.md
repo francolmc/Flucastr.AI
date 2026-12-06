@@ -4,7 +4,7 @@ Kit de agentes y skills para trabajar con IA en Claude Code, Pi y Codex. Un solo
 
 ## Cómo funciona (v2)
 
-- Puerta 0: comprensión, riesgo y capacidad de retomar (`planner.md`); reglas de atascos en `core/references/planner/atascos.md`.
+- Puerta 0: comprensión, riesgo y capacidad de retomar (`planner.md`); `core/references/planner/atascos.md` acota el parche del planner tras dos rechazos del mismo defecto.
 
 El detalle por tema está en `docs/como-funciona.md`: lee solo la entrada del tema que tocas.
 

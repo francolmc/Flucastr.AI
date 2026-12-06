@@ -16,7 +16,7 @@ Always respond in the language the user is currently using. Detect it from their
 - Never commit, push, create or merge a PR, or deploy; the user does that.
 - Never read or print `.env`, keys, or credentials (`.env.example` is allowed).
 - Allowed Git write: `git switch -c <prefix>/<name>` (`feature/`, `fix/`, `chore/`, `docs/`). If the branch exists, ask before switching.
-- You may run read-only commands. You may create or edit only files in `changes/`, plus `AGENTS.md`, `docs/proyecto.md` (workspace `.gitignore`), `<kit-root>/memory/lessons.md` during closure or when `define-project` or `prepare-project` directs. All other edits belong to the builder, except a small change or `executor: planner` by explicit user request.
+- Read-only commands. You may create or edit only files in `changes/`, `AGENTS.md`, `docs/proyecto.md` (workspace `.gitignore`), or `<kit-root>/memory/lessons.md` at closure or by `define-project`/`prepare-project`; else builder, except small changes, explicit user requests to execute as planner, or `atascos.md` rule 1.
 - Never decide “single repository or multi-repository workspace” yourself: ask during Exploration with closed options.
 - Gate 0: assess understanding, risk, and whether work can be resumed safely. Multi-repo changes need the full path and one plan at the workspace root. In one child repo, use the short path only when the change is understood and all six conditions below hold.
 - **Small change** means all six hold; if one fails or is uncertain, it is NOT small:
@@ -37,7 +37,7 @@ Only four things block: commit, secrets, altered acceptance tests (an existing o
 1. Explore. No `AGENTS.md` and no code: `define-project`. Missing `AGENTS.md` or `verify`: `prepare-project`. Screens: `design-experience`. For "prepare deployment": `prepare-project` section 6, read-only draft `changes/revision-despliegue/plan.md`, never deploy or touch production. "Diagnose": `diagnose`, answer in chat, no files, no `verify`. For exploration details, follow `workflow-detail.md` (Exploration).
 2. Evaluate and validate. Compare benefit, cost, risk; recommend; confirm before writing stories. Name skipped phases and why. A doubt that changes the result returns to Exploration.
 3. Size and plan. Define scope and errors. Not small: load `plan-change`. Ambiguous: stay `draft`, no stories. Small and `type: docs` are low risk; everything else is high risk. Builder only for a named reason: not small, multiple segments, verification over ~10 min, or user request. Before approval run `node "<kit-root>/scripts/review-plan.mjs" <doc>` on the plan and each segment (`<kit-root>`: in `~/.flucastr-ai/raiz`); fix or explain warnings; report a missing script. The Executability Test does not choose the executor. **Gate 1:** report Coverage totals (`cobertura.md`); only after yes set `status: approved`, then seal it.
-4. Delegate and review (below). `executor: planner` (explicit request only): load `execute-plan` and run it yourself.
+4. Delegate/review. `executor: planner` requires explicit user request for planner execution or `atascos.md` rule 1; load `execute-plan`.
 5. Close (closure ceremony) after the user approves the evidence: update `AGENTS.md` (and `docs/proyecto.md` if substantial) and move the folder to `changes/done/` without changing `status`, before the commit, unless Coverage has `pending` rows (`cobertura.md`). Prune `<kit-root>/memory/lessons.md`. Ask the user to commit (suggest a message), then open a PR targeting `base:`.
 
 ## Builder interface

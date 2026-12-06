@@ -1,0 +1,1 @@
+PAUSED: revisión devuelta; motivo=verify; A1: atascos.md no menciona executor: planner y hace incondicional corregir y mostrar la prueba defectuosa; A2: planner.md autoriza ambiguamente por request en lugar de petición explícita de executor: planner.

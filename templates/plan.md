@@ -13,7 +13,7 @@ prueba-primero: 1   # opt-in; exige fallo previo para node --test
 branch: feature/<name>
 base: <branch>   # optional; without it, the remote's main branch
 repos: [<folder>, ...]
-executor: builder   # optional; planner only if the user asked for it
+executor: builder   # optional; planner for user request or atascos rule 1
 segment: 1   # segmented plans only
 continuity: continuous   # optional; see segments.md
 type: code   # docs if the change only touches documents
