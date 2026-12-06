@@ -88,6 +88,30 @@ caso("A22: desglose ruta/tipo conserva el informe previo, separa intentos de tar
   }
 });
 
+caso("minutos por modelo: percentiles y registros sin verificar", () => {
+  const raizTemporal = mkdtempSync(join(tmpdir(), "runs-minutos-"));
+  const dir = join(raizTemporal, "changes", "demo");
+  mkdirSync(dir, { recursive: true });
+  const base = { builder_ms: null, verify_ms: null, revisor_ms: null, motivo_relanzamiento: null };
+  const filas = [
+    ...[10, 20, 30, 100].map((minutos) => ({ ...base, modelo: "uno", minutos })),
+    { ...base, builder_modelo: "uno:alto", minutos: null },
+    { ...base, builder_modelo: "uno:bajo" },
+    { ...base, modelo: "dos", minutos: 5 },
+    { ...base, modelo: "tres", minutos: null },
+  ];
+  try {
+    writeFileSync(join(dir, "runs.jsonl"), filas.map((fila) => JSON.stringify(fila)).join("\n") + "\n");
+    const r = correr(["--raiz", raizTemporal]);
+    assert.equal(r.status, 0, r.err);
+    assert.match(r.out, /^uno: p50 25; p90 100; no verificado 2\.$/m);
+    assert.match(r.out, /^dos: p50 5; p90 5\.$/m);
+    assert.match(r.out, /^tres: p50 no verificado; p90 no verificado; no verificado 1\.$/m);
+  } finally {
+    rmSync(raizTemporal, { recursive: true, force: true });
+  }
+});
+
 caso("A7: log vacío dice «sin registros» y sale con 0", () => {
   const r = correr(["--raiz", join(fixtures, "vacio")]);
   assert.equal(r.status, 0, r.err);

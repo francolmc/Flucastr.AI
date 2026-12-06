@@ -241,6 +241,20 @@ export function formatear({ archivos, registros, devueltos }) {
     }
   }
   lineas.push(...lineasFallas(registros));
+  const modelos = new Map();
+  for (const r of intentos) {
+    const modelo = r.modelo ?? (typeof r.builder_modelo === "string" ? r.builder_modelo.split(":")[0] : "sin especificar");
+    const grupo = modelos.get(modelo) ?? { valores: [], faltantes: 0 };
+    if (esNumeroNoNegativo(r.minutos)) grupo.valores.push(r.minutos);
+    else grupo.faltantes++;
+    modelos.set(modelo, grupo);
+  }
+  lineas.push("Minutos por modelo:");
+  for (const [modelo, grupo] of [...modelos.entries()].sort(([a], [b]) => a.localeCompare(b))) {
+    const p50 = mediana(grupo.valores) ?? "no verificado";
+    const p90 = percentil(grupo.valores, 90) ?? "no verificado";
+    lineas.push(`${modelo}: p50 ${p50}; p90 ${p90}${grupo.faltantes ? `; no verificado ${grupo.faltantes}` : ""}.`);
+  }
   return lineas.join("\n");
 }
 
