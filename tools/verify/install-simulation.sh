@@ -153,6 +153,8 @@ echo "ok instantánea sin cambios ($(printf '%s\n' "$despues" | grep -c .) líne
   preparar_desinstalacion() {
     rm -rf "$T/home" "$T/mi proyecto"
     mkdir -p "$T/home/.pi/agent" "$T/mi proyecto"
+    # El temporal puede estar bajo TMPDIR dentro de un repo anfitrión; cada preparación debe ser un repo independiente.
+    git -C "$T/mi proyecto" init -q -b main || fallo '5d: no se pudo aislar el repositorio del proyecto'
     ( unset PI_CODING_AGENT_DIR CODEX_HOME FLUCASTR_MODELOS; export HOME="$T/home"; bash install.sh --copy --only pi --project "$T/mi proyecto" --project-skills ) > "$T/preparacion" 2>&1 || fallo '5d: preparación falló'
   }
   arbol_desinstalacion() {
