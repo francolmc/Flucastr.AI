@@ -13,11 +13,11 @@ Follow `core/agents/builder.md` for limits and return. Read `references/detalle.
 2. For each `repos:` folder (`.` = root), run git with `<folder>` as the command's working directory; no `.git`: note in *Notes*. Current target branch: continue; existing target (`git rev-parse --verify --quiet refs/heads/<branch>`): block `ENV`. base branch: `base:`, else `git symbolic-ref --short refs/remotes/origin/HEAD`, else `main`/`master`. `git status` and `git diff` must show no changes outside `changes/<name>/`, else block `ENV`; then `git switch -c <branch>`. No `repos:`: block `AMBIGUOUS`.
 3. Set `status: in progress`. `done` only after active work, evidence, and check pass; not from harness checkboxes. `partial` only with `blocked`. Closing belongs to the planner.
 
-`type: docs`: when finished, `git diff --name-only <base>` lists only `*.md` or `docs/` files; else `blocked`, `OUT_OF_SCOPE`.
+`type: docs`: see `references/detalle.md`.
 
 ## Segments and loop
 
-Execute the active segment only, as `references/detalle.md` describes. For each step: capture the starting state, make the smallest in-scope change, rerun its check, and record evidence in *Evidence* once it passes.
+Execute the active segment only (`references/detalle.md`). Per step: its check passes, then its evidence goes in *Evidence*. Report each step: `node scripts/kit-nota.mjs <plan> start <n>` before it, `done <n>` once its check passes; a kit-nota failure never stops the work.
 While building, run `./verify --cambios`.
 
 ## Final verification

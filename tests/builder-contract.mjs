@@ -405,3 +405,17 @@ const condicionesTramo6 = [
 const fallosTramo6 = condicionesTramo6.filter(([, ok]) => !ok).map(([etiqueta]) => etiqueta);
 assert.deepEqual(fallosTramo6, [], `tramo 6: condiciones sin cumplir: ${fallosTramo6.join(' | ')}`);
 console.log(`ok A3-A5: ${condicionesTramo6.length} condiciones del tramo 6 verificadas`);
+
+// Segmento 2 (A3): el builder avisa cada paso con kit-nota; no lo usa en modo ticket; avance.md queda ignorado en git.
+const skillAviso = readFileSync(new URL('../core/skills/execute-plan/SKILL.md', import.meta.url), 'utf8');
+const gitignoreAviso = readFileSync(new URL('../.gitignore', import.meta.url), 'utf8').split('\n');
+const avisosPaso = [
+  ['SKILL.md: start antes del paso', skillAviso.includes('`node scripts/kit-nota.mjs <plan> start <n>`')],
+  ['SKILL.md: done al pasar la comprobación', skillAviso.includes('`done <n>`')],
+  ['SKILL.md: un fallo de kit-nota no detiene el trabajo', skillAviso.includes('a kit-nota failure never stops the work')],
+  ['detalle: el modo ticket no usa kit-nota', detalleRef.includes('In ticket mode, do not use `kit-nota` for step reports')],
+  ['.gitignore: changes/*/avance.md ignorado', gitignoreAviso.includes('changes/*/avance.md')],
+];
+const fallosAviso = avisosPaso.filter(([, ok]) => !ok).map(([etiqueta]) => etiqueta);
+assert.deepEqual(fallosAviso, [], `A3 avisos por paso: condiciones sin cumplir: ${fallosAviso.join(' | ')}`);
+console.log(`ok A3 avisos por paso: ${avisosPaso.length} condiciones verificadas`);

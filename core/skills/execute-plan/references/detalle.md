@@ -55,6 +55,14 @@ awk '
 
 After `verify` passes, record in *Evidence* the `Fingerprint: <12 hex>` line that `verify` prints.
 
+## Type docs
+
+With `type: docs`, when finished, `git diff --name-only <base>` must list only `*.md` or `docs/` files; otherwise return `blocked`, `OUT_OF_SCOPE`.
+
+## Step reports
+
+Before each step run `node scripts/kit-nota.mjs <plan> start <n>`; once its check passes, run `... done <n>`, with `<n>` the step's number (for example `2.1`). Only the plan's steps are reported: a kit-nota failure never stops the work. In ticket mode, do not use `kit-nota` for step reports.
+
 ## Ticket mode
 
 When the launch says `Execute ticket <path>`, the ticket replaces the plan and *Scope* for work instructions:

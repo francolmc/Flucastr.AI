@@ -1,9 +1,10 @@
 // Estado de un plan derivado de runs.jsonl (R03). Solo el harness lo escribe: el builder no toca state.json ni handoff.md.
 // state.json = {version, tramos:{"<n>":{estado, intentos, chequeos:{"A#":estado}, ultimo_motivo}}, next}.
-// Funciones puras salvo escribirEstado, que escribe state.json y handoff.md junto al plan y nunca lanza.
+// Funciones puras salvo escribirEstado, que escribe state.json, handoff.md y avance.md junto al plan y nunca lanza.
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { escribirAvance } from "../../observability/progress/avance.mjs";
 
 export const VERSION_ESTADO = 1;
 export const MAX_LINEAS_HANDOFF = 15;
@@ -97,7 +98,9 @@ export function escribirEstado(planPath, textoPlan) {
   } catch (e) {
     console.error(`estado: no se pudo escribir state.json o handoff.md en ${dir} (${e.message})`);
   }
-  return { estado, ...resumenHecho(estado, textoPlan ?? readPlan(planPath)) };
+  const texto = textoPlan ?? readPlan(planPath);
+  escribirAvance(planPath, texto, estado);
+  return { estado, ...resumenHecho(estado, texto) };
 }
 
 function readPlan(planPath) {
