@@ -104,10 +104,14 @@ export function ejecutarPuerta({ planPath, raiz, tramo, modoTicket = false, dirH
   if (faltan.length) {
     return { estado: "no_verificable", bloquea: false, motivo: null, lista: [], noAutomatizables: [`faltan: ${faltan.join(", ")}`], avisos: [], codigos: {}, filasA: [] };
   }
+  // D-15: con ticket, kit-close corre en modo puerta ticket para el tramo (1 si el plan no tiene `segment:`).
+  const cierre = modoTicket
+    ? ["--segment", String(tramo ?? 1), "--modo-puerta-ticket"]
+    : (tramo ? ["--segment", String(tramo)] : []);
   const argumentos = {
     "kit-check.mjs": [planPath, ...(tramo ? ["--segment", String(tramo)] : []), "--json"],
     "kit-scope.mjs": [planPath, "--json"],
-    "kit-close.mjs": [planPath, "--resultado", "DONE", ...(tramo ? ["--segment", String(tramo)] : []), ...(modoTicket && tramo ? ["--modo-puerta-ticket"] : []), "--json"],
+    "kit-close.mjs": [planPath, "--resultado", "DONE", ...cierre, "--json"],
   };
   const resultados = HERRAMIENTAS.map(nombre => {
     const r = correr(

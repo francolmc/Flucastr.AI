@@ -159,7 +159,9 @@ export function principal(argv) {
     uso("--modo-puerta-ticket requiere --resultado DONE y --segment N");
   }
   if (opts.modoPuertaTicket) {
-    const segmentoPlan = Number(frontmatter(readFileSync(planAbs, "utf8")).segment);
+    // D-15: un plan sin `segment:` (con tickets/) es el tramo 1.
+    const segmentoFm = frontmatter(readFileSync(planAbs, "utf8")).segment;
+    const segmentoPlan = /^\d+$/.test(segmentoFm ?? "") ? Number(segmentoFm) : 1;
     if (opts.segment !== segmentoPlan) uso(`--segment ${opts.segment} debe coincidir con segment: ${segmentoPlan} del plan`);
   }
   let informe = analizar({ planAbs, resultado: opts.resultado, modoPuertaTicket: opts.modoPuertaTicket });

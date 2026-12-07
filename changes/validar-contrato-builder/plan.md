@@ -5,10 +5,10 @@ cobertura: 1
 branch: fix/validar-contrato-builder
 base: main
 repos: [.]
-executor: planner
-segment: 4
+executor: builder
+segment: 5
 type: code
-approved_hash: 8d77077a7d5f8565
+approved_hash: 5b0b5ff26de54252
 ---
 # Coherencia y evaluación del builder
 
@@ -28,15 +28,17 @@ Resolver coherentemente el cierre por ticket sin éxito provisional falso y mejo
 | 1 | A1, A7: reglas y puerta de tramo | done | segment 1, commit 38bc17d |
 | 1 | A6: interfaz de ticket | done | segment 2, cubierto por 38bc17d |
 | 1 | A8: puerta en el primer intento | done | segment 3, commit c78e394 |
-| 1 | A9: evidencia sin números del plan | in segment | segment 4 |
-| 1 | A2, A3: flujo de ticket, contrato y skill | pending | segments 5 y 6 |
+| 1 | A9: evidencia sin números del plan | done | segment 4, commit 3972f81 |
+| 1 | A2: flujo de ticket | in segment | segment 5 |
+| 1 | A3: contrato y skill | pending | segment 6 |
 | 2 | A3, A4: skill y evidencia | pending | segment 6 |
 | 3 | A4, A5: edición y evaluación de herramientas, niveles y costos | pending | segment 6 |
 | 4 | A1, A7: reglas y puerta de tramo | done | segment 1, commit 38bc17d |
 | 4 | A6: interfaz de ticket | done | segment 2, cubierto por 38bc17d |
 | 4 | A8: puerta en el primer intento | done | segment 3, commit c78e394 |
-| 4 | A9: evidencia sin números del plan | in segment | segment 4 |
-| 4 | A2, A3, A4, A5: flujo, instrucciones y medición | pending | segments 5 y 6 |
+| 4 | A9: evidencia sin números del plan | done | segment 4, commit 3972f81 |
+| 4 | A2: flujo de ticket | in segment | segment 5 |
+| 4 | A3, A4, A5: instrucciones y medición | pending | segment 6 |
 
 ## Exploration
 D-01–D-06 recogen alcance y validación. Historial y evidencia: `changes/validar-contrato-builder/plan-anterior.md`; el diff previo no está aprobado. `runtime/kit-run.mjs` escribe done provisional antes de la puerta: un corte puede dejar falso éxito. El prompt no identifica el lanzador. `runtime/kit-escalera.mjs` también llama la puerta y conserva su contrato. `evals/builder/` no permite A/B válido.
@@ -47,7 +49,7 @@ Superficie: Cambia: `runtime/kit-close.mjs`, `tools/check/cierre.mjs`, `runtime/
 Un modo explícito de validación en memoria para la puerta del ticket evita escribir estado falso y mantiene el comportamiento por defecto de `kit-close`; cuesta más que un cambio temporal de estado, pero reduce el riesgo ante cortes. No hay UI, producción ni medición pagada. El diseño técnico no convierte el modo de comprobación en una barrera de seguridad.
 
 ## Decisions already taken
-- D-01, D-02, D-03, D-04, D-05, D-06, D-07, D-08, D-09, D-10, D-11, D-12, D-13
+- D-01, D-02, D-03, D-04, D-05, D-06, D-07, D-08, D-09, D-10, D-11, D-12, D-13, D-14
 - Executor: planner solo en el tramo 1 (D-07); builder desde el tramo 3: cambio de alto riesgo con checks explícitos. El planner cierra el tramo 4 por pedido de la persona (D-13).
 
 ## Assumptions
@@ -116,16 +118,17 @@ Segment verification: `node --test tests/kit-close/run.mjs tests/kit-run/run.mjs
 Handoff: un builder que solo ve el ticket puede dejar evidencia que la puerta acepta.
 
 ### Segment 5 — Story: kit run entrega garantías y cierra sin falso éxito
-Files: `runtime/kit-run.mjs`, `tools/run/puerta.mjs`, `tools/run/prompts.mjs`.
+Files: `runtime/kit-run.mjs`, `tools/run/puerta.mjs`, `tools/run/prompts.mjs`, `runtime/kit-close.mjs`.
 Dependencies: A1, A6, A8 y A9; el llamador de escalera y planes sin ticket conservan el modo predeterminado. No mover rutas.
 Acceptance:
 - A2: El flujo ticket transmite garantías y no deja falso éxito; check with `node --test tests/kit-run/ticket.test.mjs tests/kit-run/preflight.test.mjs tests/kit-run/lanzador.test.mjs tests/kit-run/evidencia.test.mjs`; expect exit 0.
-Condiciones: prompt identifica `kit run`, garantías reales y sin ruta del plan. Builder simulado no lee ni escribe plan. Eliminar done provisional; fallos y cortes no dejan falso éxito; preservar planes sin ticket.
+Condiciones: `kit run` no escribe `done` antes de APPROVED (quitar la escritura provisional y su restauración) y usa el modo ticket solo con ticket. Prompt identifica `kit run`, garantías reales y sin ruta del plan. El revisor recibe la ruta de `tickets/evidencia-<n>.md`. Un plan con tickets y sin `segment:` sigue funcionando como tramo 1. Builder simulado no lee ni escribe el plan y deja evidencia sin etiquetas solo en `tickets/`. Preservar planes sin ticket: su builder simulado pone `done`, como el real.
+En `tests/kit-run/ticket.test.mjs` se autoriza corregir el escenario: plan sin casilla marcada ni evidencia propia, evidencia escrita por el builder en `tickets/`, `done` puesto por el builder solo sin ticket y línea de prompt actualizada; conservar cada aserción sobre el comportamiento.
 TODO:
-- [ ] Propagar el modo de ticket por `tools/run/puerta.mjs`, sin cambiar su valor predeterminado ni el contrato de escalera. Check: `node tests/kit-run/run.mjs`; expect exit 0.
-- [ ] Eliminar escritura provisional en `runtime/kit-run.mjs` y probar éxito, fallos, relanzamiento y corte antes de aprobación. Check: `node --test tests/kit-run/ticket.test.mjs tests/kit-run/lanzador.test.mjs`; expect exit 0.
-- [ ] Comunicar garantías verificadas en `tools/run/prompts.mjs` y comprobar prompt completo con y sin ticket. Check: `node --test tests/kit-run/ticket.test.mjs tests/kit-run/preflight.test.mjs`; expect exit 0.
-Segment verification: `node --test tests/kit-run/ticket.test.mjs tests/kit-run/preflight.test.mjs tests/kit-run/lanzador.test.mjs tests/kit-run/evidencia.test.mjs` — level 1; exit 0; covers A2 (≈1 min, estimación).
+- [ ] Usar el modo ticket en `runtime/kit-run.mjs` sin escritura provisional y probar éxito, fallo de puerta, relanzamiento y corte antes de aprobación. Check: `node --test tests/kit-run/ticket.test.mjs tests/kit-run/lanzador.test.mjs`; expect exit 0.
+- [ ] Admitir en `tools/run/puerta.mjs` y `runtime/kit-close.mjs` un plan con tickets sin `segment:`, con casos positivos y negativos. Check: `node --test tests/kit-close/run.mjs tests/kit-run/run.mjs`; expect exit 0.
+- [ ] Comunicar garantías y evidencia en `tools/run/prompts.mjs`, comprobando prompts de builder y revisor con y sin ticket. Check: `node --test tests/kit-run/ticket.test.mjs tests/kit-run/preflight.test.mjs`; expect exit 0.
+Segment verification: `node --test tests/kit-close/run.mjs tests/kit-run/run.mjs tests/kit-run/ticket.test.mjs tests/kit-run/preflight.test.mjs tests/kit-run/lanzador.test.mjs tests/kit-run/evidencia.test.mjs tests/kit-run/estado.test.mjs` — level 1; exit 0; covers A2 (≈2 min, estimación).
 Handoff: el ticket termina sin leer el plan; un corte antes de aprobación nunca deja estado final done.
 
 ### Segment 6 — Story: instrucciones portables y medición responsable
@@ -270,7 +273,49 @@ $ TMPDIR=/tmp ./verify --sin-cache
 exit 0
 Fingerprint: e38b5057aecc
 
+Ejecución segmento 5 — evidencia actual (A2 y checks de los TODO):
+$ node --test tests/kit-run/ticket.test.mjs tests/kit-run/lanzador.test.mjs
+exit 0
+
+$ node --test tests/kit-close/run.mjs tests/kit-run/run.mjs
+exit 0
+
+$ node --test tests/kit-run/ticket.test.mjs tests/kit-run/preflight.test.mjs
+exit 0
+
+A2 — Check:
+$ node --test tests/kit-run/ticket.test.mjs tests/kit-run/preflight.test.mjs tests/kit-run/lanzador.test.mjs tests/kit-run/evidencia.test.mjs
+exit 0
+
+Segment verification (segmento 5):
+$ node --test tests/kit-close/run.mjs tests/kit-run/run.mjs tests/kit-run/ticket.test.mjs tests/kit-run/preflight.test.mjs tests/kit-run/lanzador.test.mjs tests/kit-run/evidencia.test.mjs tests/kit-run/estado.test.mjs
+exit 0
+
+`TMPDIR=/tmp ./verify --cambios` — VERIFY OK, sin fallos.
+
+`TMPDIR=/tmp ./verify --sin-cache` — VERIFY OK, 40 pasos corridos, Fingerprint: 2cd2d2f4b184.
+
+Segmento 5 (builder, relanzamiento), A2 — Check:
+$ node --test tests/kit-run/ticket.test.mjs tests/kit-run/preflight.test.mjs tests/kit-run/lanzador.test.mjs tests/kit-run/evidencia.test.mjs
+exit 0 (45 pruebas)
+
+Segment verification (segmento 5):
+$ node --test tests/kit-close/run.mjs tests/kit-run/run.mjs tests/kit-run/ticket.test.mjs tests/kit-run/preflight.test.mjs tests/kit-run/lanzador.test.mjs tests/kit-run/evidencia.test.mjs tests/kit-run/estado.test.mjs
+exit 0 (148 pruebas)
+
+`TMPDIR=/tmp ./verify --sin-cache` (verificación final, relanzamiento) — VERIFY OK, 40 pasos corridos, Fingerprint: 568069c0534b.
+
+Revisión del tramo 5 (planner):
+$ node --test tests/kit-close/run.mjs tests/kit-run/run.mjs tests/kit-run/ticket.test.mjs tests/kit-run/preflight.test.mjs tests/kit-run/lanzador.test.mjs tests/kit-run/evidencia.test.mjs tests/kit-run/estado.test.mjs
+exit 0
+Fingerprint con `verify` completo: 568069c0534b
+
 ## Notes
+APPROVED — tramo 5 — A2: 148/148, `kit-check --segment 5` pasa, `kit-scope` sin errores, ninguna aserción eliminada; sin la ruta de evidencia falla la prueba nueva. Probado solo con builder y revisor simulados. Menores aceptados: el prompt del revisor afirma que la puerta ya ejecutó los comandos aunque resulte no verificable; sin ticket, un corte puede dejar el `done` del builder, como en `main`.
+Devuelto: defecto — tramo 5 — `tests/kit-run/ticket.test.mjs`, A2: se borraron cuatro aserciones del prompt de ticket (`kit run` gates approval, uses repo root, owns status, others guarantee none) que siguen siendo ciertas; D-14 no lo autoriza. Menor: ninguna prueba comprueba que kit run entregue al revisor la ruta de la evidencia. Resto: A2 pasa, `kit-scope` sin errores, flujo simulado con y sin `segment:` termina en done.
+Ensayo del tramo 5 en una copia: `run.mjs` (70 casos), preflight, lanzador, evidencia y estado pasan; fallan dos casos de `ticket.test.mjs` por su escenario (casilla ya marcada con `approved`; builder falso sin `done` en el plan sin ticket). Plan con tickets sin `segment:` falla la puerta. Fuera de alcance: sin ticket, el `done` que pone el propio builder puede quedar tras un corte, igual que en `main`. Para el tramo 6: documentar en `core/skills/plan-change/references/ticket.md` que el ticket copia literalmente cada comando de criterio.
+
+Segmento 5 (builder): antes del cambio, las pruebas nuevas fallaron como se esperaba (plan con tickets sin segment, sin evidencia, corte durante la puerta con done provisional, prompts, puerta sin tramo). El fixture detectaba el modo ticket con «Execute ticket», texto que también trae el contrato del builder; ahora usa la línea exacta del ticket. Los casos de corte del builder por tope y revisor PAUSED ya pasaban antes: son guardas de no regresión. Se añadió D-15. Quitar la escritura provisional `done` deja la puerta con el status tal como estaba; el `done` sin ticket lo pone el builder y kit-close lo comprueba.
 APPROVED — tramo 4 — A9 con D-13: segmento 89/89, `kit-check --segment 4` pasa, `kit-scope` sin errores, ninguna línea de prueba eliminada. Menores aceptados (D-13): `exit 0` anterior o del plan sigue contando. Para el tramo 5: el ticket debe copiar literalmente cada comando de criterio del plan; el revisor no recibe `tickets/evidencia-<n>.md` en `git diff HEAD`; `tests/kit-run/ticket.test.mjs` trae casilla y evidencia ya escritas en el plan.
 PAUSED — tramo 4 — falta decisión. A9 dice «tenga o no etiqueta», pero D-12 rechaza la etiqueta de otro A# (una prueba de A8 lo fija): un builder que numere como el ticket (A1 en un criterio A2) es rechazado. Menores: una corrida posterior con `exit 1` del mismo comando no anula un `exit 0` anterior, y un `exit 0` sin etiqueta del plan cubre aunque el ticket falle o esté vacío. Simulación: la puerta ejecuta los comandos con `kit-check` y rechaza evidencia falsa. Segmento 89/89 según el builder; verificado de nuevo por el planner; `verify` completo sin correr.
 Simulación del tramo de `kit run` (copia del kit, builder y revisor falsos): con evidencia etiquetada con el A# del plan, pasa y termina `done`; sin etiqueta, o con la numeración del ticket (A1) en un criterio A2, la puerta rechaza trabajo correcto. Pendiente para ese tramo: `tickets/evidencia-<n>.md` sin seguimiento no entra en `git diff HEAD` del revisor (no probado con un revisor real).
@@ -312,3 +357,5 @@ $ node scripts/kit-check.mjs changes/validar-contrato-builder/plan.md --segment 
 exit 0
 
 Checkpoint segmento 4 (A9, builder): archivos cambiados `tools/check/cierre.mjs` (modo ticket: un criterio con `check with \`<cmd>\`` solo queda cubierto por un bloque con ese comando exacto y exit 0, sin etiqueta o con la de su propio A#; una etiqueta de otro A# no cubre; `check with` sin comando entre acentos graves falla; sin marca, la etiqueta basta como antes), `tests/kit-close/run.mjs` (bloque A9: positivos, negativos por otro comando, subcadena, exit 1, sin exit, exit de otro bloque, exit de otra fuente, etiqueta ajena, modo predeterminado), `tests/kit-run/run.mjs` (caso real de `ejecutarPuerta` con criterio A2 y evidencia sin etiqueta), `core/skills/execute-plan/references/detalle.md` (formato de evidencia del ticket) y `changes/validar-contrato-builder/decisions.md` (D-12). Antes del arreglo, las pruebas nuevas fallaron: 7 de tests/kit-close y el caso real de tests/kit-run (A2 sin corrida). Tras el arreglo: kit-close 86/86, kit-run 70 casos, segmento 89 pruebas exit 0; `git diff --check` exit 0; `kit-check --segment 4` exit 0. kit-scope: 0 errores, 1 no verificable por falta de versión previa del plan en la base (no es del código). Pendiente conocido, fuera de A9 y sin cambiar: la casilla de paso (`Check:`) se compara por subcadena en `cierre.mjs`; no se tocó. Segmentos 5 y 6 sin ejecutar; el plan sigue en progreso.
+
+Relanzamiento del segmento 5 (builder, D-14): se restauraron en `tests/kit-run/ticket.test.mjs` las cuatro aserciones del prompt de ticket (`` `kit run` gates approval ``, `uses repo root`, `owns status`, `others guarantee none`) con sus mensajes originales, y el mensaje de la aserción de la línea de ejecución. Se conservaron las aserciones nuevas («it gates approval», «owns the plan status»). Revisión de las demás diferencias de pruebas: `tests/kit-close/run.mjs` y `tests/kit-run/run.mjs` solo añaden casos; en `ticket.test.mjs` la única reescritura de aserción es `estadoPlan` movido a `estadoDe`, equivalente. Nuevo: el revisor falso guarda por stdin el prompt que recibe (`TK_LOG_REVISOR`) y dos pruebas por el flujo real de `kit run`: con ticket el revisor recibe `Ticket evidence: changes/prueba/tickets/evidencia-1.md`; sin ticket no recibe evidencia. Comprobación de fallo: sin pasar la ruta (`evidenciaRel = undefined` temporal en `runtime/kit-run.mjs`) la prueba con ticket falla; `runtime/kit-run.mjs` se restauró byte a byte desde copia previa (`cmp`). Sin decisiones nuevas; cita D-14. Pruebas de entorno: la primera versión colisionó con el log del builder (`<nombre>.log`); se renombró a `stdin-revisor-*.jsonl`.

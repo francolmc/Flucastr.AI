@@ -28,7 +28,7 @@ import { correr, correrVigilado, inactividadMs, topeMs } from "../tools/run/proc
 import { MINUTO, configuracion, evaluarPegado } from "../tools/run/pegado.mjs";
 import { fingerprintTree } from "../tools/run/tree-fingerprint.mjs";
 import { ESQUEMA_VEREDICTO, validarVeredicto } from "../tools/run/verdict.mjs";
-import { claveFalloVerificacion, cola, promptBuilder, promptRevisor } from "../tools/run/prompts.mjs";
+import { claveFalloVerificacion, cola, evidenciaDelTicket, promptBuilder, promptRevisor } from "../tools/run/prompts.mjs";
 import { ejecutarPuerta, herramientasFaltantes, textoParaBuilder, textoParaRevisor } from "../tools/run/puerta.mjs";
 import { crearResolutoresPerfil } from "../tools/run/profiles.mjs";
 import { medir, registrar } from "../tools/run/registro.mjs";
@@ -509,16 +509,10 @@ async function main() {
         break;
       }
 
-      // kit-close comprueba la coherencia de DONE y marca TODO del tramo. Solo el runtime presenta ese estado
-      // provisional, después de Verification; lo restaura antes de seguir y solo lo deja al final tras revisión APPROVED.
-      fijarEstado(planPath, "done");
+      // La puerta corre sin escribir `done` en el plan: con ticket, kit-close valida DONE con status approved (modo puerta ticket);
+      // sin ticket, el builder ya dejó status done y kit-close lo comprueba así. Nunca queda done por la puerta.
       console.error("kit-run: puerta mecánica");
-      let pm;
-      try {
-        pm = medir(() => ejecutarPuerta({ planPath, raiz, tramo }));
-      } finally {
-        fijarEstado(planPath, "approved");
-      }
+      const pm = medir(() => ejecutarPuerta({ planPath, raiz, tramo, modoTicket: ticketRel !== undefined }));
       const puerta = pm.valor;
       intento.puerta = puerta.estado;
       intento.puerta_ms = pm.ms;
@@ -536,10 +530,12 @@ async function main() {
       const antes = fingerprintTree(raiz);
       // decisions.md junto al plan (solo si existe): el revisor lo cita por ID.
       const decisionesRel = existsSync(join(dirname(planPath), "decisions.md")) ? join(dirname(planRel), "decisions.md") : undefined;
+      // Con ticket, el revisor lee la evidencia que escribió el builder en tickets/ (D-14).
+      const evidenciaRel = ticketRel ? evidenciaDelTicket(ticketRel) : undefined;
       // Revisor en solo lectura. Si muere por infraestructura se repite solo el revisor, con el mismo modelo y el contador compartido (D3); no se relanza al builder.
       const revisar = () => {
         for (;;) {
-          const rm = medir(() => correr(comando("REVIEWER", a.herramienta, raiz, schemaPath), promptRevisor(planRel, diff.slice(0, 60000), ESQUEMA_VEREDICTO, textoParaRevisor(puerta), decisionesRel), raiz, false, topeMs("REVIEWER")));
+          const rm = medir(() => correr(comando("REVIEWER", a.herramienta, raiz, schemaPath), promptRevisor(planRel, diff.slice(0, 60000), ESQUEMA_VEREDICTO, textoParaRevisor(puerta), decisionesRel, evidenciaRel), raiz, false, topeMs("REVIEWER")));
           const r = rm.valor;
           if (porTope(r)) { corte = true; bloqueoCorte(); }
           intento.revisor_ms = rm.ms;

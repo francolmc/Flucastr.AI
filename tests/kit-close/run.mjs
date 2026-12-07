@@ -1020,3 +1020,56 @@ describe("A9: la puerta ticket reconoce la evidencia por el comando del criterio
     assert.equal(predeterminado.codigo, 0, JSON.stringify(predeterminado.filas));
   });
 });
+
+describe("D-15: plan con tickets y sin segment: cierra como tramo 1 en modo puerta ticket", () => {
+  const SIN_SEGMENTO = plan({
+    status: "approved",
+    pasos: ["- [ ] Crear `tools/a.mjs`. Check: `node tests/a.mjs`; expect exit 0 (A1)."],
+    criterios: "- A1: la cosa A funciona; check with `node tests/a.mjs`; expect exit 0.",
+    evidencia: null,
+  });
+  // Plan sin segment: y su evidencia de ticket en tickets/evidencia-1.md (null: sin ese archivo).
+  function conTicket(texto, evidencia) {
+    const planPath = escribirPlan(texto);
+    if (evidencia !== null) {
+      mkdirSync(join(dirname(planPath), "tickets"), { recursive: true });
+      writeFileSync(join(dirname(planPath), "tickets", "evidencia-1.md"), evidencia);
+    }
+    return planPath;
+  }
+  const puertaTicket = (planPath, segmento = "1") => cli(planPath, ["--resultado", "DONE", "--segment", segmento, "--modo-puerta-ticket", "--json"]);
+
+  test("positivo: la evidencia del ticket con exit 0 cierra sin segment:", () => {
+    const r = puertaTicket(conTicket(SIN_SEGMENTO, "$ node tests/a.mjs\nexit 0\n"));
+    assert.equal(r.codigo, 0, r.error + r.salida);
+  });
+
+  test("negativo: sin tickets/evidencia-1.md falla cerrado, no es no verificable", () => {
+    const r = puertaTicket(conTicket(SIN_SEGMENTO, null));
+    assert.equal(r.codigo, 1, r.error + r.salida);
+    assert.match(r.salida, /sin evidencia: ni sección Evidence ni tickets\/evidencia-<n>\.md/);
+  });
+
+  test("negativo: un criterio sin corrida en el ticket da error con el A#", () => {
+    const r = puertaTicket(conTicket(SIN_SEGMENTO, "$ node tests/otro.mjs\nexit 0\n"));
+    assert.equal(r.codigo, 1, r.error + r.salida);
+    assert.match(r.salida, /A1 sin corrida en Evidence: falta `\$ node tests\/a\.mjs` con exit 0/);
+  });
+
+  test("negativo: el exit distinto de 0 del ticket no cubre el criterio", () => {
+    const r = puertaTicket(conTicket(SIN_SEGMENTO, "$ node tests/a.mjs\nexit 1\n"));
+    assert.equal(r.codigo, 1, r.error + r.salida);
+    assert.match(r.salida, /A1 sin corrida en Evidence/);
+  });
+
+  test("negativo: un --segment distinto de 1 se rechaza en un plan sin segment:", () => {
+    const r = puertaTicket(conTicket(SIN_SEGMENTO, "$ node tests/a.mjs\nexit 0\n"), "2");
+    assert.equal(r.codigo, 2, r.error + r.salida);
+    assert.match(r.error, /debe coincidir con segment: 1 del plan/);
+  });
+
+  test("sin modo ticket, un plan sin segment: con DONE y status approved sigue dando error", () => {
+    const r = cli(conTicket(SIN_SEGMENTO, "$ node tests/a.mjs\nexit 0\n"), ["--resultado", "DONE", "--json"]);
+    assert.equal(r.codigo, 1, r.error + r.salida);
+  });
+});
