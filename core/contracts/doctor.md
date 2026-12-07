@@ -1,6 +1,6 @@
 # Contrato del doctor de la instalación
 
-`scripts/kit doctor [proyecto] [--fix]` (implementación: `runtime/kit-doctor.mjs`) dice si la instalación del kit en un proyecto está sana. Alcance: lo que el kit instala en Claude Code, Codex y Pi (agentes, enlaces, lanzadores y ajustes de cada herramienta). Una herramienta sin carpeta de configuración se informa como «no instalada» y no es hallazgo. Las dependencias del proyecto solo se reportan, nunca se tocan.
+`scripts/kit doctor [proyecto] [--fix]` (implementación: `runtime/kit-doctor.mjs`) dice si la instalación del kit en un proyecto está sana. Alcance: lo que el kit instala en Claude Code, Codex y Pi (agentes, enlaces, lanzadores y ajustes de cada herramienta). Una herramienta sin carpeta de configuración se informa como «no instalada» y no es hallazgo. Si la carpeta existe pero el manifiesto no registra la herramienta, se informa como «presente sin el kit (instalar: bash install.sh)»: tampoco es hallazgo, y `--fix` no la instala. Las dependencias del proyecto solo se reportan, nunca se tocan.
 
 ## Referencia
 

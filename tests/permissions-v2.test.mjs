@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
+import { reglasAllowDelProyecto } from "../guardrails/permissions-hook.mjs";
 
 const KIT = fileURLToPath(new URL("..", import.meta.url));
 const RESOLVER = join(KIT, "scripts/resolver.mjs");
@@ -302,4 +303,19 @@ test("instalador y diagnóstico advierten si falta una dependencia del sandbox L
   assert.match(instalar, /el CLI puede desactivarlo y ejecutar sin sus restricciones/);
   assert.match(diagnose, /el CLI puede desactivarlo y ejecutar sin sus restricciones/);
   console.log("Aviso sandbox Linux: instalador y diagnose comprueban bwrap/socat y advierten que el CLI puede ejecutar sin restricciones si falta una dependencia.");
+});
+
+test("Acceptance: se trata como Aceptación en las reglas allow del proyecto, sin ampliar con metacaracteres ni acciones protegidas (A7)", () => {
+  const conAcceptance = join(temporal, "acceptance-ok");
+  const conNegativos = join(temporal, "acceptance-negativos");
+  mkdirSync(conAcceptance, { recursive: true });
+  mkdirSync(conNegativos, { recursive: true });
+  writeFileSync(join(conAcceptance, "AGENTS.md"), "- Acceptance: `node tests/run.mjs`\n");
+  writeFileSync(join(conNegativos, "AGENTS.md"), [
+    "- Acceptance: `node tests/run.mjs; rm -rf x`",
+    "- Acceptance: `git push`",
+    "- Acceptance: `bash -c \"echo x\"`",
+  ].join("\n") + "\n");
+  assert.ok(reglasAllowDelProyecto(conAcceptance).includes("Bash(node tests/run.mjs)"));
+  assert.deepEqual(reglasAllowDelProyecto(conNegativos), []);
 });

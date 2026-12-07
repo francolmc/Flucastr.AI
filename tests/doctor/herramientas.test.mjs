@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync
 import path from "node:path";
 import test, { after } from "node:test";
 import { DOCTOR, RAIZ, correr, limpiar, temporal } from "./ayudas.mjs";
+import { huellasDeArbol } from "../../runtime/doctor/herramientas.mjs";
 
 after(limpiar);
 
@@ -102,4 +103,34 @@ test("A3 CODEX_HOME propio: el hallazgo nombra la carpeta de esa variable, no ~/
   const r = doctor(c);
   assert.equal(r.status, 1, r.stdout + r.stderr);
   assert.ok(r.stdout.includes(`Codex: falta archivo en ${codex}/agents/builder.toml`), r.stdout);
+});
+
+test("A6 aviso: con el kit solo en Claude y la carpeta de Codex presente, avisa «presente sin el kit», sin hallazgo, y sale 0", () => {
+  const c = instalar({ solo: true });
+  mkdirSync(c.env.CODEX_HOME, { recursive: true });
+  const r = doctor(c);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /Codex: presente sin el kit \(instalar: bash install\.sh\)/);
+  assert.doesNotMatch(r.stdout, /Codex: no instalada/);
+  assert.doesNotMatch(r.stdout, /^(FALTANTE|ROTO|EDITADO|SIN VERSIÓN)/m);
+});
+
+test("A6 aviso de Pi: con la carpeta de Pi presente y sin el kit, avisa «presente sin el kit» y sale 0", () => {
+  const c = instalar({ solo: true });
+  mkdirSync(c.env.PI_CODING_AGENT_DIR, { recursive: true });
+  const r = doctor(c);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /Pi: presente sin el kit \(instalar: bash install\.sh\)/);
+  assert.doesNotMatch(r.stdout, /Pi: no instalada/);
+});
+
+test("A6 --fix: con Codex presente sin el kit, no lo instala ni escribe en su carpeta", () => {
+  const c = instalar({ solo: true });
+  mkdirSync(c.env.CODEX_HOME, { recursive: true });
+  writeFileSync(path.join(c.env.CODEX_HOME, "config.toml"), "# configuración propia\n");
+  const antes = huellasDeArbol(c.env.CODEX_HOME);
+  const r = correr(process.execPath, [DOCTOR, c.proyecto, "--fix"], c.env, RAIZ);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.deepEqual(huellasDeArbol(c.env.CODEX_HOME), antes, "--fix no cambió la carpeta de Codex");
+  assert.equal(existsSync(path.join(c.env.CODEX_HOME, "agents")), false, "--fix no instaló agentes de Codex");
 });

@@ -1,7 +1,7 @@
 // Herramientas que revisa el doctor (P14, A3): Claude Code, Codex y Pi. Dice qué herramienta es cada línea del
 // manifiesto, en qué carpeta vive cada una y cómo leer las entradas que no son de Claude. Solo lee.
 import { createHash } from "node:crypto";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 export const HERRAMIENTAS = ["claude", "codex", "pi"];
@@ -39,6 +39,11 @@ export function presentesDe(manifiesto, carpetas) {
     presentes.add(herramientaDe({ tipo, ruta, dato }, carpetas));
   }
   return presentes;
+}
+
+// Carpeta de configuración de la herramienta existe en disco (D-12): aunque el manifiesto no la registre, el doctor la avisa.
+export function carpetaExiste(herramienta, carpetas) {
+  return existsSync(carpetas[herramienta]);
 }
 
 // Valor de la compactación de Pi: reserveTokens del modelo que nombra el dato `pi:<modelo>=<n>:<estado>`.

@@ -13,7 +13,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSyncSeguro } from "../tools/spawn/sync-seguro.mjs";
 import { revisarSkillsInstaladas, textoSkillsInstaladas } from "../tools/check/skills-instaladas.mjs";
-import { HERRAMIENTAS, NOMBRE, carpetasDe, herramientaDe, huellasDeArbol, presentesDe, valorCompactacionPi } from "./doctor/herramientas.mjs";
+import { HERRAMIENTAS, NOMBRE, carpetaExiste, carpetasDe, herramientaDe, huellasDeArbol, presentesDe, valorCompactacionPi } from "./doctor/herramientas.mjs";
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const MARCA = "flucastr.lock.json";
@@ -385,7 +385,8 @@ function formatear(secciones, multiple, presentes) {
     }
     for (const t of HERRAMIENTAS) {
       if (t !== "claude" && !presentes.has(t)) {
-        if (indice === 0) lineas.push(`${NOMBRE[t]}: no instalada`);
+        // Con carpeta pero sin registro en el manifiesto: aviso, no hallazgo; --fix no la instala (D-12).
+        if (indice === 0) lineas.push(`${NOMBRE[t]}: ${carpetaExiste(t, carpetasDe(os.homedir())) ? "presente sin el kit (instalar: bash install.sh)" : "no instalada"}`);
         continue;
       }
       if (ordenados.some((h) => (h.herramienta ?? "claude") === t)) continue;

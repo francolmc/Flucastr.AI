@@ -5,14 +5,14 @@
 
 import { existsSync, readFileSync, readdirSync, statSync, realpathSync, accessSync, constants } from "node:fs";
 import { builtinModules } from "node:module";
-import { join, resolve, relative, sep } from "node:path";
+import { delimiter, join, resolve, relative, sep } from "node:path";
 import { homedir } from "node:os";
 import { recorrer, fingerprintCurrent, leerResultado } from "./result.mjs";
 
 const CAPACIDADES = [
   { id: "Rápida", clave: "comprobacion rapida" },
   { id: "Servicio", clave: "servicio" },
-  { id: "Aceptación", clave: "aceptacion" },
+  { id: "Aceptación", clave: "aceptacion", alias: "acceptance" },
   { id: "Evidencia", clave: "evidencia" },
 ];
 const CARPETAS_ACEPTACION = ["aceptacion", "acceptance", "e2e"];
@@ -22,7 +22,7 @@ const MAX_LISTA = 20;
 const norm = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 function disponible(comando) {
-  for (const dir of (process.env.PATH || "").split(sep)) {
+  for (const dir of (process.env.PATH || "").split(delimiter)) {
     if (!dir) continue;
     try {
       accessSync(join(dir, comando), constants.X_OK);
@@ -59,7 +59,9 @@ function aceptacion(carpeta) {
   return { tipo: "aceptacion", archivos: archivos.length, lista: archivos.slice(0, MAX_LISTA), mas: Math.max(0, archivos.length - MAX_LISTA) };
 }
 
+// Un aviso de herramienta sale solo si esa herramienta tiene carpeta de configuración (A9).
 function permisosClaude(carpeta, avisos) {
+  if (!existsSync(join(homedir(), ".claude")) && !existsSync(join(carpeta, ".claude"))) return;
   const fuentes = [
     { alcance: "global", ruta: join(homedir(), ".claude", "settings.json") },
     { alcance: "proyecto", ruta: join(carpeta, ".claude", "settings.json") },
@@ -99,8 +101,6 @@ function permisosClaude(carpeta, avisos) {
     const faltan = ["bwrap", "socat"].filter((comando) => !disponible(comando));
     if (faltan.length) avisos.push(`Claude: faltan dependencias del sandbox (${faltan.join(", ")}); el CLI puede desactivarlo y ejecutar sin sus restricciones.`);
   }
-  avisos.push("Codex: las reglas deny de prefijo no bloquean la lectura general de .env; workspace-write no equivale a aislamiento de secretos.");
-  avisos.push("Pi no tiene protecciones equivalentes de sandbox ni reglas deny en este kit.");
 }
 
 const FUENTES = [
@@ -175,7 +175,7 @@ function diagnose(carpeta) {
   const capacidades = CAPACIDADES.map((c) => {
     let valor = null;
     for (const l of lineas || []) {
-      valor = valorDeLinea(l, c.clave);
+      valor = valorDeLinea(l, c.clave) ?? (c.alias ? valorDeLinea(l, c.alias) : null);
       if (valor !== null) break;
     }
     const comando = valor ? (spans(valor)[0] ?? valor) : "";
@@ -206,6 +206,10 @@ function diagnose(carpeta) {
   }
   const receta = recetaNode(carpeta, avisos);
   permisosClaude(carpeta, avisos);
+  const carpetaCodex = resolve(process.env.CODEX_HOME || join(homedir(), ".codex"));
+  if (existsSync(carpetaCodex)) avisos.push("Codex: las reglas deny de prefijo no bloquean la lectura general de .env; workspace-write no equivale a aislamiento de secretos.");
+  const carpetaPi = resolve(process.env.PI_CODING_AGENT_DIR || join(homedir(), ".pi", "agent"));
+  if (existsSync(carpetaPi)) avisos.push("Pi no tiene protecciones equivalentes de sandbox ni reglas deny en este kit.");
   return { carpeta, capacidades, resultado, aceptacion: acept, receta, avisos };
 }
 
