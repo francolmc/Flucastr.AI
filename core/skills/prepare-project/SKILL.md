@@ -94,7 +94,7 @@ find . -maxdepth 2 -name .git -not -path './.git'
 ```
 
 - If the root has no `.git` and child folders do, this is a workspace and you **must ask the user** (closed choices, recommend “yes”). Do not run `git init` without their answer.
-  - Yes: run `git init` at the root and create a `.gitignore` listing each child with `.git` as `/<folder>/`, plus `.claude/settings.local.json`. Do not commit.
+  - Yes: ask the user to run `git init` at the root; after they confirm it is initialized, create a `.gitignore` listing each child with `.git` as `/<folder>/`, plus `.claude/settings.local.json`. Do not commit.
   - No: the root remains outside a repository; root change plans do not get a branch (see `execute-plan`, step 2).
 - If this is a single repository, none of this applies: use `repos: [.]` in plans.
 

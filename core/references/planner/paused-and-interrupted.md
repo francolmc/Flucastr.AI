@@ -19,9 +19,9 @@ Automatic runs: at most 2 builder runs per ticket. Every failure counts: infra c
 ## Step 0: infra, entorno, plan, decision
 
 - `infra` relaunches with the same model while a run is left. It counts against the budget and does not advance the step.
-- `entorno`, `plan` and `decision` never relaunch from the ladder. Return to the person with a one-line diagnosis in *Notes* and one closed question naming the concrete action. `decision` (`AMBIGUOUS` or `DESIGN`) goes straight to the planner, with no retry.
+- `entorno`, `plan` and `decision` never relaunch from the ladder. For `entorno`, diagnose the issue, fix what is possible locally, and record a one-line diagnosis in *Notes*. If the sandbox denies a command, use the `fuera_sandbox` handoff below; do not ask the person to fix local setup or retry the command inside the sandbox. `decision` (`AMBIGUOUS` or `DESIGN`) goes straight to the planner, with no retry.
 - `plan`: correct the exact *Scope*, segment or `A#` in `changes/`, show the change in at most five lines, and ask for an explicit yes; after it, set `status: approved` and relaunch.
-- `entorno`: ask whether the person will fix the named environment issue, then relaunch without an extra run. Never raise the level.
+- `entorno`: do not relaunch from the ladder. After a local fix, resume only through the normal approved flow; never raise the level. If blocked specifically by sandbox policy, use the single `fuera_sandbox` handoff below.
 - `decision`: present the unresolved choices and ask which one to record in `changes/<name>/decisions.md` (without that file, `Resuelto:` in the plan). Relaunch only after that is confirmed and the plan is approved.
 
 ## Step 1: first task failure
@@ -53,4 +53,4 @@ A task failure after step 3 closes the ladder. Set the plan to `partial` and wri
 - After `PAUSED` or interruption, do not trust checkboxes: reconstruct state with `git status` and `git diff --stat` in each `repos:` folder and record it in *Notes* before relaunching.
 - Do not edit `models.json` to change the level.
 - Before relaunching or asking about an `ambiguous` or `access` pause, search `changes/<name>/decisions.md`: if an `active` row answers it, relaunch citing its ID and do not ask again.
-- A pause with `causa: fuera_sandbox`: `state.json` holds one `pendiente_persona` with the command. Ask the person once to run it outside the sandbox, then read the result in `state.json`; never relaunch it from the ladder.
+- A pause with `causa: fuera_sandbox`: `state.json` holds one `pendiente_persona` with the exact denied command. Ask the person once to run that command outside the sandbox, then read the result in `state.json` before proceeding. Never retry the denied command inside the sandbox or relaunch it from the ladder.
