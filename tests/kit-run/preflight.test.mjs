@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { after, describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { revisarSkillsInstaladas } from "../../tools/check/skills-instaladas.mjs";
-import { entradasDeStatus, evaluarRepo, sellarPlan, verificarSello } from "../../tools/run/preflight.mjs";
+import { entradasDeStatus, evaluarRepo, preflight, sellarPlan, verificarSello } from "../../tools/run/preflight.mjs";
 import { promptBuilder } from "../../tools/run/prompts.mjs";
 
 const KIT = fileURLToPath(new URL("../../", import.meta.url)).replace(/\/$/, "");
@@ -196,5 +196,86 @@ describe("D: skills instaladas contra core/skills/", () => {
     writeFileSync(join(skill, "SKILL.md"), "---\nname: otro-nombre\n---\n");
     const roto = revisarSkillsInstaladas({ raizKit: kit, home, env: {} });
     assert.ok(roto.some((h) => h.nivel === "ROTO" && h.skill === "execute-plan"), JSON.stringify(roto));
+  });
+});
+
+describe("F: memoria del proyecto en el sello y el preflight", () => {
+  const plan = (extra = "") => `---
+status: approved
+branch: feature/x
+repos: [.]${extra}
+---
+# T
+
+## Goal
+Hacer algo.
+
+## Scope
+- a.txt
+
+## Verification
+\`./verify\`
+
+## Steps
+### Segment 1 — Story: x
+- [ ] paso
+
+## Evidence
+## Notes
+`;
+
+  test("A4: sellar añade memoria: 1 una sola vez y el sello sigue válido", () => {
+    const dir = join(tmp, "memoria-sello");
+    mkdirSync(dir);
+    const ruta = join(dir, "plan.md");
+    writeFileSync(ruta, plan());
+    const hash = sellarPlan(ruta);
+    assert.equal((readFileSync(ruta, "utf8").match(/^memoria: 1$/gm) ?? []).length, 1);
+    assert.equal(verificarSello(ruta).estado, "ok");
+    sellarPlan(ruta);
+    const tras = readFileSync(ruta, "utf8");
+    assert.equal((tras.match(/^memoria: 1$/gm) ?? []).length, 1, "sellar dos veces duplicó memoria: 1");
+    assert.equal((tras.match(/^approved_hash:/gm) ?? []).length, 1);
+    assert.equal(verificarSello(ruta).estado, "ok");
+    assert.equal(verificarSello(ruta).hash, hash);
+  });
+
+  test("A5: avisa solo por cerrados marcados memoria: 1 sin registro, sin bloquear", () => {
+    const raiz = join(tmp, "memoria-aviso");
+    const kit = join(tmp, "kit-memoria");
+    mkdirSync(join(kit, "core", "skills", "execute-plan"), { recursive: true });
+    writeFileSync(join(kit, "core", "skills", "execute-plan", "SKILL.md"), "---\nname: execute-plan\n---\n# Execute a plan\n");
+    mkdirSync(join(tmp, "home-memoria"), { recursive: true });
+    const activo = join(raiz, "changes", "actual", "plan.md");
+    mkdirSync(join(raiz, "changes", "actual"), { recursive: true });
+    writeFileSync(activo, plan());
+    const cerrado = (n, extra, notas) => {
+      const d = join(raiz, "changes", "done", n);
+      mkdirSync(d, { recursive: true });
+      writeFileSync(join(d, "plan.md"), plan(extra));
+      if (notas !== undefined) writeFileSync(join(d, "notes.md"), notas);
+    };
+    cerrado("x", "\nmemoria: 1", "Evidencia.\n");
+    cerrado("y", "\nmemoria: 1", "Memoria: anotada\n");
+    cerrado("z", "", undefined);
+    const r = preflight({ planPath: activo, raiz, raizKit: kit, home: join(tmp, "home-memoria"), env: {} });
+    const avisos = r.hallazgos.filter((h) => h.tema === "memoria");
+    assert.equal(avisos.length, 1, JSON.stringify(avisos));
+    assert.equal(avisos[0].nivel, "ADVERTENCIA");
+    assert.match(avisos[0].detalle, /\bx\b/);
+    assert.ok(!/\by\b|\bz\b/.test(avisos[0].detalle), avisos[0].detalle);
+    assert.ok(avisos[0].siguiente.includes(join(kit, "scripts", "kit")), avisos[0].siguiente);
+    assert.match(avisos[0].siguiente, /memoria anotar/);
+    assert.match(avisos[0].siguiente, /memoria nada/);
+    assert.equal(r.bloqueado, false, JSON.stringify(r.hallazgos.filter((h) => h.nivel === "BLOQUEA")));
+  });
+
+  test("A5: sin changes/done/ el preflight no falla por memoria", () => {
+    const raiz = join(tmp, "memoria-sin-done");
+    mkdirSync(join(raiz, "changes", "actual"), { recursive: true });
+    writeFileSync(join(raiz, "changes", "actual", "plan.md"), plan());
+    const kit = join(tmp, "kit-memoria");
+    const r = preflight({ planPath: join(raiz, "changes", "actual", "plan.md"), raiz, raizKit: kit, home: join(tmp, "home-memoria"), env: {} });
+    assert.equal(r.hallazgos.filter((h) => h.tema === "memoria").length, 0);
   });
 });

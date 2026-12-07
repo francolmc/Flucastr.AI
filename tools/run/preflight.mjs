@@ -7,6 +7,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { tieneRegistro } from "../check/memoria.mjs";
 import { revisarSkillsInstaladas } from "../check/skills-instaladas.mjs";
 import { frontmatter } from "./plan.mjs";
 
@@ -68,7 +69,9 @@ export function sellarPlan(planPath) {
   const m = texto.match(/^---\n([\s\S]*?)\n---/);
   if (!m) throw new Error("el plan no tiene frontmatter");
   const linea = `approved_hash: ${hash}`;
-  const nuevo = /^approved_hash:.*$/m.test(m[1]) ? m[1].replace(/^approved_hash:.*$/m, linea) : `${m[1]}\n${linea}`;
+  const conHash = /^approved_hash:.*$/m.test(m[1]) ? m[1].replace(/^approved_hash:.*$/m, linea) : `${m[1]}\n${linea}`;
+  // `memoria: 1` marca el plan para el aviso de memoria al cerrarse; el frontmatter no entra en el sello.
+  const nuevo = /^memoria:.*$/m.test(conHash) ? conHash.replace(/^memoria:.*$/m, "memoria: 1") : `${conHash}\nmemoria: 1`;
   writeFileSync(planPath, texto.replace(m[0], () => `---\n${nuevo}\n---`));
   return hash;
 }
@@ -202,6 +205,28 @@ export function evaluarRepo({ raiz, repo, planDir, rama, base }) {
   return hallazgos;
 }
 
+// ---------- Memoria de los cerrados ----------
+
+// Cerrados (changes/done/<n>/plan.md) marcados `memoria: 1` y sin registro en notes.md: ADVERTENCIA, nunca BLOQUEA.
+export function avisosDeMemoria({ raiz, raizKit = RAIZ_KIT_DEFECTO }) {
+  const done = path.join(raiz, "changes", "done");
+  if (!existsSync(done)) return [];
+  const kit = path.join(raizKit, "scripts", "kit");
+  const avisos = [];
+  for (const n of readdirSync(done).sort()) {
+    const dir = path.join(done, n);
+    const plan = path.join(dir, "plan.md");
+    if (!existsSync(plan) || frontmatter(readFileSync(plan, "utf8")).memoria !== "1") continue;
+    if (tieneRegistro(dir)) continue;
+    avisos.push({
+      nivel: "ADVERTENCIA", tema: "memoria",
+      detalle: `${n} cerrado sin registro en notes.md (changes/done/${n})`,
+      siguiente: `"${kit}" memoria anotar changes/done/${n}   o   "${kit}" memoria nada changes/done/${n}`,
+    });
+  }
+  return avisos;
+}
+
 // ---------- Preflight completo ----------
 
 // Devuelve { hallazgos, bloqueado }. No modifica nada.
@@ -241,6 +266,8 @@ export function preflight({ planPath, raiz, raizKit = RAIZ_KIT_DEFECTO, home, en
       ? { nivel: "ADVERTENCIA", tema: "review-plan", detalle: `${avisos.length} aviso(s): ${lista(avisos)}`, siguiente: "corregirlos o explicarlos antes de pedir la aprobación" }
       : { nivel: "OK", tema: "review-plan", detalle: "sin avisos" });
   }
+
+  agregar(avisosDeMemoria({ raiz: raiz ?? path.resolve(planDir, "..", ".."), raizKit }));
 
   const skills = revisarSkillsInstaladas({ raizKit, home, env });
   if (skills.length) {
