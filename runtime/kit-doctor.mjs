@@ -1,31 +1,38 @@
 #!/usr/bin/env node
 // Doctor de la instalación del kit (P14). Compara lo que el kit deja en un proyecto con una instalación de
-// referencia armada en un HOME y un proyecto temporales (D-03). Solo lee, salvo `marcar` (escribe la marca).
+// referencia armada en un HOME y un proyecto temporales (D-03). Solo lee, salvo `marcar` y `marcar-global` (escriben marcas).
 // Uso: scripts/kit doctor [proyecto] [--fix]      node runtime/kit-doctor.mjs marcar <proyecto> <manifiesto>
+//      node runtime/kit-doctor.mjs marcar-global <marca> <manifiesto>   (install.sh; huella de lo que el kit escribió)
 //      scripts/kit doctor --skills   revisa solo las skills instaladas (Claude Code, Pi, Codex) contra core/skills/; sale 1 si hay hallazgos
 // Salidas: 0 sana · 1 hallazgos corregibles · 2 uso o entorno · 3 hay EDITADO (no se toca; decide la persona).
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSyncSeguro } from "../tools/spawn/sync-seguro.mjs";
 import { revisarSkillsInstaladas, textoSkillsInstaladas } from "../tools/check/skills-instaladas.mjs";
+import { HERRAMIENTAS, NOMBRE, carpetaExiste, carpetasDe, herramientaDe, huellasDeArbol, presentesDe, valorCompactacionPi } from "./doctor/herramientas.mjs";
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const MARCA = "flucastr.lock.json";
+// Marca de versión del proyecto (D-15): .flucastr/lock.json. La antigua .claude/flucastr.lock.json se lee si falta la nueva (D-16).
+const MARCA = ".flucastr/lock.json";
+const MARCA_ANTIGUA = ".claude/flucastr.lock.json";
 const TIPOS_PROYECTO = new Set(["deny", "allow-claude", "sandbox-allow", "sandbox-claude", "hook-permisos", "hook-progreso", "hook-termino", "hook-compact", "compactacion", "ajuste"]);
-const TIPOS_GLOBALES = new Set(["archivo", "enlace"]);
+const TIPOS_GLOBALES = new Set(["archivo", "enlace", "directorio"]);
+// Entradas de Codex y Pi que el doctor compara con la referencia (además de las de Claude Code).
+const TIPOS_OTRAS = new Set(["archivo", "enlace", "directorio", "codex-reglas", "hook-compact", "compactacion"]);
+// Entradas que la marca global guarda con su huella (D-04): lo que el kit escribió como archivo o copia.
+const TIPOS_HUELLA = new Set(["archivo", "codex-reglas", "directorio"]);
 // Marca de cada hook del kit dentro de su comando.
 const MARCAS_HOOK = { "hook-permisos": "permissions-hook.mjs", "hook-progreso": "progress-hook.mjs", "hook-termino": "subagent-stop-hook.mjs", "hook-compact": "/scripts/after-compact.mjs" };
-const CABECERA_GENERADO = "# flucastr-ai:generado";
 const ORDEN_NIVEL = { ROTO: 0, EDITADO: 1, "SIN VERSIÓN": 2, FALTANTE: 3, ACTUALIZABLE: 4 };
 const DESCRIPCION = {
   deny: "regla deny", "allow-claude": "regla allow", "sandbox-allow": "ajuste de sandbox", "sandbox-claude": "ajuste de sandbox",
   "hook-permisos": "hook de permisos", "hook-progreso": "hook de progreso", "hook-termino": "hook de término",
   "hook-compact": "hook de compactación", compactacion: "compactación automática", ajuste: "agente predeterminado",
-  archivo: "archivo", enlace: "enlace",
+  archivo: "archivo", enlace: "enlace", directorio: "copia de skill", "codex-reglas": "reglas de Codex",
 };
 const MAX_TEXTO = 120;
 
@@ -40,15 +47,28 @@ const hash = (texto) => createHash("sha256").update(texto).digest("hex").slice(0
 const recortar = (texto) => (texto.length > MAX_TEXTO ? `${texto.slice(0, MAX_TEXTO - 1)}…` : texto);
 const ultimaLinea = (texto) => texto.trim().split("\n").filter(Boolean).pop() ?? "sin salida";
 
-// Rutas: en la marca y en la referencia, el proyecto y el HOME se escriben como {P} y {H}.
+// Rutas: en la marca y en la referencia, el proyecto, las carpetas de Codex y Pi y el HOME se escriben como
+// {P}, {CODEX}, {PI} y {H}. Las carpetas van antes que el HOME, que las contiene por defecto.
 function norm(texto, c) {
-  return texto.split(c.proyecto).join("{P}").split(c.home).join("{H}");
+  let t = texto.split(c.proyecto).join("{P}");
+  if (c.codex) t = t.split(c.codex).join("{CODEX}");
+  if (c.pi) t = t.split(c.pi).join("{PI}");
+  return t.split(c.home).join("{H}");
 }
 function denorm(texto, c) {
-  return texto.split("{P}").join(c.proyecto).split("{H}").join(c.home);
+  return texto.split("{P}").join(c.proyecto).split("{CODEX}").join(c.codex ?? "{CODEX}").split("{PI}").join(c.pi ?? "{PI}").split("{H}").join(c.home);
+}
+// Contexto de un proyecto: sus rutas y las del HOME y las carpetas reales de Codex y Pi.
+function contexto(dir) {
+  return { proyecto: dir, home: os.homedir(), ...carpetasDe(os.homedir()) };
+}
+// Ruta para mostrar: ~ por el HOME, y la carpeta de Codex o Pi aunque esté fuera del HOME.
+function mostrar(rutaN, c) {
+  const cola = (ruta) => (ruta.startsWith(`${c.home}${path.sep}`) ? `~${ruta.slice(c.home.length)}` : ruta);
+  return rutaN.replace("{P}", ".").replace("{CODEX}", cola(c.codex)).replace("{PI}", cola(c.pi)).replace("{H}", "~");
 }
 function claveDato(tipo, dato) {
-  return tipo === "compactacion" || tipo === "hook-compact" ? "claude" : dato;
+  return tipo === "compactacion" && !dato.startsWith("pi:") ? "claude" : dato;
 }
 function idDe(tipo, rutaN, dato) {
   return `${tipo}|${rutaN}|${claveDato(tipo, dato)}`;
@@ -93,9 +113,13 @@ function faltantesDelComando(comando, home) {
 
 // Valor canónico de una entrada del kit en su archivo real. null = no está. faltan = scripts o destinos rotos.
 function leerEntrada({ tipo, ruta, dato }, c) {
-  if (tipo === "archivo") {
+  if (tipo === "archivo" || tipo === "codex-reglas") {
     if (!existsSync(ruta)) return { valor: null, faltan: [] };
     return { valor: norm(readFileSync(ruta, "utf8"), c), faltan: [] };
+  }
+  if (tipo === "directorio") {
+    if (!existsSync(ruta)) return { valor: null, faltan: [] };
+    return { valor: norm(estable(huellasDeArbol(ruta)), c), faltan: [] };
   }
   if (tipo === "enlace") {
     if (!esEnlace(ruta)) return { valor: existsSync(ruta) ? "(no es enlace)" : null, faltan: [] };
@@ -112,6 +136,7 @@ function leerEntrada({ tipo, ruta, dato }, c) {
     const v = getPath(j, clave);
     return { valor: v === undefined ? null : norm(`${clave}=${estable(v)}`, c), faltan: [] };
   }
+  if (tipo === "compactacion" && dato.startsWith("pi:")) return { valor: valorCompactacionPi(j, dato), faltan: [] };
   if (tipo === "compactacion") {
     const v = j?.autoCompactWindow;
     return { valor: v === undefined ? null : `autoCompactWindow=${estable(v)}`, faltan: [] };
@@ -137,8 +162,10 @@ function leerEntrada({ tipo, ruta, dato }, c) {
   return { valor: norm(estable(hallados), c), faltan };
 }
 
+// Manda la nueva; sin ella, la antigua (sin hallazgo). null si no hay ninguna.
 function leerMarca(dir) {
-  const ruta = path.join(dir, ".claude", MARCA);
+  const nueva = path.join(dir, MARCA);
+  const ruta = existsSync(nueva) ? nueva : path.join(dir, MARCA_ANTIGUA);
   if (!existsSync(ruta)) return null;
   try {
     const m = JSON.parse(readFileSync(ruta, "utf8"));
@@ -147,6 +174,28 @@ function leerMarca(dir) {
     // cae a "ilegible"
   }
   return "ilegible";
+}
+
+// Marca global (D-04): ~/.flucastr-ai/marca.json. null si no existe, "ilegible" si no es JSON válido, o su contenido.
+function leerMarcaGlobal() {
+  const ruta = path.join(os.homedir(), ".flucastr-ai", "marca.json");
+  if (!existsSync(ruta)) return null;
+  try {
+    const m = JSON.parse(readFileSync(ruta, "utf8"));
+    if (m && typeof m.archivos === "object") return m;
+  } catch {
+    // cae a "ilegible"
+  }
+  return "ilegible";
+}
+
+// Huella de un archivo o de una copia de skill, como la guarda la marca global; null si no se puede leer.
+function huellaDe(tipo, ruta) {
+  try {
+    return tipo === "directorio" ? hash(estable(huellasDeArbol(ruta))) : hash(readFileSync(ruta));
+  } catch {
+    return null;
+  }
 }
 
 function versionKit() {
@@ -167,37 +216,78 @@ export function leerRepos(proyecto) {
   return lista.length ? lista : ["."];
 }
 
+// Manifiesto de la instalación real (HOME del usuario): su modo y si registra Codex o Pi.
+function manifiestoReal() {
+  const ruta = path.join(os.homedir(), ".flucastr-ai", "manifiesto.txt");
+  return existsSync(ruta) ? readFileSync(ruta, "utf8") : "";
+}
+// Modo de la instalación: la primera línea `modo` (sin línea, es repo).
+function modoInstalado(manifiesto) {
+  const [tipo, valor = ""] = manifiesto.split("\n", 1)[0].split("\t");
+  return tipo === "modo" && valor ? valor : "repo";
+}
+// Línea de Codex o Pi en el manifiesto (D-08), con las carpetas reales (herramientas.mjs).
+function esDeOtraHerramienta(linea) {
+  const [tipo, ruta = "", dato = ""] = linea.split("\t");
+  return herramientaDe({ tipo, ruta, dato }, carpetasDe(os.homedir())) !== "claude";
+}
+// Codex o Pi registrados: --only claude los quitaría, así que --fix no lo pasa (D-02).
+function registraOtrasHerramientas(manifiesto) {
+  return manifiesto.split("\n").some((linea) => esDeOtraHerramienta(linea));
+}
+// Argumentos de install.sh: solo Claude salvo que el manifiesto registre Codex o Pi (D-02); con --copy si es descarga.
+function argumentosInstalar(manifiesto, proyecto) {
+  const args = [path.join(RAIZ, "install.sh")];
+  if (modoInstalado(manifiesto) === "descarga") args.push("--copy");
+  if (!registraOtrasHerramientas(manifiesto)) args.push("--only", "claude");
+  args.push("--project", proyecto);
+  return args;
+}
+
 // Instalación de referencia: install.sh --only claude --project en un HOME y proyecto temporales, con el
 // AGENTS.md y verify del proyecto. Devuelve las entradas esperadas con su valor canónico (en la referencia).
-function referencia(dir) {
+// Usa el modo de la instalación real: un modo descarga se compara contra una referencia descarga.
+// Solo se arma la referencia de las herramientas presentes: Codex o Pi con su carpeta en la referencia (CODEX_HOME
+// y PI_CODING_AGENT_DIR dentro del HOME temporal). Con solo Claude Code, la referencia es --only claude, como antes.
+function referencia(dir, presentes) {
   const base = mkdtempSync(path.join(os.tmpdir(), "kit-doctor-"));
   try {
     const home = path.join(base, "home");
     const proyecto = path.join(base, "proyecto");
     mkdirSync(path.join(home, ".claude"), { recursive: true });
     mkdirSync(proyecto);
+    const carpetas = carpetasDe(home, {});
+    for (const h of ["codex", "pi"]) if (presentes.has(h)) mkdirSync(carpetas[h], { recursive: true });
     for (const f of ["AGENTS.md", "verify"]) if (existsSync(path.join(dir, f))) copyFileSync(path.join(dir, f), path.join(proyecto, f));
-    const env = { ...process.env, HOME: home };
-    for (const k of ["CODEX_HOME", "PI_CODING_AGENT_DIR", "FLUCASTR_MODELOS"]) delete env[k];
-    const r = spawnSyncSeguro("bash", [path.join(RAIZ, "install.sh"), "--only", "claude", "--project", proyecto], {
+    const env = { ...process.env, HOME: home, CODEX_HOME: carpetas.codex, PI_CODING_AGENT_DIR: carpetas.pi };
+    delete env.FLUCASTR_MODELOS;
+    const modo = modoInstalado(manifiestoReal()) === "descarga" ? ["--copy"] : [];
+    const solo = presentes.size === 1 ? ["--only", "claude"] : [];
+    const r = spawnSyncSeguro("bash", [path.join(RAIZ, "install.sh"), ...modo, ...solo, "--project", proyecto], {
       encoding: "utf8", timeout: 300_000, maxBuffer: 16 * 1024 * 1024, cwd: RAIZ, env, stdio: ["ignore", "pipe", "pipe"],
     });
     if (r.status !== 0) throw new ErrorDoctor(`no pude armar la instalación de referencia: ${ultimaLinea(`${r.stdout ?? ""}${r.stderr ?? ""}`)}`);
-    const c = { proyecto, home };
+    const c = { proyecto, home, ...carpetas };
     const manifiesto = path.join(home, ".flucastr-ai", "manifiesto.txt");
     if (!existsSync(manifiesto)) throw new ErrorDoctor("la referencia no dejó manifiesto");
     const esperadas = new Map();
     for (const linea of readFileSync(manifiesto, "utf8").split("\n")) {
       const [tipo, ruta = "", dato = ""] = linea.split("\t");
-      const globalOk = TIPOS_GLOBALES.has(tipo) && ruta.startsWith(path.join(home, ".claude") + path.sep);
-      const proyectoOk = TIPOS_PROYECTO.has(tipo) && ruta.startsWith(proyecto + path.sep) && ruta.includes(`${path.sep}.claude${path.sep}`);
-      if (!globalOk && !proyectoOk) continue;
-      if (tipo === "hook-compact" && dato !== "claude") continue;
-      if (tipo === "compactacion" && !dato.startsWith("claude:")) continue;
+      const herramienta = herramientaDe({ tipo, ruta, dato }, carpetas);
+      if (!presentes.has(herramienta)) continue;
+      if (herramienta === "claude") {
+        const globalOk = TIPOS_GLOBALES.has(tipo) && ruta.startsWith(path.join(home, ".claude") + path.sep);
+        const proyectoOk = TIPOS_PROYECTO.has(tipo) && ruta.startsWith(proyecto + path.sep) && ruta.includes(`${path.sep}.claude${path.sep}`);
+        if (!globalOk && !proyectoOk) continue;
+        if (tipo === "hook-compact" && dato !== "claude") continue;
+        if (tipo === "compactacion" && !dato.startsWith("claude:")) continue;
+      } else if (!TIPOS_OTRAS.has(tipo) || !(ruta.startsWith(home + path.sep) || ruta.startsWith(proyecto + path.sep))) {
+        continue;
+      }
       const rutaN = norm(ruta, c);
       const id = idDe(tipo, rutaN, dato);
       if (esperadas.has(id)) continue;
-      esperadas.set(id, { id, tipo, rutaN, dato, valor: leerEntrada({ tipo, ruta, dato }, c).valor });
+      esperadas.set(id, { id, tipo, rutaN, dato, herramienta, valor: leerEntrada({ tipo, ruta, dato }, c).valor });
     }
     return [...esperadas.values()];
   } finally {
@@ -205,57 +295,74 @@ function referencia(dir) {
   }
 }
 
-function clasificar(esperada, c, marca) {
+function clasificar(esperada, c, marca, marcaGlobal) {
   const ruta = denorm(esperada.rutaN, c);
   const conDato = ["deny", "allow-claude", "sandbox-allow", "sandbox-claude", "ajuste"].includes(esperada.tipo);
   const etiqueta = conDato ? `${DESCRIPCION[esperada.tipo]} ${esperada.dato}` : DESCRIPCION[esperada.tipo];
-  const donde = esperada.rutaN.replace("{P}", ".").replace("{H}", "~");
+  const donde = mostrar(esperada.rutaN, c);
+  // Codex y Pi van con el nombre de su herramienta, para que el hallazgo diga de cuál es.
+  const pre = esperada.herramienta && esperada.herramienta !== "claude" ? `${NOMBRE[esperada.herramienta]}: ` : "";
+  const h = (nivel, mensaje, extra = {}) => ({ nivel, tipo: esperada.tipo, herramienta: esperada.herramienta ?? "claude", mensaje: `${pre}${mensaje}`, ...extra });
   let real;
   try {
     real = leerEntrada({ tipo: esperada.tipo, ruta, dato: esperada.dato }, c);
   } catch (error) {
-    return { nivel: "ROTO", tipo: esperada.tipo, mensaje: `no se puede leer ${donde}: ${error.message}` };
+    return h("ROTO", `no se puede leer ${donde}: ${error.message}`);
   }
-  if (real.faltan.length) return { nivel: "ROTO", tipo: esperada.tipo, mensaje: `${etiqueta}: apunta a ${real.faltan.join(", ")}, que no existe` };
+  if (real.faltan.length) return h("ROTO", `${etiqueta}: apunta a ${real.faltan.join(", ")}, que no existe`);
   if (esperada.valor === null) return null;
   // Mismo criterio de rutas que el valor real: si el proyecto es la raíz del kit, sus rutas también son {P} (D-13).
   const esperado = norm(denorm(esperada.valor, c), c);
-  if (real.valor === null) return { nivel: "FALTANTE", tipo: esperada.tipo, mensaje: `falta ${etiqueta} en ${donde}` };
-  if (real.valor === esperado) return { nivel: "OK", tipo: esperada.tipo };
+  if (real.valor === null) return h("FALTANTE", `falta ${etiqueta} en ${donde}`);
+  if (real.valor === esperado) return { nivel: "OK", tipo: esperada.tipo, herramienta: esperada.herramienta ?? "claude" };
   const par = { esperado: recortar(esperado), real: recortar(real.valor) };
-  if (esperada.tipo === "archivo") {
-    const generado = readFileSync(ruta, "utf8").startsWith(CABECERA_GENERADO);
-    return { nivel: generado ? "ACTUALIZABLE" : "EDITADO", tipo: esperada.tipo, mensaje: `${etiqueta} distinto de la versión del kit`, ...par };
+  if (TIPOS_HUELLA.has(esperada.tipo)) {
+    // Sigue como el kit lo escribió (la marca global guarda su huella): es una versión antigua y --fix la renueva.
+    // Si cambió, lo editó la persona: EDITADO y no se toca. Sin marca global (instalación previa), también EDITADO.
+    const huella = huellaDe(esperada.tipo, ruta);
+    if (marcaGlobal && marcaGlobal !== "ilegible" && huella !== null && marcaGlobal.archivos[ruta] === huella) {
+      return h("ACTUALIZABLE", `${etiqueta} ${donde} desactualizado (el kit cambió): reinstala`, par);
+    }
+    const sinMarca = marcaGlobal === null ? " (instalación sin marca global: bash install.sh la registra)" : "";
+    return h("EDITADO", `${etiqueta} ${donde} cambió desde la instalación: no se toca${sinMarca}`, par);
   }
   if (esperada.tipo === "enlace") {
     const hacia = denorm(real.valor, c);
     const dentro = hacia.startsWith(RAIZ + path.sep) || hacia === RAIZ;
-    return { nivel: dentro ? "ACTUALIZABLE" : "EDITADO", tipo: esperada.tipo, mensaje: `${etiqueta} apunta a otro lugar`, ...par };
+    return h(dentro ? "ACTUALIZABLE" : "EDITADO", `${etiqueta} apunta a otro lugar`, par);
   }
   if (marca && marca.entradas?.[esperada.id] === hash(real.valor)) {
-    return { nivel: "ACTUALIZABLE", tipo: esperada.tipo, mensaje: `${etiqueta} desactualizado (el kit cambió): reinstala`, ...par };
+    return h("ACTUALIZABLE", `${etiqueta} desactualizado (el kit cambió): reinstala`, par);
   }
-  return { nivel: "EDITADO", tipo: esperada.tipo, mensaje: `${etiqueta} cambió desde la instalación: no se toca`, ...par };
+  return h("EDITADO", `${etiqueta} cambió desde la instalación: no se toca`, par);
 }
 
-// Revisa un proyecto (o repo) contra su referencia. `global` solo en la primera sección: agentes y enlaces de Claude.
+// Ámbito: lo de Claude Code va como antes; lo de Codex y Pi, al proyecto si cuelga de {P} y, si no, al HOME.
+const enProyecto = (e) => e.rutaN.startsWith("{P}");
+const esGlobal = (e) => (e.herramienta === "claude" || !e.herramienta ? TIPOS_GLOBALES.has(e.tipo) : !enProyecto(e));
+const esDeProyecto = (e) => (e.herramienta === "claude" || !e.herramienta ? TIPOS_PROYECTO.has(e.tipo) : enProyecto(e));
+
+// Revisa un proyecto (o repo) contra su referencia. `global` solo en la primera sección: agentes y enlaces globales.
 export function revisar(dir, esperadas, { global }) {
-  const c = { proyecto: dir, home: os.homedir() };
+  const c = contexto(dir);
   const marca = leerMarca(dir);
+  const marcaGlobal = leerMarcaGlobal();
   const hallazgos = [];
-  let ok = 0;
-  const propias = esperadas.filter((e) => (global ? TIPOS_GLOBALES.has(e.tipo) : TIPOS_PROYECTO.has(e.tipo)));
+  const okPor = { claude: 0, codex: 0, pi: 0 };
+  const propias = esperadas.filter((e) => (global ? esGlobal(e) : esDeProyecto(e)));
   for (const e of propias) {
-    const h = clasificar(e, c, marca);
+    const h = clasificar(e, c, marca, marcaGlobal);
     if (!h) continue;
-    if (h.nivel === "OK") ok += 1;
+    if (h.nivel === "OK") okPor[e.herramienta ?? "claude"] += 1;
     else hallazgos.push({ ...h, entrada: e });
   }
-  if (marca === "ilegible") hallazgos.push({ nivel: "ROTO", tipo: "marca", mensaje: `.claude/${MARCA} no es JSON válido` });
-  else if (marca === null && propias.some((e) => TIPOS_PROYECTO.has(e.tipo))) {
-    hallazgos.push({ nivel: "SIN VERSIÓN", tipo: "marca", mensaje: `instalación sin versión: falta .claude/${MARCA}` });
+  if (marca === "ilegible") hallazgos.push({ nivel: "ROTO", tipo: "marca", herramienta: "claude", mensaje: `${MARCA} no es JSON válido` });
+  if (global && marcaGlobal === "ilegible") hallazgos.push({ nivel: "ROTO", tipo: "marca", herramienta: "claude", mensaje: "~/.flucastr-ai/marca.json no es JSON válido" });
+  else if (marca === null && propias.some((e) => (e.herramienta ?? "claude") === "claude" && TIPOS_PROYECTO.has(e.tipo))) {
+    hallazgos.push({ nivel: "SIN VERSIÓN", tipo: "marca", herramienta: "claude", mensaje: `instalación sin versión: falta ${MARCA}` });
   }
-  return { hallazgos, ok, marca };
+  const ok = Object.values(okPor).reduce((a, b) => a + b, 0);
+  return { hallazgos, ok, okPor, marca };
 }
 
 function codigoDe(hallazgos) {
@@ -264,25 +371,36 @@ function codigoDe(hallazgos) {
   return 0;
 }
 
-function formatear(secciones, multiple) {
+// Informe: por sección, los hallazgos y luego una línea «sana» por herramienta (o «no instalada» si el manifiesto
+// no la registra, en la primera sección).
+function formatear(secciones, multiple, presentes) {
   const lineas = [];
   let ok = 0;
   const cuenta = {};
   const todos = [];
-  for (const s of secciones) {
+  secciones.forEach((s, indice) => {
     if (multiple) lineas.push(`== ${s.nombre} (${s.dir}) ==`);
     const ordenados = [...s.hallazgos].sort((a, b) => ORDEN_NIVEL[a.nivel] - ORDEN_NIVEL[b.nivel]);
-    if (!ordenados.length) lineas.push(`OK  ${s.nombre}: instalación sana (${s.ok} entradas)`);
     for (const h of ordenados) {
       lineas.push(`${h.nivel.padEnd(13)}${h.mensaje}`);
       if (h.esperado !== undefined) lineas.push(`             esperado: ${h.esperado}`, `             real:     ${h.real}`);
       cuenta[h.nivel] = (cuenta[h.nivel] ?? 0) + 1;
       todos.push(h);
     }
+    for (const t of HERRAMIENTAS) {
+      if (t !== "claude" && !presentes.has(t)) {
+        // Con carpeta pero sin registro en el manifiesto: aviso, no hallazgo; --fix no la instala (D-12).
+        if (indice === 0) lineas.push(`${NOMBRE[t]}: ${carpetaExiste(t, carpetasDe(os.homedir())) ? "presente sin el kit (instalar: bash install.sh)" : "no instalada"}`);
+        continue;
+      }
+      if (ordenados.some((h) => (h.herramienta ?? "claude") === t)) continue;
+      if (t === "claude") lineas.push(`OK  ${s.nombre}: instalación sana (${s.okPor.claude} entradas)`);
+      else if (s.okPor[t]) lineas.push(`OK  ${NOMBRE[t]}: instalación sana (${s.okPor[t]} entradas)`);
+    }
     ok += s.ok;
-  }
+  });
   const resumen = Object.entries(ORDEN_NIVEL).map(([n]) => `${cuenta[n] ?? 0} ${n}`).join(", ");
-  lineas.push(`Resumen: ${resumen}; ${ok} entradas OK; Pi y Codex no se revisan (fuera de alcance).`);
+  lineas.push(`Resumen: ${resumen}; ${ok} entradas OK.`);
   if (!todos.length) lineas.push("Siguiente paso: ninguno (la instalación está sana).");
   else if (todos.some((h) => h.nivel === "EDITADO")) lineas.push("Siguiente paso: revisa los EDITADO a mano; el doctor no los sobrescribe.");
   else lineas.push(`Siguiente paso: bash install.sh --project "${secciones[0].dir}" (reinstala lo que falta)`);
@@ -305,9 +423,25 @@ function marcar(proyecto, manifiesto) {
       // una entrada ilegible queda sin marca; el doctor la reportará
     }
   }
-  mkdirSync(path.join(dir, ".claude"), { recursive: true });
-  writeFileSync(path.join(dir, ".claude", MARCA), `${JSON.stringify({ version: versionKit(), entradas }, null, 2)}\n`);
+  escribirMarca(dir, { version: versionKit(), entradas });
   process.stdout.write(`marca escrita: ${Object.keys(entradas).length} entradas (kit ${versionKit()})\n`);
+  return 0;
+}
+
+// `marcar-global <marca> <manifiesto>`: guarda la huella de cada archivo y copia de skill del manifiesto que existe
+// ahora (install.sh la llama al final). La marca se identifica por «flucastr-ai:generado», como los archivos del kit,
+// para que uninstall.sh la borre. No entra la propia marca.
+function marcarGlobal(destino, manifiesto) {
+  const archivos = {};
+  for (const linea of readFileSync(manifiesto, "utf8").split("\n")) {
+    const [tipo, ruta = ""] = linea.split("\t");
+    if (!ruta || ruta === destino || !TIPOS_HUELLA.has(tipo)) continue;
+    const huella = huellaDe(tipo, ruta);
+    if (huella !== null) archivos[ruta] = huella;
+  }
+  mkdirSync(path.dirname(destino), { recursive: true });
+  writeFileSync(destino, `${JSON.stringify({ generado: "flucastr-ai:generado", version: versionKit(), archivos }, null, 2)}\n`);
+  process.stdout.write(`${Object.keys(archivos).length} archivos (kit ${versionKit()})\n`);
   return 0;
 }
 
@@ -315,26 +449,29 @@ function revisarProyecto(proyecto) {
   const repos = leerRepos(proyecto);
   const multiple = repos.length > 1 || repos[0] !== ".";
   const secciones = [];
+  // Herramientas que el manifiesto registra en este HOME: Claude Code siempre; Codex y Pi solo si están instaladas.
+  const presentes = presentesDe(manifiestoReal(), carpetasDe(os.homedir()));
   let esperadasGlobales = null;
   for (const repo of repos) {
     const dir = path.resolve(proyecto, repo);
     const nombre = repo === "." ? "proyecto" : repo;
     if (!existsSync(dir) || !statSync(dir).isDirectory()) {
-      secciones.push({ nombre, dir, hallazgos: [{ nivel: "FALTANTE", tipo: "repo", mensaje: `repo declarado en AGENTS.md no existe: ${repo}` }], ok: 0 });
+      secciones.push({ nombre, dir, hallazgos: [{ nivel: "FALTANTE", tipo: "repo", herramienta: "claude", mensaje: `repo declarado en AGENTS.md no existe: ${repo}` }], ok: 0, okPor: { claude: 0, codex: 0, pi: 0 } });
       continue;
     }
-    const esperadas = referencia(dir);
+    const esperadas = referencia(dir, presentes);
     if (esperadasGlobales === null) esperadasGlobales = esperadas;
     const r = revisar(dir, esperadas, { global: false });
-    secciones.push({ nombre, dir, hallazgos: r.hallazgos, ok: r.ok });
+    secciones.push({ nombre, dir, hallazgos: r.hallazgos, ok: r.ok, okPor: r.okPor });
   }
-  // Agentes y enlaces globales: una sola vez, con la referencia de la primera sección.
+  // Agentes, enlaces y ajustes globales: una sola vez, con la referencia de la primera sección.
   if (esperadasGlobales && secciones.length) {
     const g = revisar(path.resolve(proyecto, repos[0]), esperadasGlobales, { global: true });
     secciones[0].hallazgos.push(...g.hallazgos);
     secciones[0].ok += g.ok;
+    for (const t of HERRAMIENTAS) secciones[0].okPor[t] += g.okPor[t];
   }
-  return { secciones, multiple };
+  return { secciones, multiple, presentes };
 }
 
 // --fix: reinstala con install.sh (idempotente) y devuelve lo EDITADO tal como estaba. Antes de instalar se guarda
@@ -382,13 +519,20 @@ function setPath(objeto, clave, valor) {
 function capturarEditados(editados) {
   const archivos = [];
   const enlaces = [];
+  const carpetas = [];
   const json = new Map();
   for (const { h, dir } of editados) {
     const e = h.entrada;
-    const ruta = denorm(e.rutaN, { proyecto: dir, home: os.homedir() });
-    if (e.tipo === "archivo") archivos.push({ ruta, bytes: readFileSync(ruta, "utf8") });
+    const ruta = denorm(e.rutaN, contexto(dir));
+    if (e.tipo === "archivo" || e.tipo === "codex-reglas") archivos.push({ ruta, bytes: readFileSync(ruta, "utf8") });
     else if (e.tipo === "enlace") enlaces.push({ ruta, destino: readlinkSync(ruta) });
-    else if (JSON_CLAVE[e.tipo] || MARCAS_HOOK[e.tipo]) {
+    else if (e.tipo === "directorio") carpetas.push({ ruta, archivos: capturarArbol(ruta) });
+    else if (e.tipo === "compactacion" && e.dato.startsWith("pi:")) {
+      // La compactación de Pi es de su modelo: se guarda y restaura ese objeto, no la clave de Claude Code.
+      if (!json.has(ruta)) json.set(ruta, { antes: leerJson(ruta) ?? {}, cambios: [] });
+      const modelo = e.dato.slice("pi:".length, e.dato.lastIndexOf("="));
+      json.get(ruta).cambios.push({ modelo, valor: json.get(ruta).antes.compaction?.modelOverrides?.[modelo] });
+    } else if (JSON_CLAVE[e.tipo] || MARCAS_HOOK[e.tipo]) {
       if (!json.has(ruta)) json.set(ruta, { antes: leerJson(ruta) ?? {}, cambios: [] });
       const { antes, cambios } = json.get(ruta);
       if (MARCAS_HOOK[e.tipo]) cambios.push({ marca: MARCAS_HOOK[e.tipo], hooks: entradasConMarca(antes.hooks, MARCAS_HOOK[e.tipo]) });
@@ -400,10 +544,20 @@ function capturarEditados(editados) {
       }
     }
   }
-  return { archivos, enlaces, json };
+  return { archivos, enlaces, carpetas, json };
 }
 
-function restaurarEditados({ archivos, enlaces, json }) {
+// Archivos de una carpeta copiada (ruta relativa → bytes), para devolverla tal como estaba.
+function capturarArbol(dir, base = dir, salida = {}) {
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) capturarArbol(p, base, salida);
+    else if (e.isFile()) salida[path.relative(base, p)] = readFileSync(p);
+  }
+  return salida;
+}
+
+function restaurarEditados({ archivos, enlaces, carpetas, json }) {
   for (const a of archivos) writeFileSync(a.ruta, a.bytes);
   for (const l of enlaces) {
     if (esEnlace(l.ruta) && readlinkSync(l.ruta) !== l.destino) {
@@ -411,11 +565,23 @@ function restaurarEditados({ archivos, enlaces, json }) {
       symlinkSync(l.destino, l.ruta);
     }
   }
+  for (const k of carpetas) {
+    rmSync(k.ruta, { recursive: true, force: true });
+    for (const [rel, bytes] of Object.entries(k.archivos)) {
+      mkdirSync(path.dirname(path.join(k.ruta, rel)), { recursive: true });
+      writeFileSync(path.join(k.ruta, rel), bytes);
+    }
+  }
   for (const [ruta, { cambios }] of json) {
     const j = leerJson(ruta) ?? {};
     for (const c of cambios) {
       if (c.marca) j.hooks = aplicarHooks(j.hooks, c.marca, c.hooks);
-      else setPath(j, c.clave, c.valor);
+      else if (c.modelo !== undefined) {
+        j.compaction ??= {};
+        j.compaction.modelOverrides ??= {};
+        if (c.valor === undefined) delete j.compaction.modelOverrides[c.modelo];
+        else j.compaction.modelOverrides[c.modelo] = c.valor;
+      } else setPath(j, c.clave, c.valor);
     }
     writeFileSync(ruta, `${JSON.stringify(j, null, 2)}\n`);
   }
@@ -427,20 +593,27 @@ function restaurarMarca(dir, id, antigua) {
   if (!actual || actual === "ilegible") return;
   if (antigua && antigua !== "ilegible" && id in antigua.entradas) actual.entradas[id] = antigua.entradas[id];
   else delete actual.entradas[id];
-  writeFileSync(path.join(dir, ".claude", MARCA), `${JSON.stringify({ version: actual.version, entradas: actual.entradas }, null, 2)}\n`);
+  escribirMarca(dir, { version: actual.version, entradas: actual.entradas });
 }
 
-function arreglar(proyecto, secciones, multiple) {
+// Escribe la marca nueva y quita la antigua (D-16): queda una sola marca por proyecto.
+function escribirMarca(dir, marca) {
+  mkdirSync(path.dirname(path.join(dir, MARCA)), { recursive: true });
+  writeFileSync(path.join(dir, MARCA), `${JSON.stringify(marca, null, 2)}\n`);
+  rmSync(path.join(dir, MARCA_ANTIGUA), { force: true });
+}
+
+function arreglar(proyecto, secciones, multiple, presentes) {
   const esArreglable = (h) => h.nivel !== "EDITADO" && h.tipo !== "repo";
   const arreglables = secciones.filter((s) => s.hallazgos.some(esArreglable));
   const editados = secciones.flatMap((s) => s.hallazgos.filter((h) => h.nivel === "EDITADO").map((h) => ({ h, dir: s.dir })));
   if (!arreglables.length) {
-    process.stdout.write(formatear(secciones, multiple));
+    process.stdout.write(formatear(secciones, multiple, presentes));
     return codigoDe(secciones.flatMap((s) => s.hallazgos));
   }
   const lineas = ["--fix: haría lo siguiente (lo EDITADO no se toca):"];
   for (const s of arreglables) {
-    lineas.push(`  ${s.nombre}: reinstalar con install.sh --only claude --project`);
+    lineas.push(`  ${s.nombre}: reinstalar con install.sh (--project; Codex y Pi solo si el manifiesto los registra)`);
     for (const h of s.hallazgos.filter(esArreglable)) lineas.push(`    ${h.nivel.padEnd(13)}${h.mensaje}`);
   }
   for (const { h } of editados) lineas.push(`    EDITADO      se conserva: ${h.mensaje}`);
@@ -451,28 +624,35 @@ function arreglar(proyecto, secciones, multiple) {
   // El instalador da un hook por presente aunque su ruta esté rota: se quitan las entradas rotas para que se reescriban.
   for (const s of secciones) {
     for (const h of s.hallazgos) {
+      // Un enlace roto (apunta a un destino que no existe) se quita para que el instalador lo vuelva a crear.
+      if (h.nivel === "ROTO" && h.entrada?.tipo === "enlace") {
+        const ruta = denorm(h.entrada.rutaN, contexto(s.dir));
+        if (lstatSync(ruta, { throwIfNoEntry: false })?.isSymbolicLink() && !existsSync(ruta)) rmSync(ruta);
+        continue;
+      }
       if (h.nivel !== "ROTO" || !h.entrada || !MARCAS_HOOK[h.entrada.tipo]) continue;
-      const ruta = denorm(h.entrada.rutaN, { proyecto: s.dir, home: os.homedir() });
+      const ruta = denorm(h.entrada.rutaN, contexto(s.dir));
       const j = leerJson(ruta);
       if (!j) continue;
       j.hooks = aplicarHooks(j.hooks, MARCAS_HOOK[h.entrada.tipo], {});
       writeFileSync(ruta, `${JSON.stringify(j, null, 2)}\n`);
     }
   }
+  const manifiesto = manifiestoReal();
   for (const s of arreglables) {
-    const r = spawnSyncSeguro("bash", [path.join(RAIZ, "install.sh"), "--only", "claude", "--project", s.dir], {
+    const r = spawnSyncSeguro("bash", argumentosInstalar(manifiesto, s.dir), {
       encoding: "utf8", timeout: 300_000, maxBuffer: 16 * 1024 * 1024, cwd: RAIZ, env: process.env, stdio: ["ignore", "pipe", "pipe"],
     });
     if (r.status !== 0) throw new ErrorDoctor(`install.sh falló al reparar ${s.dir}: ${ultimaLinea(`${r.stdout ?? ""}${r.stderr ?? ""}`)}`);
   }
   restaurarEditados(capturas);
   for (const { h, dir } of editados) {
-    if (TIPOS_PROYECTO.has(h.entrada.tipo)) restaurarMarca(dir, h.entrada.id, marcasAntes.get(dir));
+    if (h.entrada.herramienta === "claude" && TIPOS_PROYECTO.has(h.entrada.tipo)) restaurarMarca(dir, h.entrada.id, marcasAntes.get(dir));
   }
 
-  const { secciones: despues, multiple: multi } = revisarProyecto(proyecto);
+  const { secciones: despues, multiple: multi, presentes: ahora } = revisarProyecto(proyecto);
   process.stdout.write("--- después de --fix ---\n");
-  process.stdout.write(formatear(despues, multi));
+  process.stdout.write(formatear(despues, multi, ahora));
   return codigoDe(despues.flatMap((s) => s.hallazgos));
 }
 
@@ -480,6 +660,10 @@ function principal(argv) {
   if (argv[0] === "marcar") {
     if (argv.length !== 3) throw new ErrorDoctor("uso: kit-doctor.mjs marcar <proyecto> <manifiesto>");
     return marcar(argv[1], argv[2]);
+  }
+  if (argv[0] === "marcar-global") {
+    if (argv.length !== 3) throw new ErrorDoctor("uso: kit-doctor.mjs marcar-global <marca> <manifiesto>");
+    return marcarGlobal(argv[1], argv[2]);
   }
   if (argv.length === 1 && argv[0] === "--skills") {
     const hallazgos = revisarSkillsInstaladas({ raizKit: RAIZ });
@@ -496,9 +680,9 @@ function principal(argv) {
   if (!existsSync(path.join(proyecto, ".git")) && !existsSync(path.join(proyecto, "AGENTS.md"))) {
     throw new ErrorDoctor(`${proyecto} no es un proyecto git ni tiene AGENTS.md; nada que revisar`);
   }
-  const { secciones, multiple } = revisarProyecto(proyecto);
-  if (opciones.includes("--fix")) return arreglar(proyecto, secciones, multiple);
-  process.stdout.write(formatear(secciones, multiple));
+  const { secciones, multiple, presentes } = revisarProyecto(proyecto);
+  if (opciones.includes("--fix")) return arreglar(proyecto, secciones, multiple, presentes);
+  process.stdout.write(formatear(secciones, multiple, presentes));
   const todos = secciones.flatMap((s) => s.hallazgos);
   return codigoDe(todos);
 }

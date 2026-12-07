@@ -4,3 +4,6 @@ Regla: máximo 30 entradas y 3 por cambio; para podar, borra líneas; nada de se
 
 - [decision] La memoria de cada proyecto vive en docs/memoria.md; el kit avisa si un cierre no la registra, pero nunca bloquea. (memoria-proyecto, 2026-12-07)
 - [aprendizaje] Una regla escrita solo en la cabecera de un archivo no se cumple; hace falta un paso del cierre y un aviso comprobable. (memoria-proyecto, 2026-12-07)
+- [decision] kit doctor revisa y repara Claude Code, Codex y Pi; --fix renueva lo antiguo según ~/.flucastr-ai/marca.json y no sobrescribe lo editado. (doctor-tres-herramientas, 2026-12-07)
+- [aprendizaje] Toda prueba que instale el kit debe fijar HOME, CODEX_HOME y PI_CODING_AGENT_DIR en carpetas temporales; cambiar solo HOME escribe en la instalación real. (doctor-tres-herramientas, 2026-12-07)
+- [aprendizaje] install.sh --only <herramienta> desinstala las demás; un comando que reinstale debe mirar antes el manifiesto. (doctor-tres-herramientas, 2026-12-07)

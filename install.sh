@@ -491,6 +491,9 @@ if [ -n "$PROYECTOS_REGISTRADOS" ]; then
   PROYECTO="$ANTERIOR_PROYECTO"
 fi
 
+# Marca global (D-04), al final: huella de lo que esta instalación escribió, para que el doctor distinga lo antiguo de lo editado.
+escribir_marca_global
+
 echo
 echo "Listo. Reinicia Claude Code y Pi."
 echo "  Claude Code: claude --agent planner   (o fijarlo en un proyecto: bash install.sh --project <ruta>)"

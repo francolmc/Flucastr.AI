@@ -13,7 +13,7 @@ import { evaluar } from "./hook-decidir.mjs";
 const SCRIPT = fileURLToPath(new URL("../scripts/permissions-hook.mjs", import.meta.url));
 const COMMAND = `node ${shellQuote(SCRIPT)} decision --project `;
 const HOOK_MARKER = COMMAND;
-const CAPACIDADES = /^(?:[-*]\s*)?(?:\*\*)?(?:Comprobación rápida|Servicio|Aceptación)(?:\*\*)?:\s*(.*)$/i;
+const CAPACIDADES = /^(?:[-*]\s*)?(?:\*\*)?(?:Comprobación rápida|Servicio|Aceptación|Acceptance)(?:\*\*)?:\s*(.*)$/i;
 export const META = /[\n\r;|&<>`$()\\'"?*\[\]{}!~]/;
 const SCRIPT_EXT = /\.(?:mjs|cjs|js|sh|py)$/i;
 

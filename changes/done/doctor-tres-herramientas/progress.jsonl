@@ -1,0 +1,56 @@
+{"t":"2026-12-07T21:16:17.674Z","seg":1,"tipo":"paso_iniciado","o":"builder","id":"1.1","texto":"Crea `tests/doctor/fix-herramientas.test.mjs`; córrelo antes de editar producto y pega la salida en Notes"}
+{"t":"2026-12-07T21:17:11.003Z","seg":1,"tipo":"casilla_marcada","o":"builder","id":"1.1","texto":"Crea `tests/doctor/fix-herramientas.test.mjs`; córrelo antes de editar producto y pega la salida en Notes"}
+{"t":"2026-12-07T21:17:23.030Z","seg":1,"tipo":"paso_iniciado","o":"builder","id":"1.2","texto":"En `runtime/kit-doctor.mjs` aplica D-02 y deja intactos archivos, enlaces y ajustes de Codex y Pi del manifiesto"}
+{"t":"2026-12-07T21:18:25.151Z","seg":1,"tipo":"casilla_marcada","o":"builder","id":"1.2","texto":"En `runtime/kit-doctor.mjs` aplica D-02 y deja intactos archivos, enlaces y ajustes de Codex y Pi del manifiesto"}
+{"t":"2026-12-07T21:18:25.179Z","seg":1,"tipo":"paso_iniciado","o":"builder","id":"1.3","texto":"Suma `tests/doctor/*.test.mjs` al paso 10c y, en `tools/verify/areas.json`, sus rutas del doctor e instalador, también para la caché (A2, D-03)"}
+{"t":"2026-12-07T21:18:48.740Z","seg":1,"tipo":"casilla_marcada","o":"builder","id":"1.3","texto":"Suma `tests/doctor/*.test.mjs` al paso 10c y, en `tools/verify/areas.json`, sus rutas del doctor e instalador, también para la caché (A2, D-03)"}
+{"t":"2026-12-07T21:31:52.614Z","seg":1,"tipo":"paso_iniciado","o":"builder","id":"1.1","texto":"Crea `tests/doctor/fix-herramientas.test.mjs`; córrelo antes de editar producto y pega la salida en Notes"}
+{"t":"2026-12-07T21:31:52.644Z","seg":1,"tipo":"casilla_marcada","o":"builder","id":"1.1","texto":"Crea `tests/doctor/fix-herramientas.test.mjs`; córrelo antes de editar producto y pega la salida en Notes"}
+{"t":"2026-12-07T21:31:52.675Z","seg":1,"tipo":"paso_iniciado","o":"builder","id":"1.2","texto":"En `runtime/kit-doctor.mjs` aplica D-02 y deja intactos archivos, enlaces y ajustes de Codex y Pi del manifiesto"}
+{"t":"2026-12-07T21:31:52.708Z","seg":1,"tipo":"casilla_marcada","o":"builder","id":"1.2","texto":"En `runtime/kit-doctor.mjs` aplica D-02 y deja intactos archivos, enlaces y ajustes de Codex y Pi del manifiesto"}
+{"t":"2026-12-07T21:31:57.297Z","seg":1,"tipo":"paso_iniciado","o":"builder","id":"1.3","texto":"Suma `tests/doctor/*.test.mjs` al paso 10c y, en `tools/verify/areas.json`, sus rutas del doctor e instalador, también para la caché (A2, D-03)"}
+{"t":"2026-12-07T21:31:57.323Z","seg":1,"tipo":"casilla_marcada","o":"builder","id":"1.3","texto":"Suma `tests/doctor/*.test.mjs` al paso 10c y, en `tools/verify/areas.json`, sus rutas del doctor e instalador, también para la caché (A2, D-03)"}
+{"t":"2026-12-07T21:44:19.853Z","seg":2,"tipo":"paso_iniciado","o":"builder","id":"2.1","texto":"Crea `tests/doctor/herramientas.test.mjs`; córrelo antes de editar producto y pega la salida en Notes"}
+{"t":"2026-12-07T21:45:45.274Z","seg":2,"tipo":"casilla_marcada","o":"builder","id":"2.1","texto":"Crea `tests/doctor/herramientas.test.mjs`; córrelo antes de editar producto y pega la salida en Notes"}
+{"t":"2026-12-07T21:45:54.338Z","seg":2,"tipo":"paso_iniciado","o":"builder","id":"2.2","texto":"Crea `runtime/doctor/herramientas.mjs` con presencia, rutas y lectura de entradas por herramienta"}
+{"t":"2026-12-07T21:45:54.364Z","seg":2,"tipo":"casilla_marcada","o":"builder","id":"2.2","texto":"Crea `runtime/doctor/herramientas.mjs` con presencia, rutas y lectura de entradas por herramienta"}
+{"t":"2026-12-07T21:47:07.925Z","seg":2,"tipo":"paso_iniciado","o":"builder","id":"2.3","texto":"En `runtime/kit-doctor.mjs` arma la referencia de las presentes, nombra la herramienta y quita «fuera de alcance»"}
+{"t":"2026-12-07T21:54:32.553Z","seg":2,"tipo":"casilla_marcada","o":"builder","id":"2.3","texto":"En `runtime/kit-doctor.mjs` arma la referencia de las presentes, nombra la herramienta y quita «fuera de alcance»"}
+{"t":"2026-12-07T21:54:35.212Z","seg":2,"tipo":"paso_iniciado","o":"builder","id":"2.4","texto":"Actualiza `core/skills/doctor/SKILL.md`, `core/contracts/doctor.md`, `core/references/planner/doctor.md` y `docs/como-funciona.md`"}
+{"t":"2026-12-07T21:55:18.131Z","seg":2,"tipo":"casilla_marcada","o":"builder","id":"2.4","texto":"Actualiza `core/skills/doctor/SKILL.md`, `core/contracts/doctor.md`, `core/references/planner/doctor.md` y `docs/como-funciona.md`"}
+{"t":"2026-12-07T22:05:54.098Z","seg":3,"tipo":"paso_iniciado","o":"builder","id":"3.1","texto":"Crea `tests/doctor/fix-tres.test.mjs`; córrelo antes de editar producto y pega la salida en Notes"}
+{"t":"2026-12-07T22:05:54.125Z","seg":3,"tipo":"casilla_marcada","o":"builder","id":"3.1","texto":"Crea `tests/doctor/fix-tres.test.mjs`; córrelo antes de editar producto y pega la salida en Notes"}
+{"t":"2026-12-07T22:06:37.759Z","seg":3,"tipo":"paso_iniciado","o":"builder","id":"3.2","texto":"Escribe y registra la marca global desde `install.sh` con `tools/install/lock.sh` (A5, D-04)"}
+{"t":"2026-12-07T22:06:37.785Z","seg":3,"tipo":"casilla_marcada","o":"builder","id":"3.2","texto":"Escribe y registra la marca global desde `install.sh` con `tools/install/lock.sh` (A5, D-04)"}
+{"t":"2026-12-07T22:10:56.081Z","seg":3,"tipo":"paso_iniciado","o":"builder","id":"3.3","texto":"En `runtime/kit-doctor.mjs` clasifica con la marca global y repara las tres sin pisar EDITADO; ajusta la prueba de A1 si ahora renueva lo antiguo, sin debilita…"}
+{"t":"2026-12-07T22:11:11.124Z","seg":3,"tipo":"casilla_marcada","o":"builder","id":"3.3","texto":"En `runtime/kit-doctor.mjs` clasifica con la marca global y repara las tres sin pisar EDITADO; ajusta la prueba de A1 si ahora renueva lo antiguo, sin debilita…"}
+{"t":"2026-12-07T22:11:35.389Z","seg":3,"tipo":"paso_iniciado","o":"builder","id":"3.4","texto":"Actualiza `core/skills/doctor/SKILL.md` y `core/contracts/doctor.md` con `--fix` y la marca global"}
+{"t":"2026-12-07T22:11:39.321Z","seg":3,"tipo":"casilla_marcada","o":"builder","id":"3.4","texto":"Actualiza `core/skills/doctor/SKILL.md` y `core/contracts/doctor.md` con `--fix` y la marca global"}
+{"t":"2026-12-07T22:11:50.221Z","seg":3,"tipo":"paso_iniciado","o":"builder","id":"3.5","texto":"Corre `./verify` desde la raíz, con los cambios de `runtime/kit-doctor.mjs` ya listos (≈5 min)"}
+{"t":"2026-12-07T22:17:39.448Z","seg":3,"tipo":"casilla_marcada","o":"builder","id":"3.5","texto":"Corre `./verify` desde la raíz, con los cambios de `runtime/kit-doctor.mjs` ya listos (≈5 min)"}
+{"t":"2026-12-07T22:38:46.400Z","seg":4,"tipo":"paso_iniciado","o":"builder","id":"4.1","texto":"Agrega los casos de A6 a `tests/doctor/herramientas.test.mjs` y córrelos antes de editar producto"}
+{"t":"2026-12-07T22:39:51.392Z","seg":4,"tipo":"casilla_marcada","o":"builder","id":"4.1","texto":"Agrega los casos de A6 a `tests/doctor/herramientas.test.mjs` y córrelos antes de editar producto"}
+{"t":"2026-12-07T22:39:51.421Z","seg":4,"tipo":"paso_iniciado","o":"builder","id":"4.2","texto":"Implementa el aviso en `runtime/doctor/herramientas.mjs` y `runtime/kit-doctor.mjs`"}
+{"t":"2026-12-07T22:41:08.836Z","seg":4,"tipo":"casilla_marcada","o":"builder","id":"4.2","texto":"Implementa el aviso en `runtime/doctor/herramientas.mjs` y `runtime/kit-doctor.mjs`"}
+{"t":"2026-12-07T22:41:08.864Z","seg":4,"tipo":"paso_iniciado","o":"builder","id":"4.3","texto":"Describe el aviso en `core/skills/doctor/SKILL.md` y `core/contracts/doctor.md`"}
+{"t":"2026-12-07T22:41:20.734Z","seg":4,"tipo":"casilla_marcada","o":"builder","id":"4.3","texto":"Describe el aviso en `core/skills/doctor/SKILL.md` y `core/contracts/doctor.md`"}
+{"t":"2026-12-07T22:45:17.076Z","seg":5,"tipo":"paso_iniciado","o":"builder","id":"5.1","texto":"Crea `tests/diagnosis-suggests/avisos.test.mjs` y agrega el caso del hook a `tests/permissions-v2.test.mjs`; córrelos antes de editar producto"}
+{"t":"2026-12-07T22:46:07.190Z","seg":5,"tipo":"casilla_marcada","o":"builder","id":"5.1","texto":"Crea `tests/diagnosis-suggests/avisos.test.mjs` y agrega el caso del hook a `tests/permissions-v2.test.mjs`; córrelos antes de editar producto"}
+{"t":"2026-12-07T22:46:07.221Z","seg":5,"tipo":"paso_iniciado","o":"builder","id":"5.2","texto":"En `guardrails/permissions-hook.mjs` acepta `Acceptance` en `CAPACIDADES`"}
+{"t":"2026-12-07T22:46:37.404Z","seg":5,"tipo":"casilla_marcada","o":"builder","id":"5.2","texto":"En `guardrails/permissions-hook.mjs` acepta `Acceptance` en `CAPACIDADES`"}
+{"t":"2026-12-07T22:46:37.430Z","seg":5,"tipo":"paso_iniciado","o":"builder","id":"5.3","texto":"En `core/skills/diagnose/scripts/diagnose.mjs` acepta las dos etiquetas, parte `PATH` con `delimiter` y filtra avisos por herramienta"}
+{"t":"2026-12-07T22:47:05.312Z","seg":5,"tipo":"casilla_marcada","o":"builder","id":"5.3","texto":"En `core/skills/diagnose/scripts/diagnose.mjs` acepta las dos etiquetas, parte `PATH` con `delimiter` y filtra avisos por herramienta"}
+{"t":"2026-12-07T22:47:05.346Z","seg":5,"tipo":"paso_iniciado","o":"builder","id":"5.4","texto":"Actualiza `core/skills/diagnose/SKILL.md` y `docs/como-funciona.md`"}
+{"t":"2026-12-07T22:47:17.191Z","seg":5,"tipo":"casilla_marcada","o":"builder","id":"5.4","texto":"Actualiza `core/skills/diagnose/SKILL.md` y `docs/como-funciona.md`"}
+{"t":"2026-12-07T22:47:17.219Z","seg":5,"tipo":"paso_iniciado","o":"builder","id":"5.5","texto":"Corre `./verify` desde la raíz"}
+{"t":"2026-12-07T22:55:59.216Z","seg":5,"tipo":"casilla_marcada","o":"builder","id":"5.5","texto":"Corre `./verify` desde la raíz"}
+{"t":"2026-12-07T23:01:13.792Z","seg":6,"tipo":"paso_iniciado","o":"builder","id":"6.1","texto":"Crea `tests/doctor/marca-proyecto.test.mjs` y córrela antes de editar producto"}
+{"t":"2026-12-07T23:01:40.097Z","seg":6,"tipo":"casilla_marcada","o":"builder","id":"6.1","texto":"Crea `tests/doctor/marca-proyecto.test.mjs` y córrela antes de editar producto"}
+{"t":"2026-12-07T23:01:46.617Z","seg":6,"tipo":"paso_iniciado","o":"builder","id":"6.2","texto":"En `runtime/kit-doctor.mjs` y `tools/install/lock.sh` escribe la ruta nueva, lee la antigua y retírala al marcar; ajusta la ruta en `tests/doctor/ayudas.mjs`"}
+{"t":"2026-12-07T23:04:50.257Z","seg":6,"tipo":"casilla_marcada","o":"builder","id":"6.2","texto":"En `runtime/kit-doctor.mjs` y `tools/install/lock.sh` escribe la ruta nueva, lee la antigua y retírala al marcar; ajusta la ruta en `tests/doctor/ayudas.mjs`"}
+{"t":"2026-12-07T23:04:50.285Z","seg":6,"tipo":"paso_iniciado","o":"builder","id":"6.3","texto":"En `tools/uninstall/project.sh` quita las dos marcas y `.flucastr/` si queda vacía"}
+{"t":"2026-12-07T23:04:50.314Z","seg":6,"tipo":"casilla_marcada","o":"builder","id":"6.3","texto":"En `tools/uninstall/project.sh` quita las dos marcas y `.flucastr/` si queda vacía"}
+{"t":"2026-12-07T23:04:50.342Z","seg":6,"tipo":"paso_iniciado","o":"builder","id":"6.4","texto":"Actualiza la ruta en `core/contracts/doctor.md`"}
+{"t":"2026-12-07T23:04:50.385Z","seg":6,"tipo":"casilla_marcada","o":"builder","id":"6.4","texto":"Actualiza la ruta en `core/contracts/doctor.md`"}
+{"t":"2026-12-07T23:04:56.725Z","seg":6,"tipo":"paso_iniciado","o":"builder","id":"6.5","texto":"Corre `./verify` desde la raíz"}
+{"t":"2026-12-07T23:10:26.004Z","seg":6,"tipo":"casilla_marcada","o":"builder","id":"6.5","texto":"Corre `./verify` desde la raíz"}

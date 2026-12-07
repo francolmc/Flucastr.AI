@@ -25,12 +25,17 @@ export function limpiar() {
 }
 after(limpiar);
 
+// Entorno con HOME, CODEX_HOME y PI_CODING_AGENT_DIR dentro de `home`: nunca toca ~/.codex ni ~/.pi reales.
+export function entornoAislado(home) {
+  return { ...process.env, HOME: home, CODEX_HOME: path.join(home, ".codex"), PI_CODING_AGENT_DIR: path.join(home, ".pi", "agent") };
+}
+
 export function correr(comando, args, env, cwd) {
   return spawnSyncSeguro(comando, args, { encoding: "utf8", timeout: 300_000, maxBuffer: 16 * 1024 * 1024, cwd, env, stdio: ["ignore", "pipe", "pipe"] });
 }
 
 export function instalar(home, proyecto) {
-  const r = correr("bash", [INSTALADOR, "--only", "claude", "--project", proyecto], { ...process.env, HOME: home }, RAIZ);
+  const r = correr("bash", [INSTALADOR, "--only", "claude", "--project", proyecto], entornoAislado(home), RAIZ);
   assert.equal(r.status, 0, `install.sh falló: ${r.stderr}`);
 }
 
@@ -51,12 +56,12 @@ export function caso({ repos } = {}) {
     instalar(home, path.join(proyecto, r));
   }
   if (!repos) instalar(home, proyecto);
-  return { home, proyecto, ajustes: path.join(proyecto, ".claude", "settings.local.json"), marca: path.join(proyecto, ".claude", "flucastr.lock.json") };
+  return { home, proyecto, ajustes: path.join(proyecto, ".claude", "settings.local.json"), marca: path.join(proyecto, ".flucastr", "lock.json") };
 }
 
 // Corre el doctor con el HOME del caso. Devuelve código, salida y líneas de la salida.
 export function doctor(c, args = []) {
-  const r = correr(process.execPath, [DOCTOR, ...args], { ...process.env, HOME: c.home }, RAIZ);
+  const r = correr(process.execPath, [DOCTOR, ...args], entornoAislado(c.home), RAIZ);
   return { codigo: r.status, salida: r.stdout ?? "", error: r.stderr ?? "", lineas: (r.stdout ?? "").trimEnd().split("\n") };
 }
 

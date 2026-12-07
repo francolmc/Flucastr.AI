@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "tramos": {
+    "1": {
+      "estado": "hecho",
+      "intentos": 2,
+      "chequeos": {},
+      "ultimo_motivo": null
+    },
+    "2": {
+      "estado": "hecho",
+      "intentos": 2,
+      "chequeos": {},
+      "ultimo_motivo": null
+    },
+    "3": {
+      "estado": "hecho",
+      "intentos": 1,
+      "chequeos": {},
+      "ultimo_motivo": null
+    },
+    "4": {
+      "estado": "hecho",
+      "intentos": 1,
+      "chequeos": {},
+      "ultimo_motivo": null
+    },
+    "5": {
+      "estado": "hecho",
+      "intentos": 1,
+      "chequeos": {},
+      "ultimo_motivo": null
+    },
+    "6": {
+      "estado": "hecho",
+      "intentos": 1,
+      "chequeos": {},
+      "ultimo_motivo": null
+    }
+  },
+  "next": null
+}
