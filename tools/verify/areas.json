@@ -39,7 +39,7 @@
     {"id":"26","globs":["verify","tools/verify/**","tests/evals-builder/**","evals/builder/**","core/agents/builder.md"],"segundos":8,"siempre":false,"cache":true},
     {"id":"27","globs":["verify","tools/verify/**","core/contracts/**","core/agents/**","core/skills/**","core/references/**","tests/contracts/**"],"segundos":0,"siempre":false,"cache":true},
     {"id":"28","globs":["verify","tools/verify/**","scripts/kit*.mjs","scripts/kit","runtime/**","tests/kit/**","install.sh","uninstall.sh"],"segundos":11,"siempre":false,"cache":true},
-    {"id":"29","globs":["verify","tools/verify/**","memory/**","tests/lessons/**","core/agents/planner.md"],"segundos":0,"siempre":false,"cache":true},
+    {"id":"29","globs":["verify","tools/verify/**","memory/**","tests/lessons/**","core/agents/planner.md","tools/check/memoria.mjs","runtime/kit-memoria.mjs","core/references/planner/workflow-detail.md"],"segundos":0,"siempre":false,"cache":true},
     {"id":"30","globs":["verify","tools/verify/**","evals/lanzamiento/**","runtime/kit-matriz.mjs","scripts/kit.mjs","tests/evals-lanzamiento/**"],"segundos":1,"siempre":false,"cache":true}
   ]
 }
