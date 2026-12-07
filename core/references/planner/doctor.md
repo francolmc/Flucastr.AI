@@ -1,1 +1,1 @@
-Run `scripts/kit doctor <project>` (skill `doctor`) when a project starts, after a kit update, or on unexplained permission prompts; builders never run it.
+Run `scripts/kit doctor <project>` (skill `doctor`) when a project starts, after a kit update, or on unexplained permission prompts. It checks Claude Code, Codex and Pi in the same run: each present tool gets its own line or its own findings, and a missing tool is reported as `no instalada`. Use `--fix` only when the person asks; it never overwrites EDITADO values. Builders never run it.

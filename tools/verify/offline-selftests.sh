@@ -16,7 +16,7 @@ echo "ok 10b: pruebas del revisor de planes pasaron"
 # 10c. diagnóstico: la fingerprint de evidencia excluye los planes y detecta cambios de producto
 fi
 if paso 10c "diagnóstico: pruebas de vigencia de fingerprint en tests/diagnosis-suggests"; then
-node --test tests/diagnosis-suggests/*.test.mjs || fallo "10c: pruebas de fingerprint del diagnóstico no pasaron"
-echo "ok 10c: pruebas de fingerprint del diagnóstico pasaron"
+node --test tests/diagnosis-suggests/*.test.mjs tests/doctor/*.test.mjs || fallo "10c: pruebas de fingerprint del diagnóstico o del doctor no pasaron"
+echo "ok 10c: pruebas de fingerprint del diagnóstico y del doctor pasaron"
 
 fi
