@@ -20,7 +20,7 @@ echo "ok 8e: VERIFY_RAPIDO, docker system prune prohibido y timeoutMs presentes;
 textos_cierre() { # $1: raíz del kit
   local r=$1
   grep -qF 'closure ceremony' "$r/core/agents/planner.md" || return 1
-  grep -qF 'open a PR' "$r/core/agents/planner.md" || return 1
+  grep -qF 'ask the user to open a PR targeting `base:`.' "$r/core/agents/planner.md" || return 1
   grep -qF 'git status' "$r/core/skills/execute-plan/SKILL.md" || return 1
   grep -qF 'base branch' "$r/core/skills/execute-plan/SKILL.md" || return 1
 }
@@ -31,7 +31,7 @@ cp core/agents/builder.md "$cierre_neg/core/agents/"
 cp core/skills/execute-plan/SKILL.md "$cierre_neg/core/skills/execute-plan/"
 sed 's/closure ceremony/cierre/g' core/agents/planner.md > "$cierre_neg/core/agents/planner.md"
 if textos_cierre "$cierre_neg"; then fallo "8f: un planner sin «closure ceremony» pasó la comprobación"; fi
-echo "ok 8f: closure ceremony, open a PR y base branch presentes; copia sin «closure ceremony» falla"
+echo "ok 8f: cierre solicita al usuario abrir PR y documenta base branch; copia sin «closure ceremony» falla"
 
 # 8g. ejecutor por prueba de ejecutabilidad: plan-change y planner; una copia de plan-change sin «executability test» debe fallar
 textos_prueba() { # $1: raíz del kit

@@ -31,7 +31,7 @@ Do not create child repository folders or code: those belong to the skeleton pla
 
 **For a repository:** plans use `repos: [.]`.
 
-**For a workspace** (root without `.git` and child folders with `.git`; check using `find . -maxdepth 2 -name .git -not -path './.git'`): ask “¿Hacemos la raíz repo propio?” (recommended: “Sí”). Without an answer, do not run `git init`; state that it is pending. With “Sí”: run `git init` at the root and create `.gitignore` entries `/<folder>/` for each child with `.git`, plus `.claude/settings.local.json`. Never commit.
+**For a workspace** (root without `.git` and child folders with `.git`; check using `find . -maxdepth 2 -name .git -not -path './.git'`): ask “¿Hacemos la raíz repo propio?” (recommended: “Sí”). Without an answer, do not run `git init`; state that it is pending. With “Sí”: ask the user to run `git init` at the root; after they confirm it is initialized, create `.gitignore` entries `/<folder>/` for each child with `.git`, plus `.claude/settings.local.json`. Never commit.
 
 ## Close
 

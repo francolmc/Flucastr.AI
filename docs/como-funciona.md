@@ -5,7 +5,7 @@
 - Si el builder no termina: escalera de recuperación (`kit run`; con subagentes, `scripts/kit-escalera.mjs`). 2 intentos por ticket, luego paso 3 (`escalada` del plan); clase plan: corregir en `changes/` y pedir sí para relanzar. Tras cada DONE el harness corre los A# (con `tickets/`, los del ticket; retorno malo relanza) y deja `puerta_a` en `runs.jsonl`.
 - Término (`core/contracts/termination.md`): Claude/Pi, `kit-await`; Codex, `kit run` o `kit-await` manual. Pi: corrección única; continuación real no verificada. Hook Claude quizá no registra.
 - Captura de subprocesos: `tools/spawn/sync-seguro.mjs` usa `tools/spawn/mediador.py` cuando fallan los pipes nativos; requiere Python 3.9+ en esa ruta. Plataformas: `docs/spawn-seguro.md`.
-- Evaluaciones: `evals/builder/` mide tramos históricos, sin decidir A/B (`changes/done/evals-builder/linea-base.md`); `evals/lanzamiento/`: cuatro casos offline.
+- Evaluaciones: `evals/builder/` mide tramos históricos, sin decidir A/B (`changes/done/evals-builder/linea-base.md`); `evals/lanzamiento/`: cuatro casos offline. Protocolo para evaluar planner, herramientas y costos sin confundir pruebas estáticas con corridas reales: `docs/evaluaciones/planner.md`.
 
 ## Funcionamiento
 
