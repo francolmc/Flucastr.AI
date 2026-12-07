@@ -105,9 +105,10 @@ export function ejecutarPuerta({ planPath, raiz, tramo, modoTicket = false, dirH
     return { estado: "no_verificable", bloquea: false, motivo: null, lista: [], noAutomatizables: [`faltan: ${faltan.join(", ")}`], avisos: [], codigos: {}, filasA: [] };
   }
   // D-15: con ticket, kit-close corre en modo puerta ticket para el tramo (1 si el plan no tiene `segment:`).
+  // D-10: sin ticket y con tramo, la puerta mira solo los tramos 1..N (modo puerta tramo).
   const cierre = modoTicket
     ? ["--segment", String(tramo ?? 1), "--modo-puerta-ticket"]
-    : (tramo ? ["--segment", String(tramo)] : []);
+    : (tramo ? ["--segment", String(tramo), "--modo-puerta-tramo"] : []);
   const argumentos = {
     "kit-check.mjs": [planPath, ...(tramo ? ["--segment", String(tramo)] : []), "--json"],
     "kit-scope.mjs": [planPath, "--json"],

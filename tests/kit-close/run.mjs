@@ -1073,3 +1073,95 @@ describe("D-15: plan con tickets y sin segment: cierra como tramo 1 en modo puer
     assert.equal(r.codigo, 1, r.error + r.salida);
   });
 });
+
+describe("modo puerta tramo: la puerta de un tramo no mira los posteriores (A10, A11)", () => {
+  const SEG1 = [
+    "### Segment 1 — Story: primera",
+    "Acceptance:",
+    "- A1: la cosa A funciona.",
+    "TODO:",
+    "- [x] Crear `tools/a.mjs`. Check: `node --test tests/a.test.mjs`; expect exit 0 (A1).",
+  ];
+  const SEG2 = [
+    "### Segment 2 — Story: segunda",
+    "Acceptance:",
+    "- A2: la cosa B funciona.",
+    "TODO:",
+    "- [ ] Crear `tools/b.mjs`. Check: `node tests/b.mjs`; expect exit 0 (A2).",
+  ];
+  const EVID_A1 = "Paso 1 (A1):\n$ node --test tests/a.test.mjs\nexit 0";
+  const EVID_A2 = "Paso 2 (A2):\n$ node tests/b.mjs\nexit 0";
+
+  // Plan con dos o más tramos; `cobertura` es el texto de la sección Coverage (activa `cobertura: 1`).
+  function planDeTramos({ segment = 1, segmentos = [SEG1, SEG2], evidencia = EVID_A1, cobertura = null } = {}) {
+    const fm = [
+      "---",
+      "status: done",
+      "branch: feature/prueba",
+      "base: main",
+      "repos: [.]",
+      "executor: builder",
+      `segment: ${segment}`,
+      "type: code",
+      ...(cobertura !== null ? ["cobertura: 1"] : []),
+      "---",
+    ].join("\n");
+    const partes = [`${fm}\n# Plan de prueba\n`];
+    if (cobertura !== null) partes.push(`## Coverage\n${cobertura}\n`);
+    for (const s of segmentos) partes.push(`${s.join("\n")}\n`);
+    if (evidencia !== null) partes.push(`## Evidence\n${evidencia}\n`);
+    partes.push("## Notes\n- Sin novedades.\n");
+    return partes.join("\n");
+  }
+  const puertaTramo = (planPath, n = "1") => cli(planPath, ["--resultado", "DONE", "--segment", n, "--modo-puerta-tramo", "--json"]);
+
+  test("A10: un tramo no final pasa con el tramo siguiente sin empezar", () => {
+    const r = puertaTramo(escribirPlan(planDeTramos()));
+    assert.equal(r.codigo, 0, r.error + r.salida);
+  });
+
+  test("A10: sin el modo, el mismo plan no pasa el tramo 1 (lo de hoy se conserva)", () => {
+    const r = cli(escribirPlan(planDeTramos()), ["--resultado", "DONE", "--segment", "1", "--json"]);
+    assert.equal(r.codigo, 1, r.error + r.salida);
+  });
+
+  test("A10: un Coverage pending de tramo futuro no bloquea el tramo 1", () => {
+    const cobertura = ["| item | scope | status | where |", "|---|---|---|---|", "| 1 | A1 | done | segment 1 |", "| 2 | A2 | pending | segment 2 |"].join("\n");
+    const r = puertaTramo(escribirPlan(planDeTramos({ cobertura })));
+    assert.equal(r.codigo, 0, r.error + r.salida);
+  });
+
+  test("A10: una casilla pendiente de un tramo anterior bloquea el tramo activo", () => {
+    const seg1Pendiente = SEG1.map(l => l.replace("- [x]", "- [ ]"));
+    const r = puertaTramo(escribirPlan(planDeTramos({ segment: 2, segmentos: [seg1Pendiente, SEG2.map(l => l.replace("- [ ]", "- [x]"))], evidencia: `${EVID_A1}\n\n${EVID_A2}` })), "2");
+    assert.equal(r.codigo, 1, r.error + r.salida);
+    assert.match(r.salida, /casillas pendientes/);
+  });
+
+  test("A10: el A# del tramo activo sin corrida en Evidence bloquea", () => {
+    const r = puertaTramo(escribirPlan(planDeTramos({ evidencia: "Paso 1:\n$ node tests/otro.mjs\nexit 0" })));
+    assert.equal(r.codigo, 1, r.error + r.salida);
+    assert.match(r.salida, /A1 sin corrida|paso marcado sin evidencia/);
+  });
+
+  test("A10: tramo-2.md no bloquea el tramo 1", () => {
+    const tramo2 = "## Steps\n- [ ] Del tramo 2.\n\n## Acceptance\n- A2: pendiente.\n";
+    const r = puertaTramo(escribirPlan(planDeTramos({ segmentos: [SEG1] }), { 2: tramo2 }));
+    assert.equal(r.codigo, 0, r.error + r.salida);
+  });
+
+  test("A10: el último tramo exige todo lo del plan", () => {
+    const r = puertaTramo(escribirPlan(planDeTramos({ segment: 2, evidencia: EVID_A1 })), "2");
+    assert.equal(r.codigo, 1, r.error + r.salida);
+    assert.match(r.salida, /A2 sin corrida/);
+  });
+
+  test("A11: --modo-puerta-tramo exige DONE y --segment", () => {
+    const planPath = escribirPlan(planDeTramos());
+    for (const args of [["--modo-puerta-tramo"], ["--resultado", "PAUSED", "--segment", "1", "--modo-puerta-tramo"], ["--resultado", "DONE", "--modo-puerta-tramo"]]) {
+      const r = cli(planPath, args);
+      assert.equal(r.codigo, 2, `args ${args.join(" ")}: ${r.error}`);
+      assert.match(r.error, /requiere --resultado DONE y --segment N/);
+    }
+  });
+});

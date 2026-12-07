@@ -74,6 +74,16 @@ Hay un **solo contador de relanzamientos automáticos** (máximo uno), compartid
 
 El builder dispone de hasta 25 minutos por corrida (R06b), la verificación y la puerta 30 minutos y la revisión 15 minutos. `KIT_RUN_TOPE_MS` reemplaza esos topes por un valor común en milisegundos.
 
+## Encadenar tramos (`encadenar: si`)
+
+Con `encadenar: si` en el frontmatter del plan, `kit run` lanza un builder nuevo por tramo, con cupos y tope de tiempo propios:
+
+- Antes de lanzar exige `segment:` con número, no `continuity: continuous`, no `tickets/` junto al plan, y una `Segment verification:` con comando en cada tramo desde el activo. Si falta algo, sale con código 2 sin tocar el plan.
+- Tramo no final: corre su `Segment verification:` en vez de la *Verification* completa, y la puerta mecánica; no corre el revisor. Si pasa, el intento queda `DONE` en `runs.jsonl`, el plan pasa a `segment: N+1` con `status: approved` y arranca el siguiente builder con el informe de los tramos previos (`relevo.md`).
+- Tramo final: *Verification* completa, puerta y revisor sobre el diff acumulado de todos los tramos. Si ese diff supera 60000 caracteres, el prompt dice que está cortado y lista los archivos cambiados.
+- Cualquier pausa, corte o retorno inválido deja `segment: N` y `status: partial`; volver a lanzar `kit run` continúa desde ese tramo.
+- Sin `encadenar: si`, `kit run` no cambia. La primera línea de salida sigue siendo `DONE`, `PAUSED` o `INVALIDO`; con cadena, `DONE: plan=…; segment=N; verify=pasa` indica el último tramo.
+
 ## Cortes y topes
 
 `kit run` corta al builder por tope de tiempo, por inactividad o porque espera entrada. Cada corte mata el grupo de procesos (SIGTERM y, a los 10 s, SIGKILL) y el intento final queda con `terminacion.resultado: INTERRUMPIDO` y `terminacion.detalle: causa=<causa>`. Los intentos intermedios quedan `devuelto` y su `senal` lleva la causa.

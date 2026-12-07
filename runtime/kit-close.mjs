@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // Cierre mecánico de un plan antes de la revisión: casillas, evidencia, A# y status. No usa modelo.
-// Uso: node scripts/kit-close.mjs <plan> [--resultado DONE|PAUSED] [--segment N] [--modo-puerta-ticket] [--json] [--help]
+// Uso: node scripts/kit-close.mjs <plan> [--resultado DONE|PAUSED] [--segment N] [--modo-puerta-ticket|--modo-puerta-tramo] [--json] [--help]
 //   --resultado   resultado que devolvió el builder (DONE o PAUSED); sin él, la coherencia del status es no verificable
 //   --segment     tramo cuyos pasos TODO se marcan al cerrar con DONE
+//   --modo-puerta-tramo  puerta de kit run para el tramo N (con DONE y --segment): mira los tramos 1..N solo
 //   --json        salida JSON (mismo contenido que la tabla)
 //   --help        imprime este uso y sale con 0
 // Tabla en stdout: nivel | elemento | detalle. Códigos de salida:
@@ -18,7 +19,7 @@ import { frontmatter, revisarCierre } from "../tools/check/cierre.mjs";
 import { crearInforme, tabla } from "../tools/check/informe.mjs";
 import { leerRuns, reconstruir } from "../tools/run/estado.mjs";
 
-const USO = "Uso: node scripts/kit-close.mjs <plan> [--resultado DONE|PAUSED] [--segment N] [--modo-puerta-ticket] [--json] [--help]\n";
+const USO = "Uso: node scripts/kit-close.mjs <plan> [--resultado DONE|PAUSED] [--segment N] [--modo-puerta-ticket|--modo-puerta-tramo] [--json] [--help]\n";
 const RESULTADOS = ["DONE", "PAUSED"];
 
 function uso(msg) {
@@ -27,12 +28,13 @@ function uso(msg) {
 }
 
 function leerArgs(argv) {
-  const opts = { plan: null, resultado: undefined, segment: undefined, modoPuertaTicket: false, json: false, ayuda: false };
+  const opts = { plan: null, resultado: undefined, segment: undefined, modoPuertaTicket: false, modoPuertaTramo: false, json: false, ayuda: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--help" || a === "-h") opts.ayuda = true;
     else if (a === "--json") opts.json = true;
     else if (a === "--modo-puerta-ticket") opts.modoPuertaTicket = true;
+    else if (a === "--modo-puerta-tramo") opts.modoPuertaTramo = true;
     else if (a === "--segment") {
       const valor = argv[i + 1];
       if (valor === undefined || !/^\d+$/.test(valor) || Number(valor) < 1) uso("--segment necesita un entero positivo");
@@ -79,11 +81,11 @@ function evidenciaTicketDe(dir, texto) {
   return existsSync(ruta) && statSync(ruta).isFile() ? readFileSync(ruta, "utf8") : "";
 }
 
-export function analizar({ planAbs, resultado, modoPuertaTicket = false }) {
+export function analizar({ planAbs, resultado, modoPuertaTicket = false, modoPuertaTramo = false, tramoActivo }) {
   const texto = readFileSync(planAbs, "utf8");
   const dir = dirname(planAbs);
   const evidenciaTicket = modoPuertaTicket ? evidenciaTicketDe(dir, texto) : "";
-  return revisarCierre(texto, tramosDe(dir), { resultado, estado: estadoDe(dir), modoPuertaTicket, evidenciaTicket });
+  return revisarCierre(texto, tramosDe(dir), { resultado, estado: estadoDe(dir), modoPuertaTicket, modoPuertaTramo, tramoActivo, evidenciaTicket });
 }
 
 // Marca exclusivamente TODO en Steps; nunca toca Acceptance, Decisions u otras secciones.
@@ -164,10 +166,15 @@ export function principal(argv) {
     const segmentoPlan = /^\d+$/.test(segmentoFm ?? "") ? Number(segmentoFm) : 1;
     if (opts.segment !== segmentoPlan) uso(`--segment ${opts.segment} debe coincidir con segment: ${segmentoPlan} del plan`);
   }
-  let informe = analizar({ planAbs, resultado: opts.resultado, modoPuertaTicket: opts.modoPuertaTicket });
+  if (opts.modoPuertaTramo && (opts.resultado !== "DONE" || opts.segment === undefined)) {
+    uso("--modo-puerta-tramo requiere --resultado DONE y --segment N");
+  }
+  if (opts.modoPuertaTramo && opts.modoPuertaTicket) uso("--modo-puerta-tramo y --modo-puerta-ticket no se combinan");
+  const modo = { modoPuertaTicket: opts.modoPuertaTicket, modoPuertaTramo: opts.modoPuertaTramo, tramoActivo: opts.segment };
+  let informe = analizar({ planAbs, resultado: opts.resultado, ...modo });
   if (!opts.modoPuertaTicket && opts.resultado === "DONE" && (opts.segment !== undefined || !planSegmentado(readFileSync(planAbs, "utf8")))) {
     const segmento = opts.segment ?? 1;
-    if (aplicarMarcado(planAbs, segmento) > 0) informe = analizar({ planAbs, resultado: opts.resultado });
+    if (aplicarMarcado(planAbs, segmento) > 0) informe = analizar({ planAbs, resultado: opts.resultado, ...modo });
   }
   if (opts.resultado === "DONE" && opts.segment === undefined && planSegmentado(readFileSync(planAbs, "utf8"))) {
     informe = crearInforme([...informe.filas, {

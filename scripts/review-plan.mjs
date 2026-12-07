@@ -191,6 +191,61 @@ function avanceWarnings(source, file) {
   return warnings;
 }
 
+// A8: «tramo-listo: 1» en el frontmatter exige en cada tramo estos campos no vacíos,
+// y que cada A# sea ejecutable o «revisión manual». Sin la marca no se llama.
+const CAMPOS_TRAMO_LISTO = ['Context', 'Edge cases', 'Contracts to keep', 'Concrete example of the expected result', 'Do not touch'];
+const CHECK_EJECUTABLE = /\bcheck(?:\s+with)?\b[^`;]*`[^`]+`/i;
+const EXPECT_RESULTADO = /\bexpect\s+`?(?:exit\s+\d+|falla\b|contiene\s+«[^»]+»)/i;
+// Un campo puede ir en la misma línea o en líneas sangradas que siguen; un campo vacío cuenta como falta.
+const campoDeTramo = (lines, from, to, nombre) => {
+  const re = new RegExp(`^\\s*(?:[-*]\\s*)?${nombre}\\s*:(.*)$`, 'i');
+  const at = lines.findIndex((line, index) => index >= from && index < to && re.test(line));
+  if (at < 0) return null;
+  const partes = [lines[at].match(re)[1]];
+  for (let i = at + 1; i < to && /^\s+\S/.test(lines[i]) && !/^\s*-\s*\[/.test(lines[i]); i++) partes.push(lines[i]);
+  return { linea: at + 1, valor: partes.join(' ').trim() };
+};
+function tramoListoWarnings(source, file) {
+  const lines = source.split(/\r?\n/);
+  const warnings = [];
+  const warn = (linea, mensaje) => warnings.push(`${file}:${linea}: tramo-listo: ${mensaje}`);
+  const abiertas = campoDeTramo(lines, 0, lines.length, 'Open questions');
+  if (abiertas?.valor && !/^(?:ninguna|none|no|-)\.?$/i.test(abiertas.valor)) {
+    warn(abiertas.linea, 'Open questions: tiene contenido; resuélvelas antes de entregar el plan');
+  }
+  const stepsHeader = lines.findIndex((line) => /^##\s+Steps\s*$/i.test(line.trim()));
+  if (stepsHeader < 0) return warnings;
+  let end = lines.findIndex((line, index) => index > stepsHeader && /^##\s+/.test(line));
+  if (end < 0) end = lines.length;
+  const heads = [];
+  for (let i = stepsHeader + 1; i < end; i++) if (/^###\s+Segment\s+\d+/i.test(lines[i].trim())) heads.push(i);
+  const tramos = heads.length
+    ? heads.map((head, n) => ({ head, from: head + 1, to: heads[n + 1] ?? end, numero: Number(lines[head].match(/Segment\s+(\d+)/i)[1]) }))
+    : [{ head: stepsHeader, from: stepsHeader + 1, to: end, numero: 1 }];
+  for (const tramo of tramos) {
+    for (const campo of CAMPOS_TRAMO_LISTO) {
+      if (!campoDeTramo(lines, tramo.from, tramo.to, campo)?.valor) {
+        warn(tramo.head + 1, `falta «${campo}:» (o está vacío) en el tramo ${tramo.numero}`);
+      }
+    }
+    const contexto = campoDeTramo(lines, tramo.from, tramo.to, 'Context');
+    if (contexto?.valor && !(/[\w@./-]+\.\w+:\d+/.test(contexto.valor) || /\barchivo\s+nuevo\b/i.test(contexto.valor))) {
+      warn(contexto.linea, `Context: necesita una ruta archivo:línea o «archivo nuevo» en el tramo ${tramo.numero}`);
+    }
+    for (let i = tramo.from; i < tramo.to; i++) {
+      const id = lines[i].match(/^\s*(?:[-*]\s*)?(?:Acceptance\s+)?(A\d+)\s*:/i)?.[1];
+      if (!id) continue;
+      let fin = i + 1;
+      while (fin < tramo.to && /^\s+\S/.test(lines[fin]) && !/^\s*(?:[-*]\s*)?(?:Acceptance\s+)?A\d+\s*:|^\s*-\s*\[/i.test(lines[fin])) fin++;
+      const bloque = lines.slice(i, fin).join(' ');
+      if (!(CHECK_EJECUTABLE.test(bloque) && EXPECT_RESULTADO.test(bloque)) && !/revisi[oó]n\s+manual/i.test(bloque)) {
+        warn(i + 1, `${id} no es ejecutable: indica check con comando entre acentos graves y expect exit N, falla o contiene «…», o «revisión manual»`);
+      }
+    }
+  }
+  return warnings;
+}
+
 function analyze(source, file, corto = false, planDeCodigo = false, superficieValida = false, scopeSource = source) {
   const lines = source.split(/\r?\n/);
   const warnings = [];
@@ -221,6 +276,8 @@ function analyze(source, file, corto = false, planDeCodigo = false, superficieVa
     if (isNewStory(lines[i])) storyHeads.push(i);
   }
   const hasContinuity = lines.some((line) => /^\s*continuity\s*:\s*continuous\b/i.test(line));
+  // Con «encadenar: si» el tramo siguiente va a un builder nuevo; no hace falta continuity (A8).
+  const encadenar = frontmatterValue(source, 'encadenar') === 'si';
   // Con «cobertura: 1», un enlace a tramo-N.md en una línea «done» es un tramo cerrado y no cuenta para el tope.
   const conCobertura = tieneCobertura(source);
   const linkedTramos = new Set(lines.slice(stepsHeader + 1, stepsEnd)
@@ -230,7 +287,7 @@ function analyze(source, file, corto = false, planDeCodigo = false, superficieVa
   if (tramoCount > 3 && !hasException) {
     warn(stepsHeader + 1, `el plan tiene ${tramoCount} tramos (máximo 3); parte el cambio o declara «Excepción de tamaño: <razón>»`);
   }
-  if (tramoCount >= 2 && !hasContinuity) {
+  if (tramoCount >= 2 && !hasContinuity && !encadenar) {
     warn((trancheHeads[0] ?? stepsHeader) + 1, `el plan tiene ${tramoCount} tramos sin «continuity: continuous»; si son de una misma historia, declárala (heurística)`);
   }
   if (trancheHeads.length) {
@@ -440,6 +497,7 @@ try {
     warnings = analyze(source, file, await formatoCorto(file, source), context.code, superficieValida, context.source);
   }
   if (!ticket) warnings.push(...firstFailureWarnings(source, file), ...avanceWarnings(source, file));
+  if (!ticket && !format3 && frontmatterValue(source, 'tramo-listo') === '1') warnings.push(...tramoListoWarnings(source, file));
   // Cobertura: solo planes (no tramos ni tickets) con el marcador; la nota va a stderr con o sin avisos.
   if (!ticket && !/^tramo-\d+\.md$/i.test(path.basename(file))) {
     const cobertura = analizarCobertura(source);

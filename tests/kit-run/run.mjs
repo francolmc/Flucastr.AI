@@ -650,7 +650,7 @@ caso("V5 la nota del plan lleva revisor=<modelo>:<esfuerzo>", () => {
 });
 
 // Registro de intentos (changes/prueba/runs.jsonl): una línea por intento; solo el intento final tiene terminacion.
-const CAMPOS_REGISTRO = ["ruta", "plan", "tramo", "fecha", "herramienta", "comando", "builder_modelo", "builder_log", "builder_cola", "builder_ms", "verify_ms", "puerta", "puerta_ms", "puerta_a", "revisor_ms", "resultado", "motivo_relanzamiento", "relanzamientos", "huella_inicio", "huella_fin", "clase", "causa", "comando_pendiente", "paso", "resuelto_por", "senal", "terminacion", "minutos", "modelo", "esfuerzo", "reason", "intento"];
+const CAMPOS_REGISTRO = ["ruta", "plan", "tramo", "fecha", "herramienta", "comando", "builder_modelo", "builder_log", "builder_cola", "builder_ms", "verify_ms", "puerta", "puerta_ms", "puerta_a", "revisor_ms", "resultado", "motivo_relanzamiento", "relanzamientos", "huella_inicio", "huella_fin", "clase", "causa", "comando_pendiente", "paso", "resuelto_por", "senal", "terminacion", "minutos", "modelo", "esfuerzo", "reason", "nota", "archivos", "intento"];
 function leerRuns(raiz) {
   const ruta = join(raiz, "changes/prueba/runs.jsonl");
   return existsSync(ruta) ? readFileSync(ruta, "utf8").split("\n").filter(Boolean).map(l => JSON.parse(l)) : null;
@@ -913,7 +913,7 @@ caso("puerta conserva modo predeterminado y solo propaga modo ticket explícito"
     const p = ejecutarPuerta({ planPath: PLAN_REL, raiz: tmpdir(), tramo: 2, dirHerramientas });
     assert.equal(p.estado, "pasa");
     let closeArgs = JSON.parse(readFileSync(argsPath, "utf8"));
-    assert.deepEqual(closeArgs, [PLAN_REL, "--resultado", "DONE", "--segment", "2", "--json"]);
+    assert.deepEqual(closeArgs, [PLAN_REL, "--resultado", "DONE", "--segment", "2", "--modo-puerta-tramo", "--json"]);
     const ticket = ejecutarPuerta({ planPath: PLAN_REL, raiz: tmpdir(), tramo: 2, modoTicket: true, dirHerramientas });
     assert.equal(ticket.estado, "pasa");
     closeArgs = JSON.parse(readFileSync(argsPath, "utf8"));

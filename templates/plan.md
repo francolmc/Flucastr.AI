@@ -1,6 +1,6 @@
 # Short template (`format: 2`, the default)
 
-New plans use `format: 2`. Required: Goal, Scope, Verification, and Steps; per segment: Files, A# with a command, TODO, and Segment verification. Everything else is optional. Without the mark, the full template in `SKILL.md` applies and its optional sections become required.
+New plans use `format: 2`. Required: Goal, Scope, Verification, Steps; per segment: Files, A# with a command, TODO, Segment verification. Everything else is optional. Without the mark, `SKILL.md`'s full template applies.
 
 Write `changes/<name>/plan.md` (a short lowercase name with hyphens):
 
@@ -10,6 +10,7 @@ status: draft
 format: 2
 cobertura: 1
 avance: 1
+tramo-listo: 1   # see the tramo fields below
 prueba-primero: 1   # opt-in; fallo previo para node --test
 branch: feature/<name>
 base: <branch>   # optional; without it, the remote's main branch
@@ -32,10 +33,10 @@ One or two sentences: what will work and for whom.
 |------|-------|--------|-------|
 | 1 | <qué cubre la fila> | in segment | segment 1 |
 
-Statuses: `in segment`, `done`, `pending`, `dropped`. Pending items stay here; the planner updates this table.
+Statuses: `in segment`, `done`, `pending`, `dropped`; the planner updates this table.
 
 ## Exploration (optional)
-For code plans, add a `Superficie:` inventory grouped as `Cambia`, `Puede cambiar`, and `No tocar`. Include evidenced importers/consumers, tests, wrappers, docs, verification scripts, and byte caps.
+Code plans: a `Superficie:` inventory (`Cambia`, `Puede cambiar`, `No tocar`) with evidenced consumers, tests, docs, and checks.
 
 ## Scope
 Folders and product files the builder may touch; anything not listed is out of scope.
@@ -46,17 +47,24 @@ Scope ampliable para <clase>: <optional, one line per class (pruebas, inventario
 
 ## Steps
 ### Segment 1 — Story: <useful outcome>
+Context: `<archivo:línea>` or `archivo nuevo <path>`; what the builder needs.
+Edge cases: <cases that must keep working or be refused>
+Contracts to keep: <what must not change>
+Concrete example of the expected result: <input → output>
+Do not touch: <paths outside this tramo>
 Files: `<path>`, ... (at most 3)
 WHEN <situation> THEN <observable result> (A1)
 Acceptance:
-- A1: <result>; check `<command>`; expect <result>. For `node --test` with the mark, add `Falla antes: <command before the change>; esperado exit distinto de 0`. Or: "revisión manual".
+- A1: <result>; check with `<command>`; expect exit 0.
 TODO:
-- [ ] 1.1 Antes de editar, corre <comando>: debe fallar; pega la salida en Evidence.
+- [ ] 1.1 Antes de editar, corre <comando>: debe fallar; pega la salida en Notes.
 - [ ] 1.2 <action on a file> (A1). Check: `<command>`; expect <result>.
 Segment verification: `<command>` — level 1; exit 0; covers A1.
 ```
 
-Optional: Exploration, Evaluation, Assumptions, Decisions already taken, Decisions, Validation, Stop conditions, and per story As, Dependencies, and Handoff. Cite decisions by their ID from `decisions.md`.
+Acceptance: `revisión manual` replaces the command when none applies. `prueba-primero: 1` adds `Falla antes: <command>; esperado exit distinto de 0` to a `node --test` A#. `tramo-listo: 1` requires the five tramo fields and an executable A# (`check with` a backticked command, then `expect exit N`, `falla`, or `contiene «…»`).
+
+Optional: Exploration, Evaluation, Assumptions, Decisions already taken, Decisions, Validation, Stop conditions, and per story As, Dependencies, and Handoff. Cite decisions by ID from `decisions.md`. Format 3: `references/ticket.md`.
 
 The builder writes these at the end:
 
@@ -64,7 +72,3 @@ The builder writes these at the end:
 ## Evidence
 ## Notes
 ```
-
-## Format 3 (tickets, opt-in)
-
-Mark `format: 3` only when the builder runs tickets; until then it reads `## Steps`, so keep `format: 2`. Layout: `## Goal`, `## Scope`, a brief `## Design` with IDs, `## Tickets` (table header `id | objetivo | depende de | A#`, one row per ticket), and `## Acceptance` (global). Exploration goes to `exploracion.md`. Each `ticket-<id>.md` follows `references/ticket.md`.

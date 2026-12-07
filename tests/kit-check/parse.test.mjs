@@ -132,3 +132,46 @@ test("prosa que cita check with no genera fila (solo A# reales)", () => {
     rmSync(temporal, { recursive: true, force: true });
   }
 });
+
+// Escribe un plan con historias de un tramo y devuelve su ruta; el temporal lo borra el llamador.
+function planTemporal(temporal, lineas) {
+  const plan = join(temporal, "plan.md");
+  writeFileSync(plan, ["---", "repos: [.]", "---", "## Steps", "", "### Segment 1 — Story: formas", "", "Acceptance:", ...lineas, ""].join("\n"));
+  return plan;
+}
+
+test("check sin with vale igual que check with (A3)", () => {
+  const temporal = mkdtempSync(join(tmpdir(), "kit-check-forma-"));
+  try {
+    const plan = planTemporal(temporal, [
+      "- A1: versión de Node; check with `node --version`; expect exit 0.",
+      "- A2: versión de Node; check `node --version`; expect exit 0.",
+    ]);
+    const { filas, error } = parsearPlan(plan);
+    assert.equal(error, null);
+    assert.deepEqual(filas.map(f => [f.id, f.comando, f.esperado, f.formato]), [
+      ["A1", "node --version", "exit 0", "historia"],
+      ["A2", "node --version", "exit 0", "historia"],
+    ]);
+  } finally {
+    rmSync(temporal, { recursive: true, force: true });
+  }
+});
+
+test("expect termina antes de Falla antes, con check y con check with (A3)", () => {
+  const temporal = mkdtempSync(join(tmpdir(), "kit-check-falla-"));
+  try {
+    const plan = planTemporal(temporal, [
+      "- A1: versión de Node; check with `node --version`; expect exit 0. Falla antes: `node --test tests/x.test.mjs`; esperado exit distinto de 0.",
+      "- A2: versión de Node; check `node --version`; expect exit 0. Falla antes: `node --test tests/x.test.mjs`; esperado exit distinto de 0.",
+    ]);
+    const { filas, error } = parsearPlan(plan);
+    assert.equal(error, null);
+    assert.deepEqual(filas.map(f => [f.id, f.comando, f.esperado]), [
+      ["A1", "node --version", "exit 0"],
+      ["A2", "node --version", "exit 0"],
+    ]);
+  } finally {
+    rmSync(temporal, { recursive: true, force: true });
+  }
+});

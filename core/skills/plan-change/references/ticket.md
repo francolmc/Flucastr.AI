@@ -32,3 +32,7 @@ Rules:
 - Acceptance lists at most three checks, each a backticked command with its expected result.
 - Copy each criterion's command literally from the plan into `Acceptance`; the gate matches it exactly.
 - Return always starts with the JSON line (`status` `done` or `blocked`, `ticket` set to the ticket path), then the changed paths and the check output tail.
+
+## Plan side (format 3, opt-in)
+
+Mark `format: 3` only when the builder runs tickets; until then it reads `## Steps`, so keep `format: 2`. Layout: `## Goal`, `## Scope`, a brief `## Design` with IDs, `## Tickets` (table header `id | objetivo | depende de | A#`, one row per ticket), and `## Acceptance` (global). Exploration goes to `exploracion.md`. Each `ticket-<id>.md` follows the template above.

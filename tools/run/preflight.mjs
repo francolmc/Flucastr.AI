@@ -19,7 +19,8 @@ const RAIZ_KIT_DEFECTO = path.resolve(path.dirname(fileURLToPath(import.meta.url
 const SECCIONES_DEL_CONTRATO = new Set(["Goal", "Scope", "Verification", "Steps", "Acceptance", "Tickets", "Design"]);
 const SECCIONES_DEL_BUILDER = new Set(["Evidence", "Notes"]);
 
-const limpiar = (texto) => texto.replace(/[ \t]+$/gm, "").trim();
+// Las casillas `- [x]` y `- [ ]` cuentan igual: marcarlas es progreso, no un cambio aprobado.
+const limpiar = (texto) => texto.replace(/^(\s*- )\[[ xX]\]/gm, "$1[ ]").replace(/[ \t]+$/gm, "").trim();
 const sinFrontmatter = (texto) => texto.replace(/\r\n/g, "\n").replace(/^---\n[\s\S]*?\n---\n?/, "");
 
 export function seccionesDelContrato(texto) {
@@ -78,6 +79,46 @@ export function verificarSello(planPath) {
   if (!fm.approved_hash) return { estado: "sin-sello" };
   const actual = huellaDelPlan(planPath);
   return fm.approved_hash === actual ? { estado: "ok", hash: actual } : { estado: "distinto", sellado: fm.approved_hash, actual };
+}
+
+// ---------- Encadenado de tramos (`encadenar: si`) ----------
+
+// Bloque de un tramo: desde `### Segment N` hasta el siguiente `### ` o `## `. Null si el plan no lo tiene.
+export function bloqueDelSegmento(texto, n) {
+  const lineas = texto.replace(/\r\n/g, "\n").split("\n");
+  const inicio = lineas.findIndex((l) => new RegExp(`^### Segment ${n}(\\s|—|-)`).test(l));
+  if (inicio < 0) return null;
+  const fin = lineas.findIndex((l, i) => i > inicio && /^#{2,3} /.test(l));
+  return lineas.slice(inicio, fin < 0 ? lineas.length : fin).join("\n");
+}
+
+export function segmentosDelPlan(texto) {
+  return [...texto.matchAll(/^### Segment (\d+)\b/gm)].map((m) => Number(m[1]));
+}
+
+// Comando de `Segment verification:` del tramo n (primer código entre acentos graves), en su bloque o en tramo-N.md.
+export function comandoDelTramo({ texto, dir, n }) {
+  const archivo = path.join(dir, `tramo-${n}.md`);
+  const bloque = bloqueDelSegmento(texto, n) ?? (existsSync(archivo) ? readFileSync(archivo, "utf8") : "");
+  const linea = bloque.split("\n").find((l) => /^-?\s*Segment verification\s*:/i.test(l));
+  const cod = linea?.match(/`([^`]+)`/);
+  return cod ? cod[1] : null;
+}
+
+// Requisitos de `encadenar: si` antes de lanzar: texto del problema, o null. No escribe nada.
+export function problemaDeEncadenar({ texto, dir, fm }) {
+  if (fm.encadenar !== "si") return null;
+  if (!/^\d+$/.test(fm.segment ?? "")) return "encadenar: si exige `segment:` con un número";
+  if (fm.continuity === "continuous") return "encadenar: si no combina con `continuity: continuous`";
+  if (existsSync(path.join(dir, "tickets"))) return "encadenar: si no combina con `tickets/` junto al plan";
+  const numeros = segmentosDelPlan(texto);
+  if (!numeros.length) return "encadenar: si exige tramos `### Segment N` en el plan";
+  const activo = Number(fm.segment);
+  const ultimo = Math.max(...numeros);
+  if (activo > ultimo) return `segment: ${activo} no existe en el plan (el último es ${ultimo})`;
+  const sin = [];
+  for (let n = activo; n <= ultimo; n++) if (!comandoDelTramo({ texto, dir, n })) sin.push(n);
+  return sin.length ? `falta Segment verification con comando en el tramo ${sin.join(", ")}` : null;
 }
 
 // ---------- Procedimiento del builder ----------
