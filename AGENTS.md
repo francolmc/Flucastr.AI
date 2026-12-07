@@ -13,15 +13,14 @@ Detalle por tema: `docs/como-funciona.md` (lee solo la entrada pertinente).
 - `./verify` muestra un resumen; en rojo, la cola del paso fallido. Detalle: `pruebas/.temporales/verify.log` (lee la cola o filtra). Pasa en sandbox Claude Code y Codex; si rechaza un comando: `fuera_sandbox` y pendiente en `state.json`.
 - Rama base: `main`. Liberar a `main` lo hace la persona usuaria a mano.
 - Ritmo: plan ≤ 8 KB, 3 tramos (salvo `Excepción de tamaño:`), corto (`format: 2`), una revisión final y `./verify` una vez (segundo fallo: pausa). `kit run` lanza codex, claude y pi; solo Codex por defecto hasta R06c.
-- Builder y A#: `docs/como-funciona.md` («Detalle operativo»).
+- Builder, A#, término, captura de subprocesos y evaluaciones: `docs/como-funciona.md` («Detalle operativo»).
 - Estructura: agentes en `core/agents/` (`planner`, `builder`), skills en `core/skills/`, plantillas en `templates/`, referencias del planner en `core/references/planner/`, contratos en `core/contracts/` (`tests/contracts/`), lo propio de un stack en `core/recipes/`, adaptadores por herramienta en `adapters/`, modelos, esfuerzo y ventanas en `models.json`.
 - Ejecución en `runtime/` (`scripts/kit <subcomando>`), memoria en `memory/` (`lessons.md`: solo planner), observabilidad en `observability/` (`kit report`); rutas viejas: envoltorios.
 - Reconstrucción aislada: `evals/builder/lib/reconstruir.mjs` copia un commit a otro repo; `--limpiar` exige marcador y rechaza enlaces.
 - Pi: `scripts/kit piso --herramienta pi`; `docs/investigaciones/piso-pi.md`. Evaluación del planner: `docs/evaluaciones/planner.md` (sin resultados reales).
 - Glosario: `docs/glosario.md`; ADR: `docs/decisions/`.
-- Traspaso: `changes/<nombre>/plan.md`; `decisions.md`; `state.json` y `handoff.md` (≤ 15 líneas) del harness; con `tickets/`, el builder lee solo su ticket; cerrados en `changes/done/`. `kit close` con DONE marca solo los pasos `TODO:` del tramo indicado; sin tramos no requiere `--segment`.
+- Traspaso: `changes/<nombre>/plan.md`; `decisions.md`; `state.json` y `handoff.md` (≤ 15 líneas) del harness; con `tickets/`, el builder lee solo su ticket y `kit run` pone `done` solo tras APPROVED; cerrados en `changes/done/`. `kit close` con DONE marca solo los pasos `TODO:` del tramo indicado; sin tramos no requiere `--segment`.
 - Permisos: lógica en `guardrails/`. El hook de Claude solo bloquea texto si toda la línea es inerte. Sandbox Docker: exclusión opt-in.
-- Término, captura de subprocesos y evaluaciones: `docs/como-funciona.md` («Detalle operativo»).
 
 ## Invariantes
 

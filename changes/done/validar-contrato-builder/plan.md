@@ -6,9 +6,9 @@ branch: fix/validar-contrato-builder
 base: main
 repos: [.]
 executor: builder
-segment: 5
+segment: 6
 type: code
-approved_hash: 5b0b5ff26de54252
+approved_hash: 035361ee8a5301da
 ---
 # Coherencia y evaluación del builder
 
@@ -29,16 +29,16 @@ Resolver coherentemente el cierre por ticket sin éxito provisional falso y mejo
 | 1 | A6: interfaz de ticket | done | segment 2, cubierto por 38bc17d |
 | 1 | A8: puerta en el primer intento | done | segment 3, commit c78e394 |
 | 1 | A9: evidencia sin números del plan | done | segment 4, commit 3972f81 |
-| 1 | A2: flujo de ticket | in segment | segment 5 |
-| 1 | A3: contrato y skill | pending | segment 6 |
-| 2 | A3, A4: skill y evidencia | pending | segment 6 |
-| 3 | A4, A5: edición y evaluación de herramientas, niveles y costos | pending | segment 6 |
+| 1 | A2: flujo de ticket | done | segment 5, commit 54355d4 |
+| 1 | A3: contrato y skill | done | segment 6, commit de cierre |
+| 2 | A3, A4: skill y evidencia | done | segment 6, commit de cierre |
+| 3 | A4, A5: edición y evaluación de herramientas, niveles y costos | done | segment 6, commit de cierre |
 | 4 | A1, A7: reglas y puerta de tramo | done | segment 1, commit 38bc17d |
 | 4 | A6: interfaz de ticket | done | segment 2, cubierto por 38bc17d |
 | 4 | A8: puerta en el primer intento | done | segment 3, commit c78e394 |
 | 4 | A9: evidencia sin números del plan | done | segment 4, commit 3972f81 |
-| 4 | A2: flujo de ticket | in segment | segment 5 |
-| 4 | A3, A4, A5: instrucciones y medición | pending | segment 6 |
+| 4 | A2: flujo de ticket | done | segment 5, commit 54355d4 |
+| 4 | A3, A4, A5: instrucciones y medición | done | segment 6, commit de cierre |
 
 ## Exploration
 D-01–D-06 recogen alcance y validación. Historial y evidencia: `changes/validar-contrato-builder/plan-anterior.md`; el diff previo no está aprobado. `runtime/kit-run.mjs` escribe done provisional antes de la puerta: un corte puede dejar falso éxito. El prompt no identifica el lanzador. `runtime/kit-escalera.mjs` también llama la puerta y conserva su contrato. `evals/builder/` no permite A/B válido.
@@ -49,7 +49,7 @@ Superficie: Cambia: `runtime/kit-close.mjs`, `tools/check/cierre.mjs`, `runtime/
 Un modo explícito de validación en memoria para la puerta del ticket evita escribir estado falso y mantiene el comportamiento por defecto de `kit-close`; cuesta más que un cambio temporal de estado, pero reduce el riesgo ante cortes. No hay UI, producción ni medición pagada. El diseño técnico no convierte el modo de comprobación en una barrera de seguridad.
 
 ## Decisions already taken
-- D-01, D-02, D-03, D-04, D-05, D-06, D-07, D-08, D-09, D-10, D-11, D-12, D-13, D-14
+- D-01, D-02, D-03, D-04, D-05, D-06, D-07, D-08, D-09, D-10, D-11, D-12, D-13, D-14, D-15, D-16, D-17
 - Executor: planner solo en el tramo 1 (D-07); builder desde el tramo 3: cambio de alto riesgo con checks explícitos. El planner cierra el tramo 4 por pedido de la persona (D-13).
 
 ## Assumptions
@@ -133,18 +133,23 @@ Handoff: el ticket termina sin leer el plan; un corte antes de aprobación nunca
 
 ### Segment 6 — Story: instrucciones portables y medición responsable
 Files: `core/agents/builder.md`, `core/skills/execute-plan/SKILL.md`, `core/skills/execute-plan/references/detalle.md`.
-Dependencies: A1, A6, A8, A9 y A2; conservar contratos Git, Scope, tamaño y aceptación. Documentos en Scope no cuentan como archivos de producto. No mover rutas.
+Documentos y pruebas: `core/skills/plan-change/references/ticket.md`, `docs/evaluaciones/constructor.md`, `tests/builder-contract.mjs`.
+Dependencies: A1, A6, A8, A9 y A2; conservar contratos Git, Scope, tamaño y aceptación. No mover rutas.
 Acceptance:
 - A3: Contrato y skill aclaran responsabilidades; check with `node --test tests/acceptance/builder-contract.test.mjs tests/kit-run/estado.test.mjs tests/contracts/coherence.test.mjs`; expect exit 0.
-- A4: Evidencia y edición son portables; check with `node --test tests/review-plan/prueba-primero.test.mjs tests/context-size/sizes.test.mjs`; expect exit 0.
-- A5: El protocolo cubre herramientas, niveles y costos; check with `git diff --check`; expect exit 0.
-Condiciones: distinguir garantías, estado, repos y verificación; sin garantía bloquear. DONE depende de trabajo y evidencia, no de casillas; conservar continuidad. Evidenciar fallo previo sin confundirlo con éxito final; edición portable en Scope. Evaluación: aislamiento, oráculos, denominadores, límites y presupuesto; diferenciar resultados reales, estáticos y ausentes. A5 requiere también revisión manual.
+- A4: Evidencia y edición son portables; check with `node --test tests/acceptance/builder-contract.test.mjs tests/review-plan/prueba-primero.test.mjs tests/context-size/sizes.test.mjs`; expect exit 0.
+- A5: El protocolo cubre herramientas, niveles y costos; check with `node --test tests/acceptance/builder-contract.test.mjs`; expect exit 0; revisión manual.
+Condiciones A3: en modo ticket `core/skills/execute-plan/references/detalle.md` declara que prevalece sobre las reglas que exigen leer o escribir el plan (estado, `status: in progress`, `kit-nota`, registro de decisiones, Evidence y Notes del plan): en modo ticket nunca se leen ni escriben, y evidencia y notas van en `tickets/`. Bloquear solo si el lanzador no garantiza aprobación y verificación; `kit-nota`, decisiones, Evidence y Notes del plan no requieren garantía (D-17). Sin continuidad, el builder deja `status: done` al completar el tramo activo aunque queden tramos; con continuidad no cambia. `core/skills/plan-change/references/ticket.md` exige copiar literalmente el comando de cada criterio.
+Condiciones A4: si la línea declara `Falla antes`, el builder corre ese comando antes de cambiar y lo registra en Notes, nunca en Evidence; si pasa y Notes no registra un fallo previo de ese comando, devuelve `blocked`, `AMBIGUOUS`; con ese registro (relanzamiento o reanudación) continúa. En modo ticket las notas son `tickets/notes.md` (D-17). La edición de archivos no nombra una herramienta concreta.
+Condiciones A5: vocabulario `done`/`blocked` vigente, tablas bien formadas, herramientas (Claude Code, Codex, Pi), niveles, costos, denominadores, límites y presupuesto; distinguir resultados reales, estáticos y ausentes. Sin ejecutar inferencia ni cambiar modelos. El registro por intento y su tabla incluyen la herramienta; no queda `no_intentado` (D-17).
+Tamaño: `builder.md` más `SKILL.md` miden 5116 de 5120 bytes; el detalle va a `detalle.md` y las frases que exigen las pruebas se conservan.
+Pruebas: las comprobaciones actuales ya pasan sin cambios; cada condición nueva lleva en `tests/builder-contract.mjs` una aserción que falla antes del cambio. Son comprobaciones de texto: no miden la conducta de un modelo.
 TODO:
-- [ ] Alinear contrato, skill y correspondencias con A3; probar estados y lanzadores sin garantías. Check: `node --test tests/acceptance/builder-contract.test.mjs tests/kit-run/estado.test.mjs tests/contracts/coherence.test.mjs`; expect exit 0.
-- [ ] Aclarar A4 y agregar pruebas de fallo esperado e inesperado y portabilidad. Check: `node --test tests/review-plan/prueba-primero.test.mjs tests/context-size/sizes.test.mjs`; expect exit 0.
-- [ ] Ampliar `docs/evaluaciones/constructor.md` con A5 sin ejecutar inferencia ni cambiar modelos. Check: `git diff --check`; expect exit 0 y revisión manual de A5.
+- [ ] Aplicar las condiciones A3, con sus aserciones fallando antes. Check: `node --test tests/acceptance/builder-contract.test.mjs tests/kit-run/estado.test.mjs tests/contracts/coherence.test.mjs`; expect exit 0.
+- [ ] Aplicar las condiciones A4, con sus aserciones fallando antes. Check: `node --test tests/acceptance/builder-contract.test.mjs tests/review-plan/prueba-primero.test.mjs tests/context-size/sizes.test.mjs`; expect exit 0.
+- [ ] Aplicar las condiciones A5, con sus aserciones fallando antes. Check: `node --test tests/acceptance/builder-contract.test.mjs`; expect exit 0.
 Segment verification: `node --test tests/acceptance/builder-contract.test.mjs tests/kit-run/estado.test.mjs tests/contracts/coherence.test.mjs tests/review-plan/prueba-primero.test.mjs tests/context-size/sizes.test.mjs` — level 1; exit 0; covers A3, A4, A5 (≈1 min, estimación; A5 revisión manual adicional).
-Handoff: un fallo previo esperado queda registrado y una evaluación futura declara modelo, herramientas y presupuesto.
+Handoff: es el último tramo; después, `verify` completo y cierre del cambio.
 
 ## Evidence
 La evidencia histórica y fingerprints de intentos anteriores constan en `changes/validar-contrato-builder/plan-anterior.md`; no acreditan el diseño nuevo.
@@ -310,7 +315,60 @@ $ node --test tests/kit-close/run.mjs tests/kit-run/run.mjs tests/kit-run/ticket
 exit 0
 Fingerprint con `verify` completo: 568069c0534b
 
+Ejecución segmento 6 (builder) — evidencia actual (A3, A4, A5):
+
+A3 — Check:
+$ node --test tests/acceptance/builder-contract.test.mjs tests/kit-run/estado.test.mjs tests/contracts/coherence.test.mjs
+exit 0
+
+A4 — Check:
+$ node --test tests/acceptance/builder-contract.test.mjs tests/review-plan/prueba-primero.test.mjs tests/context-size/sizes.test.mjs
+exit 0
+
+A5 — Check:
+$ node --test tests/acceptance/builder-contract.test.mjs
+exit 0
+
+Segment verification (segmento 6):
+$ node --test tests/acceptance/builder-contract.test.mjs tests/kit-run/estado.test.mjs tests/contracts/coherence.test.mjs tests/review-plan/prueba-primero.test.mjs tests/context-size/sizes.test.mjs
+exit 0 (22 pruebas, 22 pasan)
+
+`TMPDIR=/tmp ./verify --sin-cache` (verificación final) — VERIFY OK, 40 pasos corridos, Fingerprint: b28262d2ad2b.
+
+Relanzamiento segmento 6 (builder), tras la devolución del revisor (A3, A4, A5):
+$ node tests/builder-contract.mjs
+exit 0 (17 condiciones del tramo 6; antes del cambio, exit 1 con las 6 aserciones nuevas fallando)
+
+A3 — Check:
+$ node --test tests/acceptance/builder-contract.test.mjs tests/kit-run/estado.test.mjs tests/contracts/coherence.test.mjs
+exit 0
+
+A4 — Check:
+$ node --test tests/acceptance/builder-contract.test.mjs tests/review-plan/prueba-primero.test.mjs tests/context-size/sizes.test.mjs
+exit 0
+
+A5 — Check:
+$ node --test tests/acceptance/builder-contract.test.mjs
+exit 0
+
+Segment verification (segmento 6):
+$ node --test tests/acceptance/builder-contract.test.mjs tests/kit-run/estado.test.mjs tests/contracts/coherence.test.mjs tests/review-plan/prueba-primero.test.mjs tests/context-size/sizes.test.mjs
+exit 0 (22 pruebas, 22 pasan)
+
+`TMPDIR=/tmp ./verify --sin-cache` (verificación final, relanzamiento) — VERIFY OK, 40 pasos corridos, Fingerprint: b121b338928a.
+
+Revisión del tramo 6 (planner):
+$ node --test tests/acceptance/builder-contract.test.mjs tests/kit-run/estado.test.mjs tests/contracts/coherence.test.mjs tests/review-plan/prueba-primero.test.mjs tests/context-size/sizes.test.mjs
+exit 0
+Fingerprint con `verify` completo: b121b338928a
+
 ## Notes
+Cierre: evidencia aprobada por la persona. El fallo de `kit-close` con filas `pending` en planes sin ticket (ya en `main`) no se anotó en `TODO.md`: faltó pedido explícito.
+APPROVED — tramo 6 — A3, A4 y A5 con D-17: 22/22, 17 condiciones de texto, `kit-check` sin fallos, `kit-scope` sin errores, ninguna línea de prueba previa eliminada; A5 revisado a mano. Límite: comprobaciones de texto; ningún modelo real ejecutó las instrucciones nuevas.
+Relanzamiento segmento 6 (builder, D-17): en `tests/builder-contract.mjs` se reescribieron solo las aserciones del tramo 6 (A3: prevalencia del modo ticket y garantía del prompt de kit run; A4: Falla antes con registro previo; A5: herramienta, `no_intentado` y `note`); antes del cambio salieron 6 fallos. `core/skills/execute-plan/references/detalle.md`: viñeta de modo ticket (prevalece sobre leer o escribir plan, kit-nota, decisiones, Evidence y Notes; bloquea ENV solo sin garantía de aprobación y verificación), línea de garantía de la sección y `Falla antes` (AMBIGUOUS solo sin registro previo de fallo; `tickets/notes.md` en modo ticket). `docs/evaluaciones/constructor.md`: herramienta en el protocolo y en la tabla (11 columnas), `no_intentado` sustituido por «lo no intentado en `note`». `core/skills/execute-plan/SKILL.md` sin cambios: sus líneas de estado y kit-nota están fijadas literalmente por `coherence` y `core/contracts/`; la prevalencia la fija `detalle.md` y la línea 8 remite allí. Tamaño: builder.md más SKILL.md 5112 de 5120 bytes. Sin decisiones nuevas (D-17 cubre el tramo). Modo ticket no aplica a esta corrida (plan).
+PAUSED — tramo 6 — falta decisión. Checks 22/22, `verify` b28262d2ad2b, sin líneas de prueba eliminadas. (1) A3, `core/skills/execute-plan/references/detalle.md`, modo ticket: «Without an explicit launcher guarantee for those steps» incluye `kit-nota`, decisiones, Evidence y Notes, que ni `kit run` garantiza; un builder literal devolvería `blocked`. (2) Condición A4 (D-16): en un relanzamiento, `Falla antes` pasa con el trabajo previo y bloquearía. (3) A5, `docs/evaluaciones/constructor.md`: el registro no tiene columna de herramienta y queda `no_intentado`.
+Checkpoint segmento 6 (builder, A3–A5): antes del cambio, `node tests/builder-contract.mjs` salió con exit 1: las 12 condiciones nuevas (aserciones añadidas en `tests/builder-contract.mjs`, bloque «Tramo 6») estaban sin cumplir y el deepEqual listó las etiquetas. Tras el cambio: exit 0, «ok A3-A5: 12 condiciones del tramo 6 verificadas»; ninguna aserción existente se borró ni se debilitó. Archivos cambiados: `core/skills/execute-plan/SKILL.md` (línea de lectura de detalle: «Input: plan.» y «Read detail.» quitados, añadido «a `Falla antes` line»; 5116 → 5112 bytes con builder.md, que no cambió), `core/skills/execute-plan/references/detalle.md` (precedencia del modo ticket sobre leer/escribir el plan; status done al completar el tramo activo sin continuidad; `Falla antes` en Notes, `blocked` `AMBIGUOUS` si pasa; edición sin nombrar herramienta), `core/skills/plan-change/references/ticket.md` (copiar literalmente el comando de cada criterio), `docs/evaluaciones/constructor.md` (sección «Herramientas, niveles y costos»; vocabulario `done`/`blocked`; separadores de tablas corregidos a 5 y 10 columnas). Sin decisiones nuevas: aplica D-16. `kit-check --segment 6`: exit 3 solo por A5 (criterio «revisión manual», no automatizable); A3 y A4 pasan; la revisión manual de A5 queda para el planner. Huella de `verify`: b28262d2ad2b.
+Revisión previa del tramo 6: base 22/22 sin cambios. Fuera de alcance y ya en `main`: sin ticket, `kit-close` rechaza DONE mientras Coverage tenga filas `pending`, aunque sean de tramos futuros; anotar en `TODO.md` al cerrar.
 APPROVED — tramo 5 — A2: 148/148, `kit-check --segment 5` pasa, `kit-scope` sin errores, ninguna aserción eliminada; sin la ruta de evidencia falla la prueba nueva. Probado solo con builder y revisor simulados. Menores aceptados: el prompt del revisor afirma que la puerta ya ejecutó los comandos aunque resulte no verificable; sin ticket, un corte puede dejar el `done` del builder, como en `main`.
 Devuelto: defecto — tramo 5 — `tests/kit-run/ticket.test.mjs`, A2: se borraron cuatro aserciones del prompt de ticket (`kit run` gates approval, uses repo root, owns status, others guarantee none) que siguen siendo ciertas; D-14 no lo autoriza. Menor: ninguna prueba comprueba que kit run entregue al revisor la ruta de la evidencia. Resto: A2 pasa, `kit-scope` sin errores, flujo simulado con y sin `segment:` termina en done.
 Ensayo del tramo 5 en una copia: `run.mjs` (70 casos), preflight, lanzador, evidencia y estado pasan; fallan dos casos de `ticket.test.mjs` por su escenario (casilla ya marcada con `approved`; builder falso sin `done` en el plan sin ticket). Plan con tickets sin `segment:` falla la puerta. Fuera de alcance: sin ticket, el `done` que pone el propio builder puede quedar tras un corte, igual que en `main`. Para el tramo 6: documentar en `core/skills/plan-change/references/ticket.md` que el ticket copia literalmente cada comando de criterio.
