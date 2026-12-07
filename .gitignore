@@ -7,5 +7,6 @@ changes/*/progress-resumen.md
 
 .codex/
 .claude/
+.flucastr/
 evals/builder/local.json
 changes/*/avance.md
