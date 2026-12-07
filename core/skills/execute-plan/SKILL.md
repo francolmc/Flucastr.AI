@@ -5,13 +5,13 @@ description: "Execute an approved plan in `changes/<name>/plan.md`: follow its s
 
 # Execute a plan
 
-Input: the plan path. Limits and return: `core/agents/builder.md`. Read `references/detalle.md` (this folder) before a segment with continuity, a time cap, a pending count, or ticket mode.
+Follow `core/agents/builder.md` for limits and return. Read `references/detalle.md` before continuity, a time cap, a pending count, a `Falla antes` line, or ticket mode.
 
 ## Before starting
 
-1. Read the complete plan one segment at a time.
-2. With `Branch:`, for each `repos:` folder (`.` is the root), run `git` there with `<folder>` as the command's working directory. No `.git`: note it in *Notes*. Branch already current: continue. Branch exists (`git rev-parse --verify --quiet refs/heads/<branch>`): `blocked`, `ENV`. Use the base branch (`base:`, else `git symbolic-ref --short refs/remotes/origin/HEAD`, else `main` or `master`): `git status` and `git diff` show no changes outside `changes/<name>/`, else `blocked`, `ENV`. Then `git switch -c <branch>`. No `repos:`: `blocked`, `AMBIGUOUS`.
-3. Set `status: in progress`. Set `done` only when `verify` (or the segment check) passed; `partial` only with a `blocked` return. Closing belongs to the planner.
+1. Plan: status/repos/checks. `kit run` gates approval, uses repo root, runs Verification/gate, owns status; others guarantee none. Ticket limits to work/Scope, not approval/repos/verification/status.
+2. For each `repos:` folder (`.` = root), run git with `<folder>` as the command's working directory; no `.git`: note in *Notes*. Current target branch: continue; existing target (`git rev-parse --verify --quiet refs/heads/<branch>`): block `ENV`. base branch: `base:`, else `git symbolic-ref --short refs/remotes/origin/HEAD`, else `main`/`master`. `git status` and `git diff` must show no changes outside `changes/<name>/`, else block `ENV`; then `git switch -c <branch>`. No `repos:`: block `AMBIGUOUS`.
+3. Set `status: in progress`. `done` only after active work, evidence, and check pass; not from harness checkboxes. `partial` only with `blocked`. Closing belongs to the planner.
 
 `type: docs`: when finished, `git diff --name-only <base>` lists only `*.md` or `docs/` files; else `blocked`, `OUT_OF_SCOPE`.
 

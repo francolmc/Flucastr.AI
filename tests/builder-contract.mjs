@@ -39,6 +39,20 @@ assert.ok(!skill.includes('mark `- [x]`') && !builder.includes('check steps off'
   'A1: ni la skill ni el builder piden marcar casillas (state.json lleva el avance, D-03)');
 assert.ok(skill.includes('the harness records progress in `state.json`') && builder.includes('never tick steps off'),
   'A1: el builder no marca pasos; el harness registra el avance en state.json (D-07)');
+assert.ok(skill.includes('Plan: status/repos/checks')
+  && skill.includes('`kit run` gates approval')
+  && skill.includes('uses repo root')
+  && skill.includes('runs Verification/gate, owns status')
+  && skill.includes('others guarantee none')
+  && skill.includes('Ticket limits to work/Scope')
+  && skill.includes('not approval/repos/verification/status'),
+'A1: las fuentes de aprobación, repositorios y verificación son explícitas y no se presumen para otros lanzadores');
+assert.ok(skill.includes('Ticket limits to work/Scope')
+  && skill.includes('not approval/repos/verification/status'),
+'A1: ticket y plan tienen fuentes y límites explícitos');
+assert.ok(skill.includes('not from harness checkboxes')
+  && builder.includes('Follow the `execute-plan` skill, the sole procedure.'),
+'A2: done depende del trabajo y comprobación del tramo, no de casillas pendientes del harness');
 assert.ok(!skill.includes('rewrite `notes.md`') && !builder.includes('rewrite `notes.md`'),
   'A1: ni la skill ni el builder reescriben notes.md (lo genera el harness)');
 assert.match(skill, /If a step has no explicit check, leave it unchecked[\s\S]*?If interrupted or incomplete, leave it unchecked/,
@@ -349,3 +363,45 @@ exigirA5(skill + prepare);
 assert.throws(() => exigirA5(skill.replace(cierreTramo, '') + prepare), error => error instanceof assert.AssertionError && error.message.includes('A5: el builder'));
 assert.throws(() => exigirA5(skill + prepare.replace('Siempre se agrega. ', '')), error => error instanceof assert.AssertionError && error.message.includes('A5: prepare-project'));
 console.log('ok A3: topes de 3 y 10 minutos sin parada previa; ok A5: Comprobación rápida al cerrar tramo y prepare-project siempre la agrega; mutaciones negativas detectadas');
+
+// Tramo 6 (A3, A4, A5): condiciones nuevas; cada una debe fallar antes de su cambio.
+const detalleRef = readFileSync(new URL('../core/skills/execute-plan/references/detalle.md', import.meta.url), 'utf8');
+const skillMd = readFileSync(new URL('../core/skills/execute-plan/SKILL.md', import.meta.url), 'utf8');
+const ticketRef = readFileSync(new URL('../core/skills/plan-change/references/ticket.md', import.meta.url), 'utf8');
+const evaluacion = readFileSync(new URL('../docs/evaluaciones/constructor.md', import.meta.url), 'utf8');
+const prompts = readFileSync(new URL('../tools/run/prompts.mjs', import.meta.url), 'utf8');
+function tablasBienFormadas(texto) {
+  const bloques = [];
+  let actual = [];
+  for (const linea of texto.split('\n')) {
+    if (linea.startsWith('|')) actual.push(linea);
+    else if (actual.length) { bloques.push(actual); actual = []; }
+  }
+  if (actual.length) bloques.push(actual);
+  return bloques.every(bloque => {
+    const celdas = bloque.map(linea => linea.split('|').length);
+    return celdas.every(n => n === celdas[0]);
+  });
+}
+const condicionesTramo6 = [
+  ['A3: el modo ticket prevalece sobre leer o escribir el plan y bloquea solo sin garantía de aprobación y verificación', detalleRef.includes("In ticket mode, this section prevails over the rules that require reading or writing the plan (`status: in progress`, `kit-nota`, the decisions registry, Evidence, Notes): those are never read or written, and evidence and notes go to `tickets/`. Block with `blocked`, `ENV` only when the launcher gives no guarantee of approval and verification.")],
+  ['A3: el prompt de kit run declara la garantía de aprobación y verificación', prompts.includes('it gates approval, runs Verification')],
+  ['A3: sin continuidad, status done al completar el tramo activo', detalleRef.includes('Without `continuity: continuous`, completing the active segment sets `status: done`, even if later segments remain; with `continuity: continuous`, this rule does not apply.')],
+  ['A3: el ticket copia literalmente el comando de cada criterio', ticketRef.includes("Copy each criterion's command literally from the plan into `Acceptance`")],
+  ['A4: Falla antes se corre antes de cambiar, se registra en Notes y solo bloquea sin registro previo de fallo', detalleRef.includes("If a line declares `Falla antes`, run that command before changing anything and record its output in *Notes* (ticket mode: `tickets/notes.md`), never in *Evidence*. If it passes and Notes has no earlier record of that command failing, return `blocked`, `AMBIGUOUS`; with that record (relaunch or resume), continue.")],
+  ['A4: la edición de archivos no nombra una herramienta concreta', detalleRef.includes("Edit files with the harness's file-editing tool.") && !detalleRef.includes('Edit files with `edit`')],
+  ['A4: SKILL.md remite a detalle cuando hay una línea Falla antes', skillMd.includes('a `Falla antes` line')],
+  ['A5: herramientas Claude Code, Codex y Pi', evaluacion.includes('Herramientas: Claude Code, Codex y Pi')],
+  ['A5: el registro por intento incluye la herramienta', evaluacion.includes('versión de contrato; herramienta; modelo y esfuerzo efectivos')],
+  ['A5: la tabla de resultados incluye la columna Herramienta', evaluacion.includes('| Contrato | Caso | Intento | Herramienta | Modelo/esfuerzo |')],
+  ['A5: no queda el término no_intentado', !evaluacion.includes('no_intentado')],
+  ['A5: lo no intentado va en note del retorno', evaluacion.includes('lo no intentado en `note`')],
+  ['A5: niveles y costos, con «no medido» para lo no medido', evaluacion.includes('Niveles:') && evaluacion.includes('Costos:') && evaluacion.includes('«no medido»')],
+  ['A5: denominadores, límites y presupuesto', evaluacion.includes('Denominadores:') && evaluacion.includes('Límites y presupuesto:') && evaluacion.includes('sin presupuesto autorizado, no se ejecuta inferencia')],
+  ['A5: resultados reales, estáticos y ausentes distinguidos', evaluacion.includes('Distinguir resultados reales, estáticos y ausentes')],
+  ['A5: vocabulario done/blocked en el protocolo', !evaluacion.includes('COMPLETADO') && !evaluacion.includes('PAUSA') && evaluacion.includes('`done`') && evaluacion.includes('`blocked`')],
+  ['A5: tablas bien formadas', tablasBienFormadas(evaluacion)],
+];
+const fallosTramo6 = condicionesTramo6.filter(([, ok]) => !ok).map(([etiqueta]) => etiqueta);
+assert.deepEqual(fallosTramo6, [], `tramo 6: condiciones sin cumplir: ${fallosTramo6.join(' | ')}`);
+console.log(`ok A3-A5: ${condicionesTramo6.length} condiciones del tramo 6 verificadas`);

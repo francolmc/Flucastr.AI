@@ -62,7 +62,8 @@ function bloquesDeEvidencia(lineas) {
   let actual = null;
   for (const l of lineas) {
     if (RE_CMD.test(l)) {
-      actual = { cmd: l.replace(RE_CMD, "").trim(), texto: `${cabecera}\n${l}`, exit: null };
+      // `etiqueta`: cabecera y prefijo `etiqueta: ` de la línea de comando (A9: una etiqueta ajena no cubre el criterio).
+      actual = { cmd: l.replace(RE_CMD, "").trim(), texto: `${cabecera}\n${l}`, etiqueta: `${cabecera}\n${l.slice(0, l.indexOf("$"))}`, exit: null };
       bloques.push(actual);
       cabecera = "";
       continue;
@@ -111,6 +112,80 @@ function idsCubiertos(texto) {
 }
 
 // Tramos: con `segment:` se usan los N ≤ segment; sin `segment:`, todos.
+function lineasDeSegmento(lineas, segmento) {
+  if (segmento === undefined) return lineas;
+  const inicio = lineas.findIndex(l => new RegExp(`^### Segment ${segmento}(?:\\s|—|-)`).test(l));
+  if (inicio < 0) return lineas;
+  let fin = lineas.findIndex((l, i) => i > inicio && (/^### Segment \d+/.test(l) || /^## \S/.test(l)));
+  if (fin < 0) fin = lineas.length;
+  return lineas.slice(inicio, fin);
+}
+
+// «segment 4», «segments 2, 3 y 4», «tramos 2 e 3»: la celda entera es una lista de tramos, sin más texto.
+const RE_LISTA_TRAMOS = /^(?:segments?|tramos?)\s*\d+(?:\s*(?:,|\by\b|\be\b|\band\b)\s*(?:(?:segments?|tramos?)\s*)?\d+)*$/i;
+
+// Falla cerrado: un ítem pending solo se aparta si todas sus filas pending son claramente de tramos futuros.
+function pendientesCoverageActivos(textoPlan, segmento, idsActivos) {
+  const { pendientes } = analizarCobertura(textoPlan);
+  if (segmento === undefined) return pendientes;
+  const filas = seccion(textoPlan.replace(/\r\n/g, "\n").split("\n"), /^## Coverage\s*$/i)
+    .map(l => l.trim().replace(/^\||\|$/g, "").split("|").map(c => c.trim()))
+    .filter(([, , status]) => status === "pending");
+  const esFutura = ([, scope = "", , donde = ""]) =>
+    RE_LISTA_TRAMOS.test(donde)
+    && donde.match(/\d+/g).every(n => Number(n) > segmento)
+    && ![...idsCubiertos(scope)].some(id => idsActivos.has(id));
+  return pendientes.filter(item => {
+    const propias = filas.filter(([n]) => Number(n) === item);
+    return propias.length === 0 || !propias.every(esFutura);
+  });
+}
+
+// A# definidos en las fuentes, fuera de Evidence y Notes.
+function idsDeCriterios(fuentes) {
+  return [...new Set(
+    fuentes
+      .flatMap(f => fueraDe(f.lineas, [RE_EVIDENCIA, RE_NOTAS]))
+      .map(l => l.match(RE_CRITERIO))
+      .filter(Boolean)
+      .map(m => m[1] ?? m[2]),
+  )];
+}
+
+// Comandos que cada criterio declara con `check with `<cmd>`` (A9, solo modo ticket). Las líneas de criterio con la
+// marca sin comando entre acentos graves van a `sinComando` y fallan cerrado.
+function comandosDeclarados(fuentes) {
+  const comandos = new Map();
+  const sinComando = new Set();
+  for (const f of fuentes) {
+    const lineas = fueraDe(f.lineas, [RE_EVIDENCIA, RE_NOTAS]);
+    lineas.forEach((linea, i) => {
+      const m = linea.match(RE_CRITERIO);
+      if (!m) return;
+      const id = m[1] ?? m[2];
+      let bloque = linea;
+      for (let j = i + 1; j < lineas.length && /^\s{2,}\S/.test(lineas[j]); j++) bloque += ` ${lineas[j].trim()}`;
+      const marcas = bloque.match(/check with/gi)?.length ?? 0;
+      const cmds = [...bloque.matchAll(/check with `([^`]+)`/gi)].map(x => x[1].trim());
+      if (marcas !== cmds.length || cmds.some(c => c === "")) sinComando.add(id);
+      if (cmds.length === 0) return;
+      if (!comandos.has(id)) comandos.set(id, new Set());
+      for (const c of cmds) comandos.get(id).add(c);
+    });
+  }
+  return { comandos, sinComando };
+}
+
+// Líneas del plan que no pertenecen a ningún bloque «### Segment N» (Acceptance global).
+function fueraDeSegmentos(lineas) {
+  let dentro = false;
+  return lineas.filter(l => {
+    if (/^### Segment \d+/.test(l)) dentro = true;
+    else if (/^## \S/.test(l)) dentro = false;
+    return !dentro;
+  });
+}
+
 function fuentesDe(textoPlan, tramos, segmento) {
   const fuentes = [{ nombre: "plan.md", lineas: textoPlan.split("\n") }];
   for (const t of tramos) {
@@ -131,8 +206,12 @@ function tramosPendientes(estado, textoPlan, segmento, resultado) {
 
 // Revisa el cierre de un plan. `tramos` es [{ n, texto }]; `resultado` es "DONE", "PAUSED" o nada.
 // `estado` es el state.json del cambio (o el reconstruido desde runs.jsonl); sin él, cuenta casillas (planes sin runs).
+// `modoPuertaTicket` permite validar DONE con status approved, sin cambiar el estado persistido.
+// En ese modo, sin `estado` no se cuentan casillas y los tramos anteriores cuentan como no hechos; `evidenciaTicket`
+// (texto de tickets/evidencia-<n>.md) es evidencia además de la sección Evidence del plan.
 // Devuelve el informe común (tools/check/informe.mjs). Lanza si `resultado` no es válido.
-export function revisarCierre(textoPlan, tramos = [], { resultado, estado } = {}) {
+export function revisarCierre(textoPlan, tramos = [], { resultado, estado, modoPuertaTicket = false, evidenciaTicket = "" } = {}) {
+  if (typeof modoPuertaTicket !== "boolean") throw new Error("modoPuertaTicket debe ser booleano");
   if (resultado !== undefined && !RESULTADOS.includes(resultado)) throw new Error(`resultado no válido: ${resultado}`);
   const fm = frontmatter(textoPlan);
   // Plan con formato v1 (sin `status:`): no hay contrato de estado que comparar; no verificable global.
@@ -141,34 +220,54 @@ export function revisarCierre(textoPlan, tramos = [], { resultado, estado } = {}
   }
   const segmento = /^\d+$/.test(fm.segment ?? "") ? Number(fm.segment) : undefined;
   const fuentes = fuentesDe(textoPlan, tramos, segmento);
+  const fuentesDeTrabajo = modoPuertaTicket
+    ? [{ ...fuentes[0], lineas: lineasDeSegmento(fuentes[0].lineas, segmento) }, ...fuentes.slice(1)]
+    : fuentes;
+  let idsExigidos = idsDeCriterios(modoPuertaTicket ? fuentesDeTrabajo : fuentes);
+  // Un tramo sin A# propios no queda sin criterios: se exigen los que el plan declara fuera de los tramos.
+  if (modoPuertaTicket && idsExigidos.length === 0) {
+    idsExigidos = idsDeCriterios([{ ...fuentes[0], lineas: fueraDeSegmentos(fuentes[0].lineas) }]);
+  }
   const filas = [];
 
-  // Cobertura (D-05): con «cobertura: 1», un ítem con fila «pending» no cierra; sin el marcador no hay filas.
+  // Coverage futuro no bloquea la revisión intermedia; un pending ligado al tramo activo sí.
   const { pendientes: pendientesCobertura } = analizarCobertura(textoPlan);
-  if (pendientesCobertura.length > 0) {
-    filas.push({ nivel: "error", elemento: "cobertura", mensaje: `ítems pending en Coverage: ${pendientesCobertura.join(", ")}; el plan no cierra` });
+  const pendientesActivos = modoPuertaTicket
+    ? pendientesCoverageActivos(textoPlan, segmento, new Set(idsExigidos))
+    : pendientesCobertura;
+  if (pendientesActivos.length > 0) {
+    filas.push({ nivel: "error", elemento: "cobertura", mensaje: `ítems pending activos en Coverage: ${pendientesActivos.join(", ")}; el plan no cierra` });
   }
 
-  const pendientes = fuentes.reduce((n, f) => n + f.lineas.filter(l => RE_PENDIENTE.test(l)).length, 0);
-  const pasos = fuentes.flatMap(f => pasosDe(f.lineas));
+  const pendientes = fuentesDeTrabajo.reduce((n, f) => n + f.lineas.filter(l => RE_PENDIENTE.test(l)).length, 0);
+  const pasos = fuentesDeTrabajo.flatMap(f => pasosDe(f.lineas));
   const hechas = pasos.filter(p => p.hecha);
-  if (!estado && pendientes + hechas.length === 0) {
+  // Modo ticket: sin state.json el estado es «ningún tramo hecho», así que los anteriores al activo bloquean; no hay casillas.
+  const estadoUsado = modoPuertaTicket ? (estado ?? { tramos: {} }) : estado;
+  if (!estadoUsado && pendientes + hechas.length === 0) {
     filas.push({ nivel: "no_verificable", elemento: "casillas", mensaje: "sin casillas `- [ ]` ni `- [x]` en Steps" });
     return crearInforme(filas);
   }
 
-  if (estado) {
-    const n = tramosPendientes(estado, textoPlan, segmento, resultado);
+  if (estadoUsado) {
+    const n = tramosPendientes(estadoUsado, textoPlan, segmento, resultado);
     if (n > 0) filas.push({ nivel: "error", elemento: "tramos", mensaje: `${n} tramos pendientes en state.json` });
   } else if (pendientes > 0) {
     filas.push({ nivel: "error", elemento: "casillas", mensaje: `${pendientes} casillas pendientes (contador canónico)` });
   }
 
-  const hayEvidencia = fuentes.some(f => f.lineas.some(l => RE_EVIDENCIA.test(l)));
+  const lineasTicket = modoPuertaTicket ? evidenciaTicket.split("\n") : [];
+  const hayEvidencia = fuentes.some(f => f.lineas.some(l => RE_EVIDENCIA.test(l))) || lineasTicket.some(l => l.trim() !== "");
   if (!hayEvidencia) {
-    filas.push({ nivel: "no_verificable", elemento: "evidencia", mensaje: "plan sin sección Evidence parseable" });
+    filas.push(modoPuertaTicket
+      ? { nivel: "error", elemento: "evidencia", mensaje: "sin evidencia: ni sección Evidence ni tickets/evidencia-<n>.md" }
+      : { nivel: "no_verificable", elemento: "evidencia", mensaje: "plan sin sección Evidence parseable" });
   } else {
-    const bloques = bloquesDeEvidencia(fuentes.flatMap(f => seccion(f.lineas, RE_EVIDENCIA)));
+    // Cada fuente (plan, tramo o ticket) se parsea por separado: un bloque abierto no llega a la evidencia de otra.
+    const bloques = [
+      ...fuentes.flatMap(f => bloquesDeEvidencia(seccion(f.lineas, RE_EVIDENCIA))),
+      ...bloquesDeEvidencia(lineasTicket),
+    ];
 
     for (const p of hechas) {
       const etiqueta = `paso: ${p.texto.replace(/^- \[[xX]\]\s*/, "").slice(0, 50)}`;
@@ -192,14 +291,26 @@ export function revisarCierre(textoPlan, tramos = [], { resultado, estado } = {}
       }
     }
 
-    const criterios = [...new Set(
-      fuentes
-        .flatMap(f => fueraDe(f.lineas, [RE_EVIDENCIA, RE_NOTAS]))
-        .map(l => l.match(RE_CRITERIO))
-        .filter(Boolean)
-        .map(m => m[1] ?? m[2]),
-    )];
-    for (const id of criterios) {
+    // Modo ticket (A9): un criterio con `check with` solo queda cubierto por su comando exacto con exit 0, con o sin etiqueta.
+    const declarados = modoPuertaTicket
+      ? comandosDeclarados([...fuentesDeTrabajo, { nombre: "plan.md", lineas: fueraDeSegmentos(fuentes[0].lineas) }])
+      : { comandos: new Map(), sinComando: new Set() };
+    for (const id of idsExigidos) {
+      if (declarados.sinComando.has(id)) {
+        filas.push({ nivel: "error", elemento: id, mensaje: `${id} declara check with sin comando entre acentos graves` });
+        continue;
+      }
+      const exigidos = declarados.comandos.get(id);
+      if (exigidos) {
+        // Un bloque sin etiqueta, o etiquetado con este mismo A#, puede cubrirlo; una etiqueta de otro A# no.
+        const propio = b => { const e = idsCubiertos(b.etiqueta); return e.size === 0 || e.has(id); };
+        for (const cmd of exigidos) {
+          if (!bloques.some(b => b.exit === 0 && b.cmd === cmd && propio(b))) {
+            filas.push({ nivel: "error", elemento: id, mensaje: `${id} sin corrida en Evidence: falta \`$ ${cmd}\` con exit 0` });
+          }
+        }
+        continue;
+      }
       const cubierto = bloques.some(b => b.exit !== null && idsCubiertos(b.texto).has(id));
       if (!cubierto) filas.push({ nivel: "error", elemento: id, mensaje: `${id} sin corrida en Evidence` });
     }
@@ -217,6 +328,7 @@ export function revisarCierre(textoPlan, tramos = [], { resultado, estado } = {}
     if (reconocido) filas.push({ nivel: "no_verificable", elemento: "status", mensaje: "sin resultado del builder: coherencia no verificable" });
   } else if (resultado === "DONE") {
     if (status === "done") filas.push({ nivel: "ok", elemento: "status", mensaje: "status: done coherente con DONE" });
+    else if (modoPuertaTicket && status === "approved") filas.push({ nivel: "ok", elemento: "status", mensaje: "status: approved válido para DONE en modo puerta ticket" });
     else filas.push({ nivel: "error", elemento: "status", mensaje: `status: ${status || "(vacío)"}; el builder devolvió DONE (se espera done)` });
   } else {
     if (status !== "partial") filas.push({ nivel: "error", elemento: "status", mensaje: `status: ${status || "(vacío)"}; el builder devolvió PAUSED (se espera partial)` });

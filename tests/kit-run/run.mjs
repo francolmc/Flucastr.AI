@@ -786,7 +786,122 @@ caso("puerta-faltante: sin una herramienta es no verificable y no bloquea", () =
   assert.deepEqual(herramientasFaltantes(), []);
 });
 
-caso("puerta propaga --segment a kit-close", () => {
+caso("puerta real: el modo ticket pasa el tramo sin tocar el plan y el predeterminado lo rechaza", () => {
+  const raiz = join(dir, "puerta-real");
+  mkdirSync(join(raiz, "changes/prueba"), { recursive: true });
+  const plan = [
+    "---", "status: approved", "format: 2", "cobertura: 1", "base: main", "repos: [.]", "segment: 1", "type: code", "---",
+    "# Prueba", "",
+    "## Request", "1. Cerrar el primer tramo.", "",
+    "## Coverage", "| item | scope | status | where |", "|---|---|---|---|",
+    "| 1 | A1 | in segment | segment 1 |", "| 1 | A2 | pending | segments 2, 3 y 4 |", "",
+    "## Scope", "- `a.txt`", "",
+    "## Steps", "### Segment 1 — Story: actual", "Acceptance:", "- A1: responde; check with `node --version`; expect exit 0.",
+    "TODO:", "- [ ] trabajo. Check: `node --version`", "",
+    "## Evidence", "A1:", "$ node --version", "exit 0", "",
+  ].join("\n");
+  writeFileSync(join(raiz, PLAN_REL), plan);
+  writeFileSync(join(raiz, "changes/prueba/state.json"), JSON.stringify({ version: 1, tramos: {}, next: 1 }));
+  git(raiz, "init", "-q", "-b", "main");
+  git(raiz, "add", "-A");
+  git(raiz, "commit", "-q", "-m", "base");
+
+  const ticket = ejecutarPuerta({ planPath: PLAN_REL, raiz, tramo: 1, modoTicket: true });
+  assert.equal(ticket.codigos["kit-close.mjs"], 0, ticket.lista.join("\n"));
+  assert.equal(ticket.bloquea, false, ticket.lista.join("\n"));
+  assert.equal(readFileSync(join(raiz, PLAN_REL), "utf8"), plan);
+
+  const normal = ejecutarPuerta({ planPath: PLAN_REL, raiz, tramo: 1 });
+  assert.equal(normal.codigos["kit-close.mjs"], 1);
+  assert.equal(normal.bloquea, true);
+});
+
+caso("puerta ticket real en el primer intento: sin state.json ni casillas marcadas, basta la evidencia del ticket", () => {
+  const raiz = join(dir, "puerta-ticket-primer-intento");
+  mkdirSync(join(raiz, "changes/prueba/tickets"), { recursive: true });
+  const plan = [
+    "---", "status: approved", "format: 2", "cobertura: 1", "base: main", "repos: [.]", "segment: 1", "type: code", "---",
+    "# Prueba", "",
+    "## Request", "1. Cerrar el primer tramo sin marcar casillas.", "",
+    "## Scope", "- `a.txt`", "",
+    "## Steps", "### Segment 1 — Story: actual", "Acceptance:", "- A1: responde; check with `node --version`; expect exit 0.",
+    "TODO:", "- [ ] trabajo. Check: `node --version`", "",
+  ].join("\n");
+  const evidencia = (linea) => writeFileSync(join(raiz, "changes/prueba/tickets/evidencia-1.md"), `${linea}\n$ node --version\nexit 0\n`);
+  writeFileSync(join(raiz, PLAN_REL), plan);
+  evidencia("A1:");
+  git(raiz, "init", "-q", "-b", "main");
+  git(raiz, "add", "-A");
+  git(raiz, "commit", "-q", "-m", "base");
+
+  const ok = ejecutarPuerta({ planPath: PLAN_REL, raiz, tramo: 1, modoTicket: true });
+  assert.equal(ok.codigos["kit-close.mjs"], 0, ok.lista.join("\n"));
+  assert.equal(ok.bloquea, false, ok.lista.join("\n"));
+  assert.equal(readFileSync(join(raiz, PLAN_REL), "utf8"), plan, "la puerta no escribe en el plan");
+  assert.equal(existsSync(join(raiz, "changes/prueba/state.json")), false, "la puerta no crea state.json");
+
+  evidencia("A2:");
+  const sinA1 = ejecutarPuerta({ planPath: PLAN_REL, raiz, tramo: 1, modoTicket: true });
+  assert.equal(sinA1.codigos["kit-close.mjs"], 1);
+  assert.equal(sinA1.bloquea, true);
+  assert.ok(sinA1.lista.some(l => /A1 sin corrida/.test(l)), sinA1.lista.join("\n"));
+});
+
+caso("puerta ticket real: la evidencia del ticket no hereda el bloque abierto del plan", () => {
+  const raiz = join(dir, "puerta-ticket-sin-herencia");
+  mkdirSync(join(raiz, "changes/prueba/tickets"), { recursive: true });
+  const plan = [
+    "---", "status: approved", "format: 2", "cobertura: 1", "base: main", "repos: [.]", "segment: 1", "type: code", "---",
+    "# Prueba", "",
+    "## Steps", "### Segment 1 — Story: actual", "Acceptance:", "- A1: responde; check with `node --version`; expect exit 0.",
+    "TODO:", "- [ ] trabajo. Check: `node --version`", "",
+    "## Evidence", "$ node otro.mjs", "exit 0", "## Notes", "- Sin novedades.", "",
+  ].join("\n");
+  writeFileSync(join(raiz, PLAN_REL), plan);
+  writeFileSync(join(raiz, "changes/prueba/tickets/evidencia-1.md"), "A1: pendiente, no se corrió.\n");
+  git(raiz, "init", "-q", "-b", "main");
+  git(raiz, "add", "-A");
+  git(raiz, "commit", "-q", "-m", "base");
+
+  const inf = ejecutarPuerta({ planPath: PLAN_REL, raiz, tramo: 1, modoTicket: true });
+  assert.equal(inf.codigos["kit-close.mjs"], 1, inf.lista.join("\n"));
+  assert.equal(inf.bloquea, true, inf.lista.join("\n"));
+  assert.ok(inf.lista.some(l => /A1 sin corrida/.test(l)), inf.lista.join("\n"));
+});
+
+// A9: el criterio A2 declara su comando; la evidencia del ticket no lleva etiqueta y solo cuenta el comando exacto con exit 0.
+caso("puerta ticket real: criterio A2 con check with se reconoce por su comando, sin etiqueta", () => {
+  const raiz = join(dir, "puerta-ticket-a9");
+  mkdirSync(join(raiz, "changes/prueba/tickets"), { recursive: true });
+  const plan = [
+    "---", "status: approved", "format: 2", "cobertura: 1", "base: main", "repos: [.]", "segment: 1", "type: code", "---",
+    "# Prueba", "",
+    "## Request", "1. Cerrar el primer tramo con un criterio distinto de A1.", "",
+    "## Scope", "- `a.txt`", "",
+    "## Steps", "### Segment 1 — Story: actual", "Acceptance:", "- A2: responde; check with `node --version`; expect exit 0.",
+    "TODO:", "- [ ] trabajo. Check: `node --version`", "",
+  ].join("\n");
+  const evidencia = (texto) => writeFileSync(join(raiz, "changes/prueba/tickets/evidencia-1.md"), `${texto}\n`);
+  writeFileSync(join(raiz, PLAN_REL), plan);
+  evidencia("$ node --version\nexit 0");
+  git(raiz, "init", "-q", "-b", "main");
+  git(raiz, "add", "-A");
+  git(raiz, "commit", "-q", "-m", "base");
+
+  const ok = ejecutarPuerta({ planPath: PLAN_REL, raiz, tramo: 1, modoTicket: true });
+  assert.equal(ok.codigos["kit-close.mjs"], 0, ok.lista.join("\n"));
+  assert.equal(ok.bloquea, false, ok.lista.join("\n"));
+
+  for (const rechazada of ["$ node --version --otra\nexit 0", "A2:\n$ node -v\nexit 0", "$ node --version\nexit 1", "$ node --version"]) {
+    evidencia(rechazada);
+    const inf = ejecutarPuerta({ planPath: PLAN_REL, raiz, tramo: 1, modoTicket: true });
+    assert.equal(inf.codigos["kit-close.mjs"], 1, `${rechazada}: ${inf.lista.join("\n")}`);
+    assert.equal(inf.bloquea, true, rechazada);
+    assert.ok(inf.lista.some(l => /A2 sin corrida/.test(l)), `${rechazada}: ${inf.lista.join("\n")}`);
+  }
+});
+
+caso("puerta conserva modo predeterminado y solo propaga modo ticket explícito", () => {
   const dirHerramientas = herramientasFalsas({
     "kit-check.mjs": { code: 0, stdout: JSON.stringify({ filas: [] }), stderr: "" },
     "kit-scope.mjs": SCOPE_OK,
@@ -797,8 +912,31 @@ caso("puerta propaga --segment a kit-close", () => {
   try {
     const p = ejecutarPuerta({ planPath: PLAN_REL, raiz: tmpdir(), tramo: 2, dirHerramientas });
     assert.equal(p.estado, "pasa");
-    const closeArgs = JSON.parse(readFileSync(argsPath, "utf8"));
+    let closeArgs = JSON.parse(readFileSync(argsPath, "utf8"));
     assert.deepEqual(closeArgs, [PLAN_REL, "--resultado", "DONE", "--segment", "2", "--json"]);
+    const ticket = ejecutarPuerta({ planPath: PLAN_REL, raiz: tmpdir(), tramo: 2, modoTicket: true, dirHerramientas });
+    assert.equal(ticket.estado, "pasa");
+    closeArgs = JSON.parse(readFileSync(argsPath, "utf8"));
+    assert.deepEqual(closeArgs, [PLAN_REL, "--resultado", "DONE", "--segment", "2", "--modo-puerta-ticket", "--json"]);
+  } finally {
+    rmSync(dirHerramientas, { recursive: true, force: true });
+  }
+});
+
+caso("puerta con ticket sin tramo usa segment 1 y el modo ticket (D-15)", () => {
+  const dirHerramientas = herramientasFalsas({
+    "kit-check.mjs": { code: 0, stdout: JSON.stringify({ filas: [] }), stderr: "" },
+    "kit-scope.mjs": SCOPE_OK,
+    "kit-close.mjs": { code: 0, stdout: JSON.stringify({ filas: [] }), stderr: "" },
+  });
+  const argsPath = join(dirHerramientas, "args.json");
+  writeFileSync(join(dirHerramientas, "kit-close.mjs"), `import { writeFileSync } from "node:fs"; writeFileSync(${JSON.stringify(argsPath)}, JSON.stringify(process.argv.slice(2))); process.stdout.write(${JSON.stringify(JSON.stringify({ filas: [] }))});`);
+  try {
+    const ticket = ejecutarPuerta({ planPath: PLAN_REL, raiz: tmpdir(), modoTicket: true, dirHerramientas });
+    assert.equal(ticket.estado, "pasa");
+    assert.deepEqual(JSON.parse(readFileSync(argsPath, "utf8")), [PLAN_REL, "--resultado", "DONE", "--segment", "1", "--modo-puerta-ticket", "--json"]);
+    ejecutarPuerta({ planPath: PLAN_REL, raiz: tmpdir(), dirHerramientas });
+    assert.deepEqual(JSON.parse(readFileSync(argsPath, "utf8")), [PLAN_REL, "--resultado", "DONE", "--json"]);
   } finally {
     rmSync(dirHerramientas, { recursive: true, force: true });
   }

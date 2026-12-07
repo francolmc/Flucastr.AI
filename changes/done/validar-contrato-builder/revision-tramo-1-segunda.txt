@@ -1,0 +1,2 @@
+PAUSED: plan=changes/validar-contrato-builder/plan.md; segment=1; motivo=verify; hecho=0/1; siguiente=resolver garantia de lanzamiento ticket; no_intentado=tramos posteriores
+A1 no acreditado: tools/run/prompts.mjs envía Execute ticket sin identificar kit run ni transmitir garantías explícitas, mientras el procedimiento exige garantías o bloqueo. El builder simulado del test lee el plan y no demuestra un flujo ticket-only viable. La reparación puede requerir ampliar Scope para tools/run/prompts.mjs o definir otra solución verificable.

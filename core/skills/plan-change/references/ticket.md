@@ -30,4 +30,5 @@ Rules:
 - Files you may edit lists at most three paths, each in backticks.
 - Context gives signatures or `file:line`, never whole files; quote each cited decision row verbatim.
 - Acceptance lists at most three checks, each a backticked command with its expected result.
+- Copy each criterion's command literally from the plan into `Acceptance`; the gate matches it exactly.
 - Return always starts with the JSON line (`status` `done` or `blocked`, `ticket` set to the ticket path), then the changed paths and the check output tail.
