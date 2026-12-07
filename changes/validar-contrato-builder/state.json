@@ -2,11 +2,23 @@
   "version": 1,
   "tramos": {
     "1": {
-      "estado": "pausado",
-      "intentos": 10,
+      "estado": "hecho",
+      "intentos": 14,
       "chequeos": {},
-      "ultimo_motivo": "puerta"
+      "ultimo_motivo": null
+    },
+    "2": {
+      "estado": "hecho",
+      "intentos": 1,
+      "chequeos": {},
+      "ultimo_motivo": null
+    },
+    "3": {
+      "estado": "hecho",
+      "intentos": 2,
+      "chequeos": {},
+      "ultimo_motivo": null
     }
   },
-  "next": 1
+  "next": null
 }

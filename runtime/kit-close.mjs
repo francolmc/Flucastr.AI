@@ -72,10 +72,18 @@ function estadoDe(dir) {
   }
 }
 
+// Evidencia del ticket (tickets/evidencia-<n>.md, n = segment: del plan o 1); vacía si no existe. Solo modo puerta ticket.
+function evidenciaTicketDe(dir, texto) {
+  const segmento = /^\d+$/.test(frontmatter(texto).segment ?? "") ? frontmatter(texto).segment : "1";
+  const ruta = join(dir, "tickets", `evidencia-${segmento}.md`);
+  return existsSync(ruta) && statSync(ruta).isFile() ? readFileSync(ruta, "utf8") : "";
+}
+
 export function analizar({ planAbs, resultado, modoPuertaTicket = false }) {
   const texto = readFileSync(planAbs, "utf8");
   const dir = dirname(planAbs);
-  return revisarCierre(texto, tramosDe(dir), { resultado, estado: estadoDe(dir), modoPuertaTicket });
+  const evidenciaTicket = modoPuertaTicket ? evidenciaTicketDe(dir, texto) : "";
+  return revisarCierre(texto, tramosDe(dir), { resultado, estado: estadoDe(dir), modoPuertaTicket, evidenciaTicket });
 }
 
 // Marca exclusivamente TODO en Steps; nunca toca Acceptance, Decisions u otras secciones.

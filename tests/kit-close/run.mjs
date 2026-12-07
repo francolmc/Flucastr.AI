@@ -785,3 +785,127 @@ describe("A4: cobertura con pending no cierra", () => {
     assert.equal(inf.codigo, 0);
   });
 });
+
+describe("A8: la puerta ticket sirve en el primer intento", () => {
+  // Plan del tramo activo con casillas sin marcar, sin sección Evidence y sin state.json.
+  const primerIntento = (extra = {}) => plan({
+    status: "approved",
+    segment: 1,
+    pasos: ["### Segment 1 — Story: actual", "Acceptance:", "- A1: criterio actual.", "TODO:", "- [ ] trabajo. Check: `node tests/a.mjs`"],
+    criterios: "",
+    evidencia: null,
+    ...extra,
+  });
+  const EVIDENCIA_TICKET = ["A1:", "$ node tests/a.mjs", "exit 0"].join("\n");
+  const puerta = (texto, evidenciaTicket, estado) => revisarCierre(texto, [], { resultado: "DONE", modoPuertaTicket: true, estado, evidenciaTicket });
+
+  test("sin state.json ni casillas marcadas, la evidencia del ticket basta", () => {
+    const inf = puerta(primerIntento(), EVIDENCIA_TICKET);
+    assert.equal(inf.codigo, 0, JSON.stringify(inf.filas));
+    assert.equal(hay(inf, "error", /casillas/), false);
+    assert.ok(hay(inf, "ok", /approved válido para DONE en modo puerta ticket/));
+  });
+
+  test("un tramo sin casillas tampoco bloquea sin state.json", () => {
+    const texto = primerIntento({ pasos: ["### Segment 1 — Story: actual", "Acceptance:", "- A1: criterio actual."] });
+    const inf = puerta(texto, EVIDENCIA_TICKET);
+    assert.equal(inf.codigo, 0, JSON.stringify(inf.filas));
+  });
+
+  test("fuera del modo ticket, las casillas pendientes y la evidencia del ticket no cuentan", () => {
+    const inf = revisarCierre(primerIntento(), [], { resultado: "DONE", evidenciaTicket: EVIDENCIA_TICKET });
+    assert.equal(inf.codigo, 1);
+    assert.ok(hay(inf, "error", /1 casillas pendientes/));
+  });
+
+  test("sin evidencia del A# el primer intento falla", () => {
+    const sinNada = puerta(primerIntento(), "");
+    assert.equal(sinNada.codigo, 1);
+    assert.ok(hay(sinNada, "error", /sin evidencia/));
+    const otroA = puerta(primerIntento(), ["A2:", "$ node otro.mjs", "exit 0"].join("\n"));
+    assert.equal(otroA.codigo, 1);
+    assert.ok(hay(otroA, "error", /A1 sin corrida/));
+    const sinExit = puerta(primerIntento(), ["A1:", "$ node tests/a.mjs"].join("\n"));
+    assert.equal(sinExit.codigo, 1);
+    assert.ok(hay(sinExit, "error", /A1 sin corrida/));
+  });
+
+  test("sin state.json, los tramos anteriores al activo siguen exigidos", () => {
+    const texto = plan({
+      status: "approved",
+      segment: 2,
+      pasos: ["### Segment 2 — Story: actual", "Acceptance:", "- A1: criterio actual.", "TODO:", "- [ ] trabajo. Check: `node tests/a.mjs`"],
+      criterios: "",
+      evidencia: null,
+    });
+    const sin = puerta(texto, EVIDENCIA_TICKET);
+    assert.equal(sin.codigo, 1);
+    assert.ok(hay(sin, "error", /1 tramos pendientes/));
+    const conTramo1 = puerta(texto, EVIDENCIA_TICKET, { version: 1, tramos: { 1: { estado: "hecho", intentos: 1, chequeos: {}, ultimo_motivo: null } }, next: 2 });
+    assert.equal(conTramo1.codigo, 0, JSON.stringify(conTramo1.filas));
+  });
+
+  test("CLI: lee tickets/evidencia-<n>.md del tramo y no escribe nada", () => {
+    const planPath = escribirPlan(primerIntento());
+    const dir = dirname(planPath);
+    mkdirSync(join(dir, "tickets"));
+    writeFileSync(join(dir, "tickets", "evidencia-2.md"), EVIDENCIA_TICKET);
+    const args = ["--resultado", "DONE", "--segment", "1", "--modo-puerta-ticket", "--json"];
+    const ajena = cli(planPath, args);
+    assert.equal(ajena.codigo, 1, "la evidencia de otro tramo no cuenta");
+    writeFileSync(join(dir, "tickets", "evidencia-1.md"), EVIDENCIA_TICKET);
+    const antes = createHash("sha256").update(readFileSync(planPath)).digest("hex");
+    const propia = cli(planPath, args);
+    assert.equal(propia.codigo, 0, propia.error + propia.salida);
+    assert.equal(createHash("sha256").update(readFileSync(planPath)).digest("hex"), antes, "el plan queda igual");
+    assert.equal(readdirSync(dir).includes("state.json"), false, "no crea state.json");
+  });
+});
+
+describe("A8: la evidencia de cada fuente queda separada", () => {
+  // Quita la línea en blanco entre la última evidencia y `## Notes`, para que un bloque abierto llegue hasta el encabezado.
+  const sinLineaAntesDeNotes = texto => texto.replace(/\n\n## Notes/, "\n## Notes");
+  const puerta = (texto, evidenciaTicket, tramos = [], estado = undefined) =>
+    revisarCierre(texto, tramos, { resultado: "DONE", modoPuertaTicket: true, estado, evidenciaTicket });
+  const primerIntento = (extra = {}) => plan({
+    status: "approved",
+    segment: 1,
+    pasos: ["### Segment 1 — Story: actual", "Acceptance:", "- A1: criterio actual.", "TODO:", "- [ ] trabajo. Check: `node tests/a.mjs`"],
+    criterios: "",
+    evidencia: null,
+    ...extra,
+  });
+
+  test("un bloque del plan con exit 0 no absorbe la evidencia del ticket", () => {
+    const texto = sinLineaAntesDeNotes(primerIntento({ evidencia: ["$ node otro.mjs", "exit 0"].join("\n") }));
+    assert.match(texto, /exit 0\n## Notes/);
+    const pendiente = puerta(texto, "A1: pendiente, no se corrió.");
+    assert.equal(pendiente.codigo, 1, JSON.stringify(pendiente.filas));
+    assert.ok(hay(pendiente, "error", /A1 sin corrida/));
+    const sinExit = puerta(texto, ["A1:", "$ node a.mjs"].join("\n"));
+    assert.equal(sinExit.codigo, 1, JSON.stringify(sinExit.filas));
+    assert.ok(hay(sinExit, "error", /A1 sin corrida/));
+  });
+
+  test("un bloque de un tramo con exit 0 no absorbe la evidencia del plan", () => {
+    const texto = sinLineaAntesDeNotes(plan({
+      status: "approved",
+      segment: 2,
+      pasos: ["### Segment 2 — Story: actual", "Acceptance:", "- A2: criterio actual.", "TODO:", "- [ ] trabajo. Check: `node tests/a.mjs`"],
+      criterios: "",
+      evidencia: ["$ node uno.mjs", "exit 0"].join("\n"),
+    }));
+    const tramo1 = "## Evidence\nA2: pendiente, no se corrió.";
+    const estado = { version: 1, tramos: { 1: { estado: "hecho", intentos: 1, chequeos: {}, ultimo_motivo: null } }, next: 2 };
+    const inf = puerta(texto, "", [{ n: 1, texto: tramo1 }], estado);
+    assert.equal(inf.codigo, 1, JSON.stringify(inf.filas));
+    assert.ok(hay(inf, "error", /A2 sin corrida/));
+  });
+
+  test("el bloque de un tramo con exit 0 no absorbe la evidencia del ticket", () => {
+    const tramo1 = "## Evidence\n$ node uno.mjs\nexit 0";
+    const inf = puerta(primerIntento(), "A1: pendiente, no se corrió.", [{ n: 1, texto: tramo1 }]);
+    assert.equal(inf.codigo, 1, JSON.stringify(inf.filas));
+    assert.ok(hay(inf, "error", /A1 sin corrida/));
+  });
+});

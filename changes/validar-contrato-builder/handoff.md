@@ -1,3 +1,5 @@
 # Handoff (generado desde state.json; no editar)
-Próximo tramo: 1
-- tramo 1: pausado; intentos 10; sin chequeos; motivo puerta
+Próximo tramo: ninguno
+- tramo 1: hecho; intentos 14; sin chequeos
+- tramo 2: hecho; intentos 1; sin chequeos
+- tramo 3: hecho; intentos 2; sin chequeos

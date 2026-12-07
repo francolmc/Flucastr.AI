@@ -182,8 +182,10 @@ function tramosPendientes(estado, textoPlan, segmento, resultado) {
 // Revisa el cierre de un plan. `tramos` es [{ n, texto }]; `resultado` es "DONE", "PAUSED" o nada.
 // `estado` es el state.json del cambio (o el reconstruido desde runs.jsonl); sin él, cuenta casillas (planes sin runs).
 // `modoPuertaTicket` permite validar DONE con status approved, sin cambiar el estado persistido.
+// En ese modo, sin `estado` no se cuentan casillas y los tramos anteriores cuentan como no hechos; `evidenciaTicket`
+// (texto de tickets/evidencia-<n>.md) es evidencia además de la sección Evidence del plan.
 // Devuelve el informe común (tools/check/informe.mjs). Lanza si `resultado` no es válido.
-export function revisarCierre(textoPlan, tramos = [], { resultado, estado, modoPuertaTicket = false } = {}) {
+export function revisarCierre(textoPlan, tramos = [], { resultado, estado, modoPuertaTicket = false, evidenciaTicket = "" } = {}) {
   if (typeof modoPuertaTicket !== "boolean") throw new Error("modoPuertaTicket debe ser booleano");
   if (resultado !== undefined && !RESULTADOS.includes(resultado)) throw new Error(`resultado no válido: ${resultado}`);
   const fm = frontmatter(textoPlan);
@@ -215,23 +217,32 @@ export function revisarCierre(textoPlan, tramos = [], { resultado, estado, modoP
   const pendientes = fuentesDeTrabajo.reduce((n, f) => n + f.lineas.filter(l => RE_PENDIENTE.test(l)).length, 0);
   const pasos = fuentesDeTrabajo.flatMap(f => pasosDe(f.lineas));
   const hechas = pasos.filter(p => p.hecha);
-  if (!estado && pendientes + hechas.length === 0) {
+  // Modo ticket: sin state.json el estado es «ningún tramo hecho», así que los anteriores al activo bloquean; no hay casillas.
+  const estadoUsado = modoPuertaTicket ? (estado ?? { tramos: {} }) : estado;
+  if (!estadoUsado && pendientes + hechas.length === 0) {
     filas.push({ nivel: "no_verificable", elemento: "casillas", mensaje: "sin casillas `- [ ]` ni `- [x]` en Steps" });
     return crearInforme(filas);
   }
 
-  if (estado) {
-    const n = tramosPendientes(estado, textoPlan, segmento, resultado);
+  if (estadoUsado) {
+    const n = tramosPendientes(estadoUsado, textoPlan, segmento, resultado);
     if (n > 0) filas.push({ nivel: "error", elemento: "tramos", mensaje: `${n} tramos pendientes en state.json` });
   } else if (pendientes > 0) {
     filas.push({ nivel: "error", elemento: "casillas", mensaje: `${pendientes} casillas pendientes (contador canónico)` });
   }
 
-  const hayEvidencia = fuentes.some(f => f.lineas.some(l => RE_EVIDENCIA.test(l)));
+  const lineasTicket = modoPuertaTicket ? evidenciaTicket.split("\n") : [];
+  const hayEvidencia = fuentes.some(f => f.lineas.some(l => RE_EVIDENCIA.test(l))) || lineasTicket.some(l => l.trim() !== "");
   if (!hayEvidencia) {
-    filas.push({ nivel: "no_verificable", elemento: "evidencia", mensaje: "plan sin sección Evidence parseable" });
+    filas.push(modoPuertaTicket
+      ? { nivel: "error", elemento: "evidencia", mensaje: "sin evidencia: ni sección Evidence ni tickets/evidencia-<n>.md" }
+      : { nivel: "no_verificable", elemento: "evidencia", mensaje: "plan sin sección Evidence parseable" });
   } else {
-    const bloques = bloquesDeEvidencia(fuentes.flatMap(f => seccion(f.lineas, RE_EVIDENCIA)));
+    // Cada fuente (plan, tramo o ticket) se parsea por separado: un bloque abierto no llega a la evidencia de otra.
+    const bloques = [
+      ...fuentes.flatMap(f => bloquesDeEvidencia(seccion(f.lineas, RE_EVIDENCIA))),
+      ...bloquesDeEvidencia(lineasTicket),
+    ];
 
     for (const p of hechas) {
       const etiqueta = `paso: ${p.texto.replace(/^- \[[xX]\]\s*/, "").slice(0, 50)}`;
