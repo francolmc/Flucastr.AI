@@ -3,9 +3,9 @@
   "tramos": {
     "1": {
       "estado": "pausado",
-      "intentos": 4,
+      "intentos": 10,
       "chequeos": {},
-      "ultimo_motivo": "motivo=verify"
+      "ultimo_motivo": "puerta"
     }
   },
   "next": 1

@@ -99,7 +99,7 @@ function analizarSalida(nombre, r) {
 
 // Corre las tres herramientas (siempre las tres) y devuelve el resultado de la puerta.
 // estado: "pasa" | "falla" | "no_verificable" (valores del campo `puerta` del registro).
-export function ejecutarPuerta({ planPath, raiz, tramo, dirHerramientas = DIR_POR_OMISION }) {
+export function ejecutarPuerta({ planPath, raiz, tramo, modoTicket = false, dirHerramientas = DIR_POR_OMISION }) {
   const faltan = herramientasFaltantes(dirHerramientas);
   if (faltan.length) {
     return { estado: "no_verificable", bloquea: false, motivo: null, lista: [], noAutomatizables: [`faltan: ${faltan.join(", ")}`], avisos: [], codigos: {}, filasA: [] };
@@ -107,7 +107,7 @@ export function ejecutarPuerta({ planPath, raiz, tramo, dirHerramientas = DIR_PO
   const argumentos = {
     "kit-check.mjs": [planPath, ...(tramo ? ["--segment", String(tramo)] : []), "--json"],
     "kit-scope.mjs": [planPath, "--json"],
-    "kit-close.mjs": [planPath, "--resultado", "DONE", ...(tramo ? ["--segment", String(tramo)] : []), "--json"],
+    "kit-close.mjs": [planPath, "--resultado", "DONE", ...(tramo ? ["--segment", String(tramo)] : []), ...(modoTicket && tramo ? ["--modo-puerta-ticket"] : []), "--json"],
   };
   const resultados = HERRAMIENTAS.map(nombre => {
     const r = correr(

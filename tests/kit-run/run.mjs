@@ -786,7 +786,37 @@ caso("puerta-faltante: sin una herramienta es no verificable y no bloquea", () =
   assert.deepEqual(herramientasFaltantes(), []);
 });
 
-caso("puerta propaga --segment a kit-close", () => {
+caso("puerta real: el modo ticket pasa el tramo sin tocar el plan y el predeterminado lo rechaza", () => {
+  const raiz = join(dir, "puerta-real");
+  mkdirSync(join(raiz, "changes/prueba"), { recursive: true });
+  const plan = [
+    "---", "status: approved", "format: 2", "cobertura: 1", "base: main", "repos: [.]", "segment: 1", "type: code", "---",
+    "# Prueba", "",
+    "## Request", "1. Cerrar el primer tramo.", "",
+    "## Coverage", "| item | scope | status | where |", "|---|---|---|---|",
+    "| 1 | A1 | in segment | segment 1 |", "| 1 | A2 | pending | segments 2, 3 y 4 |", "",
+    "## Scope", "- `a.txt`", "",
+    "## Steps", "### Segment 1 — Story: actual", "Acceptance:", "- A1: responde; check with `node --version`; expect exit 0.",
+    "TODO:", "- [ ] trabajo. Check: `node --version`", "",
+    "## Evidence", "A1:", "$ node --version", "exit 0", "",
+  ].join("\n");
+  writeFileSync(join(raiz, PLAN_REL), plan);
+  writeFileSync(join(raiz, "changes/prueba/state.json"), JSON.stringify({ version: 1, tramos: {}, next: 1 }));
+  git(raiz, "init", "-q", "-b", "main");
+  git(raiz, "add", "-A");
+  git(raiz, "commit", "-q", "-m", "base");
+
+  const ticket = ejecutarPuerta({ planPath: PLAN_REL, raiz, tramo: 1, modoTicket: true });
+  assert.equal(ticket.codigos["kit-close.mjs"], 0, ticket.lista.join("\n"));
+  assert.equal(ticket.bloquea, false, ticket.lista.join("\n"));
+  assert.equal(readFileSync(join(raiz, PLAN_REL), "utf8"), plan);
+
+  const normal = ejecutarPuerta({ planPath: PLAN_REL, raiz, tramo: 1 });
+  assert.equal(normal.codigos["kit-close.mjs"], 1);
+  assert.equal(normal.bloquea, true);
+});
+
+caso("puerta conserva modo predeterminado y solo propaga modo ticket explícito", () => {
   const dirHerramientas = herramientasFalsas({
     "kit-check.mjs": { code: 0, stdout: JSON.stringify({ filas: [] }), stderr: "" },
     "kit-scope.mjs": SCOPE_OK,
@@ -797,8 +827,12 @@ caso("puerta propaga --segment a kit-close", () => {
   try {
     const p = ejecutarPuerta({ planPath: PLAN_REL, raiz: tmpdir(), tramo: 2, dirHerramientas });
     assert.equal(p.estado, "pasa");
-    const closeArgs = JSON.parse(readFileSync(argsPath, "utf8"));
+    let closeArgs = JSON.parse(readFileSync(argsPath, "utf8"));
     assert.deepEqual(closeArgs, [PLAN_REL, "--resultado", "DONE", "--segment", "2", "--json"]);
+    const ticket = ejecutarPuerta({ planPath: PLAN_REL, raiz: tmpdir(), tramo: 2, modoTicket: true, dirHerramientas });
+    assert.equal(ticket.estado, "pasa");
+    closeArgs = JSON.parse(readFileSync(argsPath, "utf8"));
+    assert.deepEqual(closeArgs, [PLAN_REL, "--resultado", "DONE", "--segment", "2", "--modo-puerta-ticket", "--json"]);
   } finally {
     rmSync(dirHerramientas, { recursive: true, force: true });
   }

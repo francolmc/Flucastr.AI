@@ -558,6 +558,27 @@ describe("CLI: uso y códigos de salida", () => {
     assert.equal(r.status, 0);
   });
 
+  test("--modo-puerta-ticket exige DONE y --segment", () => {
+    const planPath = escribirPlan(plan({ status: "approved", segment: 1 }));
+    for (const args of [["--modo-puerta-ticket"], ["--resultado", "PAUSED", "--segment", "1", "--modo-puerta-ticket"], ["--resultado", "DONE", "--modo-puerta-ticket"]]) {
+      const r = cli(planPath, args);
+      assert.equal(r.codigo, 2, `${args.join(" ")} debe ser rechazado`);
+      assert.match(r.error, /requiere --resultado DONE y --segment N/);
+    }
+  });
+
+  test("CLI puerta ticket rechaza --segment divergente y acepta el del plan", () => {
+    const texto = plan({ status: "approved", segment: 1, pasos: ["### Segment 1 — Story: actual", "Acceptance:", "- A1: criterio actual.", "TODO:", "- [ ] trabajo. Check: `node tests/a.mjs`"], evidencia: ["A1:", "$ node tests/a.mjs", "exit 0"].join("\n") });
+    const planPath = escribirPlan(texto);
+    const estado = { version: 1, tramos: { 1: { estado: "pendiente", intentos: 1, chequeos: {}, ultimo_motivo: null } }, next: 1 };
+    writeFileSync(join(dirname(planPath), "state.json"), JSON.stringify(estado));
+    const divergente = cli(planPath, ["--resultado", "DONE", "--segment", "2", "--modo-puerta-ticket"]);
+    assert.equal(divergente.codigo, 2);
+    assert.match(divergente.error, /debe coincidir con segment: 1 del plan/);
+    const valido = cli(planPath, ["--resultado", "DONE", "--segment", "1", "--modo-puerta-ticket", "--json"]);
+    assert.equal(valido.codigo, 0, valido.error + valido.salida);
+  });
+
   test("--resultado no válido sale con 2", () => {
     const r = cli(escribirPlan(plan()), ["--resultado", "QUIZA"]);
     assert.equal(r.codigo, 2);
@@ -624,6 +645,129 @@ describe("A4: cobertura con pending no cierra", () => {
     const inf = revisarCierre(conCobertura(plan({ status: "done" }), FILAS_PENDIENTE), [], { resultado: "DONE" });
     assert.equal(hay(inf, "error", /pending/), true);
     assert.equal(inf.codigo, 1);
+  });
+
+  test("modo puerta ticket omite Coverage pendiente futura y exige solo criterios del tramo activo", () => {
+    const texto = conCobertura(
+      plan({
+        status: "approved",
+        segment: 1,
+        pasos: ["### Segment 1 — Story: actual", "Acceptance:", "- A1: criterio del tramo.", "TODO:", "- [ ] trabajo actual. Check: `node tests/a.mjs`", "### Segment 2 — Story: futuro", "Acceptance:", "- A2: criterio futuro.", "TODO:", "- [ ] trabajo futuro. Check: `node tests/b.mjs`"],
+        criterios: "- A9: no debe reemplazar Acceptance del tramo.",
+        evidencia: ["A1 tramo actual:", "$ node tests/a.mjs", "exit 0"].join("\n"),
+      }),
+      FILAS_PENDIENTE,
+    );
+    const estado = { version: 1, tramos: { 1: { estado: "pendiente", intentos: 1, chequeos: {}, ultimo_motivo: null } }, next: 1 };
+    const inf = revisarCierre(texto, [], { resultado: "DONE", estado, modoPuertaTicket: true });
+    assert.equal(inf.codigo, 0, JSON.stringify(inf.filas));
+    assert.equal(hay(inf, "error", /Coverage/), false);
+    assert.equal(hay(inf, "error", /A2/), false);
+    assert.equal(hay(inf, "error", /A1/), false);
+
+    const planPath = escribirPlan(texto);
+    const estadoPath = join(dirname(planPath), "state.json");
+    const estadoTexto = JSON.stringify(estado);
+    writeFileSync(estadoPath, estadoTexto);
+    const hashAntes = createHash("sha256").update(readFileSync(planPath)).digest("hex");
+    const r = cli(planPath, ["--resultado", "DONE", "--segment", "1", "--modo-puerta-ticket", "--json"]);
+    assert.equal(r.codigo, 0, r.error + r.salida);
+    assert.equal(createHash("sha256").update(readFileSync(planPath)).digest("hex"), hashAntes, "la puerta ticket solo valida; no marca TODO ni status done");
+    assert.equal(readFileSync(estadoPath, "utf8"), estadoTexto, "no cambia el estado persistido");
+  });
+
+  test("modo puerta ticket sí rechaza Coverage pending del criterio activo", () => {
+    const texto = conCobertura(
+      plan({ status: "approved", segment: 1, pasos: ["### Segment 1 — Story: actual", "Acceptance:", "- A1: criterio actual.", "TODO:", "- [ ] trabajo actual. Check: `node tests/a.mjs`"] }),
+      ["| 1 | A1 | pending | segment 1 |", "| 2 | A2 | pending | segment 2 |"],
+    );
+    const estado = { version: 1, tramos: { 1: { estado: "pendiente", intentos: 1, chequeos: {}, ultimo_motivo: null } }, next: 1 };
+    const inf = revisarCierre(texto, [], { resultado: "DONE", estado, modoPuertaTicket: true });
+    assert.equal(inf.codigo, 1);
+    assert.ok(hay(inf, "error", /ítems pending activos en Coverage: 1/));
+  });
+
+  test("Coverage pending sin A# identificado solo por where del tramo activo bloquea", () => {
+    const texto = conCobertura(
+      plan({ status: "approved", segment: 1, pasos: ["### Segment 1 — Story: actual", "Acceptance:", "- A1: criterio actual.", "TODO:", "- [ ] trabajo actual. Check: `node tests/a.mjs`"] }),
+      ["| 1 | — | pending | tramo 1 |", "| 2 | — | pending | segment 2 |"],
+    );
+    const estado = { version: 1, tramos: { 1: { estado: "pendiente", intentos: 1, chequeos: {}, ultimo_motivo: null } }, next: 1 };
+    const inf = revisarCierre(texto, [], { resultado: "DONE", estado, modoPuertaTicket: true });
+    assert.equal(inf.codigo, 1);
+    assert.ok(hay(inf, "error", /ítems pending activos en Coverage: 1/));
+  });
+
+  test("Coverage pending ambiguo sin A# ni ubicación inequívoca bloquea conservadoramente", () => {
+    const texto = conCobertura(
+      plan({ status: "approved", segment: 1, pasos: ["### Segment 1 — Story: actual", "Acceptance:", "- A1: criterio actual.", "TODO:", "- [ ] trabajo actual. Check: `node tests/a.mjs`"] }),
+      ["| 1 | — | pending | revisar después |"],
+    );
+    const estado = { version: 1, tramos: { 1: { estado: "pendiente", intentos: 1, chequeos: {}, ultimo_motivo: null } }, next: 1 };
+    const inf = revisarCierre(texto, [], { resultado: "DONE", estado, modoPuertaTicket: true });
+    assert.equal(inf.codigo, 1);
+    assert.ok(hay(inf, "error", /ítems pending activos en Coverage: 1/));
+  });
+
+  test("modo puerta ticket no omite evidencia faltante del criterio activo", () => {
+    const texto = plan({
+      status: "approved",
+      segment: 1,
+      pasos: ["### Segment 1 — Story: actual", "Acceptance:", "- A1: criterio actual.", "TODO:", "- [ ] trabajo. Check: `node tests/a.mjs`"],
+      criterios: "- A1: criterio global.",
+      evidencia: ["A2:", "$ node otro.mjs", "exit 0"].join("\n"),
+    });
+    const estado = { version: 1, tramos: { 1: { estado: "pendiente", intentos: 1, chequeos: {}, ultimo_motivo: null } }, next: 1 };
+    const inf = revisarCierre(texto, [], { resultado: "DONE", estado, modoPuertaTicket: true });
+    assert.equal(inf.codigo, 1);
+    assert.ok(hay(inf, "error", /A1 sin corrida/));
+  });
+
+  const planTicket = (segment, filas, extra = {}) => conCobertura(
+    plan({ status: "approved", segment, pasos: [`### Segment ${segment} — Story: actual`, "Acceptance:", "- A2: criterio actual.", "TODO:", "- [ ] trabajo. Check: `node tests/a.mjs`"], evidencia: ["A2:", "$ node tests/a.mjs", "exit 0"].join("\n"), ...extra }),
+    filas,
+  );
+  const hecho = { estado: "hecho", intentos: 1, chequeos: {}, ultimo_motivo: null };
+  const puertaTicket = texto => revisarCierre(texto, [], { resultado: "DONE", estado: { version: 1, tramos: { 1: hecho }, next: 2 }, modoPuertaTicket: true });
+
+  test("modo puerta ticket admite listas de tramos solo futuros", () => {
+    for (const donde of ["segments 3, 4 y 5", "tramos 3 e 4", "segment 3, segment 4", "Segments 3 and 4"]) {
+      const inf = puertaTicket(planTicket(2, [`| 1 | A6, A7 | pending | ${donde} |`]));
+      assert.equal(inf.codigo, 0, `${donde}: ${JSON.stringify(inf.filas)}`);
+    }
+  });
+
+  test("modo puerta ticket bloquea tramo pasado, activo, texto libre y rango con A# activo", () => {
+    for (const fila of [
+      "| 1 | — | pending | segment 1 |",
+      "| 1 | — | pending | segments 3 y 2 |",
+      "| 1 | — | pending | segment 3 y lo que falte del actual |",
+      "| 1 | A1–A3 | pending | segment 3 |",
+    ]) {
+      const inf = puertaTicket(planTicket(2, [fila]));
+      assert.ok(hay(inf, "error", /ítems pending activos en Coverage: 1/), `${fila}: ${JSON.stringify(inf.filas)}`);
+    }
+  });
+
+  test("modo puerta ticket: un ítem con una fila futura y otra pasada bloquea", () => {
+    const inf = puertaTicket(planTicket(2, ["| 1 | — | pending | segment 3 |", "| 1 | — | pending | segment 1 |"]));
+    assert.ok(hay(inf, "error", /ítems pending activos en Coverage: 1/), JSON.stringify(inf.filas));
+  });
+
+  test("modo puerta ticket sin A# propios exige los A# fuera de los tramos y no los de otro tramo", () => {
+    const base = evidencia => plan({
+      status: "approved",
+      segment: 1,
+      criterios: "- A1: criterio global.",
+      pasos: ["### Segment 1 — Story: actual", "TODO:", "- [ ] trabajo. Check: `node tests/a.mjs`", "### Segment 2 — Story: futuro", "Acceptance:", "- A2: criterio futuro."],
+      evidencia,
+    });
+    const estado = { version: 1, tramos: {}, next: 1 };
+    const sin = revisarCierre(base(["$ node otro.mjs", "exit 0"].join("\n")), [], { resultado: "DONE", estado, modoPuertaTicket: true });
+    assert.ok(hay(sin, "error", /A1 sin corrida/), JSON.stringify(sin.filas));
+    assert.equal(hay(sin, "error", /A2/), false);
+    const con = revisarCierre(base(["A1:", "$ node tests/a.mjs", "exit 0"].join("\n")), [], { resultado: "DONE", estado, modoPuertaTicket: true });
+    assert.equal(con.codigo, 0, JSON.stringify(con.filas));
   });
 
   test("con cobertura: 1 y sin pending cierra igual que sin el marcador", () => {
