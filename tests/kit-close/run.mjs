@@ -235,6 +235,53 @@ describe("A4: status frente al resultado del builder", () => {
     assert.equal(inf.codigo, 1);
   });
 
+  test("modo puerta ticket acepta DONE con status approved sin cambiar el plan", () => {
+    const texto = plan({ status: "approved", pasos: [] });
+    const estado = { version: 1, tramos: { 1: { estado: "hecho", intentos: 1, chequeos: {}, ultimo_motivo: null } }, next: null };
+    const inf = revisarCierre(texto, [], { resultado: "DONE", estado, modoPuertaTicket: true });
+    assert.ok(hay(inf, "ok", /approved válido para DONE en modo puerta ticket/));
+    assert.equal(inf.codigo, 0);
+    assert.match(texto, /^---\nstatus: approved\n/m, "la validación no simula ni persiste done");
+  });
+
+  test("sin modo puerta ticket, DONE con status approved sigue dando error", () => {
+    const inf = revisarCierre(plan({ status: "approved" }), [], { resultado: "DONE" });
+    assert.ok(hay(inf, "error", /el builder devolvió DONE/));
+    assert.equal(inf.codigo, 1);
+  });
+
+  test("modo puerta ticket undefined por defecto y false conservan el cierre original", () => {
+    for (const opciones of [{ resultado: "DONE" }, { resultado: "DONE", modoPuertaTicket: undefined }, { resultado: "DONE", modoPuertaTicket: false }]) {
+      const inf = revisarCierre(plan({ status: "approved" }), [], opciones);
+      assert.ok(hay(inf, "error", /el builder devolvió DONE/));
+      assert.equal(inf.codigo, 1);
+    }
+  });
+
+  test("modo puerta ticket rechaza valores truthy y falsy no booleanos", () => {
+    for (const modoPuertaTicket of ["ticket", 1, [], {}, "", 0, null]) {
+      assert.throws(
+        () => revisarCierre(plan({ status: "approved" }), [], { resultado: "DONE", modoPuertaTicket }),
+        /modoPuertaTicket debe ser booleano/,
+        `modo inválido ${String(modoPuertaTicket)}`,
+      );
+    }
+  });
+
+  test("modo puerta ticket no acepta estados previos distintos de approved o done", () => {
+    for (const status of ["draft", "in progress", "partial", "cerrado"]) {
+      const inf = revisarCierre(plan({ status }), [], { resultado: "DONE", modoPuertaTicket: true });
+      assert.equal(inf.codigo, 1, `status ${status} no debe cerrar`);
+      assert.ok(hay(inf, "error", /el builder devolvió DONE|status no reconocido/));
+    }
+  });
+
+  test("PAUSED no se acepta como DONE en modo puerta ticket", () => {
+    const inf = revisarCierre(plan({ status: "approved" }), [], { resultado: "PAUSED", modoPuertaTicket: true });
+    assert.equal(inf.codigo, 1);
+    assert.ok(hay(inf, "error", /el builder devolvió PAUSED/));
+  });
+
   test("PAUSED con status done da error", () => {
     const inf = revisarCierre(plan({ status: "done" }), [], { resultado: "PAUSED" });
     assert.ok(hay(inf, "error", /el builder devolvió PAUSED/));
