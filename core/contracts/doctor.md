@@ -16,7 +16,7 @@ Un proyecto con `repos: [a, b]` en su `AGENTS.md` (o la misma línea en el front
 |---|---|---|
 | ROTO | Entrada que no funciona | Un hook o enlace apunta a un script o destino que no existe. Va siempre primero. |
 | EDITADO | Entrada cambiada por la persona | Su valor no coincide con el kit ni con la marca. Nunca se sobrescribe. |
-| SIN VERSIÓN | Instalación sin marca | Hay entradas del proyecto y falta `.claude/flucastr.lock.json`. |
+| SIN VERSIÓN | Instalación sin marca | Hay entradas del proyecto y falta `.flucastr/lock.json` (la antigua `.claude/flucastr.lock.json` cuenta como marca). |
 | FALTANTE | Entrada que no está | La referencia la deja y el proyecto no la tiene. |
 | ACTUALIZABLE | Entrada del kit antigua | Su valor coincide con la marca (la instalación era del kit y el kit cambió). |
 
@@ -24,7 +24,7 @@ Cada hallazgo nombra su herramienta (`FALTANTE     Codex: falta archivo en ~/.co
 
 ## Marca de versión
 
-`install.sh --project` escribe `.claude/flucastr.lock.json` con `{ "version": "<commit corto del kit>", "entradas": { "<id>": "<hash>" } }`. El `id` es `tipo|ruta-normalizada|dato` (en compactación y hook de compactación, el dato es `claude`). El `hash` es el sha256 truncado a 16 hex del valor canónico que dejó la instalación. `tools/uninstall/project.sh` la retira con el resto del proyecto.
+`install.sh --project` escribe `.flucastr/lock.json` (y quita `.claude/flucastr.lock.json` si existe) con `{ "version": "<commit corto del kit>", "entradas": { "<id>": "<hash>" } }`. El `id` es `tipo|ruta-normalizada|dato` (en compactación y hook de compactación, el dato es `claude`). El `hash` es el sha256 truncado a 16 hex del valor canónico que dejó la instalación. `tools/uninstall/project.sh` la retira con el resto del proyecto.
 
 La marca permite distinguir ACTUALIZABLE (el kit cambió) de EDITADO (la persona cambió). Una marca ilegible se reporta como ROTO.
 

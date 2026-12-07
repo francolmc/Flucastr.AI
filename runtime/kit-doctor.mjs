@@ -16,7 +16,9 @@ import { revisarSkillsInstaladas, textoSkillsInstaladas } from "../tools/check/s
 import { HERRAMIENTAS, NOMBRE, carpetaExiste, carpetasDe, herramientaDe, huellasDeArbol, presentesDe, valorCompactacionPi } from "./doctor/herramientas.mjs";
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const MARCA = "flucastr.lock.json";
+// Marca de versión del proyecto (D-15): .flucastr/lock.json. La antigua .claude/flucastr.lock.json se lee si falta la nueva (D-16).
+const MARCA = ".flucastr/lock.json";
+const MARCA_ANTIGUA = ".claude/flucastr.lock.json";
 const TIPOS_PROYECTO = new Set(["deny", "allow-claude", "sandbox-allow", "sandbox-claude", "hook-permisos", "hook-progreso", "hook-termino", "hook-compact", "compactacion", "ajuste"]);
 const TIPOS_GLOBALES = new Set(["archivo", "enlace", "directorio"]);
 // Entradas de Codex y Pi que el doctor compara con la referencia (además de las de Claude Code).
@@ -160,8 +162,10 @@ function leerEntrada({ tipo, ruta, dato }, c) {
   return { valor: norm(estable(hallados), c), faltan };
 }
 
+// Manda la nueva; sin ella, la antigua (sin hallazgo). null si no hay ninguna.
 function leerMarca(dir) {
-  const ruta = path.join(dir, ".claude", MARCA);
+  const nueva = path.join(dir, MARCA);
+  const ruta = existsSync(nueva) ? nueva : path.join(dir, MARCA_ANTIGUA);
   if (!existsSync(ruta)) return null;
   try {
     const m = JSON.parse(readFileSync(ruta, "utf8"));
@@ -352,10 +356,10 @@ export function revisar(dir, esperadas, { global }) {
     if (h.nivel === "OK") okPor[e.herramienta ?? "claude"] += 1;
     else hallazgos.push({ ...h, entrada: e });
   }
-  if (marca === "ilegible") hallazgos.push({ nivel: "ROTO", tipo: "marca", herramienta: "claude", mensaje: `.claude/${MARCA} no es JSON válido` });
+  if (marca === "ilegible") hallazgos.push({ nivel: "ROTO", tipo: "marca", herramienta: "claude", mensaje: `${MARCA} no es JSON válido` });
   if (global && marcaGlobal === "ilegible") hallazgos.push({ nivel: "ROTO", tipo: "marca", herramienta: "claude", mensaje: "~/.flucastr-ai/marca.json no es JSON válido" });
   else if (marca === null && propias.some((e) => (e.herramienta ?? "claude") === "claude" && TIPOS_PROYECTO.has(e.tipo))) {
-    hallazgos.push({ nivel: "SIN VERSIÓN", tipo: "marca", herramienta: "claude", mensaje: `instalación sin versión: falta .claude/${MARCA}` });
+    hallazgos.push({ nivel: "SIN VERSIÓN", tipo: "marca", herramienta: "claude", mensaje: `instalación sin versión: falta ${MARCA}` });
   }
   const ok = Object.values(okPor).reduce((a, b) => a + b, 0);
   return { hallazgos, ok, okPor, marca };
@@ -419,8 +423,7 @@ function marcar(proyecto, manifiesto) {
       // una entrada ilegible queda sin marca; el doctor la reportará
     }
   }
-  mkdirSync(path.join(dir, ".claude"), { recursive: true });
-  writeFileSync(path.join(dir, ".claude", MARCA), `${JSON.stringify({ version: versionKit(), entradas }, null, 2)}\n`);
+  escribirMarca(dir, { version: versionKit(), entradas });
   process.stdout.write(`marca escrita: ${Object.keys(entradas).length} entradas (kit ${versionKit()})\n`);
   return 0;
 }
@@ -590,7 +593,14 @@ function restaurarMarca(dir, id, antigua) {
   if (!actual || actual === "ilegible") return;
   if (antigua && antigua !== "ilegible" && id in antigua.entradas) actual.entradas[id] = antigua.entradas[id];
   else delete actual.entradas[id];
-  writeFileSync(path.join(dir, ".claude", MARCA), `${JSON.stringify({ version: actual.version, entradas: actual.entradas }, null, 2)}\n`);
+  escribirMarca(dir, { version: actual.version, entradas: actual.entradas });
+}
+
+// Escribe la marca nueva y quita la antigua (D-16): queda una sola marca por proyecto.
+function escribirMarca(dir, marca) {
+  mkdirSync(path.dirname(path.join(dir, MARCA)), { recursive: true });
+  writeFileSync(path.join(dir, MARCA), `${JSON.stringify(marca, null, 2)}\n`);
+  rmSync(path.join(dir, MARCA_ANTIGUA), { force: true });
 }
 
 function arreglar(proyecto, secciones, multiple, presentes) {

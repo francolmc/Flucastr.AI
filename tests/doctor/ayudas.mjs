@@ -56,7 +56,7 @@ export function caso({ repos } = {}) {
     instalar(home, path.join(proyecto, r));
   }
   if (!repos) instalar(home, proyecto);
-  return { home, proyecto, ajustes: path.join(proyecto, ".claude", "settings.local.json"), marca: path.join(proyecto, ".claude", "flucastr.lock.json") };
+  return { home, proyecto, ajustes: path.join(proyecto, ".claude", "settings.local.json"), marca: path.join(proyecto, ".flucastr", "lock.json") };
 }
 
 // Corre el doctor con el HOME del caso. Devuelve código, salida y líneas de la salida.

@@ -9,7 +9,7 @@ after(limpiar);
 
 test("A1: instalación sana sale 0 con informe de 40 líneas o menos y siguiente paso", () => {
   const c = caso();
-  assert.ok(existsSync(c.marca), "la instalación escribe la marca .claude/flucastr.lock.json");
+  assert.ok(existsSync(c.marca), "la instalación escribe la marca .flucastr/lock.json");
   const r = doctor(c, [c.proyecto]);
   assert.equal(r.codigo, 0, r.error + r.salida);
   assert.ok(r.lineas.length <= 40, `informe de ${r.lineas.length} líneas`);

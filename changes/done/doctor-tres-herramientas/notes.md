@@ -8,5 +8,5 @@
 - Sin decidir: `install.sh --only` desinstala las otras herramientas (D-05).
 
 ## Next action
-Tramos 4 y 5 aceptados por la persona (2026-12-07). Tras su commit (misma rama, sin PR), escribir el tramo 6 y pedir aprobación.
+Cerrado: la persona aceptó los seis tramos (2026-12-07). Falta su commit, PR a `main` y la prueba en sesión real de las tres herramientas. Luego, el segundo cambio (revisión a fondo de un proyecto).
 Memoria: anotada
