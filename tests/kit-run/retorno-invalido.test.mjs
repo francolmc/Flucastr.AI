@@ -99,16 +99,16 @@ describe("retorno sin línea válida (A2, D-03)", () => {
   test("relanza con la señal retorno_invalido y, con el cupo gastado, queda INVALIDO", () => {
     const r = correr("agotado", "siempre");
     assert.equal(r.status, 1, r.stderr);
-    assert.match(r.stdout, /^INVALIDO: plan=changes\/prueba\/plan\.md; segment=1; detalle=retorno_invalido; log=changes\/prueba\/builder-1-3\.log\n$/);
-    assert.equal(r.prompts.length, 3, "dos relanzamientos y la corrida inicial");
-    assert.equal(r.registro.length, 3);
-    for (const x of r.registro.slice(0, 2)) {
+    assert.match(r.stdout, /^INVALIDO: plan=changes\/prueba\/plan\.md; segment=1; detalle=retorno_invalido; log=changes\/prueba\/builder-1-2\.log\n$/);
+    assert.equal(r.prompts.length, 2, "un relanzamiento y la corrida inicial");
+    assert.equal(r.registro.length, 2);
+    for (const x of r.registro.slice(0, 1)) {
       assert.equal(x.senal, "retorno_invalido");
       assert.equal(x.clase, "tarea");
       assert.equal(x.motivo_relanzamiento, "retorno_invalido");
       assert.equal(x.resultado, "devuelto");
     }
-    const ultimo = r.registro[2];
+    const ultimo = r.registro[1];
     assert.equal(ultimo.terminacion.resultado, "INVALIDO");
     assert.equal(ultimo.clase, "tarea");
     assert.equal(ultimo.senal, "retorno_invalido");

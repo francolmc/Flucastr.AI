@@ -32,6 +32,7 @@ import { claveFalloVerificacion, cola, evidenciaDelTicket, promptBuilder, prompt
 import { ejecutarPuerta, herramientasFaltantes, textoParaBuilder, textoParaRevisor } from "../tools/run/puerta.mjs";
 import { crearResolutoresPerfil } from "../tools/run/profiles.mjs";
 import { medir, registrar } from "../tools/run/registro.mjs";
+import { anteponerInforme, archivosCambiados, diffParaRevisor, escribirRelevo, fotoDelArbol, informeDePrevios, notaDelRetorno } from "../tools/run/relevo.mjs";
 import { causaInterrupcion, causaSandbox, clasificar, esperaEntrada } from "../tools/run/clasificar.mjs";
 import { MAX_RELANZAMIENTOS, PASO_CUATRO, decidir, diagnostico, historial, pasoTresTexto, ultimasLineas } from "../tools/run/escalera.mjs";
 import { decisionesUsadas, handoff } from "../tools/run/handoff.mjs";
@@ -42,7 +43,7 @@ import { anexar, evento, leerEventos } from "../tools/progress/eventos.mjs";
 import { escribirResumen, generarResumen } from "../tools/progress/resumen.mjs";
 import { casillasDelPlan } from "../observability/progress-watch.mjs";
 import { barrer } from "../tools/temporales/barrido.mjs";
-import { problemaDeSkillEjecutar, verificarSello } from "../tools/run/preflight.mjs";
+import { comandoDelTramo, problemaDeEncadenar, problemaDeSkillEjecutar, segmentosDelPlan, verificarSello } from "../tools/run/preflight.mjs";
 
 const RAIZ_KIT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const VIGILANTE = join(RAIZ_KIT, "scripts", "progress-watch.mjs");
@@ -67,6 +68,12 @@ const HERRAMIENTAS = ["codex", "claude", "pi"];
 
 // Último PAUSED de kit run en el plan: el error que se conserva en el segundo intento de un paso 3.
 const ultimoErrorDelPlan = (texto) => texto.split("\n").filter((l) => l.includes("PAUSED (")).at(-1) ?? "";
+
+// Encadenar: el tramo que termina pasa a ser el activo del plan (`segment:`); el resto de la línea no cambia.
+function fijarSegmento(planPath, n) {
+  const texto = readFileSync(planPath, "utf8");
+  writeFileSync(planPath, texto.replace(/^segment: .*$/m, `segment: ${n}`));
+}
 
 
 // Registro de intentos (runs.jsonl). Si no se puede leer, esta corrida cuenta desde cero y avisa.
@@ -225,13 +232,13 @@ async function main() {
   const planPath = resolve(raiz, a.plan);
   if (!existsSync(planPath)) uso(`no existe el plan ${a.plan}`);
   const planRel = a.plan;
-  const texto0 = readFileSync(planPath, "utf8");
+  let texto0 = readFileSync(planPath, "utf8");
   const fm = frontmatter(texto0);
   if (fm.status !== "approved") {
     console.error(`error: el plan está en status «${fm.status ?? "?"}»; solo se ejecuta con «approved»`);
     process.exit(2);
   }
-  const tramo = fm.segment;
+  let tramo = fm.segment;
   const continuidad = fm.continuity === "continuous";
   // R05 (D-01): con `tickets/` junto al plan, el builder recibe solo tickets/ticket-<n>.md (n = segment, o 1). Sin la carpeta, no cambia nada.
   const archivoTicket = `ticket-${tramo ?? 1}.md`;
@@ -241,8 +248,16 @@ async function main() {
     console.error(`error: falta ${ticketRel} (la carpeta tickets/ existe junto a ${planRel})`);
     process.exit(2);
   }
+  // Encadenar (`encadenar: si`): sus requisitos salen antes de tocar el plan; el tramo final es el de mayor número.
+  const encadenar = fm.encadenar === "si";
+  const problemaEncadenar = problemaDeEncadenar({ texto: texto0, dir: dirname(planPath), fm });
+  if (problemaEncadenar) {
+    console.error(`error: ${problemaEncadenar}`);
+    process.exit(2);
+  }
+  const ultimoTramo = encadenar ? Math.max(...segmentosDelPlan(texto0)) : null;
   const verificacion = comandoVerificacion(texto0);
-  const pieza = tramo ? `segment=${tramo}; ` : "";
+  let pieza = tramo ? `segment=${tramo}; ` : "";
   const veredictoOut = (linea) => console.log(linea);
 
   // Preflight: si el mapeo no se puede resolver (p. ej. models.json sin el agente o un nivel inválido), sale antes de tocar el plan.
@@ -279,7 +294,7 @@ async function main() {
   let gastadoMs = h.ms;
   // --paso 3 (D-03): aprobación de la persona para el nivel superior, una sola vez, tras la escalera agotada.
   // No vale con Pi (sin modelo superior) ni tras un paso 3 que ya falló por tarea.
-  const pasoTres = a.paso === 3;
+  let pasoTres = a.paso === 3;
   if (pasoTres) {
     if (!(h.usados >= MAX_RELANZAMIENTOS && h.fallasTarea >= 1 && !h.pasoTresTarea)) {
       console.error(`error: --paso 3 solo vale con la escalera de ${planRel} agotada (${h.usados} relanzamientos y ${h.fallasTarea} fallas de tarea en runs.jsonl) y sin paso 3 previo`);
@@ -311,19 +326,23 @@ async function main() {
   // El paso 3 cuenta como un relanzamiento más (D-03); su builder corre en el nivel superior (ver más abajo).
   if (pasoTres) relanzamientos++;
   let fallosVerificacion = new Set();
-  let prompt = promptBuilder(planRel, tramo, null, ticketRel);
+  // Relevo (tramo > 1): el informe de los tramos anteriores va delante del prompt; sin tramos previos no cambia nada.
+  const conInforme = (p) => anteponerInforme(p, informeDePrevios(dirname(planPath), tramo, texto0));
+  let prompt = conInforme(promptBuilder(planRel, tramo, null, ticketRel));
   if (pasoTres) {
     // Paso 3: conserva el último error del plan y añade el handoff (con el diff del intento anterior).
     const ultimo = ultimoErrorDelPlan(texto0);
-    prompt = promptBuilder(planRel, tramo, `${ultimo}\n\n${textoHandoff({ planPath, raiz, error: ultimo })}`, ticketRel);
+    prompt = conInforme(promptBuilder(planRel, tramo, `${ultimo}\n\n${textoHandoff({ planPath, raiz, error: ultimo })}`, ticketRel));
   }
   let final = null;
   // Intento en curso: se completa a medida que corre el builder, la verificación y el revisor.
   let intento = null;
   // Tras cada registro, state.json y handoff.md se reconstruyen desde runs.jsonl (R03).
-  const volcarIntento = () => { if (intento !== null) { registrar(rutaRegistro, intento); escribirEstado(planPath, texto0); intento = null; } };
+  const volcarIntento = () => { if (intento !== null) { registrar(rutaRegistro, intento); escribirEstado(planPath, texto0); escribirRelevo(planPath, texto0); intento = null; } };
+  // Huella del árbol antes del builder: con la de después da los archivos del intento (no se guarda en runs.jsonl).
+  let fotoAntes = null;
   // Intento nuevo: clase null, paso en curso (0 al empezar; un relanzamiento por infraestructura no lo avanza) y resuelto_por null hasta una línea DONE.
-  const nuevoIntento = () => ({ ruta: "completa", plan: planRel, tramo: tramo ? Number(tramo) : null, fecha: new Date().toISOString(), herramienta: a.herramienta, comando: comandoBuilder, builder_modelo: builderModelo, builder_log: null, builder_cola: null, builder_ms: null, minutos: null, modelo: null, esfuerzo: null, reason: null, intento: relanzamientos + 1, verify_ms: null, revisor_ms: null, resultado: null, motivo_relanzamiento: null, relanzamientos, huella_inicio: fingerprintTree(raiz), huella_fin: null, puerta: null, puerta_ms: null, puerta_a: null, clase: null, senal: null, causa: null, comando_pendiente: null, paso: pasoActual, resuelto_por: null });
+  const nuevoIntento = () => ({ ruta: "completa", plan: planRel, tramo: tramo ? Number(tramo) : null, fecha: new Date().toISOString(), herramienta: a.herramienta, comando: comandoBuilder, builder_modelo: builderModelo, builder_log: null, builder_cola: null, builder_ms: null, minutos: null, modelo: null, esfuerzo: null, reason: null, nota: null, archivos: null, intento: relanzamientos + 1, verify_ms: null, revisor_ms: null, resultado: null, motivo_relanzamiento: null, relanzamientos, huella_inicio: fingerprintTree(raiz), huella_fin: null, puerta: null, puerta_ms: null, puerta_a: null, clase: null, senal: null, causa: null, comando_pendiente: null, paso: pasoActual, resuelto_por: null });
   // Falla de tarea (verificación, puerta o revisor): la primera relanza con handoff (paso 1); sin cupo se agota con
   // las opciones del paso 3 (o del paso 4 tras un paso 3). Devuelve true si relanza.
   const fallaTarea = ({ cuerpo, motivoRelanzamiento, motivo, msg, senal }) => {
@@ -334,7 +353,7 @@ async function main() {
       intento.motivo_relanzamiento = motivoRelanzamiento;
       relanzamientos++;
       pasoActual = d.paso;
-      prompt = promptBuilder(planRel, tramo, `${cuerpo}${resumenParaRelanzar(planPath)}\n\n${textoHandoff({ planPath, raiz, error: cuerpo })}`, ticketRel);
+      prompt = conInforme(promptBuilder(planRel, tramo, `${cuerpo}${resumenParaRelanzar(planPath)}\n\n${textoHandoff({ planPath, raiz, error: cuerpo })}`, ticketRel));
       return true;
     }
     final = { pausa: true, motivo, msg: a.sinReintentos ? `${msg}; modo sin reintentos: se pausa sin relanzar ni subir de modelo` : `escalera agotada: ${msg}. ${pasoTres ? PASO_CUATRO : pasoTresTexto(politica.escalada, a.herramienta)}`, clase: "tarea", senal };
@@ -397,6 +416,7 @@ async function main() {
         vigilar: vigilarBuilder,
       });
       // Paso 3: el builder corre en el nivel superior. La copia de FLUCASTR_MODELOS vive solo durante esa corrida; el revisor no la ve.
+      fotoAntes = fotoDelArbol(raiz);
       const cm = await medirAsync(() => (pasoTres
         ? conNivelSuperior(RAIZ_KIT, async () => {
           intento.builder_modelo = etiquetaBuilder(a.herramienta);
@@ -413,6 +433,9 @@ async function main() {
       intento.minutos = Number.isFinite(c.elapsedMs) ? c.elapsedMs / 60000 : null;
       [intento.modelo, intento.esfuerzo = null] = intento.builder_modelo.split(":");
       intento.reason = razonDelRetorno(c.stdout ?? "");
+      intento.nota = notaDelRetorno(c.stdout ?? "");
+      const fotoDespues = fotoDelArbol(raiz);
+      intento.archivos = fotoAntes && fotoDespues ? archivosCambiados(fotoAntes, fotoDespues) : null;
       gastadoMs += builderMs;
       intento.huella_fin = fingerprintTree(raiz);
       // Bitácora (D-09): la salida completa va al log del intento; el registro guarda solo la cola y la ruta.
@@ -467,7 +490,7 @@ async function main() {
           fallasTarea++;
           pasoActual = 1;
           const motivoTexto = `El builder devolvió «${primera.slice(0, 200) || "(vacío)"}», no la línea DONE, PAUSED o el JSON de una línea. Responde con la línea de retorno como primera línea.`;
-          prompt = promptBuilder(planRel, tramo, `${motivoTexto}${resumenParaRelanzar(planPath)}\n\n${textoHandoff({ planPath, raiz, error: motivoTexto })}`, ticketRel);
+          prompt = conInforme(promptBuilder(planRel, tramo, `${motivoTexto}${resumenParaRelanzar(planPath)}\n\n${textoHandoff({ planPath, raiz, error: motivoTexto })}`, ticketRel));
           continue;
         }
         final = { pausa: true, invalido: true, motivo: "access", msg: msgInvalido, clase: "tarea", senal: "retorno_invalido", log: intento.builder_log };
@@ -475,10 +498,15 @@ async function main() {
       }
 
       console.error("kit-run: verificación");
+      // Tramo no final (encadenar): corre su Segment verification; el tramo final corre la Verification completa.
+      const tramoNoFinal = encadenar && Number(tramo) !== ultimoTramo;
       // Verificación: el comando del plan (sección ## Verification) en la raíz; KIT_RUN_VERIFY lo reemplaza por un ejecutable.
-      const vm = medir(() => process.env.KIT_RUN_VERIFY
-        ? correr({ exe: process.env.KIT_RUN_VERIFY, args: [] }, null, raiz, false, topeMs("VERIFY"))
-        : correr({ exe: verificacion }, null, raiz, true, topeMs("VERIFY")));
+      const vm = medir(() => {
+        if (tramoNoFinal) return correr({ exe: comandoDelTramo({ texto: texto0, dir: dirname(planPath), n: Number(tramo) }) }, null, raiz, true, topeMs("VERIFY"));
+        return process.env.KIT_RUN_VERIFY
+          ? correr({ exe: process.env.KIT_RUN_VERIFY, args: [] }, null, raiz, false, topeMs("VERIFY"))
+          : correr({ exe: verificacion }, null, raiz, true, topeMs("VERIFY"));
+      });
       const v = vm.valor;
       if (porTope(v)) { corte = true; bloqueoCorte(); }
       intento.verify_ms = vm.ms;
@@ -525,6 +553,39 @@ async function main() {
         break;
       }
 
+      if (tramoNoFinal) {
+        // Tramo no final (encadenar): queda DONE en el registro (la puerta del siguiente lo exige en state.json) y el siguiente
+        // arranca en un builder nuevo, con cupos y tope propios. El revisor corre solo al final.
+        intento.resultado = "DONE";
+        intento.resuelto_por = intento.paso;
+        registrarTermino(rutaRegistro, intento, "DONE", {});
+        intento = null;
+        escribirEstado(planPath, texto0);
+        escribirRelevo(planPath, texto0);
+        const siguiente = Number(tramo) + 1;
+        fijarSegmento(planPath, siguiente);
+        tramo = String(siguiente);
+        pieza = `segment=${tramo}; `;
+        texto0 = readFileSync(planPath, "utf8");
+        // El sello se verifica antes de lanzar el tramo siguiente (A5): si el plan cambió, no hay builder; queda partial con segment: N+1.
+        const selloSiguiente = verificarSello(planPath);
+        if (selloSiguiente.estado === "distinto") {
+          final = { pausa: true, motivo: "sello", msg: `el plan cambió después de sellarse antes del tramo ${tramo} (sellado ${selloSiguiente.sellado}, ahora ${selloSiguiente.actual}); mostrar el cambio a la persona y volver a sellar`, clase: "decision", senal: "sello" };
+          break;
+        }
+        fijarEstado(planPath, "approved");
+        console.error(`kit-run: tramo ${tramo} (builder nuevo)`);
+        relanzamientos = 0;
+        fallasTarea = 0;
+        // `--paso 3` vale solo para el tramo pedido: el siguiente arranca en el nivel normal y con paso 0 (A4).
+        pasoTres = false;
+        pasoActual = 0;
+        gastadoMs = 0;
+        fallosVerificacion = new Set();
+        prompt = conInforme(promptBuilder(planRel, tramo, null, ticketRel));
+        continue;
+      }
+
       console.error("kit-run: revisión (solo lectura)");
       const diff = correr({ exe: "git", args: ["diff", "HEAD"] }, null, raiz).stdout;
       const antes = fingerprintTree(raiz);
@@ -535,7 +596,7 @@ async function main() {
       // Revisor en solo lectura. Si muere por infraestructura se repite solo el revisor, con el mismo modelo y el contador compartido (D3); no se relanza al builder.
       const revisar = () => {
         for (;;) {
-          const rm = medir(() => correr(comando("REVIEWER", a.herramienta, raiz, schemaPath), promptRevisor(planRel, diff.slice(0, 60000), ESQUEMA_VEREDICTO, textoParaRevisor(puerta), decisionesRel, evidenciaRel), raiz, false, topeMs("REVIEWER")));
+          const rm = medir(() => correr(comando("REVIEWER", a.herramienta, raiz, schemaPath), promptRevisor(planRel, diffParaRevisor(diff, { encadenar }), ESQUEMA_VEREDICTO, textoParaRevisor(puerta), decisionesRel, evidenciaRel), raiz, false, topeMs("REVIEWER")));
           const r = rm.valor;
           if (porTope(r)) { corte = true; bloqueoCorte(); }
           intento.revisor_ms = rm.ms;
@@ -592,6 +653,7 @@ async function main() {
     intento = null;
   }
   escribirEstado(planPath, texto0);
+  escribirRelevo(planPath, texto0);
   cerrarProgreso({ planPath, herramienta: a.herramienta, raiz, desde: inicioPrimera ?? Date.now(), resultado: final.aprobado ? "DONE" : "PAUSED", motivo: final.motivo, corte: corte && !final.aprobado, nombre: planRel });
   // Corte por pegado: nota con lo hecho, la primera casilla pendiente y la causa. Las casillas no se tocan.
   if (final.pegado) {

@@ -7,7 +7,9 @@ import { frontmatter } from "../run/plan.mjs";
 // Ejecutables que el parser acepta al inicio de la comprobación; la política se aplica después.
 const EJECUTABLES = ["node", "npm", "npx", "pnpm", "yarn", "grep", "ls", "cat", "wc", "diff", "cmp", "test", "git", "bash"];
 
-const RE_HISTORIA = /^- (A\d+):\s*(.*?);\s*check with\s+(.*?);\s*expect\s+(.*?)\.?\s*$/;
+// `check` y `check with` valen igual; `expect` termina antes de `Falla antes:` (si la línea lo declara).
+const RE_HISTORIA = /^- (A\d+):\s*(.*?);\s*check(?: with)?\s+(.*?);\s*expect\s+(.*?)\.?\s*(?:Falla antes:.*)?$/;
+const RE_CHECK = /;\s*check(?: with)?\s/;
 const RE_A = /^- (A\d+):\s*(.*)$/;
 const RE_TABLA_TITULO = /^## (Aceptación|Acceptance)\s*$/;
 const CABECERA_ID = /^id$/i;
@@ -103,7 +105,7 @@ function criteriosHistoria(lineas) {
       continue;
     }
     const a = linea.match(RE_A);
-    if (a && linea.includes("check with")) {
+    if (a && RE_CHECK.test(linea)) {
       const m = linea.match(RE_HISTORIA);
       if (m) {
         filas.push({ id: m[1], resultado: m[2], comprobacion: m[3], esperado: m[4], formato: "historia", segmento });
@@ -111,7 +113,7 @@ function criteriosHistoria(lineas) {
         filas.push({
           id: a[1],
           resultado: a[2].split(";")[0].trim(),
-          comprobacion: linea.split("check with")[1]?.trim() ?? null,
+          comprobacion: linea.match(/;\s*check(?: with)?\s+(.*)$/)?.[1]?.trim() ?? null,
           esperado: null,
           formato: "historia",
           segmento,

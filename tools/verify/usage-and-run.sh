@@ -7,6 +7,7 @@ echo "ok 12: pruebas del medidor pasaron sobre los fixtures"
 fi
 if paso 13 "kit run: arnés con builder, verify y revisor simulados"; then
 node tests/kit-run/run.mjs || fallo "13: pruebas de kit run (scripts/kit-run.mjs) no pasaron"
+node --test tests/kit-run/*.test.mjs || fallo "13: pruebas de kit run (tests/kit-run/*.test.mjs, incluido el encadenado) no pasaron"
 node --test tests/kit-run/lanzador.test.mjs || fallo "13: pruebas del lanzador (tests/kit-run/lanzador.test.mjs) no pasaron"
 node --test tests/escalera/*.test.mjs || fallo "13: pruebas de la escalera de recuperación (tests/escalera) no pasaron"
 echo "ok 13: pruebas de kit run, del lanzador y de la escalera pasaron con los CLIs simulados"
@@ -28,6 +29,7 @@ echo "ok 15: pruebas del progreso en vivo pasaron sobre los fixtures"
 fi
 if paso 16 "kit-check: pruebas de scripts/kit-check.mjs sobre fixtures sintéticos"; then
 node tests/kit-check/run.mjs || fallo "16: pruebas de kit-check (scripts/kit-check.mjs) no pasaron"
+node --test tests/kit-check/*.test.mjs || fallo "16: pruebas de kit-check (tests/kit-check/*.test.mjs, incluido el parser de A#) no pasaron"
 echo "ok 16: pruebas de kit-check pasaron sobre los fixtures"
 
 # 17. kit-scope: scripts/kit-scope.mjs sobre fixtures de alcance y cambios (A1 de la historia de kit-scope-close)

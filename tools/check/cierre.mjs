@@ -121,6 +121,20 @@ function lineasDeSegmento(lineas, segmento) {
   return lineas.slice(inicio, fin);
 }
 
+// Líneas del plan de los tramos 1..n: las que no están en un bloque «### Segment» (Acceptance global, Coverage…)
+// y las de los bloques con N ≤ n; los bloques de tramos posteriores se omiten.
+function lineasHasta(lineas, n) {
+  const out = [];
+  let omitir = false;
+  for (const l of lineas) {
+    const m = l.match(/^### Segment (\d+)/);
+    if (m) omitir = Number(m[1]) > n;
+    else if (/^## \S/.test(l)) omitir = false;
+    if (!omitir) out.push(l);
+  }
+  return out;
+}
+
 // «segment 4», «segments 2, 3 y 4», «tramos 2 e 3»: la celda entera es una lista de tramos, sin más texto.
 const RE_LISTA_TRAMOS = /^(?:segments?|tramos?)\s*\d+(?:\s*(?:,|\by\b|\be\b|\band\b)\s*(?:(?:segments?|tramos?)\s*)?\d+)*$/i;
 
@@ -210,20 +224,29 @@ function tramosPendientes(estado, textoPlan, segmento, resultado) {
 // En ese modo, sin `estado` no se cuentan casillas y los tramos anteriores cuentan como no hechos; `evidenciaTicket`
 // (texto de tickets/evidencia-<n>.md) es evidencia además de la sección Evidence del plan.
 // Devuelve el informe común (tools/check/informe.mjs). Lanza si `resultado` no es válido.
-export function revisarCierre(textoPlan, tramos = [], { resultado, estado, modoPuertaTicket = false, evidenciaTicket = "" } = {}) {
+export function revisarCierre(textoPlan, tramos = [], { resultado, estado, modoPuertaTicket = false, modoPuertaTramo = false, tramoActivo, evidenciaTicket = "" } = {}) {
   if (typeof modoPuertaTicket !== "boolean") throw new Error("modoPuertaTicket debe ser booleano");
+  if (typeof modoPuertaTramo !== "boolean") throw new Error("modoPuertaTramo debe ser booleano");
+  if (modoPuertaTramo && (modoPuertaTicket || !Number.isInteger(tramoActivo) || tramoActivo < 1)) {
+    throw new Error("modoPuertaTramo requiere tramoActivo entero ≥ 1 y sin modoPuertaTicket");
+  }
   if (resultado !== undefined && !RESULTADOS.includes(resultado)) throw new Error(`resultado no válido: ${resultado}`);
   const fm = frontmatter(textoPlan);
   // Plan con formato v1 (sin `status:`): no hay contrato de estado que comparar; no verificable global.
   if (fm.status === undefined) {
     return crearInforme([{ nivel: "no_verificable", elemento: "status", mensaje: "plan sin `status:` (formato v1): cierre no verificable" }]);
   }
-  const segmento = /^\d+$/.test(fm.segment ?? "") ? Number(fm.segment) : undefined;
+  // Con modoPuertaTramo, el tramo activo es el de la llamada (`--segment N`), no el `segment:` del plan.
+  const segmento = modoPuertaTramo ? tramoActivo : (/^\d+$/.test(fm.segment ?? "") ? Number(fm.segment) : undefined);
   const fuentes = fuentesDe(textoPlan, tramos, segmento);
+  // Modo tramo: el plan y los tramos se miran hasta el activo (N); lo posterior no bloquea.
+  const acotado = modoPuertaTicket || modoPuertaTramo;
   const fuentesDeTrabajo = modoPuertaTicket
     ? [{ ...fuentes[0], lineas: lineasDeSegmento(fuentes[0].lineas, segmento) }, ...fuentes.slice(1)]
-    : fuentes;
-  let idsExigidos = idsDeCriterios(modoPuertaTicket ? fuentesDeTrabajo : fuentes);
+    : modoPuertaTramo
+      ? [{ ...fuentes[0], lineas: lineasHasta(fuentes[0].lineas, segmento) }, ...fuentes.slice(1)]
+      : fuentes;
+  let idsExigidos = idsDeCriterios(acotado ? fuentesDeTrabajo : fuentes);
   // Un tramo sin A# propios no queda sin criterios: se exigen los que el plan declara fuera de los tramos.
   if (modoPuertaTicket && idsExigidos.length === 0) {
     idsExigidos = idsDeCriterios([{ ...fuentes[0], lineas: fueraDeSegmentos(fuentes[0].lineas) }]);
@@ -232,7 +255,7 @@ export function revisarCierre(textoPlan, tramos = [], { resultado, estado, modoP
 
   // Coverage futuro no bloquea la revisión intermedia; un pending ligado al tramo activo sí.
   const { pendientes: pendientesCobertura } = analizarCobertura(textoPlan);
-  const pendientesActivos = modoPuertaTicket
+  const pendientesActivos = acotado
     ? pendientesCoverageActivos(textoPlan, segmento, new Set(idsExigidos))
     : pendientesCobertura;
   if (pendientesActivos.length > 0) {
@@ -252,7 +275,9 @@ export function revisarCierre(textoPlan, tramos = [], { resultado, estado, modoP
   if (estadoUsado) {
     const n = tramosPendientes(estadoUsado, textoPlan, segmento, resultado);
     if (n > 0) filas.push({ nivel: "error", elemento: "tramos", mensaje: `${n} tramos pendientes en state.json` });
-  } else if (pendientes > 0) {
+  }
+  // Modo tramo: una casilla sin marcar de los tramos 1..N bloquea aunque state.json dé el tramo por hecho.
+  if (pendientes > 0 && (!estadoUsado || modoPuertaTramo)) {
     filas.push({ nivel: "error", elemento: "casillas", mensaje: `${pendientes} casillas pendientes (contador canónico)` });
   }
 

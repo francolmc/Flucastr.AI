@@ -70,6 +70,7 @@ Also write `changes/<name>/decisions.md` and `notes.md` (`references/records.md`
 - At most 8 KB and 3 segments per plan; `review-plan` enforces both. Beyond that, the rest stays `pending` in the same plan (`core/skills/plan-change/references/cobertura.md`). A line `Excepción de tamaño: <reason>` with a non-empty reason raises the cap to 12 KB.
 - Two changes in one request: ask the user their order before writing.
 - Verify only what you touch and its direct dependents: for each A#, the happy path and that criterion's edges.
+- Explore until scope, each tramo, and each task are clear: fill each tramo's `Context`, `Edge cases`, `Contracts to keep`, `Concrete example of the expected result`, and `Do not touch`, and leave `Open questions:` empty. With `tramo-listo: 1`, `review-plan` checks this. Ask behavior questions before approval, never inside the plan; deliver complete tramos only.
 
 ## References
 

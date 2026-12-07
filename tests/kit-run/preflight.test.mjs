@@ -99,6 +99,33 @@ ${evidencia}
     writeFileSync(join(dir, "tramo-1.md"), "### Segment 1 — Story: x\nFiles: `a.txt`, `b.txt`\n");
     assert.equal(verificarSello(ruta).estado, "distinto");
   });
+
+  test("marcar casillas no cambia el sello; editar el texto de un paso sí", () => {
+    const dir = join(tmp, "sello-casillas");
+    mkdirSync(dir);
+    const ruta = join(dir, "plan.md");
+    writeFileSync(ruta, plan());
+    sellarPlan(ruta);
+    assert.equal(verificarSello(ruta).estado, "ok");
+
+    writeFileSync(ruta, readFileSync(ruta, "utf8").replace("- [ ] paso", "- [x] paso"));
+    assert.equal(verificarSello(ruta).estado, "ok");
+
+    writeFileSync(ruta, readFileSync(ruta, "utf8").replace("- [x] paso", "- [ ] paso dos"));
+    assert.equal(verificarSello(ruta).estado, "distinto");
+  });
+
+  test("marcar casillas en tramo-N.md tampoco cambia el sello", () => {
+    const dir = join(tmp, "sello-tramo-casillas");
+    mkdirSync(dir);
+    const ruta = join(dir, "plan.md");
+    writeFileSync(ruta, plan());
+    const tramo = join(dir, "tramo-1.md");
+    writeFileSync(tramo, "### Segment 1 — Story: x\n- [ ] 1.1 Haz algo. Check: `x`; expect pass (A1).\n");
+    sellarPlan(ruta);
+    writeFileSync(tramo, readFileSync(tramo, "utf8").replace("- [ ]", "- [x]"));
+    assert.equal(verificarSello(ruta).estado, "ok");
+  });
 });
 
 describe("C: estado del repositorio", () => {
