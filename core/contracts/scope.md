@@ -15,4 +15,4 @@
 - `core/agents/builder.md`, “Rules”: “Never commit, push, open a PR, merge, or deploy. Do not commit between segments.”
 - `core/agents/builder.md`, “Rules”: “Never read or print `.env`, keys, or credentials; `.env.example` is allowed.”
 - `core/agents/builder.md`, “Rules”: “Ask no questions and call no other agents; if a choice changes the result, return `blocked`, never guess.”
-- `core/skills/execute-plan/SKILL.md`, “Before starting”: “Set `status: in progress`. Set `done` only when `verify` (or the segment check) passed; `partial` only with a `blocked` return. Closing belongs to the planner.”
+- `core/skills/execute-plan/SKILL.md`, “Before starting”: “Set `status: in progress`. `done` only after active work, evidence, and check pass; not from harness checkboxes. `partial` only with `blocked`. Closing belongs to the planner.”

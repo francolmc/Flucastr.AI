@@ -509,9 +509,16 @@ async function main() {
         break;
       }
 
-      // Puerta mecánica: si bloquea, no hay revisor; el builder recibe la lista exacta y el mismo contador de relanzamientos.
+      // kit-close comprueba la coherencia de DONE y marca TODO del tramo. Solo el runtime presenta ese estado
+      // provisional, después de Verification; lo restaura antes de seguir y solo lo deja al final tras revisión APPROVED.
+      fijarEstado(planPath, "done");
       console.error("kit-run: puerta mecánica");
-      const pm = medir(() => ejecutarPuerta({ planPath, raiz, tramo }));
+      let pm;
+      try {
+        pm = medir(() => ejecutarPuerta({ planPath, raiz, tramo }));
+      } finally {
+        fijarEstado(planPath, "approved");
+      }
       const puerta = pm.valor;
       intento.puerta = puerta.estado;
       intento.puerta_ms = pm.ms;

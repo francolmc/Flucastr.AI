@@ -39,6 +39,20 @@ assert.ok(!skill.includes('mark `- [x]`') && !builder.includes('check steps off'
   'A1: ni la skill ni el builder piden marcar casillas (state.json lleva el avance, D-03)');
 assert.ok(skill.includes('the harness records progress in `state.json`') && builder.includes('never tick steps off'),
   'A1: el builder no marca pasos; el harness registra el avance en state.json (D-07)');
+assert.ok(skill.includes('Plan: status/repos/checks')
+  && skill.includes('`kit run` gates approval')
+  && skill.includes('uses repo root')
+  && skill.includes('runs Verification/gate, owns status')
+  && skill.includes('others guarantee none')
+  && skill.includes('Ticket limits to work/Scope')
+  && skill.includes('not approval/repos/verification/status'),
+'A1: las fuentes de aprobación, repositorios y verificación son explícitas y no se presumen para otros lanzadores');
+assert.ok(skill.includes('Ticket limits to work/Scope')
+  && skill.includes('not approval/repos/verification/status'),
+'A1: ticket y plan tienen fuentes y límites explícitos');
+assert.ok(skill.includes('not from harness checkboxes')
+  && builder.includes('Follow the `execute-plan` skill, the sole procedure.'),
+'A2: done depende del trabajo y comprobación del tramo, no de casillas pendientes del harness');
 assert.ok(!skill.includes('rewrite `notes.md`') && !builder.includes('rewrite `notes.md`'),
   'A1: ni la skill ni el builder reescriben notes.md (lo genera el harness)');
 assert.match(skill, /If a step has no explicit check, leave it unchecked[\s\S]*?If interrupted or incomplete, leave it unchecked/,

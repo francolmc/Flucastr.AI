@@ -26,7 +26,7 @@ const correspondences = [
   {
     contract: 'core/contracts/scope.md',
     source: 'core/agents/builder.md',
-    quote: 'In the plan, edit only `status`, *Evidence*, and *Notes*; never tick steps off or edit *Scope* or *Acceptance*.',
+    quote: 'In the plan, edit only `status`, *Evidence*, and *Notes*; never tick steps off or edit *Scope* or *Acceptance*.'
   },
   {
     contract: 'core/contracts/scope.md',
@@ -71,7 +71,7 @@ const correspondences = [
   {
     contract: 'core/contracts/scope.md',
     source: 'core/skills/execute-plan/SKILL.md',
-    quote: 'Set `status: in progress`. Set `done` only when `verify` (or the segment check) passed; `partial` only with a `blocked` return. Closing belongs to the planner.',
+    quote: 'Set `status: in progress`. `done` only after active work, evidence, and check pass; not from harness checkboxes. `partial` only with `blocked`. Closing belongs to the planner.'
   },
   {
     contract: 'core/contracts/states.md',
@@ -90,18 +90,18 @@ const correspondences = [
   },
   {
     contract: 'core/contracts/states.md',
-    source: 'core/skills/execute-plan/SKILL.md',
-    quote: 'Set `status: in progress`. Set `done` only when `verify` (or the segment check) passed; `partial` only with a `blocked` return. Closing belongs to the planner.',
-  },
-  {
-    contract: 'core/contracts/states.md',
     source: 'core/skills/plan-change/references/rules.md',
     quote: '`done`: the builder sets it when `verify` passes. In a plan with segments, `done` means “segment completed and its verification passed”; the planner sets it back to `approved` with `segment: N+1` and, after the final segment, completes the full `verify`.',
   },
   {
     contract: 'core/contracts/states.md',
+    source: 'core/skills/execute-plan/SKILL.md',
+    quote: 'Set `status: in progress`. `done` only after active work, evidence, and check pass; not from harness checkboxes. `partial` only with `blocked`. Closing belongs to the planner.'
+  },
+  {
+    contract: 'core/contracts/states.md',
     source: 'core/skills/execute-plan/references/detalle.md',
-    quote: 'By default an execution ends when the active segment is complete.',
+    quote: 'By default an execution ends when the active segment is complete: its work, evidence, and declared segment check must be complete; do not wait for the harness to update TODO checkboxes and do not treat checkboxes as evidence.',
   },
   {
     contract: 'core/contracts/states.md',
