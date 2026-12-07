@@ -62,7 +62,8 @@ function bloquesDeEvidencia(lineas) {
   let actual = null;
   for (const l of lineas) {
     if (RE_CMD.test(l)) {
-      actual = { cmd: l.replace(RE_CMD, "").trim(), texto: `${cabecera}\n${l}`, exit: null };
+      // `etiqueta`: cabecera y prefijo `etiqueta: ` de la línea de comando (A9: una etiqueta ajena no cubre el criterio).
+      actual = { cmd: l.replace(RE_CMD, "").trim(), texto: `${cabecera}\n${l}`, etiqueta: `${cabecera}\n${l.slice(0, l.indexOf("$"))}`, exit: null };
       bloques.push(actual);
       cabecera = "";
       continue;
@@ -149,6 +150,30 @@ function idsDeCriterios(fuentes) {
       .filter(Boolean)
       .map(m => m[1] ?? m[2]),
   )];
+}
+
+// Comandos que cada criterio declara con `check with `<cmd>`` (A9, solo modo ticket). Las líneas de criterio con la
+// marca sin comando entre acentos graves van a `sinComando` y fallan cerrado.
+function comandosDeclarados(fuentes) {
+  const comandos = new Map();
+  const sinComando = new Set();
+  for (const f of fuentes) {
+    const lineas = fueraDe(f.lineas, [RE_EVIDENCIA, RE_NOTAS]);
+    lineas.forEach((linea, i) => {
+      const m = linea.match(RE_CRITERIO);
+      if (!m) return;
+      const id = m[1] ?? m[2];
+      let bloque = linea;
+      for (let j = i + 1; j < lineas.length && /^\s{2,}\S/.test(lineas[j]); j++) bloque += ` ${lineas[j].trim()}`;
+      const marcas = bloque.match(/check with/gi)?.length ?? 0;
+      const cmds = [...bloque.matchAll(/check with `([^`]+)`/gi)].map(x => x[1].trim());
+      if (marcas !== cmds.length || cmds.some(c => c === "")) sinComando.add(id);
+      if (cmds.length === 0) return;
+      if (!comandos.has(id)) comandos.set(id, new Set());
+      for (const c of cmds) comandos.get(id).add(c);
+    });
+  }
+  return { comandos, sinComando };
 }
 
 // Líneas del plan que no pertenecen a ningún bloque «### Segment N» (Acceptance global).
@@ -266,7 +291,26 @@ export function revisarCierre(textoPlan, tramos = [], { resultado, estado, modoP
       }
     }
 
+    // Modo ticket (A9): un criterio con `check with` solo queda cubierto por su comando exacto con exit 0, con o sin etiqueta.
+    const declarados = modoPuertaTicket
+      ? comandosDeclarados([...fuentesDeTrabajo, { nombre: "plan.md", lineas: fueraDeSegmentos(fuentes[0].lineas) }])
+      : { comandos: new Map(), sinComando: new Set() };
     for (const id of idsExigidos) {
+      if (declarados.sinComando.has(id)) {
+        filas.push({ nivel: "error", elemento: id, mensaje: `${id} declara check with sin comando entre acentos graves` });
+        continue;
+      }
+      const exigidos = declarados.comandos.get(id);
+      if (exigidos) {
+        // Un bloque sin etiqueta, o etiquetado con este mismo A#, puede cubrirlo; una etiqueta de otro A# no.
+        const propio = b => { const e = idsCubiertos(b.etiqueta); return e.size === 0 || e.has(id); };
+        for (const cmd of exigidos) {
+          if (!bloques.some(b => b.exit === 0 && b.cmd === cmd && propio(b))) {
+            filas.push({ nivel: "error", elemento: id, mensaje: `${id} sin corrida en Evidence: falta \`$ ${cmd}\` con exit 0` });
+          }
+        }
+        continue;
+      }
       const cubierto = bloques.some(b => b.exit !== null && idsCubiertos(b.texto).has(id));
       if (!cubierto) filas.push({ nivel: "error", elemento: id, mensaje: `${id} sin corrida en Evidence` });
     }

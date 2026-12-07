@@ -869,6 +869,38 @@ caso("puerta ticket real: la evidencia del ticket no hereda el bloque abierto de
   assert.ok(inf.lista.some(l => /A1 sin corrida/.test(l)), inf.lista.join("\n"));
 });
 
+// A9: el criterio A2 declara su comando; la evidencia del ticket no lleva etiqueta y solo cuenta el comando exacto con exit 0.
+caso("puerta ticket real: criterio A2 con check with se reconoce por su comando, sin etiqueta", () => {
+  const raiz = join(dir, "puerta-ticket-a9");
+  mkdirSync(join(raiz, "changes/prueba/tickets"), { recursive: true });
+  const plan = [
+    "---", "status: approved", "format: 2", "cobertura: 1", "base: main", "repos: [.]", "segment: 1", "type: code", "---",
+    "# Prueba", "",
+    "## Request", "1. Cerrar el primer tramo con un criterio distinto de A1.", "",
+    "## Scope", "- `a.txt`", "",
+    "## Steps", "### Segment 1 — Story: actual", "Acceptance:", "- A2: responde; check with `node --version`; expect exit 0.",
+    "TODO:", "- [ ] trabajo. Check: `node --version`", "",
+  ].join("\n");
+  const evidencia = (texto) => writeFileSync(join(raiz, "changes/prueba/tickets/evidencia-1.md"), `${texto}\n`);
+  writeFileSync(join(raiz, PLAN_REL), plan);
+  evidencia("$ node --version\nexit 0");
+  git(raiz, "init", "-q", "-b", "main");
+  git(raiz, "add", "-A");
+  git(raiz, "commit", "-q", "-m", "base");
+
+  const ok = ejecutarPuerta({ planPath: PLAN_REL, raiz, tramo: 1, modoTicket: true });
+  assert.equal(ok.codigos["kit-close.mjs"], 0, ok.lista.join("\n"));
+  assert.equal(ok.bloquea, false, ok.lista.join("\n"));
+
+  for (const rechazada of ["$ node --version --otra\nexit 0", "A2:\n$ node -v\nexit 0", "$ node --version\nexit 1", "$ node --version"]) {
+    evidencia(rechazada);
+    const inf = ejecutarPuerta({ planPath: PLAN_REL, raiz, tramo: 1, modoTicket: true });
+    assert.equal(inf.codigos["kit-close.mjs"], 1, `${rechazada}: ${inf.lista.join("\n")}`);
+    assert.equal(inf.bloquea, true, rechazada);
+    assert.ok(inf.lista.some(l => /A2 sin corrida/.test(l)), `${rechazada}: ${inf.lista.join("\n")}`);
+  }
+});
+
 caso("puerta conserva modo predeterminado y solo propaga modo ticket explícito", () => {
   const dirHerramientas = herramientasFalsas({
     "kit-check.mjs": { code: 0, stdout: JSON.stringify({ filas: [] }), stderr: "" },

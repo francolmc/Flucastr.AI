@@ -62,4 +62,6 @@ When the launch says `Execute ticket <path>`, the ticket replaces the plan and *
 - No branch steps: the planner created the branch before launch (D-07). Ignore `repos:` and `Branch:`.
 - Edit only the paths in the ticket's *Files you may edit*.
 - Write evidence to `tickets/evidencia-<n>.md` and notes to `tickets/notes.md`, never to `plan.md`.
+- Evidence format (the ticket gate reads it; anything else does not count): one block per run, **with no label line**: `$ <command>` exactly as the ticket writes it, the output, and `exit N`; a blank line separates blocks. Each block is read on its own: a block never takes the `exit` of another.
+- Do not label blocks with `A#`: the ticket does not carry the plan's numbers (the numbers `kit-check` shows for ticket checks are not the plan's), and a block labelled with another `A#` does not count. A plan criterion is covered by a block whose command is exactly the one its line declares with `check with` and whose exit is `0`; a command that merely contains it does not count.
 - Finish with the JSON return of `builder.md`, whose `ticket` is the ticket path.

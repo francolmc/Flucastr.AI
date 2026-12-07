@@ -5,10 +5,10 @@ cobertura: 1
 branch: fix/validar-contrato-builder
 base: main
 repos: [.]
-executor: builder
-segment: 3
+executor: planner
+segment: 4
 type: code
-approved_hash: c7dfbcc5e7c03dc1
+approved_hash: 8d77077a7d5f8565
 ---
 # Coherencia y evaluación del builder
 
@@ -27,14 +27,16 @@ Resolver coherentemente el cierre por ticket sin éxito provisional falso y mejo
 |------|-------|--------|-------|
 | 1 | A1, A7: reglas y puerta de tramo | done | segment 1, commit 38bc17d |
 | 1 | A6: interfaz de ticket | done | segment 2, cubierto por 38bc17d |
-| 1 | A8: puerta en el primer intento | in segment | segment 3 |
-| 1 | A2, A3: flujo de ticket, contrato y skill | pending | segments 4 y 5 |
-| 2 | A3, A4: skill y evidencia | pending | segment 5 |
-| 3 | A4, A5: edición y evaluación de herramientas, niveles y costos | pending | segment 5 |
+| 1 | A8: puerta en el primer intento | done | segment 3, commit c78e394 |
+| 1 | A9: evidencia sin números del plan | in segment | segment 4 |
+| 1 | A2, A3: flujo de ticket, contrato y skill | pending | segments 5 y 6 |
+| 2 | A3, A4: skill y evidencia | pending | segment 6 |
+| 3 | A4, A5: edición y evaluación de herramientas, niveles y costos | pending | segment 6 |
 | 4 | A1, A7: reglas y puerta de tramo | done | segment 1, commit 38bc17d |
 | 4 | A6: interfaz de ticket | done | segment 2, cubierto por 38bc17d |
-| 4 | A8: puerta en el primer intento | in segment | segment 3 |
-| 4 | A2, A3, A4, A5: flujo, instrucciones y medición | pending | segments 4 y 5 |
+| 4 | A8: puerta en el primer intento | done | segment 3, commit c78e394 |
+| 4 | A9: evidencia sin números del plan | in segment | segment 4 |
+| 4 | A2, A3, A4, A5: flujo, instrucciones y medición | pending | segments 5 y 6 |
 
 ## Exploration
 D-01–D-06 recogen alcance y validación. Historial y evidencia: `changes/validar-contrato-builder/plan-anterior.md`; el diff previo no está aprobado. `runtime/kit-run.mjs` escribe done provisional antes de la puerta: un corte puede dejar falso éxito. El prompt no identifica el lanzador. `runtime/kit-escalera.mjs` también llama la puerta y conserva su contrato. `evals/builder/` no permite A/B válido.
@@ -45,8 +47,8 @@ Superficie: Cambia: `runtime/kit-close.mjs`, `tools/check/cierre.mjs`, `runtime/
 Un modo explícito de validación en memoria para la puerta del ticket evita escribir estado falso y mantiene el comportamiento por defecto de `kit-close`; cuesta más que un cambio temporal de estado, pero reduce el riesgo ante cortes. No hay UI, producción ni medición pagada. El diseño técnico no convierte el modo de comprobación en una barrera de seguridad.
 
 ## Decisions already taken
-- D-01, D-02, D-03, D-04, D-05, D-06, D-07, D-08
-- Executor: planner solo en el tramo 1 (D-07); builder desde el tramo 3: cambio de alto riesgo con checks explícitos.
+- D-01, D-02, D-03, D-04, D-05, D-06, D-07, D-08, D-09, D-10, D-11, D-12, D-13
+- Executor: planner solo en el tramo 1 (D-07); builder desde el tramo 3: cambio de alto riesgo con checks explícitos. El planner cierra el tramo 4 por pedido de la persona (D-13).
 
 ## Assumptions
 - Solo el flujo ticket de `kit run`, después de validar aprobación, retorno válido y Verification, selecciona el modo de puerta de ticket; los demás llamadores conservan el modo original.
@@ -71,7 +73,7 @@ Acceptance:
 - A1: El cierre valida el modo ticket y sus valores; check with `node tests/kit-close/run.mjs`; expect exit 0.
 - A7: La puerta valida tramos sin cerrar el plan completo; check with `node tests/kit-run/run.mjs`; expect exit 0.
 Condiciones: modo explícito, evidencia y pasos intactos; por defecto DONE exige estado done; rechazar valores y estados inválidos.
-La puerta por tramo valida trabajo, evidencia, estado, Scope y aceptación del tramo sin rechazar Coverage futuro; nunca cierra el plan. Cierre completo sigue rechazando pending. Un pending identificado solo por `segment 1` o `tramo 1` en where bloquea el tramo 1; probar también pending futuro y sin ubicación inequívoca (este último bloquea). La CLI rechaza un `--segment` distinto al del plan o ausente; probar ambos casos y el flujo real con `kit-close` y `ejecutarPuerta`, no solo funciones aisladas. La puerta expone modo explícito y conserva el predeterminado; su selección por el llamador ticket y la eliminación de `done` provisional quedan para el segmento 4. Revertir únicamente el cambio no aprobado de selección en `runtime/kit-run.mjs`.
+La puerta por tramo valida trabajo, evidencia, estado, Scope y aceptación del tramo sin rechazar Coverage futuro; nunca cierra el plan. Cierre completo sigue rechazando pending. Un pending identificado solo por `segment 1` o `tramo 1` en where bloquea el tramo 1; probar también pending futuro y sin ubicación inequívoca (este último bloquea). La CLI rechaza un `--segment` distinto al del plan o ausente; probar ambos casos y el flujo real con `kit-close` y `ejecutarPuerta`, no solo funciones aisladas. La puerta expone modo explícito y conserva el predeterminado; su selección por el llamador ticket y la eliminación de `done` provisional quedan para el segmento 5. Revertir únicamente el cambio no aprobado de selección en `runtime/kit-run.mjs`.
 Corrección D-07, solo modo ticket: un ítem pending no bloquea únicamente si cada una de sus filas pending tiene en where solo una lista de tramos (`segment(s)`/`tramo(s)` y números separados por `,`, `y`, `e`, `and`), todos posteriores al activo, y ningún A# activo en scope (rangos incluidos). Si el tramo activo no declara A#, exigir evidencia de los A# fuera de los bloques Segment. Probar el flujo real con `ejecutarPuerta` y las herramientas reales en un repo temporal.
 TODO:
 - [ ] Añadir el modo explícito en `tools/check/cierre.mjs`, con pruebas positivas y negativas sin cambiar el valor predeterminado. Check: `node tests/kit-close/run.mjs`; expect exit 0.
@@ -102,9 +104,20 @@ TODO:
 Segment verification: `node --test tests/kit-close/run.mjs tests/kit-run/run.mjs` — level 1; exit 0; covers A8 (≈1 min, medido en el tramo 1).
 Handoff: la puerta ticket aprueba un primer intento correcto sin que nadie escriba en el plan.
 
-### Segment 4 — Story: kit run entrega garantías y cierra sin falso éxito
+### Segment 4 — Story: la evidencia del ticket se reconoce sin números del plan
+Files: `tools/check/cierre.mjs`, `core/skills/execute-plan/references/detalle.md`.
+Dependencies: A8; el modo predeterminado no cambia. No mover rutas.
+Acceptance:
+- A9: La puerta ticket reconoce la evidencia por el comando del criterio; check with `node --test tests/kit-close/run.mjs tests/kit-run/run.mjs tests/acceptance/builder-contract.test.mjs tests/contracts/coherence.test.mjs`; expect exit 0.
+Condiciones: en modo ticket, un A# que declara `check with` solo queda cubierto por un bloque con ese comando exacto y `exit 0`, sin etiqueta o con la de su propio A# (una etiqueta ajena no cubre); sin comando declarado, sigue la etiqueta. `core/skills/execute-plan/references/detalle.md` (modo ticket) define el formato: bloques sin etiqueta, `$ <comando>` tal como lo escribe el ticket, `exit N` y línea en blanco entre bloques. Probar con `ejecutarPuerta` real un tramo cuyo criterio no sea A1 y evidencia sin etiquetas; fallar con otro comando, `exit 1`, sin `exit` o con la etiqueta correcta y comando distinto.
+TODO:
+- [ ] Aplicar A9 con casos positivos y negativos y documentar el formato. Check: `node --test tests/kit-close/run.mjs tests/kit-run/run.mjs tests/acceptance/builder-contract.test.mjs tests/contracts/coherence.test.mjs`; expect exit 0.
+Segment verification: `node --test tests/kit-close/run.mjs tests/kit-run/run.mjs tests/acceptance/builder-contract.test.mjs tests/contracts/coherence.test.mjs` — level 1; exit 0; covers A9 (≈1 min, estimación).
+Handoff: un builder que solo ve el ticket puede dejar evidencia que la puerta acepta.
+
+### Segment 5 — Story: kit run entrega garantías y cierra sin falso éxito
 Files: `runtime/kit-run.mjs`, `tools/run/puerta.mjs`, `tools/run/prompts.mjs`.
-Dependencies: A1, A6 y A8; el llamador de escalera y planes sin ticket conservan el modo predeterminado. No mover rutas.
+Dependencies: A1, A6, A8 y A9; el llamador de escalera y planes sin ticket conservan el modo predeterminado. No mover rutas.
 Acceptance:
 - A2: El flujo ticket transmite garantías y no deja falso éxito; check with `node --test tests/kit-run/ticket.test.mjs tests/kit-run/preflight.test.mjs tests/kit-run/lanzador.test.mjs tests/kit-run/evidencia.test.mjs`; expect exit 0.
 Condiciones: prompt identifica `kit run`, garantías reales y sin ruta del plan. Builder simulado no lee ni escribe plan. Eliminar done provisional; fallos y cortes no dejan falso éxito; preservar planes sin ticket.
@@ -115,9 +128,9 @@ TODO:
 Segment verification: `node --test tests/kit-run/ticket.test.mjs tests/kit-run/preflight.test.mjs tests/kit-run/lanzador.test.mjs tests/kit-run/evidencia.test.mjs` — level 1; exit 0; covers A2 (≈1 min, estimación).
 Handoff: el ticket termina sin leer el plan; un corte antes de aprobación nunca deja estado final done.
 
-### Segment 5 — Story: instrucciones portables y medición responsable
+### Segment 6 — Story: instrucciones portables y medición responsable
 Files: `core/agents/builder.md`, `core/skills/execute-plan/SKILL.md`, `core/skills/execute-plan/references/detalle.md`.
-Dependencies: A1, A6, A8 y A2; conservar contratos Git, Scope, tamaño y aceptación. Documentos en Scope no cuentan como archivos de producto. No mover rutas.
+Dependencies: A1, A6, A8, A9 y A2; conservar contratos Git, Scope, tamaño y aceptación. Documentos en Scope no cuentan como archivos de producto. No mover rutas.
 Acceptance:
 - A3: Contrato y skill aclaran responsabilidades; check with `node --test tests/acceptance/builder-contract.test.mjs tests/kit-run/estado.test.mjs tests/contracts/coherence.test.mjs`; expect exit 0.
 - A4: Evidencia y edición son portables; check with `node --test tests/review-plan/prueba-primero.test.mjs tests/context-size/sizes.test.mjs`; expect exit 0.
@@ -234,7 +247,33 @@ $ TMPDIR=/tmp ./verify --sin-cache
 exit 0
 Fingerprint: 79d9cc3d9507
 
+Ejecución segmento 4 — evidencia actual (A9):
+A9 — Check:
+$ node --test tests/kit-close/run.mjs tests/kit-run/run.mjs tests/acceptance/builder-contract.test.mjs tests/contracts/coherence.test.mjs
+exit 0
+
+Segment verification (A9):
+$ node --test tests/kit-close/run.mjs tests/kit-run/run.mjs tests/acceptance/builder-contract.test.mjs tests/contracts/coherence.test.mjs
+exit 0
+
+Puerta intermedia del plan:
+$ node scripts/kit-check.mjs changes/validar-contrato-builder/plan.md --segment 4
+exit 0
+
+`TMPDIR=/tmp ./verify --cambios` — Fingerprint: 8ee009dca289.
+
+Revisión del tramo 4 tras D-13 (planner):
+$ node --test tests/kit-close/run.mjs tests/kit-run/run.mjs tests/acceptance/builder-contract.test.mjs tests/contracts/coherence.test.mjs
+exit 0
+
+$ TMPDIR=/tmp ./verify --sin-cache
+exit 0
+Fingerprint: e38b5057aecc
+
 ## Notes
+APPROVED — tramo 4 — A9 con D-13: segmento 89/89, `kit-check --segment 4` pasa, `kit-scope` sin errores, ninguna línea de prueba eliminada. Menores aceptados (D-13): `exit 0` anterior o del plan sigue contando. Para el tramo 5: el ticket debe copiar literalmente cada comando de criterio del plan; el revisor no recibe `tickets/evidencia-<n>.md` en `git diff HEAD`; `tests/kit-run/ticket.test.mjs` trae casilla y evidencia ya escritas en el plan.
+PAUSED — tramo 4 — falta decisión. A9 dice «tenga o no etiqueta», pero D-12 rechaza la etiqueta de otro A# (una prueba de A8 lo fija): un builder que numere como el ticket (A1 en un criterio A2) es rechazado. Menores: una corrida posterior con `exit 1` del mismo comando no anula un `exit 0` anterior, y un `exit 0` sin etiqueta del plan cubre aunque el ticket falle o esté vacío. Simulación: la puerta ejecuta los comandos con `kit-check` y rechaza evidencia falsa. Segmento 89/89 según el builder; verificado de nuevo por el planner; `verify` completo sin correr.
+Simulación del tramo de `kit run` (copia del kit, builder y revisor falsos): con evidencia etiquetada con el A# del plan, pasa y termina `done`; sin etiqueta, o con la numeración del ticket (A1) en un criterio A2, la puerta rechaza trabajo correcto. Pendiente para ese tramo: `tickets/evidencia-<n>.md` sin seguimiento no entra en `git diff HEAD` del revisor (no probado con un revisor real).
 APPROVED — tramo 3 — A8 cumplido: reproducción de la devolución sale con 1; segmento 75/75; `kit-check --segment 3` pasa; `kit-scope` sin errores. D-10 también aplica al modo predeterminado, solo para bloques que cruzaban fuentes (queda más estricto).
 Revisar antes del tramo 4: ninguna instrucción define el formato de `tickets/evidencia-<n>.md` (la puerta exige etiqueta `A#`, `$ <comando>` y `exit N`). El resumen de `kit-escalera` listó como pendientes los TODO de tramos ya cerrados.
 Checkpoint segmento 3, corrida 2 (builder): defecto de evidencia corregido en `tools/check/cierre.mjs`: cada fuente (plan, `tramo-N.md` y `tickets/evidencia-<n>.md`) se parsea por separado, de modo que un bloque `$` abierto no absorbe líneas de otra fuente. Pruebas nuevas antes del arreglo: 3 casos en `tests/kit-close/run.mjs` (bloque del plan con `exit 0` sin línea en blanco, bloque de tramo y ticket «A1: pendiente») y 1 caso de flujo real en `tests/kit-run/run.mjs` (`ejecutarPuerta` modo ticket); con el código anterior fallaron (código 0 esperado 1), y con el arreglo pasan. Archivos cambiados en esta corrida: `tools/check/cierre.mjs`, `tests/kit-close/run.mjs`, `tests/kit-run/run.mjs`, `changes/validar-contrato-builder/decisions.md` (D-10) y `plan.md` (status, Evidence, Notes). Sin cambios en `runtime/kit-run.mjs`, `tools/run/puerta.mjs`, modelos ni en el modo predeterminado de pruebas existentes (no debilitadas). Nota: el arreglo también cambia el modo predeterminado en un caso de borde (un bloque abierto que cruza fuentes ya no absorbe la evidencia de otra); las pruebas existentes pasan. Check A1 (`node tests/kit-close/run.mjs`), A7 (`node tests/kit-run/run.mjs`) y segment verification: exit 0, 75/75. `git diff --check` sobre los archivos editados: exit 0. Segmentos 4 y 5 sin ejecutar; el plan sigue en progreso.
@@ -271,3 +310,5 @@ exit 0
 Puerta intermedia del plan:
 $ node scripts/kit-check.mjs changes/validar-contrato-builder/plan.md --segment 1
 exit 0
+
+Checkpoint segmento 4 (A9, builder): archivos cambiados `tools/check/cierre.mjs` (modo ticket: un criterio con `check with \`<cmd>\`` solo queda cubierto por un bloque con ese comando exacto y exit 0, sin etiqueta o con la de su propio A#; una etiqueta de otro A# no cubre; `check with` sin comando entre acentos graves falla; sin marca, la etiqueta basta como antes), `tests/kit-close/run.mjs` (bloque A9: positivos, negativos por otro comando, subcadena, exit 1, sin exit, exit de otro bloque, exit de otra fuente, etiqueta ajena, modo predeterminado), `tests/kit-run/run.mjs` (caso real de `ejecutarPuerta` con criterio A2 y evidencia sin etiqueta), `core/skills/execute-plan/references/detalle.md` (formato de evidencia del ticket) y `changes/validar-contrato-builder/decisions.md` (D-12). Antes del arreglo, las pruebas nuevas fallaron: 7 de tests/kit-close y el caso real de tests/kit-run (A2 sin corrida). Tras el arreglo: kit-close 86/86, kit-run 70 casos, segmento 89 pruebas exit 0; `git diff --check` exit 0; `kit-check --segment 4` exit 0. kit-scope: 0 errores, 1 no verificable por falta de versión previa del plan en la base (no es del código). Pendiente conocido, fuera de A9 y sin cambiar: la casilla de paso (`Check:`) se compara por subcadena en `cierre.mjs`; no se tocó. Segmentos 5 y 6 sin ejecutar; el plan sigue en progreso.

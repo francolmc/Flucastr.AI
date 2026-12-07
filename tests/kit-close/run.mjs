@@ -909,3 +909,114 @@ describe("A8: la evidencia de cada fuente queda separada", () => {
     assert.ok(hay(inf, "error", /A1 sin corrida/));
   });
 });
+
+describe("A9: la puerta ticket reconoce la evidencia por el comando del criterio", () => {
+  // Plan del tramo activo; el criterio A2 declara su comando con `check with`. Sin state.json ni Evidence en el plan.
+  const CRITERIO_A2 = "- A2: responde; check with `node tests/b.mjs`; expect exit 0.";
+  const planA9 = (criterio = CRITERIO_A2, extra = {}) => plan({
+    status: "approved",
+    segment: 1,
+    pasos: ["### Segment 1 — Story: actual", "Acceptance:", criterio, "TODO:", "- [ ] trabajo. Check: `node tests/a.mjs`"],
+    criterios: "",
+    evidencia: null,
+    ...extra,
+  });
+  const puertaA9 = (texto, evidenciaTicket, tramos = []) =>
+    revisarCierre(texto, tramos, { resultado: "DONE", modoPuertaTicket: true, evidenciaTicket });
+
+  test("un bloque sin etiqueta con el comando exacto y exit 0 cubre el criterio", () => {
+    const inf = puertaA9(planA9(), ["$ node tests/b.mjs", "ℹ pass 1", "exit 0"].join("\n"));
+    assert.equal(inf.codigo, 0, JSON.stringify(inf.filas));
+    assert.equal(hay(inf, "error", /A2/), false);
+  });
+
+  test("el comando exacto cubre el criterio con la etiqueta de su propio A#", () => {
+    const inf = puertaA9(planA9(), ["A2:", "$ node tests/b.mjs", "exit 0"].join("\n"));
+    assert.equal(inf.codigo, 0, JSON.stringify(inf.filas));
+    const prefijo = puertaA9(planA9(), ["solo-lee: $ node tests/b.mjs", "exit 0"].join("\n"));
+    assert.equal(prefijo.codigo, 0, JSON.stringify(prefijo.filas));
+  });
+
+  test("negativo: el comando exacto con la etiqueta de otro A# no cubre el criterio", () => {
+    const inf = puertaA9(planA9(), ["A7:", "$ node tests/b.mjs", "exit 0"].join("\n"));
+    assert.equal(inf.codigo, 1, JSON.stringify(inf.filas));
+    assert.ok(hay(inf, "error", /A2 sin corrida/));
+    const prefijo = puertaA9(planA9(), ["A7: $ node tests/b.mjs", "exit 0"].join("\n"));
+    assert.equal(prefijo.codigo, 1, JSON.stringify(prefijo.filas));
+  });
+
+  test("con varios comandos declarados, cada uno necesita su bloque con exit 0", () => {
+    const criterio = "- A2: responde; check with `node tests/b.mjs`; check with `node tests/c.mjs`; expect exit 0.";
+    const solo = puertaA9(planA9(criterio), ["$ node tests/b.mjs", "exit 0"].join("\n"));
+    assert.equal(solo.codigo, 1, JSON.stringify(solo.filas));
+    assert.ok(hay(solo, "error", /A2 sin corrida/));
+    const ambos = puertaA9(planA9(criterio), ["$ node tests/b.mjs", "exit 0", "", "$ node tests/c.mjs", "exit 0"].join("\n"));
+    assert.equal(ambos.codigo, 0, JSON.stringify(ambos.filas));
+  });
+
+  test("un criterio sin comando declarado sigue aceptando la etiqueta", () => {
+    const sinComando = planA9("- A2: criterio sin comando.");
+    const etiquetado = puertaA9(sinComando, ["A2:", "$ node otro.mjs", "exit 0"].join("\n"));
+    assert.equal(etiquetado.codigo, 0, JSON.stringify(etiquetado.filas));
+    const sinEtiqueta = puertaA9(sinComando, ["$ node otro.mjs", "exit 0"].join("\n"));
+    assert.equal(sinEtiqueta.codigo, 1);
+    assert.ok(hay(sinEtiqueta, "error", /A2 sin corrida/));
+  });
+
+  test("negativo: otro comando con exit 0 no cubre el criterio, aunque lleve su etiqueta", () => {
+    const sinEtiqueta = puertaA9(planA9(), ["$ node tests/otro.mjs", "exit 0"].join("\n"));
+    assert.equal(sinEtiqueta.codigo, 1, JSON.stringify(sinEtiqueta.filas));
+    assert.ok(hay(sinEtiqueta, "error", /A2 sin corrida/));
+    const etiquetado = puertaA9(planA9(), ["A2:", "$ node tests/otro.mjs", "exit 0"].join("\n"));
+    assert.equal(etiquetado.codigo, 1, JSON.stringify(etiquetado.filas));
+    assert.ok(hay(etiquetado, "error", /A2 sin corrida/));
+  });
+
+  test("negativo: el comando declarado dentro de otro comando (subcadena) no cubre el criterio", () => {
+    for (const cmd of ["node tests/b.mjs --otra-opcion", "node tests/b.mjs.bak", "echo node tests/b.mjs", "node tests/b.mjs; node tests/a.mjs"]) {
+      const inf = puertaA9(planA9(), ["A2:", `$ ${cmd}`, "exit 0"].join("\n"));
+      assert.equal(inf.codigo, 1, `${cmd}: ${JSON.stringify(inf.filas)}`);
+      assert.ok(hay(inf, "error", /A2 sin corrida/), cmd);
+    }
+  });
+
+  test("negativo: el comando exacto con exit 1 o sin exit no cubre el criterio", () => {
+    const conExit1 = puertaA9(planA9(), ["A2:", "$ node tests/b.mjs", "exit 1"].join("\n"));
+    assert.equal(conExit1.codigo, 1, JSON.stringify(conExit1.filas));
+    assert.ok(hay(conExit1, "error", /A2 sin corrida/));
+    const sinExit = puertaA9(planA9(), ["$ node tests/b.mjs", "ℹ pass 1"].join("\n"));
+    assert.equal(sinExit.codigo, 1, JSON.stringify(sinExit.filas));
+    assert.ok(hay(sinExit, "error", /A2 sin corrida/));
+  });
+
+  test("negativo: el exit 0 de otro bloque no cubre el comando del criterio", () => {
+    const inf = puertaA9(planA9(), ["$ node tests/b.mjs", "$ node tests/otro.mjs", "exit 0"].join("\n"));
+    assert.equal(inf.codigo, 1, JSON.stringify(inf.filas));
+    assert.ok(hay(inf, "error", /A2 sin corrida/));
+  });
+
+  test("negativo: un exit 0 de otra fuente no cubre el bloque del plan", () => {
+    const texto = planA9(CRITERIO_A2, { evidencia: "$ node tests/b.mjs" });
+    const inf = puertaA9(texto, "exit 0");
+    assert.equal(inf.codigo, 1, JSON.stringify(inf.filas));
+    assert.ok(hay(inf, "error", /A2 sin corrida/));
+  });
+
+  test("negativo: check with sin comando entre acentos graves no se ignora", () => {
+    const inf = puertaA9(planA9("- A2: responde; check with node tests/b.mjs; expect exit 0."), ["A2:", "$ node tests/b.mjs", "exit 0"].join("\n"));
+    assert.equal(inf.codigo, 1, JSON.stringify(inf.filas));
+    assert.ok(hay(inf, "error", /A2/), JSON.stringify(inf.filas));
+  });
+
+  test("el modo predeterminado no usa el comando declarado: la etiqueta basta", () => {
+    const texto = plan({
+      status: "done",
+      segment: 1,
+      pasos: ["- [x] Hecho. Check: `node otro.mjs`"],
+      criterios: CRITERIO_A2,
+      evidencia: "A2:\n$ node otro.mjs\nexit 0",
+    });
+    const predeterminado = revisarCierre(texto, [], { resultado: "DONE" });
+    assert.equal(predeterminado.codigo, 0, JSON.stringify(predeterminado.filas));
+  });
+});
