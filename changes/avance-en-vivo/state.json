@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "tramos": {
+    "1": {
+      "estado": "hecho",
+      "intentos": 2,
+      "chequeos": {
+        "A1": "no-automatizable",
+        "A2": "no-automatizable"
+      },
+      "ultimo_motivo": null
+    },
+    "2": {
+      "estado": "hecho",
+      "intentos": 1,
+      "chequeos": {},
+      "ultimo_motivo": null
+    },
+    "3": {
+      "estado": "hecho",
+      "intentos": 1,
+      "chequeos": {},
+      "ultimo_motivo": null
+    }
+  },
+  "next": null
+}

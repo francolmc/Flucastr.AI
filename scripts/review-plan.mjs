@@ -46,7 +46,8 @@ const routeTokens = (text) => [...text.matchAll(/(?:^|[\s`(])((?:\.?\/?[\w@.-]+\
 const criterionPaths = (text) => [...new Set([
   ...routeTokens(text),
   ...[...text.matchAll(/(?:^|[\s`(])([\w@-]+(?:\.[\w-]+)+)(?=$|[\s`,;:)])/gm)].map((m) => m[1]),
-])];
+  // A4: un número de paso «1.1» no es una ruta.
+])].filter((ruta) => !/^\d+(?:\.\d+)+$/.test(ruta));
 const SERVICE_MARKERS = /docker|compose|VERIFY_RAPIDO|\.\/verify|playwright|e2e|psql|redis|localhost/i;
 const COMMAND_RE = /^(?:node|npm|pnpm|yarn|bun|deno|bash|sh|git|curl|wget|python(?:3)?|pytest|vitest|playwright|docker|make|cargo|go|tsc|eslint|prettier)\b|^\.\/(?:verify|scripts\/\S+|node_modules\/\.bin\/\S+)/i;
 const frontmatterFormat = (source) => {
@@ -165,6 +166,28 @@ function firstFailureWarnings(source, file) {
     });
   };
   checkFirstFailure();
+  return warnings;
+}
+
+// A4: con «avance: 1», cada paso del tramo N empieza con N.<posición> y los A# definidos crecen en orden.
+function avanceWarnings(source, file) {
+  if (frontmatterValue(source, 'avance') !== '1') return [];
+  const warnings = [];
+  let tramo = null;
+  let maximo = 0;
+  source.split(/\r?\n/).forEach((line, index) => {
+    if (/^#{2,3}\s/.test(line)) tramo = Number(line.match(/^###\s+Segment\s+(\d+)\b/i)?.[1]) || null;
+    const paso = line.match(/^\s*-\s+\[[ xX]\]\s+(.*)$/)?.[1];
+    if (paso !== undefined && tramo !== null && !new RegExp(`^${tramo}\\.\\d+(?=\\s|$)`).test(paso)) {
+      warnings.push(`${file}:${index + 1}: el paso debe empezar con ${tramo}.<posición>: «${paso.slice(0, 40)}»`);
+    }
+    const criterio = line.match(/^\s*(?:[-*]\s*)?(?:Acceptance\s+)?A(\d+)\s*:/i)?.[1];
+    if (criterio !== undefined) {
+      const numero = Number(criterio);
+      if (numero <= maximo) warnings.push(`${file}:${index + 1}: A# fuera de orden: A${numero} aparece después de A${maximo}`);
+      else maximo = numero;
+    }
+  });
   return warnings;
 }
 
@@ -416,7 +439,7 @@ try {
     const superficieValida = explorationHeader >= 0 && exploration.slice(explorationHeader + 1, explorationEnd < 0 ? undefined : explorationEnd).some((line) => /\bSuperficie\s*:/i.test(line));
     warnings = analyze(source, file, await formatoCorto(file, source), context.code, superficieValida, context.source);
   }
-  if (!ticket) warnings.push(...firstFailureWarnings(source, file));
+  if (!ticket) warnings.push(...firstFailureWarnings(source, file), ...avanceWarnings(source, file));
   // Cobertura: solo planes (no tramos ni tickets) con el marcador; la nota va a stderr con o sin avisos.
   if (!ticket && !/^tramo-\d+\.md$/i.test(path.basename(file))) {
     const cobertura = analizarCobertura(source);
