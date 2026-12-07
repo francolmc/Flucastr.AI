@@ -131,8 +131,10 @@ function tramosPendientes(estado, textoPlan, segmento, resultado) {
 
 // Revisa el cierre de un plan. `tramos` es [{ n, texto }]; `resultado` es "DONE", "PAUSED" o nada.
 // `estado` es el state.json del cambio (o el reconstruido desde runs.jsonl); sin él, cuenta casillas (planes sin runs).
+// `modoPuertaTicket` permite validar DONE con status approved, sin cambiar el estado persistido.
 // Devuelve el informe común (tools/check/informe.mjs). Lanza si `resultado` no es válido.
-export function revisarCierre(textoPlan, tramos = [], { resultado, estado } = {}) {
+export function revisarCierre(textoPlan, tramos = [], { resultado, estado, modoPuertaTicket = false } = {}) {
+  if (typeof modoPuertaTicket !== "boolean") throw new Error("modoPuertaTicket debe ser booleano");
   if (resultado !== undefined && !RESULTADOS.includes(resultado)) throw new Error(`resultado no válido: ${resultado}`);
   const fm = frontmatter(textoPlan);
   // Plan con formato v1 (sin `status:`): no hay contrato de estado que comparar; no verificable global.
@@ -217,6 +219,7 @@ export function revisarCierre(textoPlan, tramos = [], { resultado, estado } = {}
     if (reconocido) filas.push({ nivel: "no_verificable", elemento: "status", mensaje: "sin resultado del builder: coherencia no verificable" });
   } else if (resultado === "DONE") {
     if (status === "done") filas.push({ nivel: "ok", elemento: "status", mensaje: "status: done coherente con DONE" });
+    else if (modoPuertaTicket && status === "approved") filas.push({ nivel: "ok", elemento: "status", mensaje: "status: approved válido para DONE en modo puerta ticket" });
     else filas.push({ nivel: "error", elemento: "status", mensaje: `status: ${status || "(vacío)"}; el builder devolvió DONE (se espera done)` });
   } else {
     if (status !== "partial") filas.push({ nivel: "error", elemento: "status", mensaje: `status: ${status || "(vacío)"}; el builder devolvió PAUSED (se espera partial)` });
