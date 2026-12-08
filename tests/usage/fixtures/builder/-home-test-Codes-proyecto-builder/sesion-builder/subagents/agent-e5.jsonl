@@ -1,0 +1,2 @@
+{"type":"user","message":{"role":"user","content":"SECRETO-SIN-META"},"timestamp":"2026-11-27T14:00:00.000Z","sessionId":"sesion-builder"}
+{"type":"assistant","message":{"id":"e5m1","role":"assistant","model":"claude-sonnet-5-5","content":[{"type":"text","text":"DONE"}],"usage":{"input_tokens":999999,"output_tokens":999}},"requestId":"re1","timestamp":"2026-11-27T14:00:30.000Z"}

@@ -1,6 +1,7 @@
 # 12. medidor de costos: scripts/usage.mjs sobre fixtures con totales conocidos (A1 a A5; A6 en el tramo 2)
 if paso 12 "medidor de costos: pruebas de scripts/usage.mjs sobre fixtures"; then
 node tests/usage/run.mjs || fallo "12: pruebas del medidor de costos (scripts/usage.mjs) no pasaron"
+node --test tests/usage/*.test.mjs || fallo "12: pruebas de costo y precios en US\$ (tests/usage/*.test.mjs) no pasaron"
 echo "ok 12: pruebas del medidor pasaron sobre los fixtures"
 
 # 13. kit run: ciclo builder -> verify -> revisor con CLIs simulados (A1, A2, A3, A5); sin CLIs reales

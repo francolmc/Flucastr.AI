@@ -7,3 +7,5 @@ Regla: máximo 30 entradas y 3 por cambio; para podar, borra líneas; nada de se
 - [decision] kit doctor revisa y repara Claude Code, Codex y Pi; --fix renueva lo antiguo según ~/.flucastr-ai/marca.json y no sobrescribe lo editado. (doctor-tres-herramientas, 2026-12-07)
 - [aprendizaje] Toda prueba que instale el kit debe fijar HOME, CODEX_HOME y PI_CODING_AGENT_DIR en carpetas temporales; cambiar solo HOME escribe en la instalación real. (doctor-tres-herramientas, 2026-12-07)
 - [aprendizaje] install.sh --only <herramienta> desinstala las demás; un comando que reinstale debe mirar antes el manifiesto. (doctor-tres-herramientas, 2026-12-07)
+- [aprendizaje] Antes de añadir una tarifa a scripts/rates.json, buscar pruebas que usen ese modelo como «sin tarifa». (medidor-dolares, 2026-12-08)
+- [decision] El US$ del medidor sale solo con --cost y --builder; la salida anterior no cambia. (medidor-dolares, 2026-12-08)

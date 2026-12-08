@@ -1,0 +1,4 @@
+{"timestamp":"2026-11-08T14:00:00.000Z","type":"session_meta","payload":{"id":"costo-codex","timestamp":"2026-11-08T14:00:00.000Z","cwd":"/home/test/Codes/proyecto-costo","cli_version":"0.0.0-fixture"}}
+{"timestamp":"2026-11-08T14:00:01.000Z","type":"turn_context","payload":{"model":"gpt-5.5"}}
+{"timestamp":"2026-11-08T14:00:10.000Z","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":1000,"cached_input_tokens":400,"output_tokens":100,"total_tokens":1100}}}}
+{"timestamp":"2026-11-08T14:02:10.000Z","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":3000,"cached_input_tokens":1500,"output_tokens":450,"total_tokens":3450}}}}

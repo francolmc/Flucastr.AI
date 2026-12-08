@@ -8,6 +8,14 @@
 //   node scripts/usage.mjs [--since AAAA-MM-DD] [--tool claude|codex|pi] [--project <subcadena>]
 //                        [--json] [--claude-dir <dir>] [--codex-dir <dir>] [--pi-dir <dir>]
 //                        [--sessions] [--threshold <n>] [--rates <archivo>]
+//                        [--cost] [--until AAAA-MM-DD] [--prices <archivo>] [--builder]
+//
+// --builder: eficacia de las corridas de builder o constructor en Claude Code (done, blocked, sin retorno; peticiones, minutos,
+// compactaciones, arranque, US$). Solo lectura; no imprime texto de las conversaciones.
+//
+// --cost: costo en US$ por herramienta, modelo y rol (precios en scripts/precios.json). Claude Code calcula el US$ por petición;
+// Codex y Pi se valoran desde sus tokens con los mismos precios (Codex por sesión: es un mínimo, sin escrituras de caché ni tramo largo).
+// Solo un modelo sin precio va a sin_tarifa y no suma. --until es inclusivo.
 //
 // Carpetas por defecto: ~/.claude/projects, ~/.codex (sessions/ dentro) y ~/.pi/agent/sessions.
 // Tarifas por defecto: scripts/rates.json (créditos por millón de tokens). Sin tarifa del modelo, creditos es null.
@@ -29,6 +37,8 @@ import { crearProcesadorClaude } from "./usage/claude.mjs";
 import { crearProcesadorPi } from "./usage/pi.mjs";
 import { crearProcesadorCodex } from "./usage/codex.mjs";
 import { crearFormateadores } from "./usage/report.mjs";
+import { cargarPrecios, usdPeticion } from "./usage/precios.mjs";
+import { medirBuilder, resumir } from "./usage/builder.mjs";
 
 const HERRAMIENTAS = ["claude", "codex", "pi"];
 const NOMBRES = { claude: "Claude Code", codex: "Codex", pi: "Pi" };
@@ -67,6 +77,10 @@ function leerOpciones(argv) {
     sesiones: false,
     umbral: 70,
     tarifas: join(dirname(fileURLToPath(import.meta.url)), "..", "scripts", "rates.json"),
+    costo: false,
+    hasta: null,
+    precios: join(dirname(fileURLToPath(import.meta.url)), "..", "scripts", "precios.json"),
+    builder: false,
   };
   const valor = (i) => {
     const v = argv[i + 1];
@@ -86,6 +100,10 @@ function leerOpciones(argv) {
     else if (a === "--sessions") o.sesiones = true;
     else if (a === "--threshold") { o.umbral = Number(valor(i)); i++; }
     else if (a === "--rates") { o.tarifas = valor(i); i++; }
+    else if (a === "--cost") o.costo = true;
+    else if (a === "--until") { o.hasta = valor(i); i++; }
+    else if (a === "--prices") { o.precios = valor(i); i++; }
+    else if (a === "--builder") o.builder = true;
     else fallar(`opción desconocida: ${a}`, 2);
   }
   if (!Number.isFinite(o.umbral) || o.umbral < 0 || o.umbral > 100) {
@@ -96,6 +114,9 @@ function leerOpciones(argv) {
   }
   if (o.herramienta !== null && !HERRAMIENTAS.includes(o.herramienta)) {
     fallar("--tool debe ser claude, codex o pi", 2);
+  }
+  if (o.hasta !== null && !fechaValida(o.hasta)) {
+    fallar(`--until debe ser AAAA-MM-DD (recibí ${o.hasta})`, 2);
   }
   o.inicioMs = Date.parse(`${o.desde}T00:00:00Z`);
   return o;
@@ -119,8 +140,49 @@ function coincide(ctx, proyecto) {
   return ctx.o.proyecto === null || proyecto.toLowerCase().includes(ctx.o.proyecto);
 }
 
+const redondear = (x) => Math.round(x * 1e10) / 1e10;
+const porCampos = (campos) => (a, b) => {
+  for (const k of campos) if (a[k] !== b[k]) return a[k] < b[k] ? -1 : 1;
+  return 0;
+};
+
+function fechaValida(v) {
+  const d = new Date(`${v}T00:00:00Z`);
+  return /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v;
+}
+
+// --cost: una petición con usd numérico suma a su herramienta, modelo y rol; sin usd (modelo sin precio) va a sin_tarifa.
+function registrarCosto(ctx, d) {
+  if (typeof d.usd === "number") {
+    const clave = [d.herramienta, d.modelo, d.rol].join("\u0001");
+    const g = ctx.costos.get(clave) ?? { herramienta: d.herramienta, modelo: d.modelo, rol: d.rol, llamadas: 0, usd: 0 };
+    g.llamadas += d.llamadas;
+    g.usd += d.usd;
+    ctx.costos.set(clave, g);
+  } else {
+    const clave = [d.herramienta, d.modelo].join("\u0001");
+    const g = ctx.sinTarifa.get(clave) ?? { herramienta: d.herramienta, modelo: d.modelo, llamadas: 0 };
+    g.llamadas += d.llamadas;
+    ctx.sinTarifa.set(clave, g);
+  }
+}
+
+function imprimirCosto(costos, total, sinTarifa, avisos, desde, hasta) {
+  console.log(`Costo en US$ desde ${desde}${hasta ? ` hasta ${hasta}` : ""} (precios de scripts/precios.json, por petición)`);
+  for (const g of costos) console.log(`  ${g.herramienta}  ${g.modelo}  ${g.rol}  llamadas ${g.llamadas}  US$ ${g.usd.toFixed(7)}`);
+  if (sinTarifa.length > 0) {
+    console.log("Sin tarifa (no suman al total):");
+    for (const g of sinTarifa) console.log(`  ${g.herramienta}  ${g.modelo}  llamadas ${g.llamadas}`);
+  }
+  console.log(`total US$ ${total.toFixed(7)}`);
+  for (const a of avisos) console.log(`aviso: ${a}`);
+}
+
 function agregar(ctx, d) {
   if (d.fecha < ctx.o.desde) return;
+  if (ctx.o.hasta !== null && d.fecha > ctx.o.hasta) return;
+  // Claude Code trae su usd por petición; Codex y Pi no, y se valoran aquí desde sus tokens.
+  if (ctx.o.costo) registrarCosto(ctx, { ...d, usd: d.usd !== undefined ? d.usd : usdPeticion(ctx.precios, d.modelo, d) });
   const clave = [d.herramienta, d.fecha, d.proyecto, d.modelo, d.rol].join("\u0001");
   let g = ctx.filas.get(clave);
   if (!g) {
@@ -282,10 +344,38 @@ const procesarCodex = crearProcesadorCodex({
   textoDePatch,
 });
 
+function imprimirBuilder(b, avisos, desde, hasta) {
+  const t = (x) => (x === null ? "null" : String(x));
+  console.log(`Eficacia del builder (Claude Code) desde ${desde}${hasta ? ` hasta ${hasta}` : ""}`);
+  console.log(`  corridas ${b.corridas}: done ${b.done}, blocked ${b.blocked}, sin retorno ${b.sin_retorno}`);
+  console.log(`  peticiones mediana ${t(b.peticiones_mediana)}, p90 ${t(b.peticiones_p90)}; minutos mediana ${t(b.minutos_mediana)}, p90 ${t(b.minutos_p90)}`);
+  console.log(`  compactaciones media ${t(b.compactaciones_media)}; arranque mediana ${t(b.arranque_mediana)} tokens; peticiones sobre 100k ${t(b.pct_peticiones_sobre_100k)} %`);
+  console.log(`  US$ mediana ${t(b.usd_mediana)}, total ${t(b.usd_total)}`);
+  for (const a of avisos) console.log(`aviso: ${a}`);
+}
+
+// --builder: línea base de eficacia del builder sobre las corridas de Claude Code (solo lectura).
+async function correrBuilder(o) {
+  const avisos = [];
+  const precios = cargarPrecios(o.precios, avisos);
+  const aceptar = (fecha, dir) => fecha >= o.desde && (o.hasta === null || fecha <= o.hasta)
+    && (o.proyecto === null || proyectoDeDir(dir).toLowerCase().includes(o.proyecto));
+  let resumen;
+  if (esDirectorio(o.claudeDir)) resumen = await medirBuilder(o.claudeDir, { precios, aceptar, fechaUTC, avisos });
+  else {
+    avisos.push(`no existe la carpeta de Claude Code: ${o.claudeDir}`);
+    resumen = resumir([]);
+  }
+  if (o.json) console.log(JSON.stringify({ builder: resumen, avisos }, null, 2));
+  else imprimirBuilder(resumen, avisos, o.desde, o.hasta);
+}
+
 async function main() {
   const o = leerOpciones(process.argv.slice(2));
-  const ctx = { o, filas: new Map(), avisos: [], vistos: new Set(), cuota: [], sesiones: [] };
+  if (o.builder) return correrBuilder(o);
+  const ctx = { o, filas: new Map(), avisos: [], vistos: new Set(), cuota: [], sesiones: [], costos: new Map(), sinTarifa: new Map() };
   ctx.tarifas = cargarTarifas(o.tarifas, ctx.avisos);
+  ctx.precios = o.costo ? cargarPrecios(o.precios, ctx.avisos) : {};
   const raices = { claude: o.claudeDir, codex: join(o.codexDir, "sessions"), pi: o.piDir };
   const herramientas = o.herramienta ? [o.herramienta] : HERRAMIENTAS;
   const presentes = [];
@@ -300,6 +390,14 @@ async function main() {
     if (h === "claude") await procesarClaude(ctx, raices.claude);
     else if (h === "codex") await procesarCodex(ctx, raices.codex);
     else await procesarPi(ctx, raices.pi);
+  }
+  if (o.costo) {
+    const costos = [...ctx.costos.values()].map((g) => ({ ...g, usd: redondear(g.usd) })).sort(porCampos(["herramienta", "modelo", "rol"]));
+    const sinTarifa = [...ctx.sinTarifa.values()].sort(porCampos(["herramienta", "modelo"]));
+    const total = redondear(costos.reduce((a, g) => a + g.usd, 0));
+    if (o.json) console.log(JSON.stringify({ costos, total_usd: total, sin_tarifa: sinTarifa, avisos: ctx.avisos }, null, 2));
+    else imprimirCosto(costos, total, sinTarifa, ctx.avisos, o.desde, o.hasta);
+    return;
   }
   const orden = ["fecha", "herramienta", "proyecto", "modelo", "rol"];
   const filas = [...ctx.filas.values()]

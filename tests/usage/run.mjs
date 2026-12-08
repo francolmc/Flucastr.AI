@@ -314,6 +314,7 @@ prueba("A5c", "Sin tarifa del modelo, creditos es null (no 0); los sondeos se mi
   const tarifas = JSON.parse(readFileSync(join(raiz, "scripts", "rates.json"), "utf8")).modelos;
   assert.deepStrictEqual(tarifas, {
     "gpt-6.1-sol": { entrada: 50, entrada_cache: 2.5, salida: 250 },
+    "gpt-6.1-terra": { entrada: 25, entrada_cache: 1.25, salida: 125 },
     "gpt-6-luna": { entrada: 2.5, entrada_cache: 0.25, salida: 12.5 },
     "gpt-6-astra": { entrada: 250, entrada_cache: 25, salida: 1250 },
   });

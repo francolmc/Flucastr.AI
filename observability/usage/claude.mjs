@@ -1,5 +1,6 @@
 import { basename, relative, sep } from "node:path";
 import { leerJsonl, listarJsonl, reciente } from "./jsonl.mjs";
+import { usdPeticion } from "./precios.mjs";
 
 const ESPERAS_CLAUDE = new Set(["TaskOutput", "Sleep", "Monitor", "SendMessage"]);
 const HERRAMIENTAS_EDICION_CLAUDE = new Set(["Edit", "Write"]);
@@ -45,6 +46,7 @@ export function crearProcesadorClaude(dependencias) {
             entrada: num(m.usage.input_tokens),
             cache_leida: num(m.usage.cache_read_input_tokens),
             cache_escrita: num(m.usage.cache_creation_input_tokens),
+            cache_escrita_1h: num(m.usage.cache_creation?.ephemeral_1h_input_tokens),
             salida: num(m.usage.output_tokens),
             contexto: num(m.usage.input_tokens) + num(m.usage.cache_read_input_tokens) + num(m.usage.cache_creation_input_tokens),
           });
@@ -77,8 +79,12 @@ export function crearProcesadorClaude(dependencias) {
           if (ctx.vistos.has(x.clave)) continue;
           ctx.vistos.add(x.clave);
         }
+        // El precio se calcula por petición (el tramo largo depende del total de cada una), antes de agrupar.
+        const usd = ctx.o.costo
+          ? usdPeticion(ctx.precios, x.modelo, { entrada: x.entrada, cache_escrita: x.cache_escrita, cache_escrita_1h: x.cache_escrita_1h, cache_leida: x.cache_leida, salida: x.salida })
+          : undefined;
         agregar(ctx, { herramienta: "claude", fecha, proyecto, modelo: x.modelo, rol, sesion: ruta, llamadas: 1,
-          entrada: x.entrada, cache_leida: x.cache_leida, cache_escrita: x.cache_escrita, salida: x.salida });
+          entrada: x.entrada, cache_leida: x.cache_leida, cache_escrita: x.cache_escrita, salida: x.salida, usd });
       }
     }
   };

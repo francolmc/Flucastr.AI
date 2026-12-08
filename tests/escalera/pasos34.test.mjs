@@ -315,11 +315,11 @@ describe("A7: estimación de créditos (módulo) y paso 4 sin relevo (R08, D-06)
   test("estimar da créditos por millón con el mismo volumen, «sin tarifa» si no hay tarifa y «sin tokens medidos» sin tokens", () => {
     const tokens = { entrada: 1_000_000, cache: 0, salida: 0 };
     assert.deepEqual(
-      estimar({ tokens, modelos: ["gpt-6-luna", "openai/gpt-6-luna", "gpt-6.1-terra"], tarifas: TARIFAS }),
+      estimar({ tokens, modelos: ["gpt-6-luna", "openai/gpt-6-luna", "modelo-sin-tarifa"], tarifas: TARIFAS }),
       [
         { modelo: "gpt-6-luna", valor: 2.5 },
         { modelo: "openai/gpt-6-luna", valor: 2.5 },
-        { modelo: "gpt-6.1-terra", valor: "sin tarifa" },
+        { modelo: "modelo-sin-tarifa", valor: "sin tarifa" },
       ],
     );
     assert.deepEqual(
