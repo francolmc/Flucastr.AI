@@ -8,7 +8,7 @@
 node scripts/kit-run.mjs changes/mi-cambio/plan.md --tool codex
 ```
 
-La herramienta predeterminada es `codex`. La opción `--root <dir>` permite señalar la raíz del kit. `--herramienta codex|claude|pi` elige la herramienta (`--tool` es el alias en inglés). `--sin-reintentos` (alias `--no-retries`) limita esta invocación a un builder y, si llega a revisión, un revisor; ante cualquier fallo se detiene sin relanzar ni ofrecer automáticamente un modelo superior. No permite omitir la protección de escalera agotada: la invocación se rechaza si hacen falta autorización y `--paso 3`. Es incompatible con `--paso 3` y debe usarse en cada invocación que se quiera limitar. No limita el gasto de una llamada ni el número de invocaciones manuales; sin esta opción el comportamiento predeterminado no cambia.
+La herramienta predeterminada es `codex`. Sin `--root <dir>`, la raíz del proyecto es la carpeta actual (donde está el plan); `--root <dir>` la cambia. El kit se localiza solo, aunque se invoque por su ruta completa desde otro proyecto. `--herramienta codex|claude|pi` elige la herramienta (`--tool` es el alias en inglés). `--sin-reintentos` (alias `--no-retries`) limita esta invocación a un builder y, si llega a revisión, un revisor; ante cualquier fallo se detiene sin relanzar ni ofrecer automáticamente un modelo superior. No permite omitir la protección de escalera agotada: la invocación se rechaza si hacen falta autorización y `--paso 3`. Es incompatible con `--paso 3` y debe usarse en cada invocación que se quiera limitar. No limita el gasto de una llamada ni el número de invocaciones manuales; sin esta opción el comportamiento predeterminado no cambia.
 
 ### Comando por herramienta
 

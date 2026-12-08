@@ -25,7 +25,7 @@ function procedimientoBuilder() {
     skill,
     "",
     `Supporting file of the skill, read it when the skill says so: ${DETALLE_EJECUTAR}`,
-    `Kit root: ${RAIZ_KIT}. Where the skill says \`node scripts/<x>\`, run \`node ${RAIZ_KIT}/scripts/<x>\`.`,
+    `Kit root: "${RAIZ_KIT}". Where the skill says \`node scripts/<x>\`, run \`node "${RAIZ_KIT}/scripts/<x>"\`.`,
   ].join("\n");
 }
 

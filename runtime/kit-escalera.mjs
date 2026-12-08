@@ -39,7 +39,7 @@ function fallar(mensaje, { conUso = false } = {}) {
 }
 
 function leerArgs(argv) {
-  const a = { plan: null, salida: null, resuelto: false, revisionAprobada: false, rectificar: null, paso: null, herramienta: "codex", raiz: RAIZ_KIT };
+  const a = { plan: null, salida: null, resuelto: false, revisionAprobada: false, rectificar: null, paso: null, herramienta: "codex", raiz: process.cwd() };
   for (let i = 0; i < argv.length; i++) {
     const x = argv[i];
     if (x === "--salida") a.salida = argv[++i] ?? "";

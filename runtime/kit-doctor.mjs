@@ -7,7 +7,7 @@
 // Salidas: 0 sana · 1 hallazgos corregibles · 2 uso o entorno · 3 hay EDITADO (no se toca; decide la persona).
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -107,7 +107,13 @@ function faltantesDelComando(comando, home) {
       return "";
     }
   });
-  for (const m of c.matchAll(/\/[^\s'"`]+\.(?:mjs|cjs|js|sh)\b/g)) if (!existsSync(m[0])) faltan.push(m[0]);
+  // Una ruta entre comillas se lee entera (puede llevar espacios); el resto del comando, con el patrón sin espacios.
+  const sinComillas = c.replace(/"([^"]*)"|'([^']*)'/g, (_, doble, simple) => {
+    const ruta = doble ?? simple;
+    if (ruta.startsWith("/") && /\.(?:mjs|cjs|js|sh)$/.test(ruta) && !existsSync(ruta)) faltan.push(ruta);
+    return " ";
+  });
+  for (const m of sinComillas.matchAll(/\/[^\s'"`]+\.(?:mjs|cjs|js|sh)\b/g)) if (!existsSync(m[0])) faltan.push(m[0]);
   return faltan;
 }
 
@@ -688,7 +694,11 @@ function principal(argv) {
 }
 
 // Solo al ejecutarse como script; los tests importan las funciones sin disparar la revisión.
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+// Compara rutas reales (espacios, enlaces simbólicos); un argv[1] que no sea archivo no lanza.
+function esPrincipal() {
+  try { return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url)); } catch { return false; }
+}
+if (process.argv[1] && esPrincipal()) {
   try {
     process.exitCode = principal(process.argv.slice(2));
   } catch (error) {

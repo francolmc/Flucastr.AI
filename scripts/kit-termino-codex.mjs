@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Registra manualmente el retorno de un subagente Codex después de la revisión final.
 
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { coincideIdentidad, registrarTermino, validarRetorno } from "../tools/run/termination.mjs";
@@ -97,4 +97,9 @@ async function main(argv) {
   }
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) process.exitCode = await main(process.argv.slice(2));
+// Solo al ejecutarse como script: compara rutas reales (espacios, enlaces simbólicos); un argv[1] que no sea archivo no lanza.
+function esPrincipal() {
+  try { return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url)); } catch { return false; }
+}
+
+if (process.argv[1] && esPrincipal()) process.exitCode = await main(process.argv.slice(2));

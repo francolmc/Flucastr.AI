@@ -22,7 +22,7 @@ describe("A: el prompt del builder lleva el procedimiento", () => {
     assert.match(p, /Skill execute-plan \(included here/);
     assert.match(p, /# Execute a plan/);
     assert.ok(p.includes(`${KIT}/core/skills/execute-plan/references/detalle.md`), "falta la ruta absoluta del detalle");
-    assert.ok(p.includes(`node ${KIT}/scripts/<x>`), "falta la raíz del kit para los scripts");
+    assert.ok(p.includes(`node "${KIT}/scripts/<x>"`), "falta la raíz del kit para los scripts");
     assert.match(p, /Execute plan changes\/x\/plan\.md \(segment: 1\) using the execute-plan skill/);
   });
 

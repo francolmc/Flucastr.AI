@@ -27,7 +27,7 @@ const PROCEDIMIENTO = [
   SKILL,
   "",
   `Supporting file of the skill, read it when the skill says so: ${DETALLE}`,
-  `Kit root: ${RAIZ_KIT}. Where the skill says \`node scripts/<x>\`, run \`node ${RAIZ_KIT}/scripts/<x>\`.`,
+  `Kit root: "${RAIZ_KIT}". Where the skill says \`node scripts/<x>\`, run \`node "${RAIZ_KIT}/scripts/<x>"\`.`,
 ].join("\n");
 const PREFIJO_PROMPT = `Builder contract:\n${CONTRATO}\n\n---\n${PROCEDIMIENTO}\n\n---\n`;
 const PLAN_REL = "changes/prueba/plan.md";

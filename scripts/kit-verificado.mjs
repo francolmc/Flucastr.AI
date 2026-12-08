@@ -9,8 +9,9 @@
 // huella: muestra la huella actual sin tocar el resultado (las corridas con --cambios la usan así).
 // cerrar: escribe pruebas/.temporales/resultado.json solo si el árbol no cambió desde iniciar (0).
 // Contrato: core/contracts/verification.md, «Verificación ya hecha». La huella es core/skills/diagnose/scripts/fingerprint.mjs.
-import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync, existsSync } from 'node:fs';
+import { mkdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { fingerprintCurrent } from '../core/skills/diagnose/scripts/fingerprint.mjs';
 
 const NIVELES = ['rapida', 'servicio', 'aceptacion'];
@@ -163,6 +164,11 @@ function main(argv) {
   return r.codigo;
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === new URL(import.meta.url).pathname) {
+// Solo al ejecutarse como script: compara rutas reales (espacios, enlaces simbólicos); un argv[1] que no sea archivo no lanza.
+function esPrincipal() {
+  try { return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url)); } catch { return false; }
+}
+
+if (process.argv[1] && esPrincipal()) {
   process.exitCode = main(process.argv.slice(2));
 }

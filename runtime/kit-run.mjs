@@ -113,7 +113,7 @@ function uso(mensaje) {
 }
 
 function leerArgs(argv) {
-  const a = { plan: null, herramienta: "codex", raiz: RAIZ_KIT, paso: null, sinReintentos: false };
+  const a = { plan: null, herramienta: "codex", raiz: process.cwd(), paso: null, sinReintentos: false };
   for (let i = 0; i < argv.length; i++) {
     const x = argv[i];
     if (x === "--herramienta" || x === "--tool") a.herramienta = argv[++i];
@@ -280,7 +280,7 @@ async function main() {
   // Sello (approved_hash): si el plan cambió después de aprobarse, no se lanza. Sin sello (planes anteriores), no cambia nada.
   const sello = verificarSello(planPath);
   if (sello.estado === "distinto") {
-    console.error(`error: el plan cambió después de sellarse (sellado ${sello.sellado}, ahora ${sello.actual}); muestre el cambio a la persona, obtenga un nuevo sí y corra: node scripts/kit-preflight.mjs sellar ${planRel}`);
+    console.error(`error: el plan cambió después de sellarse (sellado ${sello.sellado}, ahora ${sello.actual}); muestre el cambio a la persona, obtenga un nuevo sí y corra: node "${RAIZ_KIT}/scripts/kit-preflight.mjs" sellar ${planRel}`);
     process.exit(2);
   }
 
@@ -454,7 +454,7 @@ async function main() {
         intento.senal = cl.senal;
         // R06c: un fallo del sandbox no se relanza; queda como pendiente de la persona.
         const causaSb = causaSandbox(`${c.error ?? ""}\n${c.stderr ?? ""}`);
-        if (causaSb) { intento.causa = causaSb; intento.comando_pendiente = `scripts/kit run ${planRel}`; }
+        if (causaSb) { intento.causa = causaSb; intento.comando_pendiente = `"${RAIZ_KIT}/scripts/kit" run --root "${raiz}" ${planRel}`; }
         if (!a.sinReintentos && !causaSb && decidir({ clase: cl.clase, usados: relanzamientos, limite: MAX_RELANZAMIENTOS }).accion === "relanzar") {
           intento.resultado = "devuelto";
           intento.motivo_relanzamiento = "infra";
