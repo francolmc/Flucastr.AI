@@ -16,7 +16,7 @@ const correspondences = [
   {
     contract: 'core/contracts/scope.md',
     source: 'core/agents/builder.md',
-    quote: 'Git reads: `status`, `diff`, `branch --show-current`, `rev-parse --verify --quiet`, `symbolic-ref`; one `switch -c` for the branch.',
+    quote: 'Git reads: `status`, `diff`, `log`, `show`, `branch --show-current`, `rev-parse --verify --quiet`, `symbolic-ref`; one `switch -c` for the branch.',
   },
   {
     contract: 'core/contracts/scope.md',

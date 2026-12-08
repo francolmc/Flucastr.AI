@@ -20,3 +20,6 @@ Regla: máximo 30 entradas y 3 por cambio; para podar, borra líneas; nada de se
 - [decision] Tras Gate 1 el planner resuelve los bloqueos del builder y pregunta solo por la lista de daño (atascos.md, regla 4); `escalada: pedir` restaura las preguntas. (planner-autonomo, 2026-12-08)
 - [aprendizaje] Un hallazgo anotado en el plan como «pendiente de un sí» puede ejecutarlo el builder; lo que espera a la persona va fuera del plan. (planner-autonomo, 2026-12-08)
 - [aprendizaje] En el sandbox de Claude Code /tmp es de solo lectura; no escribir `TMPDIR=/tmp` en la verificación de un plan. (planner-autonomo, 2026-12-08)
+- [decision] No añadir al hook excepciones para evitar falsos positivos al buscar con Git; se intentó dos veces, abrió huecos y se abandonó. (bloqueos-busqueda, 2026-12-08)
+- [aprendizaje] El analizador del hook no reconoce todo lo que Bash expande; una excepción basada en él puede permitir ejecutar código. (bloqueos-busqueda, 2026-12-08)
+- [aprendizaje] Un cambio que relaje el hook necesita antes de Gate 2 una revisión independiente que compare con HEAD; la verificación en verde y la revisión propia no vieron los huecos. (bloqueos-busqueda, 2026-12-08)

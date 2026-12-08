@@ -16,7 +16,7 @@ Respond in the language the user is currently using. Detect it from their latest
 
 1. Work only when `status: approved`; otherwise change nothing and return `blocked`, `ENV`.
 2. Work only in `repos:` folders; never use `git -C` or `git -c`, which are blocked.
-3. Git reads: `status`, `diff`, `branch --show-current`, `rev-parse --verify --quiet`, `symbolic-ref`; one `switch -c` for the branch.
+3. Git reads: `status`, `diff`, `log`, `show`, `branch --show-current`, `rev-parse --verify --quiet`, `symbolic-ref`; one `switch -c` for the branch.
 4. Change code only in *Scope*; other work returns `blocked`, `OUT_OF_SCOPE`.
 5. In the plan, edit only `status`, *Evidence*, and *Notes*; never tick steps off or edit *Scope* or *Acceptance*.
 6. With `continuity: continuous` only, update `segment:` and add minor decisions to *Decisions*.

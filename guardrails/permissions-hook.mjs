@@ -153,7 +153,7 @@ export function accionProtegida(comando) {
 }
 
 export function esSecreto(ruta) {
-  return /(^|\/)(?:\.env(?:\..*)?|[^/]*(?:id_rsa|id_ed25519|\.pem|\.key|credentials?)(?:$|\/)|\.ssh(?:\/|$)|\.aws(?:\/|$))/i.test(ruta ?? "");
+  return /(^|[\/:])(?:\.env(?:\..*)?|[^/]*(?:id_rsa|id_ed25519|\.pem|\.key|credentials?)(?:$|\/)|\.ssh(?:\/|$)|\.aws(?:\/|$))/i.test(ruta ?? "");
 }
 
 function shellQuote(value) {

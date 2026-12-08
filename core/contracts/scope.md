@@ -4,7 +4,7 @@
 
 - `core/agents/builder.md`, “Rules”: “Work only when `status: approved`; otherwise change nothing and return `blocked`, `ENV`.”
 - `core/agents/builder.md`, “Rules”: “Work only in `repos:` folders; never use `git -C` or `git -c`, which are blocked.”
-- `core/agents/builder.md`, “Rules”: “Git reads: `status`, `diff`, `branch --show-current`, `rev-parse --verify --quiet`, `symbolic-ref`; one `switch -c` for the branch.”
+- `core/agents/builder.md`, “Rules”: “Git reads: `status`, `diff`, `log`, `show`, `branch --show-current`, `rev-parse --verify --quiet`, `symbolic-ref`; one `switch -c` for the branch.”
 - `core/agents/builder.md`, “Rules”: “Change code only in *Scope*; other work returns `blocked`, `OUT_OF_SCOPE`.”
 - `core/agents/builder.md`, “Rules”: “In the plan, edit only `status`, *Evidence*, and *Notes*; never tick steps off or edit *Scope* or *Acceptance*.”
 - `core/agents/builder.md`, “Rules”: “With `continuity: continuous` only, update `segment:` and add minor decisions to *Decisions*.”
