@@ -26,7 +26,7 @@ El builder de Claude Code arranca solo con las herramientas que usa, para gastar
 | item | scope | status | where |
 |------|-------|--------|-------|
 | 1 | lista de herramientas del builder (A1) | done | segment 1 |
-| 1 | comparación con la línea base tras 30 corridas | pending | segment 2 |
+| 1 | comparación con la línea base tras 30 corridas | dropped | descartada por la persona usuaria el 2026-12-07: no quiere cambios abiertos; la línea base queda en `linea-base.md` |
 
 ## Exploration
 Depende de `changes/done/medidor-dolares`, ya cerrado; la línea base está en `linea-base.md`.

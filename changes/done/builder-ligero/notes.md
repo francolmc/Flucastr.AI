@@ -15,5 +15,5 @@ Si falla algo, no se hace commit y se revierte. Esa corrida es deliberada: no cu
 - 2026-12-07: reinstalado. Primera corrida sin reiniciar: no concluyente. Devolvió `blocked` y tenía `execute-plan`, pero la lista de herramientas diferidas era la misma de antes (126, con WebFetch y WebSearch), señal de que la sesión seguía con la definición antigua. Arranque 35780.
 
 ## Next action
-Evidencia aprobada y memoria anotada. Falta el commit y PR de la persona usuaria. Tras unas 30 corridas: `node scripts/usage.mjs --builder --since 2026-12-09` contra `linea-base.md`.
+Cerrado y archivado. Si algún día se quiere comparar: `node scripts/usage.mjs --builder --since 2026-12-09` contra `linea-base.md`.
 Memoria: anotada
