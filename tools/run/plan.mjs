@@ -21,11 +21,11 @@ function anotarNotas(planPath, linea) {
   writeFileSync(planPath, `${texto.trimEnd()}\n- kit run: ${linea}\n`);
 }
 
-// Política de la escalera del plan (frontmatter): `escalada` (pedir|auto, default pedir) y `tope_min` (minutos de builder
-// por ticket, default 25; D-05).
+// Política de la escalera del plan (frontmatter): `escalada` (pedir|auto, default auto; sin campo, auto; vacío o
+// desconocido, pedir) y `tope_min` (minutos de builder por ticket, default 25; D-05).
 export function politicaDelPlan(texto) {
   const fm = frontmatter(texto);
-  const escalada = fm.escalada === "auto" ? "auto" : "pedir";
+  const escalada = fm.escalada === undefined || fm.escalada === "auto" ? "auto" : "pedir";
   const minutos = Number.parseInt(fm.tope_min, 10);
   return { escalada, tope_min: Number.isFinite(minutos) && minutos > 0 ? minutos : 25 };
 }

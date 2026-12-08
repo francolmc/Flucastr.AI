@@ -16,7 +16,7 @@ When preflight (or anything else) blocks, the same message carries the exact com
 
 ## Seal
 
-After the person's yes at Gate 1: `node "<kit-root>/scripts/kit-preflight.mjs" sellar <plan>`. The seal covers Goal, Scope, Verification, Steps, Acceptance, Tickets and Design (plus `tramo-N.md` and `tickets/ticket-*.md`; the builder's evidence and notes in `tickets/` do not count). Evidence, Notes, Coverage and Decisions may change freely. A later edit to a sealed section needs a new yes and a new seal; `kit run` refuses a plan whose seal no longer matches.
+After the person's yes at Gate 1: `node "<kit-root>/scripts/kit-preflight.mjs" sellar <plan>`. The seal covers Goal, Scope, Verification, Steps, Acceptance, Tickets and Design (plus `tramo-N.md` and `tickets/ticket-*.md`; the builder's evidence and notes in `tickets/` do not count). Evidence, Notes, Coverage and Decisions may change freely. A later edit to a sealed section needs a new yes and a new seal; `kit run` refuses a plan whose seal no longer matches. Exception: for a correction by `atascos.md` rule 4 with `escalada` absent or `auto`, reseal without asking for a new yes, unless the fix falls in the damage list (a) to (e) of that rule; `escalada: pedir` still requires the person's yes for every sealed edit.
 
 Ask for approval only after `review-plan` is clean or its warnings are explained, and every *Evidence* cell you own is filled.
 

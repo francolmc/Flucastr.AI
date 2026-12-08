@@ -1,13 +1,14 @@
 // Decisión de la escalera de recuperación de kit run (paso 0). Funciones puras: no leen archivos ni procesos.
 // Reglas en changes/escalera-recuperacion/plan.md (Handoff y Decisions D3) y tramo-2.md.
-// decidir: infra relanza mientras queden cupos; tarea sigue la conducta actual; entorno, plan y decisión devuelven a la persona.
+// decidir: infra relanza mientras queden cupos; tarea sigue la conducta actual; entorno devuelve a la persona; plan y decisión
+// los resuelve el planner (regla 4 de core/references/planner/atascos.md, D-01 a D-03 de planner-autonomo).
 // diagnostico: nota de una línea para el plan, sin la palabra «relevo» (no se ofrece relevo en este paso).
 
 const QUE_HACER = {
   infra: "el proceso murió por infraestructura y se agotaron las repeticiones con el mismo modelo; revisar memoria, contexto o tiempo del proceso y volver a correr kit run",
   entorno: "corregir el entorno (espacio, Docker, permisos, navegador, límite de uso o red) y volver a correr kit run; no se gastó ninguna corrida extra",
-  plan: "revisar el alcance o el plan con la persona antes de volver a correr kit run; el builder no lo puede resolver solo",
-  decision: "tomar la decisión que pide el builder o el revisor, dejarla como fila en decisions.md (sin ese archivo, en el plan con Resuelto:) y volver a correr kit run",
+  plan: "el planner resuelve el alcance o el plan según la regla 4 de core/references/planner/atascos.md y vuelve a correr kit run; pregunta a la persona por riesgo de daño o si `escalada` es `pedir`",
+  decision: "el planner toma la decisión que pide el builder o el revisor según la regla 4 de core/references/planner/atascos.md, la deja como fila en decisions.md con razón autónoma: (sin ese archivo, en el plan con Resuelto:) y vuelve a correr kit run; pregunta a la persona por riesgo de daño o si `escalada` es `pedir`",
   tarea: "revisar el defecto de verificación, puerta mecánica o revisión que devolvió el intento",
 };
 

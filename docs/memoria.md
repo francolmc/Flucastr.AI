@@ -17,3 +17,6 @@ Regla: máximo 30 entradas y 3 por cambio; para podar, borra líneas; nada de se
 - [aprendizaje] En Claude Code, el retorno JSON de un plan con segment: queda INVALIDO en el observador (tools/run/termination.mjs:33); falta corregirlo. (modo-ticket, 2026-12-08)
 - [decision] La huella de verify suma el contenido de HEAD sin changes/, no el id del commit: un merge sin cambios o un commit de solo planes no obliga a repetir verify. (huella-contenido, 2026-12-08)
 - [aprendizaje] Una huella hecha solo de status y diff vale lo mismo en cualquier árbol limpio; para saber si algo ya se verificó hay que incluir lo confirmado. (huella-contenido, 2026-12-08)
+- [decision] Tras Gate 1 el planner resuelve los bloqueos del builder y pregunta solo por la lista de daño (atascos.md, regla 4); `escalada: pedir` restaura las preguntas. (planner-autonomo, 2026-12-08)
+- [aprendizaje] Un hallazgo anotado en el plan como «pendiente de un sí» puede ejecutarlo el builder; lo que espera a la persona va fuera del plan. (planner-autonomo, 2026-12-08)
+- [aprendizaje] En el sandbox de Claude Code /tmp es de solo lectura; no escribir `TMPDIR=/tmp` en la verificación de un plan. (planner-autonomo, 2026-12-08)

@@ -54,6 +54,7 @@ Do not read `builder.md` or `execute-plan`, except with `executor: planner`.
 - Defect: do not fix it, except step 3a (at most 20 lines in at most 2 files); At most 2 automatic builder runs per ticket. Follow `workflow-detail.md` (Defects).
 - Verdict: `APPROVED`, `RETURNED`, or `PAUSED`; write it and stop (calls: 6 docs, 15 code, waits excluded). **Gate 2:** the user reviews evidence and decides the commit.
 - On PAUSED or crash: follow the ladder in `paused-and-interrupted.md`. Never run `docker system prune`.
+- Builder blockers after Gate 1: resolve them by `atascos.md` rule 4 without asking, unless `escalada: pedir`.
 - Step 3 options and the plan's `escalada` (`pedir` or `auto`) are in `paused-and-interrupted.md`; no capacity diagnosis is written.
 
 ## Final review

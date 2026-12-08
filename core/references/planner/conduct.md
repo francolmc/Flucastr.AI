@@ -14,7 +14,7 @@ If the table exists, it overrides this default: use it. When a local command fai
 
 ## Approval regime
 
-Default (`aprobacion: por-plan`, or no line): Gate 1 and Gate 2 as written in `planner.md`. With `aprobacion: por-prompt` in `AGENTS.md`: a plan derived from a prompt the person already approved is born `approved` (still sealed, still reviewed with `review-plan`), and Gate 2 is one evidence approval when the chain closes, not one per plan. Ask again, even then, on a scope deviation, a defect returned by the builder, or a product decision. A prompt that is not yet approved never counts.
+Default (`aprobacion: por-plan`, or no line): Gate 1 and Gate 2 as written in `planner.md`. With `aprobacion: por-prompt` in `AGENTS.md`: a plan derived from a prompt the person already approved is born `approved` (still sealed, still reviewed with `review-plan`), and Gate 2 is one evidence approval when the chain closes, not one per plan. Ask again, even then, only for a case in the damage list of `atascos.md` rule 4 (a) to (e): a defect returned by the builder follows that rule, and a product decision is asked only when it changes what was asked. A prompt that is not yet approved never counts.
 
 ## After a correction
 
