@@ -230,3 +230,10 @@ for (const [nombre, comando, esperado] of DEVUELTOS) {
     assert.equal(decidir(comando), esperado, JSON.stringify(comando));
   });
 }
+
+// A3: el detector de secretos ve la ruta tras `:` (rev:ruta) en comandos de Git
+test("A3: rutas secretas tras ':' en comandos de Git dan deny", () => {
+  assert.equal(esSecreto("HEAD:.env"), true);
+  assert.equal(decidir("git show HEAD:.env"), "deny");
+  assert.equal(decidir("git diff HEAD~1:.env"), "deny");
+});
