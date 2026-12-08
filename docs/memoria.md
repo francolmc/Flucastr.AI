@@ -11,3 +11,4 @@ Regla: máximo 30 entradas y 3 por cambio; para podar, borra líneas; nada de se
 - [decision] El US$ del medidor sale solo con --cost y --builder; la salida anterior no cambia. (medidor-dolares, 2026-12-08)
 - [aprendizaje] Claude Code carga los agentes al abrir la sesión: tras reinstalar hay que reiniciarla antes de probar un agente. (builder-ligero, 2026-12-08)
 - [decision] El builder de Claude Code tiene herramientas cerradas; si necesita otra, se añade en adapters/claude-code/agent-header.mjs. (builder-ligero, 2026-12-08)
+- [decision] El avance en vivo es changes/<nombre>/avance.md, generado e ignorado en git; un paso [x] lo declara el builder, no significa verificado. (avance-en-vivo, 2026-12-08)

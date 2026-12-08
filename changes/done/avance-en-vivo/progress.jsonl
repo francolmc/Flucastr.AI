@@ -1,0 +1,10 @@
+{"t":"2026-12-07T17:10:55.637Z","seg":2,"tipo":"paso_iniciado","o":"builder","id":"2.1","texto":"Antes de editar, añadir la aserción en `tests/builder-contract.mjs`"}
+{"t":"2026-12-07T17:11:16.674Z","seg":2,"tipo":"casilla_marcada","o":"builder","id":"2.1","texto":"Antes de editar, añadir la aserción en `tests/builder-contract.mjs`"}
+{"t":"2026-12-07T17:11:16.699Z","seg":2,"tipo":"paso_iniciado","o":"builder","id":"2.2","texto":"Añadir la instrucción en la skill, su detalle la línea en `.gitignore` y el encabezado «en curso»"}
+{"t":"2026-12-07T17:12:29.310Z","seg":2,"tipo":"casilla_marcada","o":"builder","id":"2.2","texto":"Añadir la instrucción en la skill, su detalle la línea en `.gitignore` y el encabezado «en curso»"}
+{"t":"2026-12-07T17:15:43.151Z","seg":3,"tipo":"paso_iniciado","o":"builder","id":"3.1","texto":"Antes de editar, escribir `tests/review-plan/avance.test.mjs`"}
+{"t":"2026-12-07T17:16:21.512Z","seg":3,"tipo":"casilla_marcada","o":"builder","id":"3.1","texto":"Antes de editar, escribir `tests/review-plan/avance.test.mjs`"}
+{"t":"2026-12-07T17:16:21.538Z","seg":3,"tipo":"paso_iniciado","o":"builder","id":"3.2","texto":"Añadir los avisos en `scripts/review-plan.mjs`"}
+{"t":"2026-12-07T17:17:03.364Z","seg":3,"tipo":"casilla_marcada","o":"builder","id":"3.2","texto":"Añadir los avisos en `scripts/review-plan.mjs`"}
+{"t":"2026-12-07T17:17:03.390Z","seg":3,"tipo":"paso_iniciado","o":"builder","id":"3.3","texto":"Actualizar las tres plantillas y describir `avance.md` en `docs/como-funciona.md`"}
+{"t":"2026-12-07T17:17:39.270Z","seg":3,"tipo":"casilla_marcada","o":"builder","id":"3.3","texto":"Actualizar las tres plantillas y describir `avance.md` en `docs/como-funciona.md`"}
