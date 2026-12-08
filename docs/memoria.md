@@ -15,3 +15,5 @@ Regla: máximo 30 entradas y 3 por cambio; para podar, borra líneas; nada de se
 - [decision] Los tickets corren solo con kit run y format: 2, un tramo por ticket; el alcance del ticket N acumula los archivos de los tickets 1 a N. (modo-ticket, 2026-12-08)
 - [aprendizaje] Al cambiar un control de la puerta, probar la entrada mal formada: un resultado «no verificable» no bloquea. (modo-ticket, 2026-12-08)
 - [aprendizaje] En Claude Code, el retorno JSON de un plan con segment: queda INVALIDO en el observador (tools/run/termination.mjs:33); falta corregirlo. (modo-ticket, 2026-12-08)
+- [decision] La huella de verify suma el contenido de HEAD sin changes/, no el id del commit: un merge sin cambios o un commit de solo planes no obliga a repetir verify. (huella-contenido, 2026-12-08)
+- [aprendizaje] Una huella hecha solo de status y diff vale lo mismo en cualquier árbol limpio; para saber si algo ya se verificó hay que incluir lo confirmado. (huella-contenido, 2026-12-08)

@@ -160,7 +160,7 @@ Si preguntas «¿cómo va?», el planner responde en hasta cuatro líneas con la
 - **Aceptación** (`Acceptance:`): un archivo por flujo, filtrable; no corta en el primer fallo. Nivel 3.
 - **Evidencia** (`Evidencia:`): dónde se escribe `resultado.json` (con `fingerprint`, `level`, `fase`, `ok`, `fallo`).
 
-La *fingerprint* es un hash de `git status` y `git diff` de cada repo del plan, excluyendo `changes/`; sirve para saber si lo verificado cambió. Receta por stack: `core/recipes/node-pnpm.md`.
+La *fingerprint* es un hash del contenido de `HEAD` (`git ls-tree`, sin `changes/`), de `git status` y de `git diff` de cada repo del plan, excluyendo `changes/`; sirve para saber si lo verificado cambió, también cuando cambia el commit con el árbol limpio. Receta por stack: `core/recipes/node-pnpm.md`.
 
 ```mermaid
 flowchart LR
