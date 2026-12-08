@@ -29,10 +29,23 @@ function contenidoSinSeguimiento(ruta) {
   return null;
 }
 
+// Entradas de `git ls-tree -r -z HEAD` cuya ruta no empieza por changes/, con sus bytes originales y su NUL final.
+// latin1 conserva cada byte tal cual; la ruta se compara solo por su prefijo ASCII.
+function arbolSinChanges(salida) {
+  const partes = [];
+  for (const registro of salida.toString('latin1').split('\0')) {
+    if (registro === '') continue;
+    const ruta = registro.slice(registro.indexOf('\t') + 1);
+    if (!ruta.startsWith('changes/')) partes.push(Buffer.from(`${registro}\0`, 'latin1'));
+  }
+  return Buffer.concat(partes);
+}
+
 // Huella del contrato (core/contracts/verification.md, «Fingerprint»). Excluye changes/ del repo.
-// Cuenta: git status -uall, git diff HEAD (si hay HEAD) y, por cada archivo sin seguimiento no ignorado,
-// su ruta, su tipo y el sha256 de su contenido, en orden de ruta. Se devuelven 12 hex.
-// null si la carpeta no es la raíz de un repo, git no responde o un archivo no se puede leer.
+// Cuenta: las entradas de git ls-tree -r HEAD fuera de changes/ (si hay HEAD), git status -uall, git diff HEAD
+// (si hay HEAD) y, por cada archivo sin seguimiento no ignorado, su ruta, su tipo y el sha256 de su contenido,
+// en orden de ruta. Se devuelven 12 hex.
+// null si la carpeta no es la raíz de un repo, git no responde (incluido ls-tree con HEAD) o un archivo no se puede leer.
 export function fingerprintCurrent(carpeta) {
   try {
     const opts = { stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 256 * 1024 * 1024 };
@@ -40,6 +53,15 @@ export function fingerprintCurrent(carpeta) {
     const paths = ['--', '.', ':(exclude,top)changes/**'];
     const top = execFileSync('git', ['-C', carpeta, 'rev-parse', '--show-toplevel'], opts).toString().trim();
     if (realpathSync(top) !== realpathSync(carpeta)) return null;
+    let hayHead = true;
+    try {
+      execFileSync('git', ['-C', carpeta, 'rev-parse', '-q', '--verify', 'HEAD'], opts);
+    } catch {
+      hayHead = false; // repo sin commits: no se suma contenido de HEAD
+    }
+    const arbol = hayHead
+      ? arbolSinChanges(execFileSync('git', ['-C', carpeta, 'ls-tree', '-r', '-z', '--full-tree', 'HEAD'], { ...opts, env }))
+      : Buffer.alloc(0);
     const st = execFileSync('git', ['-C', carpeta, 'status', '--porcelain', '-uall', ...paths], { ...opts, env });
     let df = Buffer.alloc(0);
     try {
@@ -52,7 +74,7 @@ export function fingerprintCurrent(carpeta) {
       .split('\0')
       .filter(Boolean)
       .sort();
-    const h = createHash('sha256').update(Buffer.concat([st, df]));
+    const h = createHash('sha256').update(Buffer.concat([arbol, st, df]));
     for (const rel of sinSeguimiento) {
       const c = contenidoSinSeguimiento(join(carpeta, rel));
       if (c === null) continue;

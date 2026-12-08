@@ -242,3 +242,42 @@ test('cerrar no escribe si el árbol cambió durante la corrida y registra un fa
     assert.equal(r.status, 3, r.stdout + r.stderr);
   });
 });
+
+test('la huella cambia con el contenido de HEAD aunque el árbol esté limpio', () => {
+  // Commit nuevo sobre HEAD con el contenido actual del árbol; sin `git commit`, con plumbing.
+  const nuevoCommit = (dir, mensaje) => {
+    const g = (args) => {
+      const r = spawnSyncSeguro('git', ['-C', dir, ...args], { encoding: 'utf8', env: { ...process.env, ...autor } });
+      assert.equal(r.status, 0, `git ${args.join(' ')}: ${r.stderr}`);
+      return r.stdout.trim();
+    };
+    g(['add', '-A']);
+    const arbol = g(['write-tree']);
+    const commitId = g(['commit-tree', arbol, '-p', 'HEAD', '-m', mensaje]);
+    g(['update-ref', 'HEAD', commitId]);
+  };
+  repo({}, (dir) => {
+    escribirResultado(dir, resultadoValido(dir));
+    assert.equal(estado(dir).status, 0, 'base: ya verificado');
+    writeFileSync(path.join(dir, 'src', 'app.js'), 'export const value = 2;\n');
+    nuevoCommit(dir, 'contenido distinto');
+    const r = estado(dir);
+    assert.equal(r.status, 1, r.stdout + r.stderr);
+    assert.match(r.stdout, /motivo=huella_distinta/);
+  });
+  repo({}, (dir) => {
+    escribirResultado(dir, resultadoValido(dir));
+    nuevoCommit(dir, 'mismo contenido');
+    const r = estado(dir);
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /ya verificado/);
+  });
+  repo({}, (dir) => {
+    escribirResultado(dir, resultadoValido(dir));
+    writeFileSync(path.join(dir, 'changes', 'demo', 'plan.md'), '## Plan cambiado\n');
+    nuevoCommit(dir, 'solo changes');
+    const r = estado(dir);
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /ya verificado/);
+  });
+});
