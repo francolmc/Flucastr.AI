@@ -37,6 +37,7 @@ echo "ok 16: pruebas de kit-check pasaron sobre los fixtures"
 fi
 if paso 17 "kit-scope: pruebas de scripts/kit-scope.mjs sobre fixtures"; then
 node tests/kit-scope/run.mjs || fallo "17: pruebas de kit-scope (scripts/kit-scope.mjs) no pasaron"
+node --test tests/kit-scope/*.test.mjs || fallo "17: pruebas de kit-scope (tests/kit-scope/*.test.mjs, incluido el alcance acumulado de tickets) no pasaron"
 echo "ok 17: pruebas de kit-scope pasaron sobre los fixtures"
 
 # 18. kit-close: scripts/kit-close.mjs sobre fixtures cerrados y no verificables (A1 de la historia de kit-scope-close)

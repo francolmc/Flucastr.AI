@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { checkDecisions } from '../tools/check/decisiones.mjs';
 import { analizarCobertura, tieneCobertura } from '../tools/check/cobertura.mjs';
+import { avisoFormato3Tickets, avisosDeTickets } from '../tools/check/tickets.mjs';
 
 const HELP = `Uso: node scripts/review-plan.mjs <plan.md>
 
@@ -28,6 +29,10 @@ línea de verificación. Revisar un tramo suelto lo trata como último del plan.
 Con «format: 2» en el frontmatter (o en el plan.md vecino de un tramo-N.md), cada historia
 solo exige Files, Segment verification, TODO y A# con un comando entre acentos graves y un resultado esperado («expect», «espera» o «esperado»), o «revisión manual»; no valida el binario;
 Goal, Scope, Verification y Steps siguen siendo del plan. Sin la marca no cambia nada.
+Con tickets/ junto al plan (ticket-<n>.md por tramo): avisa si un «check with» del tramo N
+no está copiado literal en el ## Acceptance de tickets/ticket-N.md, o si un A# no tiene
+«check with». Sin tickets/, o sin ticket del tramo, no cambia nada. Con «format: 3» y
+tickets/, avisa que aún no cierra el modo ticket (D-03).
 El límite de tamaño es 8192 bytes UTF-8 por archivo de plan/tramo y el máximo son
 3 tramos por plan. Una línea «Excepción de tamaño: <razón>» con razón no vacía sube el
 tope de tamaño a 12288 bytes y anula el aviso de tramos; sin razón, no cuenta.
@@ -497,6 +502,13 @@ try {
     warnings = analyze(source, file, await formatoCorto(file, source), context.code, superficieValida, context.source);
   }
   if (!ticket) warnings.push(...firstFailureWarnings(source, file), ...avanceWarnings(source, file));
+  // Tickets junto al plan (D-03, D-04): sin tickets/ no hay avisos nuevos.
+  if (format3) {
+    const aviso = avisoFormato3Tickets(file);
+    if (aviso) warnings.push(aviso);
+  } else if (!ticket) {
+    warnings.push(...avisosDeTickets(source, file));
+  }
   if (!ticket && !format3 && frontmatterValue(source, 'tramo-listo') === '1') warnings.push(...tramoListoWarnings(source, file));
   // Cobertura: solo planes (no tramos ni tickets) con el marcador; la nota va a stderr con o sin avisos.
   if (!ticket && !/^tramo-\d+\.md$/i.test(path.basename(file))) {

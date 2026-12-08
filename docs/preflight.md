@@ -15,7 +15,7 @@ La base limpia solo se exige mientras la rama del plan no es la actual: con la r
 
 ## Sello (`approved_hash`)
 
-`sellar` guarda en el frontmatter un hash de Goal, Scope, Verification, Steps, Acceptance, Tickets y Design (más `tramo-N.md` y `tickets/`). Evidence, Notes, Coverage, Decisions, el frontmatter y las líneas `- kit run:` no entran, porque cambian durante la ejecución. `kit run` sale con código 2 si el sello existe y ya no coincide; un plan sin sello se ejecuta como antes.
+`sellar` guarda en el frontmatter un hash de Goal, Scope, Verification, Steps, Acceptance, Tickets y Design (más `tramo-N.md` y `tickets/ticket-*.md`; la evidencia y las notas del builder en `tickets/` no entran). Evidence, Notes, Coverage, Decisions, el frontmatter y las líneas `- kit run:` no entran, porque cambian durante la ejecución. `kit run` sale con código 2 si el sello existe y ya no coincide; un plan sin sello se ejecuta como antes.
 
 ## El procedimiento del builder viaja en el prompt
 

@@ -144,3 +144,134 @@ test('A2 a format 3 plan without Scope warns', async () => temporary(async (dir)
   assert.equal(result.status, 1);
   assert.match(result.stdout, /format: 3 requiere ## Scope/);
 }));
+
+// A4 (D-04): con tickets/ junto al plan, cada `check with` del tramo debe copiarse literal en el Acceptance de su ticket.
+const planDeTramo = `---
+status: approved
+format: 2
+type: code
+branch: feature/prueba
+base: main
+repos: [.]
+executor: builder
+segment: 1
+continuity: continuous
+---
+# Plan de prueba
+
+## Goal
+Escribir src/a.mjs.
+
+## Exploration
+- Superficie: \`src/a.mjs\`
+
+## Scope
+- \`src/a.mjs\`
+
+## Steps
+### Segment 1 — Story: a
+Files: \`src/a.mjs\`
+Acceptance:
+- A1: \`src/a.mjs\` corre; check with \`node src/a.mjs\`; expect exit 0.
+TODO:
+- [ ] 1.1 Escribe \`src/a.mjs\`. Check: \`node src/a.mjs\`; expect exit 0.
+Segment verification: \`node src/a.mjs\` — level 1; exit 0; covers A1.
+
+## Verification
+\`./verify\`
+`;
+const ticketConAcceptance = (acceptance) => `# Ticket 1: escribir a
+
+## Goal
+Escribir src/a.mjs.
+
+## Files you may edit
+- \`src/a.mjs\`
+
+## Acceptance
+${acceptance}
+
+## Return
+DONE or PAUSED, with the changed paths and the check output tail.
+`;
+
+test('A4 un comando del tramo que su ticket no copia literal avisa con el A# y el ticket', async () => temporary(async (dir) => {
+  const file = path.join(dir, 'plan.md');
+  await writeFile(file, planDeTramo);
+  await mkdir(path.join(dir, 'tickets'));
+  await writeFile(path.join(dir, 'tickets', 'ticket-1.md'), ticketConAcceptance('- `node ./src/a.mjs`; expect exit 0.'));
+  const result = run(file);
+  assert.equal(result.status, 1, result.stdout);
+  assert.match(result.stdout, /A1/);
+  assert.match(result.stdout, /ticket-1\.md/);
+  assert.match(result.stdout, /node src\/a\.mjs/);
+}));
+
+test('A4 la copia literal del comando del tramo sale 0', async () => temporary(async (dir) => {
+  const file = path.join(dir, 'plan.md');
+  await writeFile(file, planDeTramo);
+  await mkdir(path.join(dir, 'tickets'));
+  await writeFile(path.join(dir, 'tickets', 'ticket-1.md'), ticketConAcceptance('- `node src/a.mjs`; expect exit 0.'));
+  const result = run(file);
+  assert.equal(result.status, 0, result.stdout);
+  assert.equal(result.stdout, '');
+}));
+
+test('A4 un A# sin check with en el tramo avisa cuando hay tickets/', async () => temporary(async (dir) => {
+  const file = path.join(dir, 'plan.md');
+  await writeFile(file, planDeTramo.replace('; check with `node src/a.mjs`; expect exit 0.', '; expect exit 0.'));
+  await mkdir(path.join(dir, 'tickets'));
+  await writeFile(path.join(dir, 'tickets', 'ticket-1.md'), ticketConAcceptance('- `node src/a.mjs`; expect exit 0.'));
+  const result = run(file);
+  assert.equal(result.status, 1, result.stdout);
+  assert.match(result.stdout, /A1/);
+  assert.match(result.stdout, /check with/);
+}));
+
+test('A4 sin tickets/ el plan no añade avisos de comandos', async () => temporary(async (dir) => {
+  const file = path.join(dir, 'plan.md');
+  await writeFile(file, planDeTramo);
+  const result = run(file);
+  assert.equal(result.status, 0, result.stdout);
+  assert.equal(result.stdout, '');
+}));
+
+test('A4 un tramo sin ticket no avisa', async () => temporary(async (dir) => {
+  const dos = planDeTramo.replace('## Verification', `### Segment 2 — Story: b
+Files: \`src/b.mjs\`
+Acceptance:
+- A2: \`src/b.mjs\` corre; check with \`node src/b.mjs\`; expect exit 0.
+TODO:
+- [ ] 2.1 Escribe \`src/b.mjs\`. Check: \`node src/b.mjs\`; expect exit 0.
+Segment verification: \`node src/b.mjs\` — level 1; exit 0; covers A2.
+
+## Verification`).replace('- `src/a.mjs`\n\n## Steps', '- `src/a.mjs`\n- `src/b.mjs`\n\n## Steps');
+  const file = path.join(dir, 'plan.md');
+  await writeFile(file, dos);
+  await mkdir(path.join(dir, 'tickets'));
+  await writeFile(path.join(dir, 'tickets', 'ticket-1.md'), ticketConAcceptance('- `node src/a.mjs`; expect exit 0.'));
+  const result = run(file);
+  assert.equal(result.status, 0, result.stdout);
+  assert.equal(result.stdout, '');
+}));
+
+// A5: format: 3 con carpeta tickets/ avisa que aún no cierra; sin ella, igual que hoy.
+test('A5 format 3 con carpeta tickets/ avisa que aún no cierra', async () => temporary(async (dir) => {
+  const file = path.join(dir, 'plan.md');
+  await writeFile(file, format3Plan);
+  await writeFile(path.join(dir, 'exploracion.md'), '- Superficie: `scripts/review-plan.mjs`\n');
+  await mkdir(path.join(dir, 'tickets'));
+  await writeFile(path.join(dir, 'tickets', 'ticket-1.md'), await readFile(fixture, 'utf8'));
+  const result = run(file);
+  assert.equal(result.status, 1, result.stdout);
+  assert.match(result.stdout, /format: 3 con tickets\/ aún no cierra/);
+}));
+
+test('A5 format 3 sin carpeta tickets/ sigue igual', async () => temporary(async (dir) => {
+  const file = path.join(dir, 'plan.md');
+  await writeFile(file, format3Plan);
+  await writeFile(path.join(dir, 'exploracion.md'), '- Superficie: `scripts/review-plan.mjs`\n');
+  const result = run(file);
+  assert.equal(result.status, 0, result.stdout);
+  assert.equal(result.stdout, '');
+}));

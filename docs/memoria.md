@@ -12,3 +12,6 @@ Regla: máximo 30 entradas y 3 por cambio; para podar, borra líneas; nada de se
 - [aprendizaje] Claude Code carga los agentes al abrir la sesión: tras reinstalar hay que reiniciarla antes de probar un agente. (builder-ligero, 2026-12-08)
 - [decision] El builder de Claude Code tiene herramientas cerradas; si necesita otra, se añade en adapters/claude-code/agent-header.mjs. (builder-ligero, 2026-12-08)
 - [decision] El avance en vivo es changes/<nombre>/avance.md, generado e ignorado en git; un paso [x] lo declara el builder, no significa verificado. (avance-en-vivo, 2026-12-08)
+- [decision] Los tickets corren solo con kit run y format: 2, un tramo por ticket; el alcance del ticket N acumula los archivos de los tickets 1 a N. (modo-ticket, 2026-12-08)
+- [aprendizaje] Al cambiar un control de la puerta, probar la entrada mal formada: un resultado «no verificable» no bloquea. (modo-ticket, 2026-12-08)
+- [aprendizaje] En Claude Code, el retorno JSON de un plan con segment: queda INVALIDO en el observador (tools/run/termination.mjs:33); falta corregirlo. (modo-ticket, 2026-12-08)

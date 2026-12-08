@@ -14,7 +14,7 @@ The plan is the full handoff to a context-free builder. Explore with evidence (n
 ```markdown
 ---
 status: draft
-format: 2   # default; 3 = tickets, see references/ticket.md
+format: 2   # default; tickets/ticket-<n>.md run only with kit run, see references/ticket.md
 branch: feature/<name>
 base: <branch>   # optional
 repos: [<folder>, ...]
@@ -77,7 +77,7 @@ Also write `changes/<name>/decisions.md` and `notes.md` (`references/records.md`
 Read what applies:
 
 - `references/template.md`: short template (`format: 2`, the default).
-- `references/ticket.md`: `format: 3` tickets (`ticket-<name>.md`).
+- `references/ticket.md`: tickets (`tickets/ticket-<n>.md`), run only with `kit run` under `format: 2`.
 - `core/skills/plan-change/references/cobertura.md`: Request and Coverage.
 - `references/rules.md`: before writing a plan: scope, `base:`, executor test, assumptions, durations, states.
 - `references/segments.md`: two or more segments, `tramo-N.md`, `/compact`, `Resuelto:`, continuity and sensitivity tests.
