@@ -1,14 +1,13 @@
 #!/usr/bin/env node
-// Registra el retorno final del builder Claude mediante SubagentStop.
+// Registra el término del builder Claude lanzado con FLUCASTR-LAUNCH (SubagentStop).
 
-import { existsSync, readFileSync, readdirSync, readSync } from "node:fs";
+import { existsSync, readFileSync, readSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { registrarTermino, validarRetorno } from "../../tools/run/termination.mjs";
-import { frontmatter } from "../../tools/run/plan.mjs";
+import { coincideIdentidad, registrarTermino, validarRetorno } from "../../tools/run/termination.mjs";
+import { leerTranscripcion } from "./subagent-transcript.mjs";
 
 export const MAX_ENTRADA = 1_000_000;
-const ACTIVOS = new Set(["approved", "in progress", "partial"]);
 
 function leerEntrada(max = MAX_ENTRADA) {
   const trozos = [];
@@ -26,35 +25,27 @@ function leerEntrada(max = MAX_ENTRADA) {
   return Buffer.concat(trozos).toString("utf8");
 }
 
-function rutaPlan(cwd, declarada) {
+function leerPlan(cwd, declarada) {
   if (typeof declarada !== "string" || !declarada.trim()) return null;
   const absoluta = resolve(cwd, declarada);
   const rel = relative(resolve(cwd), absoluta);
   if (!rel || rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel)) return null;
   const normalizada = rel.split(sep).join("/");
   if (!normalizada.startsWith("changes/") || !normalizada.endsWith("/plan.md")) return null;
+  if (!existsSync(absoluta)) return null;
   return { absoluta, relativa: normalizada };
 }
 
-function leerPlan(cwd, declarada) {
-  const rutas = rutaPlan(cwd, declarada);
-  if (!rutas || !existsSync(rutas.absoluta)) return null;
-  try {
-    const texto = readFileSync(rutas.absoluta, "utf8");
-    return { ...rutas, texto, meta: frontmatter(texto) };
-  } catch { return null; }
-}
-
-function activoInequivoco(cwd) {
-  const cambios = join(cwd, "changes");
-  let nombres;
-  try { nombres = readdirSync(cambios); } catch { return null; }
-  const activos = [];
-  for (const nombre of nombres) {
-    const plan = leerPlan(cwd, join("changes", nombre, "plan.md"));
-    if (plan && ACTIVOS.has(plan.meta.status)) activos.push(plan);
-  }
-  return activos.length === 1 ? activos[0] : null;
+// Un término por lanzamiento (D-02): si ya hay uno para este plan y este desde, no se escribe otro.
+function yaRegistrado(ruta, plan, desde) {
+  if (!existsSync(ruta)) return false;
+  return readFileSync(ruta, "utf8").split("\n").some((linea) => {
+    if (!linea.trim()) return false;
+    try {
+      const registro = JSON.parse(linea);
+      return registro.plan === plan && registro.lanzamiento === desde && Boolean(registro.terminacion);
+    } catch { return false; }
+  });
 }
 
 function textoDeEntrada(entrada) {
@@ -68,52 +59,14 @@ function errorClave(mensaje) {
   process.stderr.write(`builder-return-invalid: ${mensaje}\n`);
 }
 
-export function procesarSubagentStop(entrada, { cwd = process.cwd(), ahora = new Date().toISOString() } = {}) {
-  if (!entrada || typeof entrada !== "object" || Array.isArray(entrada)) return { status: 0, escrito: false };
-  if (entrada.agent_type !== "builder") return { status: 0, escrito: false };
-  const retorno = textoDeEntrada(entrada);
-  const validado = validarRetorno(retorno);
-  const planDeclarado = validado.ok ? validado.plan : null;
-  const plan = planDeclarado ? leerPlan(cwd, planDeclarado) : activoInequivoco(cwd);
-  if (!plan) {
-    if (entrada.stop_hook_active === true) {
-      errorClave("no se pudo identificar un plan activo inequívoco; sin registro");
-      return { status: 0, escrito: false };
-    }
-    errorClave("no se pudo identificar un plan activo inequívoco");
-    return { status: 2, escrito: false };
-  }
+function avisar(mensaje) {
+  process.stderr.write(`observador-termino: ${mensaje}\n`);
+}
 
-  const tramoPlan = /^\d+$/.test(plan.meta.segment ?? "") ? Number(plan.meta.segment) : null;
-  const tramoRetorno = validado.ok ? validado.tramo : null;
-  if (validado.ok && (tramoRetorno !== tramoPlan || plan.relativa !== validado.plan)) {
-    if (entrada.stop_hook_active !== true) {
-      errorClave("el retorno no coincide con la ruta y el tramo del plan");
-      return { status: 2, escrito: false };
-    }
-  }
-
-  let resultado;
-  let detalles = {};
-  if (validado.ok && tramoRetorno === tramoPlan && plan.relativa === validado.plan) {
-    resultado = validado.resultado;
-    detalles = {
-      motivo: validado.motivo, hecho: validado.hecho, siguiente: validado.siguiente,
-      no_intentado: validado.no_intentado,
-    };
-  } else if (entrada.stop_hook_active === true) {
-    resultado = "INVALIDO";
-    detalles = { retorno: retorno.slice(0, 600), detalle: validado.error ?? "retorno no coincide con el plan activo" };
-  } else {
-    errorClave(validado.error ?? "retorno no coincide con el plan activo");
-    return { status: 2, escrito: false };
-  }
-
-  const ruta = join(dirname(plan.absoluta), "runs.jsonl");
-  const tramo = resultado === "INVALIDO" ? tramoPlan : validado.tramo;
+function registrar({ ruta, plan, marca, resultado, detalles, ahora }) {
   const base = {
-    plan: plan.relativa, tramo, fecha: ahora, herramienta: "claude-code", builder_ms: null,
-    verify_ms: null, revisor_ms: null, motivo_relanzamiento: null, resultado,
+    plan: plan.relativa, tramo: marca.segment, fecha: ahora, herramienta: "claude-code", builder_ms: null,
+    verify_ms: null, revisor_ms: null, motivo_relanzamiento: null, resultado, lanzamiento: marca.desde,
   };
   const escrito = registrarTermino(ruta, base, resultado, detalles, ahora);
   if (!escrito.ok) {
@@ -121,6 +74,64 @@ export function procesarSubagentStop(entrada, { cwd = process.cwd(), ahora = new
     return { status: 2, escrito: false };
   }
   return { status: 0, escrito: true, registro: escrito.registro };
+}
+
+// El término sale solo de la marca de lanzamiento de la transcripción (D-01, D-04): nunca del único plan activo.
+export function procesarSubagentStop(entrada, { cwd = process.cwd(), ahora = new Date().toISOString() } = {}) {
+  if (!entrada || typeof entrada !== "object" || Array.isArray(entrada)) return { status: 0, escrito: false };
+  if (entrada.agent_type !== "builder") return { status: 0, escrito: false };
+
+  const transcripcion = typeof entrada.agent_transcript_path === "string" && entrada.agent_transcript_path.trim()
+    ? leerTranscripcion(resolve(cwd, entrada.agent_transcript_path))
+    : null;
+  if (!transcripcion) {
+    avisar("sin transcripción legible; sin registro");
+    return { status: 0, escrito: false };
+  }
+  const marca = transcripcion.marca;
+  if (!marca) {
+    avisar("sin marca FLUCASTR-LAUNCH; sin registro");
+    return { status: 0, escrito: false };
+  }
+  const plan = leerPlan(cwd, marca.plan);
+  if (!plan) {
+    avisar(`no existe el plan lanzado ${marca.plan}; sin registro`);
+    return { status: 0, escrito: false };
+  }
+  const ruta = join(dirname(plan.absoluta), "runs.jsonl");
+  if (yaRegistrado(ruta, plan.relativa, marca.desde)) return { status: 0, escrito: false };
+
+  const identidad = { raiz: cwd, plan: marca.plan, tramo: marca.segment };
+  // La entrega por SubagentHandback ya cerró el turno: no se pide corrección (la última es la que vale).
+  if (transcripcion.handback !== null) {
+    const validado = validarRetorno(transcripcion.handback);
+    if (validado.ok && coincideIdentidad(validado, identidad)) {
+      return registrar({ ruta, plan, marca, resultado: validado.resultado, ahora, detalles: detallesDe(validado) });
+    }
+    return registrar({ ruta, plan, marca, resultado: "INVALIDO", ahora, detalles: { retorno: transcripcion.handback.slice(0, 600), detalle: validado.error ?? "el retorno no coincide con el plan lanzado" } });
+  }
+
+  // Sin entrega: el texto final cuenta. Vacío no demuestra incumplimiento (D-06).
+  const retorno = textoDeEntrada(entrada);
+  if (retorno.trim() === "") return { status: 0, escrito: false };
+  const validado = validarRetorno(retorno);
+  if (validado.ok && coincideIdentidad(validado, identidad)) {
+    return registrar({ ruta, plan, marca, resultado: validado.resultado, ahora, detalles: detallesDe(validado) });
+  }
+  // Con procesos propios en segundo plano, el builder espera y no entrega (D-07).
+  if (transcripcion.pendientes > 0) return { status: 0, escrito: false };
+  if (entrada.stop_hook_active !== true) {
+    errorClave(validado.error ?? "retorno no coincide con el plan lanzado");
+    return { status: 2, escrito: false };
+  }
+  return registrar({ ruta, plan, marca, resultado: "INVALIDO", ahora, detalles: { retorno: retorno.slice(0, 600), detalle: validado.error ?? "retorno no coincide con el plan lanzado" } });
+}
+
+function detallesDe(validado) {
+  if (validado.resultado === "PAUSED") {
+    return { motivo: validado.motivo, hecho: validado.hecho, siguiente: validado.siguiente, no_intentado: validado.no_intentado };
+  }
+  return {};
 }
 
 function main() {

@@ -15,6 +15,12 @@ function proyecto(status = "approved") {
   writeFileSync(join(carpeta, "plan.md"), `---\nstatus: ${status}\nsegment: 2\n---\n# Demo\n`);
   return raiz;
 }
+// Transcripción con la marca de lanzamiento: sin ella el hook no registra (D-01).
+function conMarca(raiz) {
+  const ruta = join(raiz, "agente.jsonl");
+  writeFileSync(ruta, `${JSON.stringify({ type: "user", message: { role: "user", content: "FLUCASTR-LAUNCH: plan=changes/demo/plan.md; segment=2; desde=1000" } })}\n`);
+  return ruta;
+}
 function capturarError(fn) {
   const mensajes = [];
   const original = console.error;
@@ -33,7 +39,7 @@ test("A3: registra retorno válido del builder con ruta y tramo verificados", ()
   const raiz = proyecto();
   try {
     const resultado = procesarSubagentStop({
-      agent_type: "builder", stop_hook_active: false,
+      agent_type: "builder", stop_hook_active: false, agent_transcript_path: conMarca(raiz),
       last_assistant_message: "DONE: plan=changes/demo/plan.md; segment=2; verify=pasa",
     }, { cwd: raiz, ahora: FECHA });
     assert.equal(resultado.status, 0);
@@ -49,7 +55,7 @@ test("A3: retorno inválido inicial pide corrección con clave y no escribe", ()
   const raiz = proyecto();
   try {
     const { resultado, mensajes } = capturarError(() => procesarSubagentStop({
-      agent_type: "builder", stop_hook_active: false, last_assistant_message: "DONE: plan=changes/demo/plan.md; segment=2",
+      agent_type: "builder", stop_hook_active: false, agent_transcript_path: conMarca(raiz), last_assistant_message: "DONE: plan=changes/demo/plan.md; segment=2",
     }, { cwd: raiz, ahora: FECHA }));
     assert.equal(resultado.status, 2);
     assert.match(mensajes.join("\n"), /builder-return-invalid: falta la clave verify/);
@@ -61,7 +67,7 @@ test("A3: segundo retorno inválido registra INVALIDO y deja terminar", () => {
   const raiz = proyecto();
   try {
     const { resultado } = capturarError(() => procesarSubagentStop({
-      agent_type: "builder", stop_hook_active: true, last_assistant_message: "todavía inválido",
+      agent_type: "builder", stop_hook_active: true, agent_transcript_path: conMarca(raiz), last_assistant_message: "todavía inválido",
     }, { cwd: raiz, ahora: FECHA }));
     assert.equal(resultado.status, 0);
     const registro = JSON.parse(readFileSync(join(raiz, "changes/demo/runs.jsonl"), "utf8").trim());
@@ -75,7 +81,7 @@ test("A3: ignora otros agent_type y rutas fuera de changes", () => {
   try {
     assert.equal(procesarSubagentStop({ agent_type: "Explore" }, { cwd: raiz }).escrito, false);
     const { resultado } = capturarError(() => procesarSubagentStop({
-      agent_type: "builder", stop_hook_active: false,
+      agent_type: "builder", stop_hook_active: false, agent_transcript_path: conMarca(raiz),
       last_assistant_message: "DONE: plan=../../outside/plan.md; segment=2; verify=pasa",
     }, { cwd: raiz, ahora: FECHA }));
     assert.equal(resultado.status, 2);

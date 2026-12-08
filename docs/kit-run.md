@@ -208,7 +208,9 @@ bash adapters/claude-code/install-subagent-stop-hook.sh instalar <proyecto>
 bash adapters/claude-code/install-subagent-stop-hook.sh comprobar <proyecto>
 ```
 
-`quitar` retira solo su entrada y conserva los ajustes ajenos. El hook atiende a `builder`: un retorno válido se registra; uno inválido pide corrección con salida 2 y, si se repite con `stop_hook_active`, registra INVALIDO. Sin un plan inequívoco informa error sin atribuirlo a otro plan. SubagentStop no demuestra por sí solo una muerte abrupta sin retorno observable.
+`quitar` retira solo su entrada y conserva los ajustes ajenos. El hook atiende a `builder` y solo registra si la transcripción trae la marca `FLUCASTR-LAUNCH` del lanzamiento (plan, tramo y `desde`); la tarea del builder la incluye como en Pi, y sin marca el hook no escribe ni bloquea, y avisa por stderr. El informe sale del último `SubagentHandback` posterior a la marca; si no hay entrega, del texto final. Un retorno válido que nombra el plan y el tramo lanzados (ruta absoluta o relativa dentro del proyecto) se registra; uno de otro plan o de otro tramo sale INVALIDO. Una entrega por `SubagentHandback` no pide corrección: si es inválida, registra INVALIDO. Un texto final inválido pide corrección con salida 2 y, si se repite con `stop_hook_active`, registra INVALIDO; si quedan procesos propios en segundo plano, no bloquea ni registra. Un texto vacío sin entrega no registra nada.
+
+Cada lanzamiento deja un único término: el registro lleva `lanzamiento: <desde>` y una segunda parada del mismo lanzamiento no escribe otro. Una espera de `kit-await` no registra nada. SubagentStop no demuestra por sí solo una muerte abrupta sin retorno observable.
 
 `install.sh --project` instala ese hook solo en el proyecto indicado, y lo registra como `hook-termino`; `uninstall.sh` lo retira sin tocar los ajustes ajenos. Si la instalación del hook falla, avisa y sigue.
 
