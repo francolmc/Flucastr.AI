@@ -1,0 +1,19 @@
+{
+  "fuente": "platform.claude.com/docs/en/about-claude/pricing; developers.openai.com/api/docs/pricing",
+  "fecha": "2026-12-07",
+  "modelos": {
+    "claude-opus-5-5": { "entrada": 4, "escritura_5m": 5, "escritura_1h": 8, "lectura": 0.2, "salida": 20 },
+    "claude-sonnet-5-5": { "entrada": 2, "escritura_5m": 2.5, "escritura_1h": 4, "lectura": 0.1, "salida": 10 },
+    "claude-haiku-5-5": {
+      "entrada": 0.1, "escritura_5m": 0.125, "escritura_1h": 0.2, "lectura": 0.01, "salida": 0.5,
+      "largo": { "sobre": 100000, "entrada": 0.5, "escritura_5m": 0.625, "escritura_1h": 1, "lectura": 0.05, "salida": 2.5 }
+    },
+    "gpt-6.1-sol": { "entrada": 2, "escritura_5m": 2.5, "escritura_1h": 2.5, "lectura": 0.1, "salida": 10 },
+    "gpt-6.1-terra": { "entrada": 1, "escritura_5m": 1.25, "escritura_1h": 1.25, "lectura": 0.05, "salida": 5 },
+    "gpt-6-luna": { "entrada": 0.1, "escritura_5m": 0.125, "escritura_1h": 0.125, "lectura": 0.01, "salida": 0.5 },
+    "gpt-6-sol": { "entrada": 2, "escritura_5m": 2.5, "escritura_1h": 2.5, "lectura": 0.2, "salida": 10 },
+    "gpt-6-astra": { "entrada": 10, "escritura_5m": 12.5, "escritura_1h": 12.5, "lectura": 1, "salida": 50 },
+    "gpt-5.5": { "entrada": 5, "escritura_5m": 5, "escritura_1h": 5, "lectura": 0.5, "salida": 30 },
+    "gpt-5.4": { "entrada": 2.5, "escritura_5m": 2.5, "escritura_1h": 2.5, "lectura": 0.25, "salida": 15 }
+  }
+}
