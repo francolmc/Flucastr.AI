@@ -33,7 +33,7 @@
     {"id":"20","globs":["verify","tools/verify/**","scripts/kit-verificado.mjs","core/skills/diagnose/**","tests/ya-verificado/**"],"segundos":2,"siempre":false,"cache":true},
     {"id":"21","globs":["verify","tools/verify/**","scripts/kit-run.mjs","tests/kit-run/**"],"segundos":1,"siempre":false,"cache":true},
     {"id":"22","globs":["verify","tools/verify/**","models.json","core/agents/**","tests/compaction/**"],"segundos":36,"siempre":false,"cache":true},
-    {"id":"23","globs":["verify","tools/verify/**","AGENTS.md","core/agents/**","core/skills/**","tests/context-size/**","tests/after-compact/**","scripts/after-compact.mjs"],"segundos":14,"siempre":false,"cache":true},
+    {"id":"23","globs":["verify","tools/verify/**","AGENTS.md","core/agents/**","core/skills/**","tests/context-size/**","tests/after-compact/**","scripts/after-compact.mjs","adapters/claude-code/agent-header.mjs","adapters/shared/markdown-agent.mjs"],"segundos":14,"siempre":false,"cache":true},
     {"id":"24","globs":["verify","tools/verify/**","tests/temporales/**","tools/temporales/**"],"segundos":3,"siempre":false,"cache":true},
     {"id":"25","globs":["verify","tools/verify/**","tests/permissions-contract/hook*.test.mjs","scripts/permissions-hook.mjs","scripts/hook-*.mjs","guardrails/**"],"segundos":3,"siempre":false,"cache":true},
     {"id":"26","globs":["verify","tools/verify/**","tests/evals-builder/**","evals/builder/**","core/agents/builder.md"],"segundos":8,"siempre":false,"cache":true},

@@ -9,3 +9,5 @@ Regla: máximo 30 entradas y 3 por cambio; para podar, borra líneas; nada de se
 - [aprendizaje] install.sh --only <herramienta> desinstala las demás; un comando que reinstale debe mirar antes el manifiesto. (doctor-tres-herramientas, 2026-12-07)
 - [aprendizaje] Antes de añadir una tarifa a scripts/rates.json, buscar pruebas que usen ese modelo como «sin tarifa». (medidor-dolares, 2026-12-08)
 - [decision] El US$ del medidor sale solo con --cost y --builder; la salida anterior no cambia. (medidor-dolares, 2026-12-08)
+- [aprendizaje] Claude Code carga los agentes al abrir la sesión: tras reinstalar hay que reiniciarla antes de probar un agente. (builder-ligero, 2026-12-08)
+- [decision] El builder de Claude Code tiene herramientas cerradas; si necesita otra, se añade en adapters/claude-code/agent-header.mjs. (builder-ligero, 2026-12-08)
