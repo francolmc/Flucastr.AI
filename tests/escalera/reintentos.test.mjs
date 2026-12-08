@@ -78,8 +78,12 @@ describe("A6: handoff de 40 líneas de error y diff cortado a 300", () => {
 });
 
 describe("A6: política del plan (escalada y tope_min)", () => {
-  test("sin campos, escalada pedir y tope_min 25", () => {
-    assert.deepEqual(politicaDelPlan("---\nstatus: approved\n---\n# x\n"), { escalada: "pedir", tope_min: 25 });
+  test("sin campos, escalada auto y tope_min 25 (D-04)", () => {
+    assert.deepEqual(politicaDelPlan("---\nstatus: approved\n---\n# x\n"), { escalada: "auto", tope_min: 25 });
+  });
+
+  test("escalada pedir explícita sigue pidiendo", () => {
+    assert.deepEqual(politicaDelPlan("---\nescalada: pedir\n---\n"), { escalada: "pedir", tope_min: 25 });
   });
 
   test("lee escalada auto y tope_min 40", () => {

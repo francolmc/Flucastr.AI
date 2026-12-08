@@ -50,6 +50,8 @@ exit 0
 `;
 const PLAN_CONTINUA = PLAN.replace("segment: 1\n", "segment: 1\ncontinuity: continuous\n")
   .replace("- [x] crear creado.txt", "- [ ] crear primero.txt\n- [ ] crear segundo.txt");
+// Con `escalada: pedir` explícito (D-04): sin el campo, el default es auto y el paso 3 lo aplica el planner.
+const PLAN_PEDIR = PLAN.replace("status: approved", "status: approved\nescalada: pedir");
 // Una línea de runs.jsonl de kit run para el tramo 1 (la forma que escribe kit run).
 const registroTarea = (campos) => JSON.stringify({ plan: PLAN_REL, tramo: 1, resultado: "devuelto", clase: "tarea", fecha: new Date().toISOString(), ...campos }) + "\n";
 // Escalera agotada: dos relanzamientos y una falla de tarea; el único paso que queda es el 3, con aprobación.
@@ -357,7 +359,7 @@ caso("A1 ciclo completo: done, builder una vez, revisor en solo lectura", () => 
 
 // A2: tope de corridas (R08, D-01). Verify siempre falla: 2 corridas del builder, partial, sin consejo ni tercera.
 caso("A2 verify que siempre falla: 2 corridas del builder, la segunda falla pausa con las opciones del paso 3 y partial", () => {
-  const r = correr("a2", { env: { FAKE_VERIFY_FALLA: "1" } });
+  const r = correr("a2", { plan: PLAN_PEDIR, env: { FAKE_VERIFY_FALLA: "1" } });
   assert.equal(r.status, 1);
   assert.match(r.stdout, /^PAUSED: plan=changes\/prueba\/plan\.md; segment=1; motivo=verify;/);
   assert.equal(r.cuenta("builder"), 2, "1 + 1 relanzamiento (paso 1); la segunda falla pausa sin tercera corrida");
@@ -1248,7 +1250,7 @@ caso("A7 --paso 3 sin diagnóstico de capacidad corre el builder una vez y cierr
 });
 
 caso("A7 la escalera agotada ofrece el paso 3 y no pide diagnóstico", () => {
-  const r = correr("a7-sin-propuesta", { antes: sembrarAgotada });
+  const r = correr("a7-sin-propuesta", { plan: PLAN_PEDIR, antes: sembrarAgotada });
   assert.equal(r.status, 2, r.stdout + r.stderr);
   assert.match(r.stderr, /la escalera de changes\/prueba\/plan\.md está agotada/);
   assert.match(r.stderr, /paso 3 \(la persona aprueba --paso 3 o elige una\)/);
@@ -1258,7 +1260,7 @@ caso("A7 la escalera agotada ofrece el paso 3 y no pide diagnóstico", () => {
 });
 
 caso("A7 la segunda corrida que agota la escalera propone el paso 3 en la nota del plan", () => {
-  const r = correr("a7-corrida", { env: { FAKE_VERIFY_FALLA: "1" } });
+  const r = correr("a7-corrida", { plan: PLAN_PEDIR, env: { FAKE_VERIFY_FALLA: "1" } });
   assert.equal(r.status, 1, r.stdout + r.stderr);
   assert.match(r.plan, /escalera agotada/);
   assert.match(r.plan, /la persona aprueba --paso 3 o elige una/);

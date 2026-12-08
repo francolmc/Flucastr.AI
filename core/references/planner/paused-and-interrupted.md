@@ -20,9 +20,9 @@ Automatic runs: at most 2 builder runs per ticket. Every failure counts: infra c
 
 - `infra` relaunches with the same model while a run is left. It counts against the budget and does not advance the step.
 - `entorno`, `plan` and `decision` never relaunch from the ladder. For `entorno`, diagnose the issue, fix what is possible locally, and record a one-line diagnosis in *Notes*. If the sandbox denies a command, use the `fuera_sandbox` handoff below; do not ask the person to fix local setup or retry the command inside the sandbox. `decision` (`AMBIGUOUS` or `DESIGN`) goes straight to the planner, with no retry.
-- `plan`: correct the exact *Scope*, segment or `A#` in `changes/`, show the change in at most five lines, and ask for an explicit yes; after it, set `status: approved` and relaunch.
-- `entorno`: do not relaunch from the ladder. After a local fix, resume only through the normal approved flow; never raise the level. If blocked specifically by sandbox policy, use the single `fuera_sandbox` handoff below.
-- `decision`: present the unresolved choices and ask which one to record in `changes/<name>/decisions.md` (without that file, `Resuelto:` in the plan). Relaunch only after that is confirmed and the plan is approved.
+- `plan`: under `auto`, correct the exact *Scope* or segment in `changes/` by `atascos.md` rule 4 and record a `D-NN`; a change to an `A#` is asked, as rule 4 (c) says. With `escalada: pedir`, show the change in at most five lines and ask for an explicit yes first. Then set `status: approved` and relaunch.
+- `entorno`: do not relaunch from the ladder. After a local fix (under `auto`, by `atascos.md` rule 4), resume only through the normal approved flow; never raise the level. If blocked specifically by sandbox policy, use the single `fuera_sandbox` handoff below.
+- `decision`: under `auto`, resolve it by `atascos.md` rule 4 and record a `D-NN` row (without `decisions.md`, `Resuelto:` in the plan). With `escalada: pedir`, present the unresolved choices and ask which one to record in `changes/<name>/decisions.md` (without that file, `Resuelto:` in the plan). Relaunch only after that is recorded or confirmed and the plan is approved.
 
 ## Step 1: first task failure
 
@@ -30,7 +30,7 @@ Relaunch with a clean context and a handoff: the last error (up to 40 lines), th
 
 ## Step 2: second task failure
 
-The run stops as `PAUSED` and the plan becomes `partial`. There is no third automatic run. The output lists the step 3 options; do not relaunch from here.
+The run stops as `PAUSED` and the plan becomes `partial`. There is no third automatic run. The output lists the step 3 options; do not relaunch from here. Under `auto`, the planner picks the step 3 option by `atascos.md` rule 4 instead of asking.
 
 ## Step 3: one fix (needs a choice)
 
@@ -38,13 +38,13 @@ The run stops as `PAUSED` and the plan becomes `partial`. There is no third auto
 - **3b, rewrite or split**: rewrite or split the ticket, then approve the plan again.
 - **3c, higher model**: one launch with a higher model (Claude Code and Codex only). Codex uses `kit run --paso 3`; Claude Code uses the subagent's `model` for that launch only. Its DONE closes with `--resuelto --revision-aprobada --paso 3`.
 
-Step 3 needs a task failure before it and budget left. The plan field `escalada` decides who picks: `pedir` (default) asks the person to approve one option and require the person's explicit yes every time for 3c; `auto` applies one option without asking.
+Step 3 needs a task failure before it and budget left. The plan field `escalada` decides who picks: `auto` (default) applies one option without asking, including 3c once; `pedir` asks the person to approve one option and require the person's explicit yes every time for 3c.
 
 Pi never gets 3c: there is no single-launch mechanism for a higher level, because `kit run` maps only Codex. Pi offers 3a and 3b, or `partial`. Pi subagent runs are not verified; a real run needs model calls and network access. Record that limit in *Notes*; do not assume a higher level ran.
 
 ## Step 4: partial
 
-A task failure after step 3 closes the ladder. Set the plan to `partial` and write a message of at most 8 lines with 2–3 closed options: rewrite or split the ticket; correct the plan and relaunch; close as partial. No relief: the planner does not take over the builder's work.
+A task failure after step 3 closes the ladder. Set the plan to `partial` and write a message of at most 8 lines with 2–3 closed options, one recommended: rewrite or split the ticket; correct the plan and relaunch; close as partial. Under `auto`, the rescue ends here by `atascos.md` rule 4: `partial` with one recommendation. No relief: the planner does not take over the builder's work.
 
 ## Always
 

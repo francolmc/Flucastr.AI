@@ -40,6 +40,12 @@ function agregarLinea(raiz, linea) {
   writeFileSync(plan, `${readFileSync(plan, "utf8")}\n${linea}\n`);
 }
 
+// Fija `escalada` en el frontmatter del plan del proyecto temporal (sin el campo, el default es auto; D-04).
+function fijarEscalada(raiz, valor) {
+  const plan = join(raiz, PLAN);
+  writeFileSync(plan, readFileSync(plan, "utf8").replace(/^---\n/, `---\nescalada: ${valor}\n`));
+}
+
 // Agota la escalera de tarea (R08, D-01): la primera falla relanza en paso 1 y la segunda devuelve (2 registros).
 function agotarEscalera(raiz) {
   const verify = fixture("salida-verify.txt");
@@ -140,6 +146,7 @@ describe("A8: escalera del flujo por subagente", () => {
 
   test("tarea: la primera falla relanza en paso 1 con handoff; la segunda devuelve con el paso 3 y sin tercer intento", () => {
     const raiz = proyecto();
+    fijarEscalada(raiz, "pedir");
     const verify = fixture("salida-verify.txt");
 
     const uno = escalera(raiz, ["--salida", verify]);
@@ -187,6 +194,7 @@ describe("A8: escalera del flujo por subagente", () => {
   test("escalera agotada: el paso 3 se ofrece según escalada; con Pi no ofrece modelo superior", () => {
     const verify = fixture("salida-verify.txt");
     const pedir = proyecto();
+    fijarEscalada(pedir, "pedir");
     escalera(pedir, ["--salida", verify]);
     const dos = escalera(pedir, ["--salida", verify]);
     assert.match(dos.salida, /^paso 3 \(la persona aprueba --paso 3 o elige una\): el planner corrige el defecto si son ≤ 20 líneas y ≤ 2 archivos; reescribir o dividir el ticket; un lanzamiento con modelo superior \(una vez\)$/m);

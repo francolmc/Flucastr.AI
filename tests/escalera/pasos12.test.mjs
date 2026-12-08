@@ -15,6 +15,7 @@ const KIT = fileURLToPath(new URL("../../scripts/kit-run.mjs", import.meta.url))
 const PLAN_REL = "changes/prueba/plan.md";
 const PLAN = `---
 status: approved
+escalada: pedir
 branch: feature/prueba
 base: main
 repos: [.]

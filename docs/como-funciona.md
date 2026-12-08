@@ -2,7 +2,7 @@
 
 ## Detalle operativo
 
-- Si el builder no termina: escalera de recuperación (`kit run`; con subagentes, `scripts/kit-escalera.mjs`). 2 intentos por ticket, luego paso 3 (`escalada` del plan); clase plan: corregir en `changes/` y pedir sí para relanzar. Tras cada DONE el harness corre los A# (con `tickets/`, los del ticket; retorno malo relanza) y deja `puerta_a` en `runs.jsonl`.
+- Si el builder no termina: escalera de recuperación (`kit run`; con subagentes, `scripts/kit-escalera.mjs`). 2 intentos por ticket, luego paso 3 (`escalada` del plan, por defecto `auto`); clase plan: bajo `auto`, el planner corrige por la regla 4 de `core/references/planner/atascos.md` y relanza; con `pedir`, pide sí. Tras cada DONE el harness corre los A# (con `tickets/`, los del ticket; retorno malo relanza) y deja `puerta_a` en `runs.jsonl`.
 - Término (`core/contracts/termination.md`): Claude/Pi, `kit-await`; Codex, `kit run` o `kit-await` manual. Pi: corrección única; continuación real no verificada. Hook Claude quizá no registra.
 - Captura de subprocesos: `tools/spawn/sync-seguro.mjs` usa `tools/spawn/mediador.py` cuando fallan los pipes nativos; requiere Python 3.9+ en esa ruta. Plataformas: `docs/spawn-seguro.md`.
 - Evaluaciones: `evals/builder/` mide tramos históricos, sin decidir A/B (`changes/done/evals-builder/linea-base.md`); `evals/lanzamiento/`: cuatro casos offline. Protocolo para evaluar planner, herramientas y costos sin confundir pruebas estáticas con corridas reales: `docs/evaluaciones/planner.md`.
@@ -88,8 +88,8 @@ Lo de la v1 está en `old/v1/` (`legacy/`, `definitions/`, `features/`, `pruebas
 - Paso 0: la infraestructura (thrashing, `invalid_request`, tope) relanza mientras quede una corrida del cupo de dos por ticket.
 - Paso 1: la primera falla de tarea relanza con handoff (hasta 40 líneas del error y el `git diff` del intento, cortado a 300).
 - Paso 2: la segunda falla pausa (`PAUSED`, plan `partial`) e imprime las opciones del paso 3; no hay tercera corrida automática.
-- Paso 3: (a) el planner corrige si son hasta 20 líneas en hasta 2 archivos; (b) reescribir o dividir el ticket; (c) un lanzamiento con modelo superior, solo con el sí de la persona (`--paso 3`), nunca con Pi. `escalada: pedir` (por defecto) pregunta; `auto` aplica una opción sin preguntar.
+- Paso 3: (a) el planner corrige si son hasta 20 líneas en hasta 2 archivos; (b) reescribir o dividir el ticket; (c) un lanzamiento con modelo superior (`--paso 3`), nunca con Pi; con `pedir`, solo con el sí de la persona. `escalada: auto` (por defecto) aplica una opción sin preguntar, por la regla 4 de `core/references/planner/atascos.md`; `pedir` pregunta.
 - Paso 4: una falla de tarea después del paso 3 deja el plan `partial` con un mensaje de hasta 8 líneas y 2–3 opciones cerradas. No hay relevo.
-- Entorno, plan, decisión e infraestructura devuelven a la persona con diagnóstico.
+- Entorno, plan y decisión: bajo `auto`, el planner los resuelve por la regla 4 de `core/references/planner/atascos.md` y pregunta solo por la lista de daño; con `pedir`, devuelven a la persona con diagnóstico. La infraestructura devuelve a la persona con diagnóstico.
 - `--resuelto --revision-aprobada` registra la línea `DONE` con `resuelto_por` y cierra el tramo. Con `--paso 3` atribuye la solución al paso 3c, con las mismas condiciones.
 
