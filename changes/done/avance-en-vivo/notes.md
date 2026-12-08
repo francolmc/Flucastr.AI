@@ -5,3 +5,4 @@
 
 ## Next action
 Puerta 2: con el visto bueno, cerrar (AGENTS.md y mover a changes/done/) y pedir commit y PR a main.
+Memoria: anotada
