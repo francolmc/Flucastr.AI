@@ -226,7 +226,7 @@ En Pi, el instalador de agentes (`adapters/pi/install-agent.sh`) añade la exten
 FLUCASTR-LAUNCH: plan=changes/mi-cambio/plan.md; segment=1; desde=<epoch-ms>
 ```
 
-Con `tickets/` junto al plan (R05), el marcador lleva `ticket=changes/mi-cambio/tickets/ticket-1.md; ` antes de `desde=`, y el builder recibe `Execute ticket <ruta>` sin la ruta del plan. `kit run` hace lo mismo: sin `tickets/` el prompt no cambia; con `tickets/` sin el ticket del tramo sale con 2.
+Con `tickets/` junto al plan (R05), el builder recibe `Execute ticket <ruta>` sin la ruta del plan. `kit run` hace lo mismo: sin `tickets/` el prompt no cambia; con `tickets/` sin el ticket del tramo sale con 2. El sello cubre `tickets/ticket-*.md`, no la evidencia ni las notas del builder. Los tickets solo corren con `kit run` (D-01): el marcador `ticket=` de subagentes no es soportado.
 
 La extensión observa `agent_before_settle` para validar el retorno contra el marcador: si es inválido o corresponde a otro plan/tramo, solicita una única corrección con `continue: true`; tras ella, `agent_settled` registra `INVALIDO` si persiste el defecto. Un retorno válido se registra normalmente, e `INTERRUMPIDO` solo al observar `agent_settled.aborted`. La medición real A3 en Pi 1.5.2 confirmó la carga y el retorno en dos builders mediante subagent nativo; las correlaciones y límites están en `changes/P08c-adapters-pi/sonda.md`. No se verificó una continuación correctiva real ni se generaliza a otras versiones/configuraciones. Las pruebas del adaptador incluyen proveedor faux para control local, no sustituyen esa evidencia real.
 

@@ -125,3 +125,106 @@ describe("kit-check con ticket (A1, D-02)", () => {
     assert.equal(JSON.parse(r.stdout).filas[0].estado, "pasa");
   });
 });
+
+// Dos tickets: el ticket N acepta la unión de los archivos de los tickets 1..N; el 1 no acepta los del 2 (A3, D-02).
+describe("kit-scope con dos tickets: alcance acumulado (A3, D-02)", () => {
+  const planDos = (segmento) => `---
+status: approved
+branch: feature/prueba
+base: main
+repos: [.]
+executor: builder
+segment: ${segmento}
+---
+# Prueba de dos tickets
+
+## Scope
+- \`a.txt\`
+- \`b.txt\`
+- \`c.txt\`
+
+## Steps
+### Segment 1 — Story: prueba
+TODO:
+- [ ] escribir a.txt.
+
+### Segment 2 — Story: prueba
+TODO:
+- [ ] escribir b.txt.
+
+## Verification
+\`./verify\`
+`;
+  const ticketDe = (n, archivo) => `# Ticket ${n}: prueba
+
+## Goal
+Escribir ${archivo}.
+
+## Files you may edit
+- \`${archivo}\`
+
+## Acceptance
+- \`node -e "process.exit(0)"\`; expect exit 0.
+
+## Return
+DONE
+`;
+
+  function repoDos(nombre, segmento) {
+    const raiz = join(dir, nombre);
+    mkdirSync(join(raiz, "changes/prueba/tickets"), { recursive: true });
+    writeFileSync(join(raiz, PLAN_REL), planDos(segmento));
+    writeFileSync(join(raiz, "changes/prueba/tickets/ticket-1.md"), ticketDe(1, "a.txt"));
+    writeFileSync(join(raiz, "changes/prueba/tickets/ticket-2.md"), ticketDe(2, "b.txt"));
+    const git = (...a) => execFileSyncSeguro("git", ["-c", "user.name=prueba", "-c", "user.email=prueba@example.com", ...a], { cwd: raiz, encoding: "utf8" });
+    git("init", "-q", "-b", "main");
+    git("add", "-A");
+    git("commit", "-q", "-m", "base");
+    return raiz;
+  }
+
+  const scopeConSegmento = (raiz) => {
+    const r = spawnSyncSeguro(process.execPath, [KIT_SCOPE, PLAN_REL, "--json"], { cwd: raiz, encoding: "utf8" });
+    return { status: r.status, filas: JSON.parse(r.stdout).filas };
+  };
+
+  test("el ticket 2 acepta archivos de 1 y 2 y rechaza otros", () => {
+    const raiz = repoDos("dos-tickets-2", 2);
+    writeFileSync(join(raiz, "a.txt"), "del ticket 1\n");
+    writeFileSync(join(raiz, "b.txt"), "del ticket 2\n");
+    writeFileSync(join(raiz, "c.txt"), "ni de uno ni de otro\n");
+    const r = scopeConSegmento(raiz);
+    assert.equal(r.status, 1, JSON.stringify(r.filas));
+    assert.ok(!r.filas.some(f => f.nivel === "error" && f.elemento === "a.txt"), JSON.stringify(r.filas));
+    assert.ok(!r.filas.some(f => f.nivel === "error" && f.elemento === "b.txt"), JSON.stringify(r.filas));
+    assert.ok(r.filas.some(f => f.nivel === "error" && f.elemento === "c.txt" && /fuera de Scope/.test(f.mensaje)), JSON.stringify(r.filas));
+  });
+
+  test("el ticket 1 rechaza los archivos del ticket 2", () => {
+    const raiz = repoDos("dos-tickets-1", 1);
+    writeFileSync(join(raiz, "a.txt"), "del ticket 1\n");
+    writeFileSync(join(raiz, "b.txt"), "del ticket 2\n");
+    const r = scopeConSegmento(raiz);
+    assert.equal(r.status, 1, JSON.stringify(r.filas));
+    assert.ok(r.filas.some(f => f.nivel === "error" && f.elemento === "b.txt" && /fuera de Scope/.test(f.mensaje)), JSON.stringify(r.filas));
+    assert.ok(!r.filas.some(f => f.nivel === "error" && f.elemento === "a.txt"), JSON.stringify(r.filas));
+  });
+
+  test("un ticket anterior sin Files you may edit no aporta rutas: sus archivos quedan fuera de Scope", () => {
+    const raiz = join(dir, "previo-sin-alcance");
+    mkdirSync(join(raiz, "changes/prueba/tickets"), { recursive: true });
+    writeFileSync(join(raiz, PLAN_REL), planDos(2));
+    writeFileSync(join(raiz, "changes/prueba/tickets/ticket-1.md"), "# Ticket 1: prueba\n\n## Goal\nEscribir a.txt.\n\n## Acceptance\n- `node -e \"process.exit(0)\"`; expect exit 0.\n\n## Return\nDONE\n");
+    writeFileSync(join(raiz, "changes/prueba/tickets/ticket-2.md"), ticketDe(2, "b.txt"));
+    const git = (...a) => execFileSyncSeguro("git", ["-c", "user.name=prueba", "-c", "user.email=prueba@example.com", ...a], { cwd: raiz, encoding: "utf8" });
+    git("init", "-q", "-b", "main");
+    git("add", "-A");
+    git("commit", "-q", "-m", "base");
+    writeFileSync(join(raiz, "a.txt"), "del ticket 1\n");
+    writeFileSync(join(raiz, "b.txt"), "del ticket 2\n");
+    const r = scopeConSegmento(raiz);
+    assert.equal(r.status, 1, JSON.stringify(r.filas));
+    assert.ok(r.filas.some(f => f.nivel === "error" && f.elemento === "a.txt" && /fuera de Scope/.test(f.mensaje)), JSON.stringify(r.filas));
+    assert.ok(!r.filas.some(f => f.nivel === "error" && f.elemento === "b.txt"), JSON.stringify(r.filas));
+  });
+});

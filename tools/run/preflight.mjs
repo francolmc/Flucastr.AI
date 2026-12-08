@@ -58,7 +58,8 @@ export function huellaDelPlan(planPath) {
   const piezas = [seccionesDelContrato(readFileSync(planPath, "utf8"))];
   const extras = readdirSync(dir).sort().filter((f) => /^tramo-\d+\.md$/.test(f)).map((f) => path.join(dir, f));
   const tickets = path.join(dir, "tickets");
-  if (existsSync(tickets)) extras.push(...readdirSync(tickets).sort().filter((f) => f.endsWith(".md")).map((f) => path.join(tickets, f)));
+  // Solo ticket-*.md: la evidencia y las notas del builder se escriben en tickets/ durante la ejecución (D-05).
+  if (existsSync(tickets)) extras.push(...readdirSync(tickets).sort().filter((f) => /^ticket-.*\.md$/.test(f)).map((f) => path.join(tickets, f)));
   for (const e of extras) piezas.push(`# ${path.basename(e)}\n${sinSeccionesDelBuilder(readFileSync(e, "utf8"))}`);
   return createHash("sha256").update(piezas.join("\n\n====\n\n")).digest("hex").slice(0, 16);
 }

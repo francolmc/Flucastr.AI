@@ -99,6 +99,21 @@ function alcanceDeTicket(textoTicket) {
   return parsearAlcance(["## Scope", ...cuerpo].join("\n"));
 }
 
+// D-02: el ticket N acepta los archivos de los tickets 1..N (unión); las exclusiones valen solo del ticket actual.
+function alcanceDelTicket(dir, segmento, textoTicket) {
+  const actual = alcanceDeTicket(textoTicket);
+  if (actual.estado !== "ok") return actual;
+  const incluidas = [...actual.incluidas];
+  for (let k = 1; k < (segmento ?? 1); k++) {
+    const previo = ticketDelPlan(dir, k);
+    if (previo === null) continue;
+    const alcancePrevio = alcanceDeTicket(previo);
+    if (alcancePrevio.estado !== "ok") continue;
+    incluidas.push(...alcancePrevio.incluidas);
+  }
+  return { ...actual, incluidas };
+}
+
 export function analizar({ planAbs, raizProyecto, baseOpcion, lstat = lstatSync }) {
   const filas = [];
   const texto = readFileSync(planAbs, "utf8");
@@ -109,7 +124,7 @@ export function analizar({ planAbs, raizProyecto, baseOpcion, lstat = lstatSync 
 
   const textoTicket = ticketDelPlan(dirname(planAbs), segmento);
   const alcance = textoTicket !== null
-    ? alcanceDeTicket(textoTicket)
+    ? alcanceDelTicket(dirname(planAbs), segmento, textoTicket)
     : parsearAlcance(texto, { segmento, tramos: tramosDe(dirname(planAbs)) });
   if (alcance.estado !== "ok") {
     filas.push({ nivel: "no_verificable", elemento: planRel, mensaje: `Scope: ${alcance.motivo}` });

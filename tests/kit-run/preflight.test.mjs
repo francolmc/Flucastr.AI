@@ -279,3 +279,46 @@ Hacer algo.
     assert.equal(r.hallazgos.filter((h) => h.tema === "memoria").length, 0);
   });
 });
+
+describe("A1 (modo ticket): el sello cubre solo tickets/ticket-*.md", () => {
+  const plan = `---
+status: approved
+branch: feature/x
+repos: [.]
+---
+# T
+
+## Goal
+Hacer algo.
+
+## Scope
+- a.txt
+
+## Verification
+\`./verify\`
+
+## Steps
+### Segment 1 — Story: x
+- [ ] paso
+
+## Evidence
+## Notes
+`;
+
+  test("la evidencia y las notas del builder no cambian el sello; editar un ticket sí", () => {
+    const dir = join(tmp, "sello-tickets");
+    mkdirSync(join(dir, "tickets"), { recursive: true });
+    const ruta = join(dir, "plan.md");
+    writeFileSync(ruta, plan);
+    writeFileSync(join(dir, "tickets", "ticket-1.md"), "# Ticket 1\n\n## Files you may edit\n- `a.txt`\n");
+    sellarPlan(ruta);
+    assert.equal(verificarSello(ruta).estado, "ok");
+
+    writeFileSync(join(dir, "tickets", "evidencia-1.md"), "$ node x\nexit 0\n");
+    writeFileSync(join(dir, "tickets", "notes.md"), "Nota del builder\n");
+    assert.equal(verificarSello(ruta).estado, "ok", "la evidencia y las notas del builder no deben romper el sello");
+
+    writeFileSync(join(dir, "tickets", "ticket-1.md"), "# Ticket 1\n\n## Files you may edit\n- `a.txt`\n- `b.txt`\n");
+    assert.equal(verificarSello(ruta).estado, "distinto", "editar un ticket debe romper el sello");
+  });
+});

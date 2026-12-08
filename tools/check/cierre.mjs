@@ -112,7 +112,7 @@ function idsCubiertos(texto) {
 }
 
 // Tramos: con `segment:` se usan los N ≤ segment; sin `segment:`, todos.
-function lineasDeSegmento(lineas, segmento) {
+export function lineasDeSegmento(lineas, segmento) {
   if (segmento === undefined) return lineas;
   const inicio = lineas.findIndex(l => new RegExp(`^### Segment ${segmento}(?:\\s|—|-)`).test(l));
   if (inicio < 0) return lineas;
@@ -156,7 +156,7 @@ function pendientesCoverageActivos(textoPlan, segmento, idsActivos) {
 }
 
 // A# definidos en las fuentes, fuera de Evidence y Notes.
-function idsDeCriterios(fuentes) {
+export function idsDeCriterios(fuentes) {
   return [...new Set(
     fuentes
       .flatMap(f => fueraDe(f.lineas, [RE_EVIDENCIA, RE_NOTAS]))
@@ -168,7 +168,7 @@ function idsDeCriterios(fuentes) {
 
 // Comandos que cada criterio declara con `check with `<cmd>`` (A9, solo modo ticket). Las líneas de criterio con la
 // marca sin comando entre acentos graves van a `sinComando` y fallan cerrado.
-function comandosDeclarados(fuentes) {
+export function comandosDeclarados(fuentes) {
   const comandos = new Map();
   const sinComando = new Set();
   for (const f of fuentes) {
@@ -191,7 +191,7 @@ function comandosDeclarados(fuentes) {
 }
 
 // Líneas del plan que no pertenecen a ningún bloque «### Segment N» (Acceptance global).
-function fueraDeSegmentos(lineas) {
+export function fueraDeSegmentos(lineas) {
   let dentro = false;
   return lineas.filter(l => {
     if (/^### Segment \d+/.test(l)) dentro = true;
