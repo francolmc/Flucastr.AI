@@ -250,9 +250,9 @@ export function preflight({ planPath, raiz, raizKit = RAIZ_KIT_DEFECTO, home, en
   const sello = verificarSello(planPath);
   if (sello.estado === "ok") agregar({ nivel: "OK", tema: "sello", detalle: `el plan coincide con lo aprobado (${sello.hash})` });
   else if (sello.estado === "distinto") {
-    agregar({ nivel: "BLOQUEA", tema: "sello", detalle: `el plan cambió después de sellarse (sellado ${sello.sellado}, ahora ${sello.actual})`, siguiente: "mostrar el cambio a la persona, obtener un nuevo sí y correr `node scripts/kit-preflight.mjs sellar <plan>`" });
+    agregar({ nivel: "BLOQUEA", tema: "sello", detalle: `el plan cambió después de sellarse (sellado ${sello.sellado}, ahora ${sello.actual})`, siguiente: `mostrar el cambio a la persona, obtener un nuevo sí y correr \`node "${raizKit}/scripts/kit-preflight.mjs" sellar <plan>\`` });
   } else {
-    agregar({ nivel: "ADVERTENCIA", tema: "sello", detalle: "el plan no está sellado", siguiente: "tras el sí de Gate 1: `node scripts/kit-preflight.mjs sellar <plan>`" });
+    agregar({ nivel: "ADVERTENCIA", tema: "sello", detalle: "el plan no está sellado", siguiente: `tras el sí de Gate 1: \`node "${raizKit}/scripts/kit-preflight.mjs" sellar <plan>\`` });
   }
 
   const repos = reposDelPlan(fm);

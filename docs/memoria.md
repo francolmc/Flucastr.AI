@@ -25,3 +25,6 @@ Regla: máximo 30 entradas y 3 por cambio; para podar, borra líneas; nada de se
 - [decision] El término de un builder se atribuye solo por la marca FLUCASTR-LAUNCH; sin marca no se registra. Nunca adivinar el plan activo. (observador-termino, 2026-12-08)
 - [aprendizaje] En Claude Code el informe del builder llega por SubagentHandback, no en last_assistant_message; el hook lo lee de agent_transcript_path. (observador-termino, 2026-12-08)
 - [aprendizaje] ./verify no corre tests/subagent-stop, tests/kit-await ni tests/pi-termination; un cambio al observador debe declararlas en su Verification. (observador-termino, 2026-12-08)
+- [decision] Los scripts del kit se invocan como "<kit-root>/scripts/…"; no se instala un lanzador kit en el PATH. (raiz-del-kit, 2026-12-08)
+- [aprendizaje] Para saber si un script es el principal hay que comparar rutas reales (realpathSync); si no, con espacios o enlaces puede salir con 0 sin hacer nada. (raiz-del-kit, 2026-12-08)
+- [aprendizaje] Antes de cambiar un texto que el kit imprime, buscar qué pruebas lo fijan; ./verify para en el primer fallo y oculta los demás. (raiz-del-kit, 2026-12-08)
