@@ -201,3 +201,24 @@ test("actual Pi subagent records DONE and interruption without external provider
   assert.deepEqual(run({ mode: "corrected" }), ["DONE"]);
   assert.deepEqual(run({ mode: "persistent-invalid" }), ["INVALIDO"]);
 });
+
+test("A2 Pi: dos agent_settled del mismo lanzamiento dejan un solo término", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "flucastr-pi-settled-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const plan = "changes/prueba/plan.md";
+  mkdirSync(join(dir, "changes/prueba"), { recursive: true });
+  writeFileSync(join(dir, plan), "---\nsegment: 4\n---\n");
+  const rama = (desde) => [
+    { type: "message", message: { role: "user", content: `FLUCASTR-LAUNCH: plan=${plan}; segment=4; desde=${desde}` } },
+    { type: "message", message: { role: "assistant", content: `DONE: plan=${plan}; segment=4; verify=pasa` } },
+  ];
+  const handlers = new Map();
+  terminationExtension({ on: (event, handler) => handlers.set(event, handler) });
+  const settled = handlers.get("agent_settled");
+  const ctx = (desde) => ({ cwd: dir, sessionManager: { getBranch: () => rama(desde) } });
+  settled({ aborted: false }, ctx(1));
+  settled({ aborted: false }, ctx(1));
+  settled({ aborted: false }, ctx(2));
+  const registros = readFileSync(join(dir, "changes/prueba/runs.jsonl"), "utf8").trim().split("\n").map(JSON.parse);
+  assert.deepEqual(registros.map((registro) => [registro.terminacion.resultado, registro.tramo]), [["DONE", 4], ["DONE", 4]]);
+});

@@ -4,7 +4,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { registrarTermino, validarRetorno } from "../tools/run/termination.mjs";
+import { coincideIdentidad, registrarTermino, validarRetorno } from "../tools/run/termination.mjs";
 
 function metadatos(texto) {
   const bloque = texto.match(/^---\n([\s\S]*?)\n---/);
@@ -56,7 +56,7 @@ export function registrarRetornoCodex(op, ahora = new Date()) {
       detalles.retorno = op.retorno;
       detalles.detalle = retorno.error;
     } else {
-      if (retorno.plan !== relativa || retorno.tramo !== tramo) throw new Error(`identidad incorrecta: se esperaba plan=${relativa}${tramo === null ? "" : `; segment=${tramo}`}`);
+      if (!coincideIdentidad(retorno, { raiz, plan: relativa, tramo })) throw new Error(`identidad incorrecta: se esperaba plan=${relativa}${tramo === null ? "" : `; segment=${tramo}`}`);
       resultado = retorno.resultado;
       if (resultado === "PAUSED") {
         detalles = { motivo: retorno.motivo, hecho: retorno.hecho, siguiente: retorno.siguiente, no_intentado: retorno.no_intentado };

@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { homedir } from "node:os";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { registrarTermino, validarRetorno } from "../../tools/run/termination.mjs";
+import { coincideIdentidad, registrarTermino, validarRetorno } from "../../tools/run/termination.mjs";
 
 // `; ticket=<ruta>` es opcional (R05, D-06); el marcador sigue dando plan, tramo y desde.
 const MARCADOR = /^(?:Task: )?FLUCASTR-LAUNCH: plan=([^;\r\n]+); segment=(\d+); (?:ticket=[^;\r\n]+; )?desde=(\d+)$/m;
@@ -31,11 +31,11 @@ function resolverPlan(cwd, plan) {
   return existsSync(absoluto) ? { absoluto, relativo: normalizado } : null;
 }
 
-export function crearSolicitudCorreccion({ entradas, retorno, correccionSolicitada = false }) {
+export function crearSolicitudCorreccion({ cwd, entradas, retorno, correccionSolicitada = false }) {
   const marca = leerMarcador(entradas);
   if (!marca || correccionSolicitada) return null;
   const validado = validarRetorno(retorno);
-  if (validado.ok && validado.plan === marca.plan && (validado.tramo === null || validado.tramo === marca.tramo)) return null;
+  if (coincideIdentidad(validado, { raiz: cwd, plan: marca.plan, tramo: marca.tramo })) return null;
   return {
     entries: [{
       type: "custom_message",
@@ -59,7 +59,7 @@ export function registrarCierre({ cwd, entradas, aborted, fecha }) {
   const final = [...(entradas ?? [])].reverse().find((entrada) => entrada?.type === "message" && entrada.message?.role === "assistant");
   const retorno = extraerTexto(final?.message);
   const validado = validarRetorno(retorno);
-  if (!validado.ok || validado.plan !== plan.relativo || (validado.tramo !== null && validado.tramo !== marca.tramo)) {
+  if (!coincideIdentidad(validado, { raiz: cwd, plan: marca.plan, tramo: marca.tramo })) {
     return registrarTermino(destino, intento, "INVALIDO", { detalle: validado.ok ? "el retorno no coincide con el marcador de lanzamiento" : validado.error, retorno }, fecha);
   }
   const detalles = validado.resultado === "PAUSED"
@@ -70,6 +70,7 @@ export function registrarCierre({ cwd, entradas, aborted, fecha }) {
 
 export default function (pi) {
   const mensajes = [];
+  const registrados = new Set();
   let registroHijos;
   let correccionSolicitada = false;
   pi.on("session_start", async (_event, ctx) => {
@@ -99,13 +100,13 @@ export default function (pi) {
   pi.on("message_end", (event) => {
     mensajes.push(event.message);
   });
-  pi.on("agent_before_settle", (event) => {
+  pi.on("agent_before_settle", (event, ctx) => {
     const contexto = event.context?.contextMessages ?? [];
     const entradas = contexto.map((message) => ({ type: "message", message }));
     const marcador = leerMarcador(entradas);
     if (!marcador) return;
     const retorno = extraerTexto([...contexto].reverse().find((message) => message?.role === "assistant"));
-    const solicitud = crearSolicitudCorreccion({ entradas, retorno, correccionSolicitada });
+    const solicitud = crearSolicitudCorreccion({ cwd: ctx?.cwd, entradas, retorno, correccionSolicitada });
     if (solicitud) {
       correccionSolicitada = true;
       return { ...solicitud, entries: [...(event.entries ?? []), ...solicitud.entries] };
@@ -114,11 +115,13 @@ export default function (pi) {
   pi.on("agent_settled", (event, ctx) => {
     try {
       const rama = ctx.sessionManager.getBranch();
-      const resultado = registrarCierre({
-        cwd: ctx.cwd,
-        entradas: rama.length ? rama : mensajes.map((message) => ({ type: "message", message })),
-        aborted: event.aborted,
-      });
+      const entradas = rama.length ? rama : mensajes.map((message) => ({ type: "message", message }));
+      // Un término por lanzamiento (A2, D-05): plan y desde identifican el lanzamiento.
+      const marca = leerMarcador(entradas);
+      const clave = marca ? `${marca.plan}\n${marca.desde}` : null;
+      if (clave && registrados.has(clave)) return;
+      const resultado = registrarCierre({ cwd: ctx.cwd, entradas, aborted: event.aborted });
+      if (clave && resultado.ok) registrados.add(clave);
     } catch (error) {
       console.error(`pi-termination: no se pudo registrar el cierre: ${error.message}`);
     } finally {

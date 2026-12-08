@@ -3,7 +3,7 @@
 ## Detalle operativo
 
 - Si el builder no termina: escalera de recuperación (`kit run`; con subagentes, `scripts/kit-escalera.mjs`). 2 intentos por ticket, luego paso 3 (`escalada` del plan, por defecto `auto`); clase plan: bajo `auto`, el planner corrige por la regla 4 de `core/references/planner/atascos.md` y relanza; con `pedir`, pide sí. Tras cada DONE el harness corre los A# (con `tickets/`, los del ticket; retorno malo relanza) y deja `puerta_a` en `runs.jsonl`.
-- Término (`core/contracts/termination.md`): Claude/Pi, `kit-await`; Codex, `kit run` o `kit-await` manual. Pi: corrección única; continuación real no verificada. Hook Claude quizá no registra.
+- Término (`core/contracts/termination.md`): Claude/Pi, `kit-await`; Codex, `kit run` o `kit-await` manual. Pi: corrección única; continuación real no verificada. Hook Claude: registra solo con la marca `FLUCASTR-LAUNCH` del lanzamiento, un término por `desde`; sin lanzamientos reales verificados (`docs/kit-run.md`).
 - Captura de subprocesos: `tools/spawn/sync-seguro.mjs` usa `tools/spawn/mediador.py` cuando fallan los pipes nativos; requiere Python 3.9+ en esa ruta. Plataformas: `docs/spawn-seguro.md`.
 - Evaluaciones: `evals/builder/` mide tramos históricos, sin decidir A/B (`changes/done/evals-builder/linea-base.md`); `evals/lanzamiento/`: cuatro casos offline. Protocolo para evaluar planner, herramientas y costos sin confundir pruebas estáticas con corridas reales: `docs/evaluaciones/planner.md`.
 

@@ -1,4 +1,5 @@
 import { appendFileSync } from "node:fs";
+import { isAbsolute, relative, resolve, sep } from "node:path";
 
 const ISO_UTC = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/;
 const ESTADOS = new Set(["DONE", "PAUSED", "INVALIDO", "INTERRUMPIDO"]);
@@ -54,6 +55,23 @@ export function validarRetorno(texto) {
     if (faltante) return { ok: false, error: `falta la clave ${faltante}` };
   }
   return { ok: false, error: "retorno de builder no cumple el contrato" };
+}
+
+// Ruta de un plan relativa a la raíz, en barras normales; null si está fuera de la raíz o es la raíz misma.
+export function rutaEnRaiz(raiz = process.cwd(), ruta) {
+  const base = resolve(raiz);
+  const relativo = relative(base, resolve(base, String(ruta ?? "")));
+  if (!relativo || relativo === ".." || relativo.startsWith(`..${sep}`) || isAbsolute(relativo)) return null;
+  return relativo.split(sep).join("/");
+}
+
+// Regla única de identidad (D-03): el retorno validado nombra el plan lanzado (absoluto o relativo dentro de la raíz)
+// y, si trae tramo, es el tramo lanzado; sin tramo en el retorno vale el lanzado.
+export function coincideIdentidad(validado, { raiz, plan, tramo }) {
+  if (!validado?.ok) return false;
+  const esperado = rutaEnRaiz(raiz, plan);
+  if (!esperado || rutaEnRaiz(raiz, validado.plan) !== esperado) return false;
+  return validado.tramo === null || validado.tramo === tramo;
 }
 
 export function crearTerminacion(registro, resultado, detalles = {}, fecha = new Date().toISOString()) {
