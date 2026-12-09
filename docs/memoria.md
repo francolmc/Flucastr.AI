@@ -3,12 +3,9 @@
 Regla: máximo 30 entradas y 3 por cambio; para podar, borra líneas; nada de secretos ni credenciales.
 
 - [decision] La memoria de cada proyecto vive en docs/memoria.md; el kit avisa si un cierre no la registra, pero nunca bloquea. (memoria-proyecto, 2026-12-07)
-- [aprendizaje] Una regla escrita solo en la cabecera de un archivo no se cumple; hace falta un paso del cierre y un aviso comprobable. (memoria-proyecto, 2026-12-07)
 - [decision] kit doctor revisa y repara Claude Code, Codex y Pi; --fix renueva lo antiguo según ~/.flucastr-ai/marca.json y no sobrescribe lo editado. (doctor-tres-herramientas, 2026-12-07)
 - [aprendizaje] Toda prueba que instale el kit debe fijar HOME, CODEX_HOME y PI_CODING_AGENT_DIR en carpetas temporales; cambiar solo HOME escribe en la instalación real. (doctor-tres-herramientas, 2026-12-07)
 - [aprendizaje] install.sh --only <herramienta> desinstala las demás; un comando que reinstale debe mirar antes el manifiesto. (doctor-tres-herramientas, 2026-12-07)
-- [aprendizaje] Antes de añadir una tarifa a scripts/rates.json, buscar pruebas que usen ese modelo como «sin tarifa». (medidor-dolares, 2026-12-08)
-- [decision] El US$ del medidor sale solo con --cost y --builder; la salida anterior no cambia. (medidor-dolares, 2026-12-08)
 - [aprendizaje] Claude Code carga los agentes al abrir la sesión: tras reinstalar hay que reiniciarla antes de probar un agente. (builder-ligero, 2026-12-08)
 - [decision] El builder de Claude Code tiene herramientas cerradas; si necesita otra, se añade en adapters/claude-code/agent-header.mjs. (builder-ligero, 2026-12-08)
 - [decision] El avance en vivo es changes/<nombre>/avance.md, generado e ignorado en git; un paso [x] lo declara el builder, no significa verificado. (avance-en-vivo, 2026-12-08)
@@ -32,3 +29,6 @@ Regla: máximo 30 entradas y 3 por cambio; para podar, borra líneas; nada de se
 - [aprendizaje] Una prueba del builder puede fijar el mismo defecto devuelto; al revisar una devolución, leer las aserciones nuevas y no solo ver que estén en verde. (doctor-inicializar, 2026-12-08)
 - [aprendizaje] Una ruta changes/<nombre>/ citada en el código se rompe al cerrar el cambio; no apuntar desde el código a un cambio abierto. (doctor-inicializar, 2026-12-08)
 - [aprendizaje] Un «Falla antes» sobre una prueba que ya existe y pasa bloquea al builder; al cambiar pruebas existentes, usar un comando que falle antes de editar. (doctor-init-planner, 2026-12-09)
+- [decision] El registro de bloqueos y fallos vive en .flucastr/logs/eventos.jsonl por proyecto, redactado y rotado a 1 MB; kit registro resumen lo agrupa. (registro-de-bloqueos, 2026-12-09)
+- [aprendizaje] Un registro nuevo del manifiesto de instalación (hook-*) necesita su caso en tools/uninstall/project.sh; el paso 6 de ./verify lo detecta. (registro-de-bloqueos, 2026-12-09)
+- [aprendizaje] El hook bloquea incluso texto de una acción protegida dentro de un comando de prueba; el script de prueba va en un archivo del scratchpad. (registro-de-bloqueos, 2026-12-09)

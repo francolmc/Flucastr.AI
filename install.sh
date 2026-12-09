@@ -280,6 +280,28 @@ source "$RAIZ/adapters/claude-code/install-termination-hook.sh"
 # Hook de progreso de Claude Code en el proyecto; solo con --project; registro hook-progreso.
 source "$RAIZ/adapters/claude-code/install-progreso.sh"
 
+# Hook de fallos de Bash de Claude Code (PostToolUseFailure) en el proyecto; solo con --project; registro hook-fallos.
+instalar_hook_fallos_claude() {
+  local archivo="$PROYECTO/.claude/settings.local.json" salida
+  if [ "$SIMULAR" = 1 ]; then
+    echo "  (simulación) fijaría el hook de fallos en: $archivo"
+    return 0
+  fi
+  if ! salida="$(bash "$RAIZ/adapters/claude-code/install-fallo-hook.sh" instalar "$PROYECTO" 2>&1)"; then
+    echo "  AVISO: no se fijó el hook de fallos ($salida)"
+    return 0
+  fi
+  case "$salida" in
+    fijado) echo "  hook de fallos fijado: $archivo" ;;
+    ya-estaba) echo "  hook de fallos ya estaba: $archivo" ;;
+    *) echo "  AVISO: resultado inesperado del hook de fallos ($salida)"; return 0 ;;
+  esac
+  if ! grep -qxF "$(printf 'hook-fallos\t%s\tclaude' "$archivo")" "$NUEVO"; then
+    registrar hook-fallos "$archivo" claude
+  fi
+  return 0
+}
+
 # Hook de compactación (SessionStart matcher compact) de Claude Code y Codex en el proyecto; solo con --project.
 source "$RAIZ/tools/install/compact-hook.sh"
 
@@ -354,6 +376,7 @@ if [ "$SIMULAR" = 0 ] && [ -f "$MANIFIESTO" ]; then
   grep -E "^sandbox-allow$(printf '\t')" "$MANIFIESTO" >> "$NUEVO" || true
   grep -E "^sandbox-excluded$(printf '\t')" "$MANIFIESTO" >> "$NUEVO" || true
   grep -E "^hook-progreso$(printf '\t')" "$MANIFIESTO" >> "$NUEVO" || true
+  grep -E "^hook-fallos$(printf '\t')" "$MANIFIESTO" >> "$NUEVO" || true
   grep -E "^settings-local-creado$(printf '\t')" "$MANIFIESTO" >> "$NUEVO" || true
   bash "$RAIZ/uninstall.sh" --quiet --keep-settings
 fi
@@ -397,6 +420,7 @@ if [ "$INSTALAR_CLAUDE" = 1 ]; then
     instalar_hook_permisos_claude
     instalar_hook_termino_claude
     instalar_hook_progreso_claude
+    instalar_hook_fallos_claude
     instalar_hook_compact claude
     # Marca de versión del kit (D-01), al final: recoge lo registrado en esta instalación.
     escribir_marca_proyecto "$PROYECTO"

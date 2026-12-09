@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Punto de entrada único del kit: `scripts/kit <subcomando> [argumentos…]`.
 // Reenvía al destino del subcomando con sus argumentos; salida y código son los del destino (stdio heredado).
-// Subcomandos: run, await, check, scope, close, escalera, evidence, report, ventanas, doctor, estado, matriz, memoria. Ver --help.
+// Subcomandos: run, await, check, scope, close, escalera, evidence, report, ventanas, doctor, estado, matriz, memoria, registro. Ver --help.
 // SIGINT, SIGTERM y SIGHUP se reenvían al hijo; si el hijo muere por señal, kit muere por la misma señal.
 import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -26,6 +26,7 @@ const DESTINOS = {
   estado: ["scripts/kit-status.mjs", "--linea"],
   matriz: ["runtime/kit-matriz.mjs"],
   memoria: ["runtime/kit-memoria.mjs"],
+  registro: ["runtime/kit-registro.mjs"],
 };
 
 const USO = `Uso: scripts/kit <subcomando> [argumentos…]
@@ -44,6 +45,7 @@ Subcomandos:
   estado     una línea de estado de un plan: tramo, paso, A#, actividad (kit-status --linea)
   matriz     tabla de la matriz de agentes de P22 en Markdown (kit-matriz)
   memoria    anota, declara o revisa la memoria del proyecto de un cambio (kit-memoria)
+  registro   resumen del registro local de bloqueos y fallos de comandos (kit-registro)
   piso       piso de arranque aproximado de Pi (--herramienta pi)
 `;
 
