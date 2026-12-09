@@ -28,3 +28,7 @@ Regla: máximo 30 entradas y 3 por cambio; para podar, borra líneas; nada de se
 - [decision] Los scripts del kit se invocan como "<kit-root>/scripts/…"; no se instala un lanzador kit en el PATH. (raiz-del-kit, 2026-12-08)
 - [aprendizaje] Para saber si un script es el principal hay que comparar rutas reales (realpathSync); si no, con espacios o enlaces puede salir con 0 sin hacer nada. (raiz-del-kit, 2026-12-08)
 - [aprendizaje] Antes de cambiar un texto que el kit imprime, buscar qué pruebas lo fijan; ./verify para en el primer fallo y oculta los demás. (raiz-del-kit, 2026-12-08)
+- [decision] El doctor solo diagnostica; inicializar es --init (muestra el plan) más --apply tras el sí. Los restos de OpenSpec y v1 van a old/ y no se borran. (doctor-inicializar, 2026-12-08)
+- [aprendizaje] Una prueba del builder puede fijar el mismo defecto devuelto; al revisar una devolución, leer las aserciones nuevas y no solo ver que estén en verde. (doctor-inicializar, 2026-12-08)
+- [aprendizaje] Una ruta changes/<nombre>/ citada en el código se rompe al cerrar el cambio; no apuntar desde el código a un cambio abierto. (doctor-inicializar, 2026-12-08)
+- [aprendizaje] Un «Falla antes» sobre una prueba que ya existe y pasa bloquea al builder; al cambiar pruebas existentes, usar un comando que falle antes de editar. (doctor-init-planner, 2026-12-09)

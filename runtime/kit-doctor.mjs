@@ -4,6 +4,8 @@
 // Uso: scripts/kit doctor [proyecto] [--fix]      node runtime/kit-doctor.mjs marcar <proyecto> <manifiesto>
 //      node runtime/kit-doctor.mjs marcar-global <marca> <manifiesto>   (install.sh; huella de lo que el kit escribió)
 //      scripts/kit doctor --skills   revisa solo las skills instaladas (Claude Code, Pi, Codex) contra core/skills/; sale 1 si hay hallazgos
+//      scripts/kit doctor <proyecto> --init [--apply]   (D-01) plan, o aplica: instala,
+//      mueve OpenSpec y v1 a old/ (sin borrar), crea changes/ e ignora los ajustes locales. Nunca con --fix.
 // Salidas: 0 sana · 1 hallazgos corregibles · 2 uso o entorno · 3 hay EDITADO (no se toca; decide la persona).
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
@@ -14,6 +16,8 @@ import { fileURLToPath } from "node:url";
 import { spawnSyncSeguro } from "../tools/spawn/sync-seguro.mjs";
 import { revisarSkillsInstaladas, textoSkillsInstaladas } from "../tools/check/skills-instaladas.mjs";
 import { HERRAMIENTAS, NOMBRE, carpetaExiste, carpetasDe, herramientaDe, huellasDeArbol, presentesDe, valorCompactacionPi } from "./doctor/herramientas.mjs";
+import { buscarRestos, detectarRestos } from "./doctor/restos.mjs";
+import { aplicarInicializar, buscarCitas, motivoRechazo, planificarInicializar, reposHijos, textoAplicado, textoPlan } from "./doctor/inicializar.mjs";
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Marca de versión del proyecto (D-15): .flucastr/lock.json. La antigua .claude/flucastr.lock.json se lee si falta la nueva (D-16).
@@ -379,8 +383,9 @@ function codigoDe(hallazgos) {
 
 // Informe: por sección, los hallazgos y luego una línea «sana» por herramienta (o «no instalada» si el manifiesto
 // no la registra, en la primera sección).
-function formatear(secciones, multiple, presentes) {
-  const lineas = [];
+// `sinKit`: línea SIN INICIALIZAR de un proyecto sin el kit (A1); reemplaza el OK de Claude Code y el siguiente paso.
+function formatear(secciones, multiple, presentes, restos = [], sinKit = null) {
+  const lineas = sinKit ? [sinKit] : [];
   let ok = 0;
   const cuenta = {};
   const todos = [];
@@ -400,14 +405,19 @@ function formatear(secciones, multiple, presentes) {
         continue;
       }
       if (ordenados.some((h) => (h.herramienta ?? "claude") === t)) continue;
-      if (t === "claude") lineas.push(`OK  ${s.nombre}: instalación sana (${s.okPor.claude} entradas)`);
+      if (t === "claude") {
+        if (!sinKit) lineas.push(`OK  ${s.nombre}: instalación sana (${s.okPor.claude} entradas)`);
+      }
       else if (s.okPor[t]) lineas.push(`OK  ${NOMBRE[t]}: instalación sana (${s.okPor[t]} entradas)`);
     }
     ok += s.ok;
   });
+  // Restos y dudas: se informan, pero no entran en el resumen ni cambian el código de salida (A2).
+  for (const h of restos) lineas.push(`${h.nivel.padEnd(13)}${h.texto}`);
   const resumen = Object.entries(ORDEN_NIVEL).map(([n]) => `${cuenta[n] ?? 0} ${n}`).join(", ");
   lineas.push(`Resumen: ${resumen}; ${ok} entradas OK.`);
-  if (!todos.length) lineas.push("Siguiente paso: ninguno (la instalación está sana).");
+  if (sinKit) lineas.push(`Siguiente paso: scripts/kit doctor "${secciones[0].dir}" --init`);
+  else if (!todos.length) lineas.push("Siguiente paso: ninguno (la instalación está sana).");
   else if (todos.some((h) => h.nivel === "EDITADO")) lineas.push("Siguiente paso: revisa los EDITADO a mano; el doctor no los sobrescribe.");
   else lineas.push(`Siguiente paso: bash install.sh --project "${secciones[0].dir}" (reinstala lo que falta)`);
   return `${lineas.join("\n")}\n`;
@@ -473,7 +483,7 @@ function revisarProyecto(proyecto) {
   // Agentes, enlaces y ajustes globales: una sola vez, con la referencia de la primera sección.
   if (esperadasGlobales && secciones.length) {
     const g = revisar(path.resolve(proyecto, repos[0]), esperadasGlobales, { global: true });
-    secciones[0].hallazgos.push(...g.hallazgos);
+    secciones[0].hallazgos.push(...g.hallazgos.map((h) => ({ ...h, global: true })));
     secciones[0].ok += g.ok;
     for (const t of HERRAMIENTAS) secciones[0].okPor[t] += g.okPor[t];
   }
@@ -662,6 +672,69 @@ function arreglar(proyecto, secciones, multiple, presentes) {
   return codigoDe(despues.flatMap((s) => s.hallazgos));
 }
 
+// Proyecto sin el kit (A1): ni marca (nueva o antigua), ni hooks del kit en .claude/settings.local.json, ni reglas de
+// Codex. Un ajuste de hooks que no se puede leer no cuenta como ausencia: lo revisa el diagnóstico normal.
+function sinInicializar(proyecto) {
+  if (existsSync(path.join(proyecto, MARCA)) || existsSync(path.join(proyecto, MARCA_ANTIGUA))) return false;
+  if (existsSync(path.join(proyecto, ".codex", "rules", "flucastr.rules"))) return false;
+  const ajustes = path.join(proyecto, ".claude", "settings.local.json");
+  if (!existsSync(ajustes)) return true;
+  let j;
+  try {
+    j = JSON.parse(readFileSync(ajustes, "utf8"));
+  } catch {
+    return false;
+  }
+  const comandos = Object.values(j?.hooks ?? {}).filter(Array.isArray).flat().flatMap((e) => e?.hooks ?? []).map((h) => h?.command).filter((c) => typeof c === "string");
+  return !comandos.some((c) => Object.values(MARCAS_HOOK).some((m) => c.includes(m)));
+}
+
+// Línea SIN INICIALIZAR (A1): lo que falta del kit en la raíz del proyecto.
+function lineaSinInicializar(proyecto) {
+  const faltan = [["AGENTS.md", "AGENTS.md"], ["verify", "verify"], ["changes/", "changes"]].filter(([, ruta]) => !existsSync(path.join(proyecto, ruta))).map(([nombre]) => nombre);
+  return `${"SIN INICIALIZAR".padEnd(16)}el proyecto no tiene el kit${faltan.length ? `; faltan: ${faltan.join(", ")}` : ""}`;
+}
+
+// Corre install.sh (o --migrate) y devuelve su salida; si falla, lanza con su última línea.
+function correrInstalador(argumentos, etiqueta) {
+  const r = spawnSyncSeguro("bash", argumentos, { encoding: "utf8", timeout: 300_000, maxBuffer: 16 * 1024 * 1024, cwd: RAIZ, env: process.env, stdio: ["ignore", "pipe", "pipe"] });
+  if (r.status !== 0) throw new ErrorDoctor(`${etiqueta}: ${ultimaLinea(`${r.stdout ?? ""}${r.stderr ?? ""}`)}`);
+  return r.stdout ?? "";
+}
+// Instala conservando lo EDITADO tal como estaba (como --fix); lo que la persona cambió no se pisa.
+function instalarInicializando(proyecto, argumentos, editados) {
+  const capturas = capturarEditados(editados);
+  correrInstalador(argumentos, `install.sh falló al inicializar ${proyecto}`);
+  restaurarEditados(capturas);
+}
+function migrarV1(proyecto) {
+  process.stdout.write(correrInstalador([path.join(RAIZ, "install.sh"), "--migrate", proyecto], `install.sh --migrate falló en ${proyecto}`));
+}
+
+// --init (D-01; A3-A5): sin --apply, solo el plan. Con --apply, instala, migra v1, mueve los restos a old/
+// (sin borrar), crea changes/ e ignora los ajustes locales; luego el diagnóstico final.
+function inicializar(proyecto, aplicar) {
+  const restos = buscarRestos(proyecto);
+  const motivo = motivoRechazo(proyecto, { home: os.homedir(), raizKit: RAIZ, movibles: restos.movibles });
+  if (motivo) throw new ErrorDoctor(motivo);
+  const plan = planificarInicializar({
+    proyecto, sinKit: sinInicializar(proyecto), restos, repos: reposHijos(proyecto, leerRepos(proyecto)),
+    instalar: argumentosInstalar(manifiestoReal(), proyecto), citas: buscarCitas(proyecto, restos.movibles),
+  });
+  if (!aplicar) {
+    process.stdout.write(textoPlan(plan));
+    return 0;
+  }
+  const { secciones: antes } = revisarProyecto(proyecto);
+  const editados = antes.flatMap((s) => s.hallazgos.filter((h) => h.nivel === "EDITADO").map((h) => ({ h, dir: s.dir })));
+  const hechos = aplicarInicializar(plan, { instalar: (dir, argumentos) => instalarInicializando(dir, argumentos, editados), migrar: migrarV1 });
+  process.stdout.write(textoAplicado(hechos));
+  const { secciones, multiple, presentes } = revisarProyecto(proyecto);
+  process.stdout.write("--- después de --apply ---\n");
+  process.stdout.write(formatear(secciones, multiple, presentes, detectarRestos(proyecto)));
+  return codigoDe(secciones.flatMap((s) => s.hallazgos));
+}
+
 function principal(argv) {
   if (argv[0] === "marcar") {
     if (argv.length !== 3) throw new ErrorDoctor("uso: kit-doctor.mjs marcar <proyecto> <manifiesto>");
@@ -677,18 +750,36 @@ function principal(argv) {
     return hallazgos.length ? 1 : 0;
   }
   const opciones = argv.filter((a) => a.startsWith("--"));
-  const extra = opciones.filter((a) => a !== "--fix");
-  if (extra.length) throw new ErrorDoctor(`opción desconocida: ${extra[0]}\nUso: scripts/kit doctor [proyecto] [--fix]`);
+  const INICIO = ["--init"];
+  const APLICAR = ["--apply"];
+  const extra = opciones.filter((a) => a !== "--fix" && !INICIO.includes(a) && !APLICAR.includes(a));
+  const uso = "Uso: scripts/kit doctor [proyecto] [--fix] [--init [--apply]]";
+  if (extra.length) throw new ErrorDoctor(`opción desconocida: ${extra[0]}\n${uso}`);
+  const inicio = opciones.some((a) => INICIO.includes(a));
+  const aplicar = opciones.some((a) => APLICAR.includes(a));
+  if (aplicar && !inicio) throw new ErrorDoctor(`--apply necesita --init\n${uso}`);
+  if (inicio && opciones.includes("--fix")) throw new ErrorDoctor("--fix no se combina con --init: son acciones distintas");
   const posicion = argv.filter((a) => !a.startsWith("--"));
-  if (posicion.length > 1) throw new ErrorDoctor("uso: scripts/kit doctor [proyecto] [--fix]");
+  if (posicion.length > 1) throw new ErrorDoctor(uso);
   const proyecto = path.resolve(posicion[0] ?? process.cwd());
   if (!existsSync(proyecto) || !statSync(proyecto).isDirectory()) throw new ErrorDoctor(`no es una carpeta: ${proyecto}`);
   if (!existsSync(path.join(proyecto, ".git")) && !existsSync(path.join(proyecto, "AGENTS.md"))) {
     throw new ErrorDoctor(`${proyecto} no es un proyecto git ni tiene AGENTS.md; nada que revisar`);
   }
+  if (inicio) return inicializar(proyecto, aplicar);
   const { secciones, multiple, presentes } = revisarProyecto(proyecto);
   if (opciones.includes("--fix")) return arreglar(proyecto, secciones, multiple, presentes);
-  process.stdout.write(formatear(secciones, multiple, presentes));
+  const restos = detectarRestos(proyecto);
+  // Una raíz con repos declarados es un espacio de trabajo: su diagnóstico sigue por sección, como antes.
+  const repos = leerRepos(proyecto);
+  if (repos.length === 1 && repos[0] === "." && sinInicializar(proyecto)) {
+    // Sin el kit (A1): se quitan los hallazgos de Claude Code y Codex del proyecto; lo global y Pi se mantienen (D-06).
+    for (const s of secciones) s.hallazgos = s.hallazgos.filter((h) => h.global || (h.herramienta ?? "claude") === "pi");
+    process.stdout.write(formatear(secciones, multiple, presentes, restos, lineaSinInicializar(proyecto)));
+    const restantes = secciones.flatMap((s) => s.hallazgos);
+    return codigoDe([...restantes, { nivel: "SIN INICIALIZAR" }]);
+  }
+  process.stdout.write(formatear(secciones, multiple, presentes, restos));
   const todos = secciones.flatMap((s) => s.hallazgos);
   return codigoDe(todos);
 }
