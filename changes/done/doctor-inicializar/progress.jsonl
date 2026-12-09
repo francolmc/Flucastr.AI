@@ -1,0 +1,26 @@
+{"t":"2026-12-08T19:40:09.868Z","seg":1,"tipo":"paso_iniciado","o":"builder","id":"1.1","texto":"Crea `tests/doctor/restos.test.mjs`; pega el fallo previo en Notes"}
+{"t":"2026-12-08T19:41:59.754Z","seg":1,"tipo":"casilla_marcada","o":"builder","id":"1.1","texto":"Crea `tests/doctor/restos.test.mjs`; pega el fallo previo en Notes"}
+{"t":"2026-12-08T19:41:59.787Z","seg":1,"tipo":"paso_iniciado","o":"builder","id":"1.2","texto":"Detección pura del catálogo en `runtime/doctor/restos.mjs`, sin seguir enlaces simbólicos"}
+{"t":"2026-12-08T19:46:09.434Z","seg":1,"tipo":"casilla_marcada","o":"builder","id":"1.2","texto":"Detección pura del catálogo en `runtime/doctor/restos.mjs`, sin seguir enlaces simbólicos"}
+{"t":"2026-12-08T19:46:09.463Z","seg":1,"tipo":"paso_iniciado","o":"builder","id":"1.3","texto":"Informe en `runtime/kit-doctor.mjs`"}
+{"t":"2026-12-08T19:46:09.489Z","seg":1,"tipo":"casilla_marcada","o":"builder","id":"1.3","texto":"Informe en `runtime/kit-doctor.mjs`"}
+{"t":"2026-12-08T19:52:42.233Z","seg":1,"tipo":"casilla_marcada","o":"builder","id":"1.3","texto":"Informe en `runtime/kit-doctor.mjs`"}
+{"t":"2026-12-08T19:52:42.265Z","seg":1,"tipo":"casilla_marcada","o":"builder","id":"1.3","texto":"Informe en `runtime/kit-doctor.mjs`"}
+{"t":"2026-12-08T19:55:26.333Z","seg":1,"tipo":"paso_iniciado","o":"builder","id":"1.4","texto":"En `runtime/kit-doctor.mjs`, SIN INICIALIZAR conserva lo global y Pi (D-06)"}
+{"t":"2026-12-08T19:58:55.551Z","seg":1,"tipo":"casilla_marcada","o":"builder","id":"1.4","texto":"En `runtime/kit-doctor.mjs`, SIN INICIALIZAR conserva lo global y Pi (D-06)"}
+{"t":"2026-12-08T20:06:46.829Z","seg":2,"tipo":"paso_iniciado","o":"builder","id":"2.1","texto":"Crea `tests/doctor/inicializar.test.mjs` (A3-A5); pega el fallo previo en Notes"}
+{"t":"2026-12-08T20:09:45.735Z","seg":2,"tipo":"casilla_marcada","o":"builder","id":"2.1","texto":"Crea `tests/doctor/inicializar.test.mjs` (A3-A5); pega el fallo previo en Notes"}
+{"t":"2026-12-08T20:09:45.768Z","seg":2,"tipo":"paso_iniciado","o":"builder","id":"2.2","texto":"Plan y aplicación en `runtime/doctor/inicializar.mjs`: validar destinos, instalar, migrar v1, mover, crear"}
+{"t":"2026-12-08T20:09:48.702Z","seg":2,"tipo":"casilla_marcada","o":"builder","id":"2.2","texto":"Plan y aplicación en `runtime/doctor/inicializar.mjs`: validar destinos, instalar, migrar v1, mover, crear"}
+{"t":"2026-12-08T20:09:48.732Z","seg":2,"tipo":"paso_iniciado","o":"builder","id":"2.3","texto":"Opciones y alias de D-01 y texto de uso en `runtime/kit-doctor.mjs`"}
+{"t":"2026-12-08T20:11:48.324Z","seg":2,"tipo":"casilla_marcada","o":"builder","id":"2.3","texto":"Opciones y alias de D-01 y texto de uso en `runtime/kit-doctor.mjs`"}
+{"t":"2026-12-08T20:18:16.493Z","seg":2,"tipo":"paso_iniciado","o":"builder","id":"2.4","texto":"En `runtime/kit-doctor.mjs`, el plan lista también las subcarpetas directas con `.git`"}
+{"t":"2026-12-08T20:23:14.593Z","seg":2,"tipo":"casilla_marcada","o":"builder","id":"2.4","texto":"En `runtime/kit-doctor.mjs`, el plan lista también las subcarpetas directas con `.git`"}
+{"t":"2026-12-08T20:24:24.737Z","seg":3,"tipo":"paso_iniciado","o":"builder","id":"3.1","texto":"Crea `tests/doctor/skill-inicializar.test.mjs`; pega el fallo previo en Notes"}
+{"t":"2026-12-08T20:24:50.891Z","seg":3,"tipo":"casilla_marcada","o":"builder","id":"3.1","texto":"Crea `tests/doctor/skill-inicializar.test.mjs`; pega el fallo previo en Notes"}
+{"t":"2026-12-08T20:25:12.604Z","seg":3,"tipo":"paso_iniciado","o":"builder","id":"3.2","texto":"Añade a la skill la inicialización y actualiza su `description`"}
+{"t":"2026-12-08T20:25:17.025Z","seg":3,"tipo":"casilla_marcada","o":"builder","id":"3.2","texto":"Añade a la skill la inicialización y actualiza su `description`"}
+{"t":"2026-12-08T20:25:34.465Z","seg":3,"tipo":"paso_iniciado","o":"builder","id":"3.3","texto":"Actualiza contrato, referencia del planner y `docs/como-funciona.md`"}
+{"t":"2026-12-08T20:25:40.365Z","seg":3,"tipo":"casilla_marcada","o":"builder","id":"3.3","texto":"Actualiza contrato, referencia del planner y `docs/como-funciona.md`"}
+{"t":"2026-12-08T20:37:09.906Z","seg":3,"tipo":"paso_iniciado","o":"builder","id":"3.4","texto":"Corrige `core/skills/doctor/SKILL.md` y `core/references/planner/doctor.md` según D-12"}
+{"t":"2026-12-08T20:37:46.834Z","seg":3,"tipo":"casilla_marcada","o":"builder","id":"3.4","texto":"Corrige `core/skills/doctor/SKILL.md` y `core/references/planner/doctor.md` según D-12"}

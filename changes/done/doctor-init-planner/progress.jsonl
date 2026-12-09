@@ -1,0 +1,11 @@
+{"t":"2026-12-09T00:13:26.007Z","seg":1,"tipo":"bloqueo","o":"builder","texto":"AMBIGUOUS: Falla antes del segmento 1 pasa (exit 0) antes de cambiar nada; sin registro previo de fallo"}
+{"t":"2026-12-09T00:14:35.841Z","seg":1,"tipo":"paso_iniciado","o":"builder","id":"1.1","texto":"Pasa `tests/doctor/inicializar.test.mjs` y `tests/doctor/restos.test.mjs` a `--init`/`--apply` y añade el rechazo de las españolas; pega el fallo previo en Not…"}
+{"t":"2026-12-09T00:15:45.391Z","seg":1,"tipo":"casilla_marcada","o":"builder","id":"1.1","texto":"Pasa `tests/doctor/inicializar.test.mjs` y `tests/doctor/restos.test.mjs` a `--init`/`--apply` y añade el rechazo de las españolas; pega el fallo previo en Not…"}
+{"t":"2026-12-09T00:15:45.424Z","seg":1,"tipo":"paso_iniciado","o":"builder","id":"1.2","texto":"Quita los nombres españoles en `runtime/kit-doctor.mjs` y `runtime/doctor/inicializar.mjs`"}
+{"t":"2026-12-09T00:16:32.948Z","seg":1,"tipo":"casilla_marcada","o":"builder","id":"1.2","texto":"Quita los nombres españoles en `runtime/kit-doctor.mjs` y `runtime/doctor/inicializar.mjs`"}
+{"t":"2026-12-09T00:22:46.487Z","seg":2,"tipo":"paso_iniciado","o":"builder","id":"2.1","texto":"Actualiza `tests/doctor/skill-inicializar.test.mjs`; pega el fallo previo en Notes"}
+{"t":"2026-12-09T00:23:45.213Z","seg":2,"tipo":"casilla_marcada","o":"builder","id":"2.1","texto":"Actualiza `tests/doctor/skill-inicializar.test.mjs`; pega el fallo previo en Notes"}
+{"t":"2026-12-09T00:23:45.242Z","seg":2,"tipo":"paso_iniciado","o":"builder","id":"2.2","texto":"Edita `core/agents/planner.md`, la skill y la referencia"}
+{"t":"2026-12-09T00:24:15.135Z","seg":2,"tipo":"casilla_marcada","o":"builder","id":"2.2","texto":"Edita `core/agents/planner.md`, la skill y la referencia"}
+{"t":"2026-12-09T00:24:15.161Z","seg":2,"tipo":"paso_iniciado","o":"builder","id":"2.3","texto":"Edita `core/contracts/doctor.md` y `docs/como-funciona.md`"}
+{"t":"2026-12-09T00:24:35.085Z","seg":2,"tipo":"casilla_marcada","o":"builder","id":"2.3","texto":"Edita `core/contracts/doctor.md` y `docs/como-funciona.md`"}
