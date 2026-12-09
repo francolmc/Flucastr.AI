@@ -8,6 +8,7 @@ import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { homedir } from "node:os";
 import { evaluar } from "./hook-decidir.mjs";
+import { registrar } from "../tools/registro/eventos.mjs";
 
 // El comando instalado conserva la ruta histórica, que ahora reexporta este módulo.
 const SCRIPT = fileURLToPath(new URL("../scripts/permissions-hook.mjs", import.meta.url));
@@ -372,16 +373,26 @@ function sinHookKit(e) {
   return hooks.length ? { ...e, hooks } : null;
 }
 
+// deny y ask quedan en el registro local; allow no. Si el registro falla, la respuesta no cambia.
+function responder(raiz, cmd, decision, reason) {
+  try {
+    registrar(raiz, { evento: decision, cmd: typeof cmd === "string" ? cmd : "", motivo: reason });
+  } catch {
+    // El registro es accesorio: nunca altera la decisión del hook.
+  }
+  return respuesta(decision, reason);
+}
+
 function decidir(raiz, entrada) {
   const herramienta = entrada?.tool_name;
   const input = entrada?.tool_input ?? {};
   if (herramienta === "Bash") {
     const cmd = input.command;
-    if (typeof cmd !== "string") return respuesta("ask", "comando no identificable");
+    if (typeof cmd !== "string") return responder(raiz, cmd, "ask", "comando no identificable");
     if (comandoSeguro(raiz, cmd)) return respuesta("allow", "comando declarado y scripts verificados contra HEAD");
     const decision = decisionAnalizada(cmd);
-    if (decision === "deny") return respuesta("deny", "acción protegida: la hace la persona usuaria");
-    if (decision === "ask") return respuesta("ask", "el hook no pudo comprobar este comando: confírmalo");
+    if (decision === "deny") return responder(raiz, cmd, "deny", "acción protegida: la hace la persona usuaria");
+    if (decision === "ask") return responder(raiz, cmd, "ask", "el hook no pudo comprobar este comando: confírmalo");
     // Sin decisión: los demás comandos siguen el permiso normal de Claude Code.
     return;
   }

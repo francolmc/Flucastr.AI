@@ -211,6 +211,20 @@ if [ -n "$PROYECTO" ]; then
           fi
         fi
         ;;
+      hook-fallos)
+        # hook de fallos de Bash de este proyecto: solo sus entradas en settings.local.json
+        if [ "$ruta" = "$AJUSTES" ] && [ "${extra:-}" = claude ]; then
+          quitar=1
+          hallados=$((hallados + 1))
+          if [ "$SIMULAR" = 1 ]; then
+            decir "SIMULACIÓN: quitaría el hook de fallos de: $AJUSTES"
+          else
+            resultado="$(bash "$RAIZ/adapters/claude-code/install-fallo-hook.sh" quitar "$PROYECTO" < /dev/null 2>&1)" || resultado="error"
+            decir "  hook de fallos ($resultado): $AJUSTES"
+            rmdir "$PROYECTO/.claude" 2>/dev/null || true # solo si quedó vacía
+          fi
+        fi
+        ;;
       settings-local-creado)
         if [ "$ruta" = "$AJUSTES" ]; then
           quitar=1
