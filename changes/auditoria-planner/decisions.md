@@ -1,0 +1,12 @@
+# Decisions — auditoría del planner
+
+| ID | Decision | Reason | Date | Status |
+|----|----------|--------|------|--------|
+| D-01 | Trabajar en este repositorio y auditar el ciclo antes de priorizar. | Alcance y orden confirmados por la persona. | 2026-12-10 | active |
+| D-02 | Usar línea base selectiva por riesgo y huella vigente, sin ejecutar siempre el verify completo. | La persona aceptó el enfoque proporcional. | 2026-12-10 | active |
+| D-03 | Ante un fallo previo ajeno al cambio, registrarlo y pausar para decidir si se corrige primero; no atribuirlo al cambio ni cerrar con verify rojo. | La persona aprobó esta reserva. | 2026-12-10 | active |
+| D-04 | Usar memoria, proyecto, AGENTS y backlog existente como antecedentes de exploración, contrastados con la realidad. | Evitar repetir análisis y perder solicitudes previas. | 2026-12-10 | active |
+| D-05 | Mantener todos los puntos de la conversación en cobertura y dejar pendientes los no realizados. | La persona pidió explícitamente no perder nada. | 2026-12-10 | active |
+| D-06 | En carpeta vacía sin Git ni AGENTS definir primero y después ofrecer diagnóstico e inicialización del kit. | La persona eligió la opción A sin cambiar el contrato de doctor. | 2026-12-10 | active |
+| D-07 | Enumerar en Scope los dos archivos acumulados del tramo 1 ya declarados en Exploration. | autónoma: kit scope no interpreta la referencia genérica al alcance acumulado; no cambia el resultado aprobado. | 2026-12-10 | active |
+| D-08 | Conservar las seis condiciones del cambio pequeño y añadir ejemplos y pruebas sin relajar seguridad. | La persona aceptó el enfoque tras comparar alternativas. | 2026-12-10 | active |

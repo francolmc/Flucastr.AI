@@ -1,0 +1,1 @@
+PAUSED: plan=changes/auditoria-planner/plan.md; segment=3; motivo=access; hecho=0/3; siguiente=resolver cambios acumulados en el árbol antes de lanzar al builder; no_intentado=el builder no modificó archivos del tramo 3.

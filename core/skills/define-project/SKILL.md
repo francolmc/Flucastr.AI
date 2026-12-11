@@ -7,7 +7,7 @@ description: "Define a new project (an empty or nearly empty repository): asks u
 
 A “new” project has no `AGENTS.md` and no code: only an empty folder, `README`, or `.git`. If code already exists, say so and use `prepare-project`.
 
-Work in two stages. Do not combine them.
+Work in two stages. Do not combine them. When invoked before doctor for a folder without Git, do not run `doctor` until the definition has been written and the user has approved it; then return to the planner, which resumes initialization separately.
 
 ## First stage: ask (write nothing)
 
@@ -27,7 +27,7 @@ Write only these items at the root:
 - **`docs/proyecto.md`**: one page with these sections: Qué es, Para quién, MVP, Fuera de alcance, Decisiones (each with its reason). For a workspace, add “Repos” (folder and role). Also add “Despliegue” with its five lines (see section 5 of `prepare-project`); unknown items are “pendiente”, without invented values.
 - **`changes/`**: a folder with `.gitkeep`.
 
-Do not create child repository folders or code: those belong to the skeleton plan.
+Do not create child repository folders or code: those belong to the skeleton plan. After writing, stop and wait for the user's approval of the definition. On approval, return to the planner; it checks for an installed kit and does not reinstall one. For an uninitialized repository, show `doctor --init` and request explicit approval before applying it with `--init --apply`. For a declared workspace, invoke `doctor --init` explicitly rather than waiting for `SIN INICIALIZAR`; still request explicit approval before `--init --apply`. If the user rejects initialization, do not apply it or claim the kit is installed.
 
 **For a repository:** plans use `repos: [.]`.
 
@@ -39,6 +39,6 @@ Respond with:
 
 1. The exact paths of files written.
 2. “Espero tu aprobación”.
-3. The next step: if the project has a UI, run `design-experience` before the UI skeleton (it leaves `docs/experiencia.md` approved in the terminal); then create the skeleton plan (`./verify` with `prepare-project`, including `repos:`). Do not write that plan before approval.
+3. After approval, the planner resumes initialization as described above; if the project has a UI, run `design-experience` before the UI skeleton (it leaves `docs/experiencia.md` approved in the terminal). Then create the skeleton plan (`./verify` with `prepare-project`, including `repos:`). Do not write that plan before approval.
 
 Then stop.
