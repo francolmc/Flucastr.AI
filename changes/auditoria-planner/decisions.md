@@ -17,3 +17,4 @@
 | D-13 | Backlog opcional, reutilizar fuente existente y proponer cambios sin crear ni migrar sin autorización. | La persona confirmó seguir la opción conservadora de backlog.md. | 2026-12-10 | active |
 | D-14 | Preservar solicitud y evidencia ante cambios de alcance y distinguir archivos necesarios para el mismo A# de cambios de resultado. | La solicitud original y sus límites de aprobación quedan registrados en cobertura-solicitud.md. | 2026-12-10 | active |
 | D-15 | Orientar planificación multirrepo y evidencia sin alterar runtime ni inicializar repos. | La persona aprobó el tramo conservador de multirrepo.md. | 2026-12-10 | active |
+| D-16 | Orientar selección de comprobaciones por riesgo y dependientes sin cambiar los contratos de verificación. | La persona aprobó el tramo conservador descrito en verificacion.md. | 2026-12-10 | active |
