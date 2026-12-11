@@ -8,3 +8,5 @@ Próximo tramo: ninguno
 - tramo 6: hecho; intentos 3; sin chequeos
 - tramo 7: hecho; intentos 3; sin chequeos
 - tramo 8: hecho; intentos 3; sin chequeos
+- tramo 9: hecho; intentos 2; sin chequeos
+- tramo 10: hecho; intentos 3; sin chequeos

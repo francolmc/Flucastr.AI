@@ -18,3 +18,4 @@
 | D-14 | Preservar solicitud y evidencia ante cambios de alcance y distinguir archivos necesarios para el mismo A# de cambios de resultado. | La solicitud original y sus límites de aprobación quedan registrados en cobertura-solicitud.md. | 2026-12-10 | active |
 | D-15 | Orientar planificación multirrepo y evidencia sin alterar runtime ni inicializar repos. | La persona aprobó el tramo conservador de multirrepo.md. | 2026-12-10 | active |
 | D-16 | Orientar selección de comprobaciones por riesgo y dependientes sin cambiar los contratos de verificación. | La persona aprobó el tramo conservador descrito en verificacion.md. | 2026-12-10 | active |
+| D-17 | Permitir reutilización de pasos aprobados con huella válida y dependencias cubiertas solo cuando el proyecto lo declare. | La persona eligió B en niveles-verificacion.md; distinguir reutilización de pasos de construcción limpia. | 2026-12-10 | active |
