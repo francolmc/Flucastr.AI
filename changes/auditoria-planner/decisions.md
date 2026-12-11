@@ -11,3 +11,5 @@
 | D-07 | Enumerar en Scope los dos archivos acumulados del tramo 1 ya declarados en Exploration. | autónoma: kit scope no interpreta la referencia genérica al alcance acumulado; no cambia el resultado aprobado. | 2026-12-10 | active |
 | D-08 | Conservar las seis condiciones del cambio pequeño y añadir ejemplos y pruebas sin relajar seguridad. | La persona aceptó el enfoque tras comparar alternativas. | 2026-12-10 | active |
 | D-09 | Aclarar workspace declarado con o sin hijos y distinguirlo de Git en su raíz, preservando decisiones explícitas. | La persona aprobó el enfoque recomendado de workspace.md. | 2026-12-10 | active |
+| D-10 | Investigar y resolver primero el fallo D4 y después el caso de worktree. | La persona autorizó ese orden; el detalle de implementación requiere aprobación del plan. | 2026-12-10 | active |
+| D-11 | Declarar los archivos acumulados de tramos anteriores y normalizar la sintaxis de A7 para los verificadores. | autónoma: se conserva exactamente el alcance y criterio aprobados; scope compara contra la base y check requiere `check with` en minúsculas. | 2026-12-10 | active |

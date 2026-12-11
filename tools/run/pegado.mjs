@@ -99,7 +99,15 @@ export function evaluarPegado(eventos, { ahora = Date.now(), inicioMs = null, co
       let idx = -1;
       if (e.id != null) idx = abiertos.findIndex((c) => c.id === e.id);
       else if (abiertos.length) idx = abiertos.length - 1;
-      if (idx >= 0) abiertos.splice(idx, 1);
+      if (idx >= 0) {
+        const [terminado] = abiertos.splice(idx, 1);
+        if (
+          terminado.inicio !== null && tiempo !== null &&
+          tiempo >= terminado.inicio && tiempo - terminado.inicio <= topeLargoMs &&
+          esLargoDeclarado(terminado.cmd, declarados) &&
+          (ultimoAvance === null || tiempo > ultimoAvance)
+        ) ultimoAvance = tiempo;
+      }
     }
   }
 

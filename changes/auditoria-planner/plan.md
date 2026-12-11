@@ -10,9 +10,10 @@ executor: builder
 segment: 4
 type: code
 memoria: 1
-approved_hash: 31d97906069c0776
+approved_hash: c7fc8b8928c921ca
 ---
 # Mejoras del planner
+Excepción de tamaño: cobertura de 23 requisitos y recuperación del verify fallido sin perder evidencia del tramo activo.
 
 ## Goal
 Mejorar el ciclo completo del planner sin perder solicitudes; este tramo aclara la preparación de un workspace declarado, con independencia de Git en la raíz y de la existencia de repos hijos.
@@ -47,7 +48,7 @@ Mejorar el ciclo completo del planner sin perder solicitudes; este tramo aclara 
 |------|-------|--------|-------|
 | 1 | A3, A4 definición e inicialización | done | tramo-2.md |
 | 2 | A3, A4 selección y reentrada | done | tramo-2.md |
-| 2 | A6 Workspace declarado y Git en la raíz | in segment | segment 4 |
+| 2 | A6 Workspace declarado y Git en la raíz | done | tramo-4.md |
 | 2 | — Verificación y trabajo multirrepo | pending | segment 7 |
 | 3 | — Propósito del proyecto | pending | segment 5 |
 | 4 | — Backlog y priorización | pending | segment 5 |
@@ -58,7 +59,8 @@ Mejorar el ciclo completo del planner sin perder solicitudes; este tramo aclara 
 | 7 | — Ciclo de vida del backlog | pending | segment 5 |
 | 8 | A5 Ejemplos y pruebas de clasificación | done | tramo-3.md |
 | 9 | — Lanzamiento | pending | segment 6 |
-| 10 | — Recuperación | pending | segment 6 |
+| 10 | A7 Fin de comando largo | done | tramo-4.md |
+| 10 | — Resto de recuperación | pending | segment 6 |
 | 11 | — Verificación | pending | segment 7 |
 | 12 | — Lint y pruebas | pending | segment 7 |
 | 13 | — Cierre | pending | segment 5 |
@@ -76,14 +78,14 @@ Mejorar el ciclo completo del planner sin perder solicitudes; este tramo aclara 
 ## Exploration
 D-01 a D-09; detalles y alternativas en `workspace.md`. `define-project` limita la pregunta de raíz al caso con hijos; `prepare-project` define workspace sin Git aunque permite inicializarlo. Tests `git-pr` y `empty-project` protegen preguntas. Línea base: `node --test tests/planner-validation/empty-project.test.mjs tests/planner-validation/git-pr.test.mjs tests/doctor/skill-inicializar.test.mjs`: 16/16. Tramo 3: `TMPDIR=/tmp ./verify` pasó con huella `f1eae3c1cf38` (447 s; 20 pasos reutilizados). No se ha demostrado una sesión real.
 
-Superficie: ambas skills y el test nuevo en Files. Los otros dos archivos en Scope son acumulados del tramo 3, no editarlos. No tocar runtime, Git, repos reales, seguridad, instalación ni tests existentes.
+Superficie: skills, detector y sus pruebas nuevas en Files. Dos archivos acumulados en Scope no se editan. No tocar runtime, Git, repos reales, seguridad, instalación ni tests existentes.
 
 ## Decisions already taken
-- D-01 a D-09; D-09 confirmado por la persona tras la evaluación en `workspace.md`.
+- D-01 a D-10; D-10 autoriza investigar D4 primero (`fallo-d4.md`).
 - Executor: builder, because the work changes coordinated skills and needs tests; it requires no credentials or production.
 
 ## Scope
-`core/skills/define-project/SKILL.md`, `core/skills/prepare-project/SKILL.md`, `tests/planner-validation/workspace-definition.test.mjs`, `core/references/planner/planning.md`, `tests/planner-validation/classification.test.mjs`. Los dos últimos son acumulados del tramo 3, no editarlos. Evidencia en el plan. No editar tests existentes ni comandos de Git.
+`core/skills/define-project/SKILL.md`, `core/skills/prepare-project/SKILL.md`, `tests/planner-validation/workspace-definition.test.mjs`, `tools/run/pegado.mjs`, `tests/kit-run/long-command-regression.test.mjs`, `core/references/planner/planning.md`, `tests/planner-validation/classification.test.mjs`, `core/agents/planner.md`, `tests/planner-validation/empty-project.test.mjs`, `tests/planner-validation/exploration.test.mjs`. Los cinco últimos son acumulados, no editarlos. No editar tests existentes ni comandos Git.
 
 ## Verification
 `TMPDIR=/tmp ./verify` — aceptación completa (última corrida 447 s, con caché). Además `node --test tests/planner-validation/*.test.mjs tests/doctor/skill-inicializar.test.mjs tests/context-size/*.test.mjs` — exit 0. Pruebas estáticas no demuestran comportamiento real del modelo; evaluación pendiente en ítem 22.
@@ -91,22 +93,46 @@ Superficie: ambas skills y el test nuevo en Files. Los otros dos archivos en Sco
 ## Steps
 ### Segment 4 — Story: preparar un workspace sin confundirlo con Git en la raíz
 Context: `core/skills/define-project/SKILL.md:16` pregunta tipo; `core/skills/prepare-project/SKILL.md:86` trata workspace existente. D-09; `workspace.md`.
-Edge cases: workspace declarado sin hijos, con hijos, raíz Git ya existente, raíz sin Git, persona dice sí o no, Git aún no confirmado, reglas `.gitignore` existentes, proyecto de un repo.
+Edge cases: workspace sin hijos o con hijos, raíz Git o worktree `.git` archivo, respuesta sí/no, confirmación pendiente, `.gitignore` existente; fin de verify, sondeos y timeout.
 Contracts to keep: preguntar siempre repo/workspace; la persona ejecuta `git init`, nunca el agente. No crear hijos, ni borrar, mover o reescribir archivos de hijos; preservar contenido de `.gitignore`. Definición aprobada antes de continuar; inicialización `doctor --init --apply` solo con aprobación explícita. Mantener planes sin rama si la raíz no es repo y no reinstalar un kit existente.
-Concrete example of the expected result: workspace declarado sin hijos: definir, esperar aprobación y preguntar si la raíz será repo; si responde no, no ejecutar Git ni fingir que hay rama. Si responde sí, pedir a la persona ejecutar `git init` y esperar confirmación. Si la raíz ya tiene Git no solicitar que lo reinicialice.
-Do not touch: runtime, tests existentes, datos o repos reales, Git, seguridad ni contrato de doctor.
-Files: `core/skills/define-project/SKILL.md`, `core/skills/prepare-project/SKILL.md`, `tests/planner-validation/workspace-definition.test.mjs`.
+Concrete example of the expected result: workspace sin hijos: tras aprobar definición, preguntar por raíz; no conserva ausencia de rama, sí pide `git init` a la persona y espera confirmación. Si ya tiene Git no reinicializar.
+Do not touch: runtime, tests existentes, datos reales, Git, seguridad ni contrato de doctor. El único cambio del detector permitido es el de A7.
+Files: `core/skills/define-project/SKILL.md`, `core/skills/prepare-project/SKILL.md`, `tests/planner-validation/workspace-definition.test.mjs`, `tools/run/pegado.mjs`, `tests/kit-run/long-command-regression.test.mjs`.
 WHEN la persona declara o confirma un workspace THEN el flujo distingue la elección de tipo de la existencia de Git y conserva la decisión explícita sobre la raíz.
 Acceptance:
 - A6: Las dos skills aclaran que un workspace declarado puede tener raíz con o sin Git e hijos aún inexistentes, y que la detección no sustituye la elección; la pregunta de raíz propia se aplica también sin hijos cuando no existe Git, se espera aprobación y confirmación, y con Git existente no se reinicializa. Se preservan rechazos, hijos, `.gitignore` e inicialización del kit con autorización; check with `node --test tests/planner-validation/workspace-definition.test.mjs`; expect exit 0.
+- A7: Un comando largo declarado terminado reinicia el plazo sin avance; no exime indefinidamente ni convierte sondeos en avance; check with `node --test tests/kit-run/long-command-regression.test.mjs`; expect exit 0.
 TODO:
-- [ ] 4.1 Crear `tests/planner-validation/workspace-definition.test.mjs` con casos de A6; ejecutarlo antes de los cambios y guardar fallo por el contrato ausente. Check: `node --test tests/planner-validation/workspace-definition.test.mjs`; expect exit distinto de 0.
-- [ ] 4.2 Aclarar estados y decisiones en `core/skills/define-project/SKILL.md` y `core/skills/prepare-project/SKILL.md`, sin alterar el contrato de doctor ni Git. Check: `node --test tests/planner-validation/workspace-definition.test.mjs`; expect exit 0.
-- [ ] 4.3 Registrar evidencia en `changes/auditoria-planner/plan.md` y ejecutar regresiones. Check: `node --test tests/planner-validation/*.test.mjs tests/doctor/skill-inicializar.test.mjs tests/context-size/*.test.mjs`; expect exit 0.
-Segment verification: `node --test tests/planner-validation/*.test.mjs tests/doctor/skill-inicializar.test.mjs tests/context-size/*.test.mjs` — level 1; expect exit 0; covers A6.
+- [x] 4.0 Crear `tests/kit-run/long-command-regression.test.mjs`: caso determinista de comando largo abierto, finalizado, plazo agotado y sondeos; registrar fallo anterior. Corregir `tools/run/pegado.mjs` conservando la prueba D4 existente. Check: `node --test tests/kit-run/long-command-regression.test.mjs tests/kit-run/pegado.test.mjs`; expect exit 0.
+- [x] 4.1 Crear `tests/planner-validation/workspace-definition.test.mjs` con casos de A6; fallo anterior registrado en Evidence. Check: `node --test tests/planner-validation/workspace-definition.test.mjs`; expect exit distinto de 0.
+- [x] 4.2 Corregir detección de raíz Git como directorio o archivo `.git` en `core/skills/define-project/SKILL.md` y `core/skills/prepare-project/SKILL.md`; cubrir worktree en test nuevo, sin alterar contrato de doctor ni Git. Check: `node --test tests/planner-validation/workspace-definition.test.mjs`; expect exit 0.
+- [x] 4.3 Registrar evidencia en `changes/auditoria-planner/plan.md` y ejecutar regresiones. Check: `node --test tests/planner-validation/*.test.mjs tests/doctor/skill-inicializar.test.mjs tests/context-size/*.test.mjs`; expect exit 0.
+Segment verification: `node --test tests/kit-run/long-command-regression.test.mjs tests/kit-run/pegado.test.mjs tests/planner-validation/*.test.mjs tests/doctor/skill-inicializar.test.mjs tests/context-size/*.test.mjs` — level 1; expect exit 0; covers A6, A7.
 
 ## Evidence
-Tramos previos y sus huellas: `tramo-1.md`, `tramo-2.md`, `tramo-3.md`.
+Aceptación: `TMPDIR=/tmp ./verify` — VERIFY OK, 183 s, 13 ejecutados y 27 reutilizados, huella `287d29912144`.
+Tramos 1–3: `tramo-1.md`, `tramo-2.md`, `tramo-3.md`. Tramo 4 parcial y fallo D4: `tramo-4-evidencia.md`, `fallo-d4.md`.
+A7 / 4.0:
+$ node --test tests/kit-run/long-command-regression.test.mjs tests/kit-run/pegado.test.mjs
+exit 0 (12/12; D4 mantenido, fin de comando largo válido reinicia el plazo y el tope limita ese reinicio).
+A6 / 4.1:
+$ node --test tests/planner-validation/workspace-definition.test.mjs
+exit 0 (2/2; incluye detección Git raíz con .git archivo o directorio según `[ -e .git ]`).
+A6 / 4.2:
+$ node --test tests/planner-validation/workspace-definition.test.mjs
+exit 0 (2/2; la comprobación estática exige `[ -e .git ]` para detectar directorio y archivo de worktree).
+A6 / 4.3:
+$ node --test tests/planner-validation/*.test.mjs tests/doctor/skill-inicializar.test.mjs tests/context-size/*.test.mjs
+exit 0 (39/39; pasan validaciones, skills y límites de contexto).
+Segment verification:
+$ node --test tests/kit-run/long-command-regression.test.mjs tests/kit-run/pegado.test.mjs tests/planner-validation/*.test.mjs tests/doctor/skill-inicializar.test.mjs tests/context-size/*.test.mjs
+exit 0 (51/51; A6 y A7 cubiertos).
+Comprobación en desarrollo:
+$ ./verify --cambios
+VERIFY OK; Fingerprint: 287d29912144 (40 pasos, 11 ejecutados, 6 reutilizados, 23 no afectados).
 
 ## Notes
-Tramo 4 aprobado y sellado; builder bloqueó antes de editar por cambios acumulados sin commit del tramo 3. Tramos 1–3 revisados; pruebas estáticas no demuestran sesión real.
+- APPROVED tramo 4; puerta de tramo exit 0. Registro retrospectivo de cierre del tramo 3 y cierre del 4: `tramo-4.md`. Plan completo parcial.
+- D-11: archivos acumulados y sintaxis normalizados para verificadores, sin cambiar aceptación.
+- Incidencia inicial: `node --test tests/kit-run/long-command-regression.test.mjs tests/kit-run/pegado.test.mjs` falló 2/12 antes del cambio (la nueva regresión mostró ausencia de reinicio al terminar y falta de límite); corregida la causa plausible y prueba pasa 12/12. `fallo-d4.md` advierte que la causa de la huella 16d61d5499b6 no quedó demostrada; no se repitió `./verify` con esa huella.
+- Checkpoint tramo 4: cambios en `tools/run/pegado.mjs`, test nuevo A7, ambas skills y test A6. Se reinicia el reloj al completar un largo declarado solo si su duración no supera el tope; los sondeos no son avance y vuelven a activar detección. Git raíz usa `[ -e .git ]` para cubrir archivo de worktree y directorio. Segment verification 51/51 y `./verify --cambios` pasó (huella 287d29912144). Sin sesión real del modelo comprobada.

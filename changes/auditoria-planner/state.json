@@ -14,17 +14,17 @@
       "ultimo_motivo": null
     },
     "3": {
-      "estado": "en_curso",
-      "intentos": 3,
+      "estado": "hecho",
+      "intentos": 4,
       "chequeos": {},
       "ultimo_motivo": null
     },
     "4": {
-      "estado": "pausado",
-      "intentos": 2,
+      "estado": "hecho",
+      "intentos": 6,
       "chequeos": {},
-      "ultimo_motivo": "motivo=access"
+      "ultimo_motivo": null
     }
   },
-  "next": 3
+  "next": null
 }
