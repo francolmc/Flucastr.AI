@@ -1,0 +1,1 @@
+PAUSED: plan=changes/auditoria-planner/plan.md; segment=1; motivo=verify; core/references/planner/planning.md:5 A1 referencia D-03 solo existe en decisions.md de este cambio; el flujo general no puede resolverla, y el test la exige.

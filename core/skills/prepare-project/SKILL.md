@@ -85,18 +85,18 @@ Run `./verify` in a clean clone or with a tree free of build artifacts. A `verif
 
 ## 4. Workspaces (a directory containing multiple repositories)
 
-A workspace is a directory without `.git` that contains repositories. Its root is the unit of work: `AGENTS.md`, `docs/proyecto.md`, `changes/`, and `verify`. Plans list the affected folders in `repos:`.
+A declared workspace remains a workspace whether or not its root has `.git` and whether or not its child repositories exist yet. The declaration determines the type; detection is evidence, not a choice or authorization. Its root is the unit of work: `AGENTS.md`, `docs/proyecto.md`, `changes/`, and `verify`. Plans list the affected folders in `repos:`.
 
-Detection (a fact, not a decision):
+Detection (a fact, not a decision): check root Git separately from child repositories; the child search deliberately does not include the root:
 
 ```bash
-find . -maxdepth 2 -name .git -not -path './.git'
+test -e .git
+find . -mindepth 2 -maxdepth 2 -name .git
 ```
 
-- If the root has no `.git` and child folders do, this is a workspace and you **must ask the user** (closed choices, recommend “yes”). Do not run `git init` without their answer.
-  - Yes: ask the user to run `git init` at the root; after they confirm it is initialized, create a `.gitignore` listing each child with `.git` as `/<folder>/`, plus `.claude/settings.local.json`. Do not commit.
-  - No: the root remains outside a repository; root change plans do not get a branch (see `execute-plan`, step 2).
-- If this is a single repository, none of this applies: use `repos: [.]` in plans.
+- For a declared workspace whose root has no `.git`, **ask the user** whether the root should be its own repository (closed choices, recommend “yes”), even if there are no child repositories yet. Until answered, do not run `git init`; after “yes”, ask the user to run `git init` at the root; after they confirm it is initialized, add ignore entries for detected child repositories and `.claude/settings.local.json` while preserving all existing `.gitignore` content. Never create, delete, move, or rewrite child repository files, and do not commit.
+  - “No”: the root remains outside a repository; root change plans do not get a branch (see `execute-plan`, step 2).
+- If a declared workspace root already has `.git`, do not ask the user to initialize it again. If this is a single repository, none of the workspace-specific choice applies: use `repos: [.]` in plans.
 
 Workflow for an existing workspace (d):
 

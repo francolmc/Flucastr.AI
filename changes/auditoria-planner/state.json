@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "tramos": {
+    "1": {
+      "estado": "hecho",
+      "intentos": 4,
+      "chequeos": {},
+      "ultimo_motivo": null
+    },
+    "2": {
+      "estado": "hecho",
+      "intentos": 4,
+      "chequeos": {},
+      "ultimo_motivo": null
+    },
+    "3": {
+      "estado": "hecho",
+      "intentos": 4,
+      "chequeos": {},
+      "ultimo_motivo": null
+    },
+    "4": {
+      "estado": "hecho",
+      "intentos": 6,
+      "chequeos": {},
+      "ultimo_motivo": null
+    },
+    "5": {
+      "estado": "hecho",
+      "intentos": 3,
+      "chequeos": {},
+      "ultimo_motivo": null
+    },
+    "6": {
+      "estado": "hecho",
+      "intentos": 3,
+      "chequeos": {},
+      "ultimo_motivo": null
+    },
+    "7": {
+      "estado": "hecho",
+      "intentos": 3,
+      "chequeos": {},
+      "ultimo_motivo": null
+    },
+    "8": {
+      "estado": "hecho",
+      "intentos": 3,
+      "chequeos": {},
+      "ultimo_motivo": null
+    },
+    "9": {
+      "estado": "hecho",
+      "intentos": 2,
+      "chequeos": {},
+      "ultimo_motivo": null
+    },
+    "10": {
+      "estado": "hecho",
+      "intentos": 3,
+      "chequeos": {},
+      "ultimo_motivo": null
+    },
+    "11": {
+      "estado": "hecho",
+      "intentos": 2,
+      "chequeos": {},
+      "ultimo_motivo": null
+    },
+    "12": {
+      "estado": "hecho",
+      "intentos": 3,
+      "chequeos": {},
+      "ultimo_motivo": null
+    },
+    "13": {
+      "estado": "hecho",
+      "intentos": 2,
+      "chequeos": {},
+      "ultimo_motivo": null
+    },
+    "14": {
+      "estado": "hecho",
+      "intentos": 3,
+      "chequeos": {},
+      "ultimo_motivo": null
+    },
+    "15": {
+      "estado": "hecho",
+      "intentos": 3,
+      "chequeos": {},
+      "ultimo_motivo": null
+    }
+  },
+  "next": null
+}

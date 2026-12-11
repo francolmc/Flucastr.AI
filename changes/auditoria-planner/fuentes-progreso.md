@@ -1,0 +1,9 @@
+# Exploración: fuentes del progreso en vivo
+
+`core/references/planner/progress-report.md:3–6` trata `state.json` como fuente de progreso en vivo y orden de pasos. Pero `tools/run/estado.mjs` reconstruye por tramo los resultados de `runs.jsonl`: estado, intentos, chequeos A# y motivo, no pasos en vivo. En cambio `observability/progress/avance.mjs` genera `avance.md` desde plan, eventos del builder (`paso_iniciado` / `casilla_marcada`) y state; etiqueta cada casilla como «declarado» y solo etiqueta el tramo «verificado» ante estado `hecho`. `observability/progress/linea.mjs` calcula su propio avance con comandos exitosos; es una señal distinta, no verificación independiente de A#.
+
+En `changes/auditoria-planner/avance.md` los pasos 14.1–14.3 se muestran declarados; `state.json` registra el resultado del tramo, no su orden paso a paso. Esto demuestra una discrepancia estructural, no que todas las sesiones hayan reportado información falsa. Sin evento o archivo, desconocido; no equiparar casillas a aceptación ni a verify.
+
+Recomendación: corregir la guía de reporte para consultar `avance.md` / `progress.jsonl` para pasos declarados y `state.json` para estado de tramo; contrastar con plan, kit-status, evidencia de verificación y Git; si faltan datos, decir desconocido. Mantener cuatro líneas, no sondear automáticamente ni pedir al builder, y límites para detectar inmovilidad. No modificar runtime, formato de eventos ni criterio de DONE. Añadir test estático con caso negativo; `tests/progress/avance.test.mjs` y `linea.test.mjs` ejercitan las fuentes realmente existentes.
+
+Línea base `node --test tests/progress/avance.test.mjs tests/progress/linea.test.mjs`: 23/23. La salida `EISDIR` es del caso que prueba error de escritura y la suite pasa. No se ha realizado una sesión real de evaluación de reporte.

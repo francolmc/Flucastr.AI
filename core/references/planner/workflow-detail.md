@@ -1,12 +1,14 @@
 # Workflow detail
 
+For DONE review procedure, use this section as the single active guidance; `review-extras.md` refers back here.
+
 ## Exploration
 
 Workspace: root links child files; never rewrite them. Check before claiming; find root causes. Ask every behavior, scope, repository, and decision question here; record answers in `## Exploration`. Read `<kit-root>/memory/lessons.md`.
 
 ## DONE review
 
-On DONE: brief report; review `git diff` on *Scope*, *Evidence*, *Notes*; mark each Acceptance row, citing `D-NN`. High risk: `node scripts/kit-verificado.mjs estado --nivel <level>`; exit 0 with the `Fingerprint:` in *Evidence*: cite it; exit 1 or 3: run *Verification* once. Low risk: no rerun. Environment failure: two diagnoses at most, then report.
+On DONE, treat the builder's return and the classic `verify=pasa` line as declarations of a result, not independent verification. Review `git diff` on *Scope*, *Evidence*, *Notes*; mark each Acceptance row, citing `D-NN`, and check Scope and every A#. Compare the declared command, required level, result, and fingerprint with *Verification*. For low risk, if the required check is sufficient and its result is reviewed, do not repeat full Verification; absent or insufficient required evidence cannot establish success. For high risk, use `node scripts/kit-verificado.mjs estado --nivel <level>` to validate existing evidence: exit 0 means the same fingerprint has a valid result at the required level; cite its `Fingerprint:` in *Evidence*. Exit 1 means evidence is absent, stale, or insufficient: run the required *Verification* once if appropriate. Exit 3 means that the same tree already failed: investigate and correct the cause before any retry; do not repeat the identical verification on the unchanged tree or approve with a red result. Preserve existing permissions and retry limits. Environment failure: two diagnoses at most, then report.
 
 ## Defects
 

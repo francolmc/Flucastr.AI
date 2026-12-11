@@ -7,7 +7,7 @@ description: "Define a new project (an empty or nearly empty repository): asks u
 
 A “new” project has no `AGENTS.md` and no code: only an empty folder, `README`, or `.git`. If code already exists, say so and use `prepare-project`.
 
-Work in two stages. Do not combine them.
+Work in two stages. Do not combine them. When invoked before doctor for a folder without Git, do not run `doctor` until the definition has been written and the user has approved it; then return to the planner, which resumes initialization separately.
 
 ## First stage: ask (write nothing)
 
@@ -27,11 +27,11 @@ Write only these items at the root:
 - **`docs/proyecto.md`**: one page with these sections: Qué es, Para quién, MVP, Fuera de alcance, Decisiones (each with its reason). For a workspace, add “Repos” (folder and role). Also add “Despliegue” with its five lines (see section 5 of `prepare-project`); unknown items are “pendiente”, without invented values.
 - **`changes/`**: a folder with `.gitkeep`.
 
-Do not create child repository folders or code: those belong to the skeleton plan.
+Do not create child repository folders or code: those belong to the skeleton plan. After writing, stop and wait for the user's approval of the definition. On approval, return to the planner; it checks for an installed kit and does not reinstall one. For an uninitialized repository, show `doctor --init` and request explicit approval before applying it with `--init --apply`. For a declared workspace, invoke `doctor --init` explicitly rather than waiting for `SIN INICIALIZAR`; still request explicit approval before `--init --apply`. If the user rejects initialization, do not apply it or claim the kit is installed.
 
 **For a repository:** plans use `repos: [.]`.
 
-**For a workspace** (root without `.git` and child folders with `.git`; check using `find . -maxdepth 2 -name .git -not -path './.git'`): ask “¿Hacemos la raíz repo propio?” (recommended: “Sí”). Without an answer, do not run `git init`; state that it is pending. With “Sí”: ask the user to run `git init` at the root; after they confirm it is initialized, create `.gitignore` entries `/<folder>/` for each child with `.git`, plus `.claude/settings.local.json`. Never commit.
+**For a declared workspace:** the declaration, not the current directory contents, determines its type; child repositories may not exist yet. Detect root Git separately with `[ -e .git ]` and child repositories with `find . -mindepth 2 -maxdepth 2 -name .git`; do not use the child search to infer whether the root has Git. Detection does not choose the type or authorize Git. After the user approves the written definition, resolve the root choice: when the root already has Git, do not ask the user to initialize it again. If it does not, ask “¿Hacemos la raíz repo propio?” (recommended: “Sí”), even when there are no children yet. Until the user answers, state that the root choice is pending and do not run Git. With “Sí”, ask the user to run `git init` at the root and wait for confirmation before continuing. With “No”, keep the root outside a repository; plans for root changes have no branch. Only after confirmation of `git init`, add `.gitignore` entries `/<folder>/` for detected child repositories and `.claude/settings.local.json`; preserve existing `.gitignore` content. Never create, delete, move, or rewrite child repository files, and never commit.
 
 ## Close
 
@@ -39,6 +39,6 @@ Respond with:
 
 1. The exact paths of files written.
 2. “Espero tu aprobación”.
-3. The next step: if the project has a UI, run `design-experience` before the UI skeleton (it leaves `docs/experiencia.md` approved in the terminal); then create the skeleton plan (`./verify` with `prepare-project`, including `repos:`). Do not write that plan before approval.
+3. After approval, the planner resumes initialization as described above; if the project has a UI, run `design-experience` before the UI skeleton (it leaves `docs/experiencia.md` approved in the terminal). Then create the skeleton plan (`./verify` with `prepare-project`, including `repos:`). Do not write that plan before approval.
 
 Then stop.
