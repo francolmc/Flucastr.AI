@@ -22,3 +22,4 @@
 | D-18 | Contrastar el retorno declarado con evidencia y no repetir sin cambios una verificación ya fallida. | La persona aprobó el tramo descrito en retorno-evidencia.md. | 2026-12-10 | active |
 | D-19 | Unificar revisión DONE y mantener comprobación proporcional en bajo riesgo sin perder evidencia. | La persona aprobó el tramo descrito en revision-coherencia.md. | 2026-12-10 | active |
 | D-20 | Aclarar en plan-change los tres modos de traspaso sin alterar runtime ni contratos. | La persona aprobó el tramo descrito en documentos-builder.md. | 2026-12-10 | active |
+| D-21 | Incluir regresiones del planner en verify y cubrir sus lecturas en selección y caché. | La persona aprobó el tramo descrito en cobertura-verify.md. | 2026-12-10 | active |

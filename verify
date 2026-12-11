@@ -111,9 +111,9 @@ if paso 22 "pruebas de compactación por agente: tests/compaction/*.test.mjs (ve
   node --test tests/compaction/*.test.mjs || fallo "22: pruebas de compactación no pasaron"
 fi
 
-# 23. piso de contexto y hook tras compactar: tamaños de SKILL.md, planner.md y AGENTS.md; punteros e instalación del hook (changes/piso-planner, historia D)
-if paso 23 "piso de contexto y hook tras compactar: tests/context-size/*.test.mjs y tests/after-compact/*.test.mjs"; then
-  node --test tests/context-size/*.test.mjs tests/after-compact/*.test.mjs || fallo "23: pruebas de tamaños y del hook tras compactar no pasaron"
+# 23. piso de contexto, hook tras compactar y regresiones del planner
+if paso 23 "piso de contexto, hook tras compactar y planner: tests/context-size, tests/after-compact y tests/planner-validation"; then
+  node --test tests/context-size/*.test.mjs tests/after-compact/*.test.mjs tests/planner-validation/*.test.mjs || fallo "23: pruebas de contexto, hook o planner no pasaron"
 fi
 
 # 24. temporales: barrido de viejos, temporal único por corrida y espacio libre (changes/higiene-verify, historia «verify limpio y breve»)

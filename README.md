@@ -71,7 +71,7 @@ Para más detalle, consulta la [guía de uso](docs/guide.md#qué-es).
 - Pi: no recibe hook. Su planner sigue la misma regla de `notes.md` desde `core/agents/planner.md`.
 - Desinstalación: quita solo la entrada del kit; con `--keep-settings` conserva el archivo de ajustes.
 - Sin probar en sesión real: el hook de Claude Code y el de Codex. Las pruebas ejecutan el script y el instalador con `HOME` temporal.
-- Paso 23 de `./verify`: `node --test tests/context-size/*.test.mjs tests/after-compact/*.test.mjs`. Comprueba que `SKILL.md` pese 6144 bytes o menos, `core/agents/planner.md` 8192 o menos y `AGENTS.md` 6144 o menos, que las referencias nombradas existan, y que el hook se instale, se quite y apunte bien.
+- Paso 23 de `./verify`: `node --test tests/context-size/*.test.mjs tests/after-compact/*.test.mjs tests/planner-validation/*.test.mjs`. Comprueba tamaños y referencias de contexto, instalación del hook tras compactar y regresiones estáticas del planner. La selección `--cambios` y la caché incluyen la suite, sus referencias de planner y `docs/evaluaciones/planner.md` y `docs/como-funciona.md`, leídos por `protocol.test.mjs`.
 
 ## Verify: temporales y salida
 

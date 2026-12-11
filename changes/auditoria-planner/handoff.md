@@ -12,4 +12,4 @@ Próximo tramo: ninguno
 - tramo 10: hecho; intentos 3; sin chequeos
 - tramo 11: hecho; intentos 2; sin chequeos
 - tramo 12: hecho; intentos 3; sin chequeos
-- tramo 13: hecho; intentos 2; sin chequeos
+- y 2 tramo(s) más en state.json
