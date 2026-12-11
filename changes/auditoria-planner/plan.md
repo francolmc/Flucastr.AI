@@ -141,6 +141,7 @@ $ node --test tests/planner-validation/*.test.mjs tests/progress/avance.test.mjs
 exit 0
 
 ## Notes
+Cierre parcial solicitado por la persona: detener el trabajo y preparar commit/PR. El plan conserva `status: partial`; las filas pendientes no se presentan como completadas. Resumen de resultados: `mapa-resultados.md`.
 APPROVED tramo 15; puerta exit 0. Evidencia en `tramo-15.md`.
 Revisión: corrección puntual del planner (paso 3a, dos líneas dentro de Scope): state.json registra estado pero no demuestra revisión independiente; verificación completa posterior aprobada.
 - Devuelto: omision — tramo 15 — A18: el builder devolvió done pero declaró que no ejecutó las tareas ni las pruebas específicas; no hay cambios de producto. Completar exclusivamente el tramo aprobado, probar A18 y ejecutar la Verification; no considerar la línea DONE evidencia de implementación.
