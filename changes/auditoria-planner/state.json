@@ -14,6 +14,12 @@
       "ultimo_motivo": null
     },
     "3": {
+      "estado": "en_curso",
+      "intentos": 3,
+      "chequeos": {},
+      "ultimo_motivo": null
+    },
+    "4": {
       "estado": "pausado",
       "intentos": 2,
       "chequeos": {},

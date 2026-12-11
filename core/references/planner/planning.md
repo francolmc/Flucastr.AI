@@ -14,6 +14,9 @@
    - **Ambiguous request:** a behavior decision is missing. Do not implement. Load `plan-change`, investigate, and ask in Exploration all questions needed to settle behavior; do not write stories until answered. Write `changes/<name>/plan.md` with `status: draft` and record exploration, evaluation, assumptions, and confirmed decisions. If an answer changes something validated later, return to Exploration and confirm it again.
    - For any multi-step change, use a plan and cut its segments by plan-change rule 15. Before requesting approval, run the plan reviewer on `plan.md` and every segment document: from an installed project, resolve the kit root from `~/.flucastr-ai/raiz` and run `node "<kit-root>/scripts/review-plan.mjs" <plan>`; fix warnings and rerun. If a residual warning does not apply, explain why in one line; do not ask permission for each warning. If the root or script is missing, report the failure and do not invent a result. The executor is `builder` unless the user expressly asks otherwise; the Executability Test (rule 7 in `plan-change`) improves the plan but does not choose the executor. **Gate 1:** after the user says yes, set the plan to `status: approved`.
 
+## Applying the classification
+
+Examples apply the six conditions above; they do not add exceptions. A one-line text correction in one repository, with an existing executable check chosen before editing and all six conditions met, is done inline. New behavior without a passing test fails condition 3, even if the diff is tiny. A one-line security change fails condition 4. If the user asks for a builder, condition 6 fails. If editing reveals the hard file or line limit will be exceeded, stop and make a plan; do not split the work artificially to stay under the limit. If the change cannot be resumed safely, stop inline work and plan the recovery and remaining scope rather than treating it as a small change.
 
 ## Context and stop points
 

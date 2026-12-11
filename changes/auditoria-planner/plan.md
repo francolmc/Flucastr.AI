@@ -7,15 +7,15 @@ branch: feature/auditoria-planner
 base: main
 repos: [.]
 executor: builder
-segment: 3
+segment: 4
 type: code
-approved_hash: 618dd06a73fdf8d1
 memoria: 1
+approved_hash: 31d97906069c0776
 ---
 # Mejoras del planner
 
 ## Goal
-Mejorar el ciclo completo del planner sin perder solicitudes; este tramo aclara la clasificación de cambios pequeños sin modificar sus condiciones.
+Mejorar el ciclo completo del planner sin perder solicitudes; este tramo aclara la preparación de un workspace declarado, con independencia de Git en la raíz y de la existencia de repos hijos.
 
 ## Request
 1. Detectar proyecto vacío e inicializar kit.
@@ -47,15 +47,16 @@ Mejorar el ciclo completo del planner sin perder solicitudes; este tramo aclara 
 |------|-------|--------|-------|
 | 1 | A3, A4 definición e inicialización | done | tramo-2.md |
 | 2 | A3, A4 selección y reentrada | done | tramo-2.md |
-| 2 | — Preparación multirrepo | pending | segment 4 |
-| 3 | — Propósito del proyecto | pending | segment 4 |
+| 2 | A6 Workspace declarado y Git en la raíz | in segment | segment 4 |
+| 2 | — Verificación y trabajo multirrepo | pending | segment 7 |
+| 3 | — Propósito del proyecto | pending | segment 5 |
 | 4 | — Backlog y priorización | pending | segment 5 |
 | 5 | A1 Línea base inicial | done | tramo-1.md |
 | 6 | A2 Antecedentes durante exploración | done | tramo-1.md |
-| 6 | — Resto de exploración y alcance | pending | segment 4 |
+| 6 | — Resto de exploración y alcance | pending | segment 5 |
 | 7 | A2 Lectura y contraste de antecedentes | done | tramo-1.md |
 | 7 | — Ciclo de vida del backlog | pending | segment 5 |
-| 8 | A5 Ejemplos y pruebas de clasificación | in segment | segment 3 |
+| 8 | A5 Ejemplos y pruebas de clasificación | done | tramo-3.md |
 | 9 | — Lanzamiento | pending | segment 6 |
 | 10 | — Recuperación | pending | segment 6 |
 | 11 | — Verificación | pending | segment 7 |
@@ -73,40 +74,39 @@ Mejorar el ciclo completo del planner sin perder solicitudes; este tramo aclara 
 | 23 | — Cambios de alcance | pending | segment 6 |
 
 ## Exploration
-D-01 a D-08. `clasificacion.md` compara opciones. `core/agents/planner.md:21` define Gate 0, seis condiciones y parada si aparece riesgo. `core/references/planner/planning.md:9` refiere a esas reglas. `tests/builder-contract.mjs:332` comprueba literales y dos mutaciones, no todas las decisiones ni una sesión real. `docs/evaluaciones/planner.md` aún no aporta resultados reales. La verificación completa del tramo anterior pasó con huella `23bc4df26ddc`.
+D-01 a D-09; detalles y alternativas en `workspace.md`. `define-project` limita la pregunta de raíz al caso con hijos; `prepare-project` define workspace sin Git aunque permite inicializarlo. Tests `git-pr` y `empty-project` protegen preguntas. Línea base: `node --test tests/planner-validation/empty-project.test.mjs tests/planner-validation/git-pr.test.mjs tests/doctor/skill-inicializar.test.mjs`: 16/16. Tramo 3: `TMPDIR=/tmp ./verify` pasó con huella `f1eae3c1cf38` (447 s; 20 pasos reutilizados). No se ha demostrado una sesión real.
 
-Superficie: Cambia `core/references/planner/planning.md` (ejemplos), `tests/planner-validation/classification.test.mjs` (prueba nueva). Acumulados: planner, define-project y tests de tramos 1 y 2; se declaran en Scope. No tocar seis reglas, tests existentes, límites, verificación, seguridad o herramientas.
+Superficie: ambas skills y el test nuevo en Files. Los otros dos archivos en Scope son acumulados del tramo 3, no editarlos. No tocar runtime, Git, repos reales, seguridad, instalación ni tests existentes.
 
 ## Decisions already taken
-- D-01, D-02, D-03, D-04, D-05, D-06, D-07, D-08
-- Executor: builder, because the work needs a plan, tests, and multiple coordinated changes without production or credentials.
+- D-01 a D-09; D-09 confirmado por la persona tras la evaluación en `workspace.md`.
+- Executor: builder, because the work changes coordinated skills and needs tests; it requires no credentials or production.
 
 ## Scope
-`core/references/planner/planning.md`, `tests/planner-validation/classification.test.mjs`, `core/agents/planner.md`, `core/skills/define-project/SKILL.md`, `tests/planner-validation/exploration.test.mjs`, `tests/planner-validation/empty-project.test.mjs`. Los cuatro últimos son acumulados, no editarlos en este tramo. Evidencia en el plan. No editar tests existentes ni los límites del planner.
+`core/skills/define-project/SKILL.md`, `core/skills/prepare-project/SKILL.md`, `tests/planner-validation/workspace-definition.test.mjs`, `core/references/planner/planning.md`, `tests/planner-validation/classification.test.mjs`. Los dos últimos son acumulados del tramo 3, no editarlos. Evidencia en el plan. No editar tests existentes ni comandos de Git.
 
 ## Verification
-`./verify` — aceptación completa; la última corrida tardó 475 s con caché. Además `node --test tests/planner-validation/*.test.mjs tests/context-size/*.test.mjs` — exit 0. Pruebas estáticas no demuestran comportamiento real del modelo; evaluación pendiente en ítem 22.
+`TMPDIR=/tmp ./verify` — aceptación completa (última corrida 447 s, con caché). Además `node --test tests/planner-validation/*.test.mjs tests/doctor/skill-inicializar.test.mjs tests/context-size/*.test.mjs` — exit 0. Pruebas estáticas no demuestran comportamiento real del modelo; evaluación pendiente en ítem 22.
 
 ## Steps
-### Segment 3 — Story: aplicar la clasificación con ejemplos claros
-Context: `core/agents/planner.md:21` contiene Gate 0 y seis condiciones; `core/references/planner/planning.md:9` remite a ellas; `tests/builder-contract.mjs:332` protege literales. D-08.
-Edge cases: falta una sola condición, no hay test para conducta nueva, riesgo de seguridad de una línea, builder solicitado, límite superado después de empezar, cambio no recuperable, división artificial.
-Contracts to keep: las seis condiciones y umbrales de `core/agents/planner.md` son autoridad; no cambiarlos ni debilitarlos. Los ejemplos no crean excepciones ni sustituyen evidencia de comportamiento real.
-Concrete example of the expected result: una corrección de texto en un repo con check previo y todas las condiciones va directo; un cambio de seguridad de una línea va por plan y builder.
-Do not touch: `core/agents/planner.md`, pruebas existentes, runtime, permisos y archivos de otros tramos.
-Files: `core/references/planner/planning.md`, `tests/planner-validation/classification.test.mjs`.
-WHEN el planner decide cómo ejecutar THEN dispone de ejemplos coherentes con las seis condiciones y una prueba estática que protege los casos.
+### Segment 4 — Story: preparar un workspace sin confundirlo con Git en la raíz
+Context: `core/skills/define-project/SKILL.md:16` pregunta tipo; `core/skills/prepare-project/SKILL.md:86` trata workspace existente. D-09; `workspace.md`.
+Edge cases: workspace declarado sin hijos, con hijos, raíz Git ya existente, raíz sin Git, persona dice sí o no, Git aún no confirmado, reglas `.gitignore` existentes, proyecto de un repo.
+Contracts to keep: preguntar siempre repo/workspace; la persona ejecuta `git init`, nunca el agente. No crear hijos, ni borrar, mover o reescribir archivos de hijos; preservar contenido de `.gitignore`. Definición aprobada antes de continuar; inicialización `doctor --init --apply` solo con aprobación explícita. Mantener planes sin rama si la raíz no es repo y no reinstalar un kit existente.
+Concrete example of the expected result: workspace declarado sin hijos: definir, esperar aprobación y preguntar si la raíz será repo; si responde no, no ejecutar Git ni fingir que hay rama. Si responde sí, pedir a la persona ejecutar `git init` y esperar confirmación. Si la raíz ya tiene Git no solicitar que lo reinicialice.
+Do not touch: runtime, tests existentes, datos o repos reales, Git, seguridad ni contrato de doctor.
+Files: `core/skills/define-project/SKILL.md`, `core/skills/prepare-project/SKILL.md`, `tests/planner-validation/workspace-definition.test.mjs`.
+WHEN la persona declara o confirma un workspace THEN el flujo distingue la elección de tipo de la existencia de Git y conserva la decisión explícita sobre la raíz.
 Acceptance:
-- A5: La referencia ilustra vía directa, conducta nueva sin test, seguridad de una línea, builder solicitado, límite superado durante edición y cambio no recuperable, sin excepciones ni división artificial; check with `node --test tests/planner-validation/classification.test.mjs`; expect exit 0.
+- A6: Las dos skills aclaran que un workspace declarado puede tener raíz con o sin Git e hijos aún inexistentes, y que la detección no sustituye la elección; la pregunta de raíz propia se aplica también sin hijos cuando no existe Git, se espera aprobación y confirmación, y con Git existente no se reinicializa. Se preservan rechazos, hijos, `.gitignore` e inicialización del kit con autorización; check with `node --test tests/planner-validation/workspace-definition.test.mjs`; expect exit 0.
 TODO:
-- [ ] 3.1 Crear `tests/planner-validation/classification.test.mjs` con casos positivos y negativos; guardar el fallo por ausencia de ejemplos. Check: `node --test tests/planner-validation/classification.test.mjs`; expect exit distinto de 0.
-- [ ] 3.2 Añadir ejemplos breves en `core/references/planner/planning.md` sin repetir ni cambiar las seis condiciones. Check: `node --test tests/planner-validation/classification.test.mjs`; expect exit 0.
-- [ ] 3.3 Registrar evidencia en `changes/auditoria-planner/plan.md` y ejecutar regresiones. Check: `node --test tests/planner-validation/*.test.mjs tests/context-size/*.test.mjs`; expect exit 0.
-Segment verification: `node --test tests/planner-validation/*.test.mjs tests/context-size/*.test.mjs` — level 1; expect exit 0; covers A5.
+- [ ] 4.1 Crear `tests/planner-validation/workspace-definition.test.mjs` con casos de A6; ejecutarlo antes de los cambios y guardar fallo por el contrato ausente. Check: `node --test tests/planner-validation/workspace-definition.test.mjs`; expect exit distinto de 0.
+- [ ] 4.2 Aclarar estados y decisiones en `core/skills/define-project/SKILL.md` y `core/skills/prepare-project/SKILL.md`, sin alterar el contrato de doctor ni Git. Check: `node --test tests/planner-validation/workspace-definition.test.mjs`; expect exit 0.
+- [ ] 4.3 Registrar evidencia en `changes/auditoria-planner/plan.md` y ejecutar regresiones. Check: `node --test tests/planner-validation/*.test.mjs tests/doctor/skill-inicializar.test.mjs tests/context-size/*.test.mjs`; expect exit 0.
+Segment verification: `node --test tests/planner-validation/*.test.mjs tests/doctor/skill-inicializar.test.mjs tests/context-size/*.test.mjs` — level 1; expect exit 0; covers A6.
 
 ## Evidence
-Tramos previos y sus huellas: `tramo-1.md`, `tramo-2.md`.
+Tramos previos y sus huellas: `tramo-1.md`, `tramo-2.md`, `tramo-3.md`.
 
 ## Notes
-- PAUSED tramo 3: builder informó ENV antes de editar por cambios acumulados sin commit en el árbol. Preflight informó LISTO, pero el builder rechazó la base; no existe `builder-3-*.log` local y la devolución identifica los cambios previos. Recomendar revisión y commit por la persona antes de relanzar.
-Tramos 1 y 2 revisados; la aprobación anterior no autoriza el tramo 3. No afirmar que tests estáticos prueban la decisión real del modelo.
+Tramo 4 aprobado y sellado; builder bloqueó antes de editar por cambios acumulados sin commit del tramo 3. Tramos 1–3 revisados; pruebas estáticas no demuestran sesión real.
