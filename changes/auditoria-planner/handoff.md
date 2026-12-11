@@ -5,3 +5,4 @@ Próximo tramo: ninguno
 - tramo 3: hecho; intentos 4; sin chequeos
 - tramo 4: hecho; intentos 6; sin chequeos
 - tramo 5: hecho; intentos 3; sin chequeos
+- tramo 6: hecho; intentos 3; sin chequeos

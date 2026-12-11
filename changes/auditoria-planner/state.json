@@ -30,6 +30,12 @@
       "intentos": 3,
       "chequeos": {},
       "ultimo_motivo": null
+    },
+    "6": {
+      "estado": "hecho",
+      "intentos": 3,
+      "chequeos": {},
+      "ultimo_motivo": null
     }
   },
   "next": null

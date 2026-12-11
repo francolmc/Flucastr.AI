@@ -14,3 +14,4 @@
 | D-10 | Investigar y resolver primero el fallo D4 y después el caso de worktree. | La persona autorizó ese orden; el detalle de implementación requiere aprobación del plan. | 2026-12-10 | active |
 | D-11 | Declarar los archivos acumulados de tramos anteriores y normalizar la sintaxis de A7 para los verificadores. | autónoma: se conserva exactamente el alcance y criterio aprobados; scope compara contra la base y check requiere `check with` en minúsculas. | 2026-12-10 | active |
 | D-12 | Reutilizar fuentes de propósito suficientes; proponer un documento nuevo solo si falta contexto material y pedir autorización antes de crearlo. | La persona indicó seguir tras evaluar las opciones en proposito-proyecto.md. | 2026-12-10 | active |
+| D-13 | Backlog opcional, reutilizar fuente existente y proponer cambios sin crear ni migrar sin autorización. | La persona confirmó seguir la opción conservadora de backlog.md. | 2026-12-10 | active |
