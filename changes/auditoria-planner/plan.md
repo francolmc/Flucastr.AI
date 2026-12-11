@@ -6,17 +6,17 @@ tramo-listo: 1
 branch: feature/auditoria-planner
 base: main
 repos: [.]
-executor: planner
-segment: 12
+executor: builder
+segment: 13
 type: code
 memoria: 1
-approved_hash: 9f1b260a2b19400e
+approved_hash: 7d2d7d743a8823f8
 ---
 # Mejoras del planner
 Excepción de tamaño: se conserva la cobertura de 23 requisitos en el mismo plan y las restricciones del tramo activo.
 
 ## Goal
-Mejorar el ciclo completo del planner sin perder solicitudes; este tramo alinea las referencias de revisión y evita repetición innecesaria de verificaciones.
+Mejorar el ciclo completo del planner sin perder solicitudes; este tramo aclara los documentos de traspaso al builder.
 
 ## Request
 1. Detectar proyecto vacío e inicializar kit.
@@ -56,88 +56,86 @@ Mejorar el ciclo completo del planner sin perder solicitudes; este tramo alinea 
 | 6 | A2 Antecedentes | done | tramo-1.md |
 | 6 | A10 Cambio de alcance durante ejecución | done | tramo-7.md |
 | 6 | A11 Exploración de dependencias entre repos | done | tramo-8.md |
-| 6 | — Resto de exploración y alcance | pending | segment 13 |
+| 6 | — Resto de exploración y alcance | pending | segment 14 |
 | 7 | A2 Lectura y contraste de antecedentes | done | tramo-1.md |
 | 7 | A9 Consulta del backlog existente | done | tramo-6.md |
 | 8 | A5 Clasificación | done | tramo-3.md |
-| 9 | — Lanzamiento | pending | segment 13 |
+| 9 | — Lanzamiento | pending | segment 14 |
 | 10 | A7 Fin de comando largo | done | tramo-4.md |
 | 10 | A14 Recuperación ante evidencia fallida | done | tramo-11.md |
 | 10 | A15 Tratamiento consistente de fallo | done | segment 12 |
-| 10 | — Resto de recuperación | pending | segment 13 |
+| 10 | — Resto de recuperación | pending | segment 14 |
 | 11 | A11 Evidencia de verificaciones multirrepo | done | tramo-8.md |
 | 11 | A12 Selección de comprobaciones | done | tramo-9.md |
 | 11 | A13 Niveles y reutilización declarada | done | tramo-10.md |
-| 11 | — Selector automático y cobertura de globs | pending | segment 13 |
+| 11 | — Selector automático y cobertura de globs | pending | segment 14 |
 | 12 | A12 Lint, tipos y pruebas pertinentes | done | tramo-9.md |
 | 13 | A8 Documentación de propósito | done | tramo-5.md |
-| 13 | — Resto de cierre y memoria | pending | segment 13 |
+| 13 | — Resto de cierre y memoria | pending | segment 14 |
 | 14 | A9 Reconciliación propuesta al cierre | done | tramo-6.md |
-| 15 | — Skills | pending | segment 13 |
-| 16 | — Tools | pending | segment 13 |
-| 17 | — Progreso | pending | segment 13 |
-| 18 | — Documentos builder | pending | segment 13 |
+| 15 | A16 Modos de traspaso en plan-change | done | tramo-13.md |
+| 15 | — Resto de skills | pending | segment 14 |
+| 16 | — Tools | pending | segment 14 |
+| 17 | — Progreso | pending | segment 14 |
+| 18 | A16 Documentos según modo de traspaso | done | tramo-13.md |
+| 18 | — Resto de documentos builder | pending | segment 14 |
 | 19 | A14 Retorno declarado y verificación independiente | done | tramo-11.md |
 | 19 | A15 Coherencia de revisión DONE | done | segment 12 |
-| 19 | — Resto de contratos | pending | segment 13 |
-| 20 | — Consumo | pending | segment 13 |
-| 21 | — Comparación | pending | segment 13 |
-| 22 | — Evaluación real | pending | segment 13 |
+| 19 | A16 Descripción del contrato de traspaso | done | tramo-13.md |
+| 19 | — Resto de contratos | pending | segment 14 |
+| 20 | — Consumo | pending | segment 14 |
+| 21 | — Comparación | pending | segment 14 |
+| 22 | — Evaluación real | pending | segment 14 |
 | 23 | A10 Gestión del cambio de alcance | done | tramo-7.md |
 
 ## Exploration
-D-01 a D-18; propuesta en `revision-coherencia.md`. `core/references/planner/review-extras.md:9` aún agrupa exit 1 y 3, contradictorio con `core/references/planner/workflow-detail.md:9` y `core/contracts/verification.md`. El tramo 11 anotó posible repetición en bajo riesgo, sin evidencia de sesión. Línea base `node --test tests/planner-validation/builder-evidence.test.mjs tests/kit-await/await.test.mjs tests/contracts/antes-de-done.test.mjs`: 12/12.
+D-01 a D-19; propuesta aceptada para planificación en `documentos-builder.md`. `core/skills/plan-change/SKILL.md` afirma que el plan es el único documento entregado, pero `references/segments.md` y `core/skills/execute-plan/references/detalle.md` describen plan con tramo activo; `runtime/kit-run.mjs:243`, `tools/run/prompts.mjs:38` y `docs/kit-run.md:231` confirman modo ticket bajo kit run. Línea base `node --test tests/context-size/*.test.mjs`: 14/14. Skill mide 6000 bytes, límite 6144.
 
-Superficie: cambia `core/references/planner/workflow-detail.md`, `core/references/planner/review-extras.md` y test nuevo `tests/planner-validation/review-coherence.test.mjs`. Otros en Scope son acumulados. No tocar runtime, pruebas existentes, contratos de retorno, Git ni datos.
+Superficie: cambia `core/skills/plan-change/SKILL.md` y test nuevo `tests/planner-validation/handoff-documents.test.mjs`. Otros en Scope son acumulados. No tocar runtime, pruebas existentes, contratos, plantillas, Git ni datos.
 
 ## Decisions already taken
-- D-01 a D-19; D-19 confirma la propuesta de `revision-coherencia.md`.
+- D-01 a D-20; D-20 confirma la propuesta de `documentos-builder.md`.
 - Executor: builder, because the plan adjusts lifecycle instructions and tests, with no production or credentials.
 
 ## Scope
-`core/references/planner/workflow-detail.md`, `core/references/planner/review-extras.md`, `tests/planner-validation/review-coherence.test.mjs`, `tests/planner-validation/builder-evidence.test.mjs`, `core/skills/plan-change/references/verification.md`, `core/skills/plan-change/references/rules.md`, `tests/planner-validation/verification-cache.test.mjs`, `core/references/planner/planning.md`, `tests/planner-validation/verification-selection.test.mjs`, `tests/planner-validation/multirepo.test.mjs`, `core/references/planner/atascos.md`, `tests/planner-validation/scope-change.test.mjs`, `tests/planner-validation/backlog.test.mjs`, `core/agents/planner.md`, `tests/planner-validation/project-purpose.test.mjs`, `core/skills/define-project/SKILL.md`, `core/skills/prepare-project/SKILL.md`, `tools/run/pegado.mjs`, `tests/kit-run/long-command-regression.test.mjs`, `tests/planner-validation/workspace-definition.test.mjs`, `tests/planner-validation/classification.test.mjs`, `tests/planner-validation/empty-project.test.mjs`, `tests/planner-validation/exploration.test.mjs`. Todos salvo los tres primeros son acumulados y no se editan en este tramo. Evidence en el plan; sin datos reales ni tests existentes.
+`core/skills/plan-change/SKILL.md`, `tests/planner-validation/handoff-documents.test.mjs`, `core/references/planner/workflow-detail.md`, `core/references/planner/review-extras.md`, `tests/planner-validation/review-coherence.test.mjs`, `tests/planner-validation/builder-evidence.test.mjs`, `core/skills/plan-change/references/verification.md`, `core/skills/plan-change/references/rules.md`, `tests/planner-validation/verification-cache.test.mjs`, `core/references/planner/planning.md`, `tests/planner-validation/verification-selection.test.mjs`, `tests/planner-validation/multirepo.test.mjs`, `core/references/planner/atascos.md`, `tests/planner-validation/scope-change.test.mjs`, `tests/planner-validation/backlog.test.mjs`, `core/agents/planner.md`, `tests/planner-validation/project-purpose.test.mjs`, `core/skills/define-project/SKILL.md`, `core/skills/prepare-project/SKILL.md`, `tools/run/pegado.mjs`, `tests/kit-run/long-command-regression.test.mjs`, `tests/planner-validation/workspace-definition.test.mjs`, `tests/planner-validation/classification.test.mjs`, `tests/planner-validation/empty-project.test.mjs`, `tests/planner-validation/exploration.test.mjs`. Todos salvo los dos primeros son acumulados y no se editan en este tramo. Evidence en el plan; sin datos reales ni tests existentes.
 
 ## Verification
-`./verify` — aceptación completa; última huella `99f568052739`. Además `node --test tests/planner-validation/*.test.mjs tests/context-size/*.test.mjs` — exit 0. Las pruebas estáticas no prueban comportamiento real; ítem 22 sigue pendiente.
+`./verify` — aceptación completa; última huella `09b033576b4f`. Además `node --test tests/planner-validation/*.test.mjs tests/context-size/*.test.mjs` — exit 0. Las pruebas estáticas no prueban comportamiento real; ítem 22 sigue pendiente.
 
 ## Steps
-### Segment 12 — Story: revisión DONE coherente y proporcional
-Context: `core/references/planner/review-extras.md:9` contradice `core/references/planner/workflow-detail.md:9` en exit 3; D-18 y `revision-coherencia.md`.
-Edge cases: exit 3 en mismo árbol; verificación rápida suficiente en bajo riesgo; evidencia ausente; verificación requerida roja; entorno no disponible; `escalada: pedir`.
-Contracts to keep: DONE es declarado, no verificado; Scope y A#, permisos, gates, reglas de daño y escalera; no cerrar con verify rojo ni repetir fallo sin corregir. No modificar contrato o runtime.
-Concrete example of the expected result: en bajo riesgo con check requerido suficiente y revisado no repetir verify completo; en alto riesgo con exit 3 investigar y corregir antes de reintentar, no lanzar Verification idéntica.
-Do not touch: runtime, tests existentes, contratos de retorno, Git y datos reales.
-Files: `core/references/planner/workflow-detail.md`, `core/references/planner/review-extras.md`, `tests/planner-validation/review-coherence.test.mjs`.
-WHEN se revisa DONE THEN las referencias siguen un mismo procedimiento y la comprobación es proporcional sin perder evidencia.
+### Segment 13 — Story: documentos de traspaso comprensibles
+Context: `core/skills/plan-change/SKILL.md:3` contradice modos ya definidos en `core/skills/plan-change/references/segments.md`, `core/skills/execute-plan/references/detalle.md` y `docs/kit-run.md`; ver `documentos-builder.md`.
+Edge cases: plan normal sin tramos externos; plan con tramo activo externo; ticket con kit run; lanzador sin garantías; límite de 6144 bytes.
+Contracts to keep: ticket sustituye instrucciones y Scope del plan solo en kit run; harness garantiza aprobación, verification y estado, no el ticket; no prometer ejecución mediante subagentes ni modificar selección de archivos o formatos.
+Concrete example of the expected result: el lector distingue plan normal, plan más tramo activo y ticket exclusivo con kit run; sabe dónde buscar las reglas de cada modalidad.
+Do not touch: runtime, tests existentes, contratos, plantillas, Git y datos reales.
+Files: `core/skills/plan-change/SKILL.md`, `tests/planner-validation/handoff-documents.test.mjs`.
+WHEN el planner prepara el traspaso THEN la descripción identifica los documentos y garantías según el modo.
 Acceptance:
-- A15: La referencia secundaria remite al procedimiento vigente sin pedir repetir exit 3 ni contradecir límites; la guía activa conserva A14 y distingue bajo riesgo con check suficiente sin repetir verify completo de evidencia ausente que no permite afirmar éxito; alto riesgo valida huella y nivel, exit 3 no se repite sin corrección; conserva Scope, A#, gates y permisos; check with `node --test tests/planner-validation/review-coherence.test.mjs`; expect exit 0.
+- A16: la descripción y la introducción de la skill eliminan la afirmación absoluta de que el plan es el único documento; describen plan normal, tramo vinculado activo y ticket solo mediante kit run, sin inferir aprobación o verificación del ticket; refieren a las reglas existentes, preservan el resto y el límite de 6144 bytes; check with `node --test tests/planner-validation/handoff-documents.test.mjs`; expect exit 0.
 TODO:
-- [x] 12.1 Crear `tests/planner-validation/review-coherence.test.mjs` con casos A15; registrar fallo por aserción previo. Check: `node --test tests/planner-validation/review-coherence.test.mjs`; expect exit distinto de 0.
-- [x] 12.2 Alinear `core/references/planner/workflow-detail.md` y `core/references/planner/review-extras.md` preservando A14. Check: `node --test tests/planner-validation/review-coherence.test.mjs tests/planner-validation/builder-evidence.test.mjs`; expect exit 0.
-- [x] 12.3 Registrar evidencia en `changes/auditoria-planner/plan.md` y ejecutar regresiones. Check: `node --test tests/planner-validation/*.test.mjs tests/context-size/*.test.mjs`; expect exit 0.
-Segment verification: `node --test tests/planner-validation/*.test.mjs tests/context-size/*.test.mjs` — level 1; expect exit 0; covers A15.
+- [x] 13.1 Crear `tests/planner-validation/handoff-documents.test.mjs` con casos A16; registrar fallo por aserción previo. Check: `node --test tests/planner-validation/handoff-documents.test.mjs`; expect exit distinto de 0.
+- [x] 13.2 Alinear descripción e introducción de `core/skills/plan-change/SKILL.md`. Check: `node --test tests/planner-validation/handoff-documents.test.mjs`; expect exit 0.
+- [x] 13.3 Registrar evidencia en `changes/auditoria-planner/plan.md` y correr regresiones. Check: `node --test tests/planner-validation/*.test.mjs tests/context-size/*.test.mjs`; expect exit 0.
+Segment verification: `node --test tests/planner-validation/*.test.mjs tests/context-size/*.test.mjs` — level 1; expect exit 0; covers A16.
 
 ## Evidence
-Tramos revisados: `tramo-1.md`, `tramo-2.md`, `tramo-3.md`, `tramo-4.md`, `tramo-5.md`, `tramo-6.md`, `tramo-7.md`, `tramo-8.md`, `tramo-9.md`, `tramo-10.md`, `tramo-11.md`.
-12.1: `node --test tests/planner-validation/review-coherence.test.mjs` — falló inicialmente con las tres aserciones A15 esperadas antes del cambio.
-12.2: `node --test tests/planner-validation/review-coherence.test.mjs tests/planner-validation/builder-evidence.test.mjs` — exit 0 (7/7).
-12.3 y Segment verification: `node --test tests/planner-validation/*.test.mjs tests/context-size/*.test.mjs` — exit 0 (58/58).
-Verification completa solicitada: `./verify` — VERIFY OK; Fingerprint: 160ba82d455f (40 pasos; 21 ejecutados, 19 reutilizados, 0 no afectados).
-Reejecución solicitada de Verification completa: `./verify` — VERIFY OK; Fingerprint: 160ba82d455f (40 pasos; 3 ejecutados, 37 reutilizados, 0 no afectados).
-Parche del planner tras dos devoluciones: la nueva aserción falló antes de corregir el párrafo, y después pasó. `TMPDIR=/var/tmp ./verify` — VERIFY OK; Fingerprint: 09b033576b4f (20 pasos ejecutados, 20 reutilizados).
+Tramos revisados: `tramo-1.md` a `tramo-12.md`.
+13.1: `node --test tests/planner-validation/handoff-documents.test.mjs` — salida distinta de 0 antes del ajuste, como se esperaba para la línea base.
+13.2: `node --test tests/planner-validation/handoff-documents.test.mjs` — exit 0 (3/3); SKILL.md mide 6140 bytes (límite 6144).
+13.3 y Segment verification: `node --test tests/planner-validation/*.test.mjs tests/context-size/*.test.mjs` — exit 0 (61/61).
+Verification completa: `./verify` — VERIFY OK; Fingerprint: c38980073653 (40 pasos; 23 ejecutados, 17 reutilizados, 0 no afectados).
 
-12.1 y A15:
-$ node --test tests/planner-validation/review-coherence.test.mjs
+13.1, 13.2 y A16:
+$ node --test tests/planner-validation/handoff-documents.test.mjs
 exit 0
 
-12.2:
-$ node --test tests/planner-validation/review-coherence.test.mjs tests/planner-validation/builder-evidence.test.mjs
-exit 0
-
-12.3:
+13.3:
 $ node --test tests/planner-validation/*.test.mjs tests/context-size/*.test.mjs
 exit 0
+
 ## Notes
-APPROVED tramo 12; puerta exit 0. Evidencia en `tramo-12.md`.
-- Devuelto: defecto — tramo 12 — core/references/planner/review-extras.md:11, A15: por segunda vez permanecía la instrucción de ejecutar Verification con exit 3; la nota de corrección del builder no coincidía con el diff. Aplicada `atascos.md` regla 1: parche mínimo en Scope, sin debilitar pruebas; verificación completa posterior pasó.
-Tramo 12: unificada la revisión DONE; `review-extras.md` remite a `workflow-detail.md`; bajo riesgo con comprobación requerida suficiente no repite Verification completa y evidencia ausente no permite afirmar éxito. Alto riesgo conserva validación de huella y trata exit 3 sin reintentar el mismo árbol. Chequeos y `./verify` completos pasaron. Riesgo residual: pruebas estáticas no demuestran sesiones reales del planner.
+APPROVED tramo 13; puerta exit 0. Se reconstruyó state.json y registró retrospectivamente el cierre del tramo 12 (parche del planner revisado), necesario para la puerta del 13. Evidencia en `tramo-13.md`.
+Nota menor: la descripción abreviada de la skill ya no menciona expresamente su activación para cambios de varios pasos o capas; evaluar impacto al revisar activación de skills, sin afirmar fallo real. La skill queda a 4 bytes del límite.
+Tramo 13: aclarados plan normal, tramo activo enlazado y ticket exclusivo de `kit run`; harness mantiene garantías de aprobación, Verification y estado. Riesgo residual: pruebas estáticas no prueban comprensión humana ni sesiones reales del planner; ítem 22 sigue pendiente.

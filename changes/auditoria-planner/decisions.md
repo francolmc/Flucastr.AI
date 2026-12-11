@@ -21,3 +21,4 @@
 | D-17 | Permitir reutilización de pasos aprobados con huella válida y dependencias cubiertas solo cuando el proyecto lo declare. | La persona eligió B en niveles-verificacion.md; distinguir reutilización de pasos de construcción limpia. | 2026-12-10 | active |
 | D-18 | Contrastar el retorno declarado con evidencia y no repetir sin cambios una verificación ya fallida. | La persona aprobó el tramo descrito en retorno-evidencia.md. | 2026-12-10 | active |
 | D-19 | Unificar revisión DONE y mantener comprobación proporcional en bajo riesgo sin perder evidencia. | La persona aprobó el tramo descrito en revision-coherencia.md. | 2026-12-10 | active |
+| D-20 | Aclarar en plan-change los tres modos de traspaso sin alterar runtime ni contratos. | La persona aprobó el tramo descrito en documentos-builder.md. | 2026-12-10 | active |

@@ -1,11 +1,11 @@
 ---
 name: plan-change
-description: "Write a change plan in `changes/<name>/plan.md`, the only document the builder receives. Use when work has multiple steps or crosses layers (web, API, database)."
+description: "Plan `changes/<name>/plan.md`; linked active segments; tickets via `kit run` only."
 ---
 
 # Plan a Change
 
-The plan is the full handoff to a context-free builder. Explore with evidence (never cite unseen files), ask behavior questions in Exploration, evaluate, validate, then write stories. One plan covers a cross-layer flow.
+Normal handoff: plan. Include linked active `tramo-N.md` (see `references/segments.md` and the builder's `execute-plan` rules). Tickets replace plans only via `kit run`; the harness, not tickets, guarantees approval, Verification, and status (see `references/ticket.md`, `docs/kit-run.md`). Explore with evidence; never cite unseen files. Ask behavior questions, evaluate, validate, then write stories. One plan covers a cross-layer flow.
 
 ## Template
 
