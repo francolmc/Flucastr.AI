@@ -1,5 +1,5 @@
 ---
-status: approved
+status: partial
 format: 2
 cobertura: 1
 tramo-listo: 1
@@ -50,7 +50,7 @@ Mejorar el ciclo completo del planner sin perder solicitudes; este tramo aclara 
 | 2 | A3, A4 selección y reentrada | done | tramo-2.md |
 | 2 | A6 Workspace declarado y raíz Git | done | tramo-4.md |
 | 2 | — Trabajo multirrepo | pending | segment 7 |
-| 3 | A8 Propósito y fuente existente | in segment | segment 5 |
+| 3 | A8 Propósito y fuente existente | done | tramo-5.md |
 | 4 | — Backlog y priorización | pending | segment 6 |
 | 5 | A1 Línea base inicial | done | tramo-1.md |
 | 6 | A2 Antecedentes | done | tramo-1.md |
@@ -63,7 +63,7 @@ Mejorar el ciclo completo del planner sin perder solicitudes; este tramo aclara 
 | 10 | — Resto de recuperación | pending | segment 7 |
 | 11 | — Verificación | pending | segment 8 |
 | 12 | — Lint y pruebas | pending | segment 8 |
-| 13 | A8 Documentación de propósito | in segment | segment 5 |
+| 13 | A8 Documentación de propósito | done | tramo-5.md |
 | 13 | — Resto de cierre y memoria | pending | segment 6 |
 | 14 | — Backlog | pending | segment 6 |
 | 15 | — Skills | pending | segment 9 |
@@ -103,13 +103,24 @@ WHEN el planner explora o cierra un cambio sustancial THEN conserva propósito y
 Acceptance:
 - A8: Exploración compara propósito, público, alcance y decisiones con fuentes existentes; usa una fuente suficiente y no crea automáticamente un documento de proyecto. Si falta contexto material propone crearlo, pide autorización y señala desconocidos como pendientes. En cierre actualiza la fuente acordada cuando corresponda sin borrar información; no altera la ceremonia ni convierte memoria o backlog en instrucciones; check with `node --test tests/planner-validation/project-purpose.test.mjs`; expect exit 0.
 TODO:
-- [ ] 5.1 Crear `tests/planner-validation/project-purpose.test.mjs` con casos A8; guardar fallo por ausencia de instrucciones antes de editar. Check: `node --test tests/planner-validation/project-purpose.test.mjs`; expect exit distinto de 0.
-- [ ] 5.2 Aclarar exploración y cierre en `core/references/planner/planning.md` y `core/agents/planner.md` sin duplicar reglas ni superar límite. Check: `node --test tests/planner-validation/project-purpose.test.mjs tests/context-size/*.test.mjs`; expect exit 0.
-- [ ] 5.3 Registrar evidencia en `changes/auditoria-planner/plan.md` y ejecutar regresiones. Check: `node --test tests/planner-validation/*.test.mjs tests/context-size/*.test.mjs`; expect exit 0.
+- [x] 5.1 Crear `tests/planner-validation/project-purpose.test.mjs` con casos A8; guardar fallo por ausencia de instrucciones antes de editar. Check: `node --test tests/planner-validation/project-purpose.test.mjs`; expect exit distinto de 0.
+- [x] 5.2 Aclarar exploración y cierre en `core/references/planner/planning.md` y `core/agents/planner.md` sin duplicar reglas ni superar límite. Check: `node --test tests/planner-validation/project-purpose.test.mjs tests/context-size/*.test.mjs`; expect exit 0.
+- [x] 5.3 Registrar evidencia en `changes/auditoria-planner/plan.md` y ejecutar regresiones. Check: `node --test tests/planner-validation/*.test.mjs tests/context-size/*.test.mjs`; expect exit 0.
 Segment verification: `node --test tests/planner-validation/*.test.mjs tests/context-size/*.test.mjs` — level 1; expect exit 0; covers A8.
 
 ## Evidence
+A8 y 5.2:
+$ node --test tests/planner-validation/project-purpose.test.mjs tests/context-size/*.test.mjs
+exit 0
+
+5.3:
+$ node --test tests/planner-validation/*.test.mjs tests/context-size/*.test.mjs
+exit 0
+
+`TMPDIR=/tmp ./verify`: VERIFY OK, huella `e7082d498e77`, 200 s (13 ejecutados, 27 reutilizados).
 Tramos anteriores: `tramo-1.md`, `tramo-2.md`, `tramo-3.md`, `tramo-4.md`; D4: `fallo-d4.md`.
+Tramo 5: `project-purpose.test.mjs` falló antes de editar por ausencia de instrucciones A8 (3/3). Corregidos defectos devueltos: exploración compara fuentes de forma general y solicita permiso explícito antes de crear documentación. Check específico y context-size: 17/17; regresión planner/context-size: 31/31; `./verify --cambios`: VERIFY OK, fingerprint `e7082d498e77`.
 
 ## Notes
-Tramo 5 aprobado; pruebas estáticas no demuestran una sesión real. Los cambios del tramo 4 están revisados pero sin commit; el builder anterior rechazó iniciar con cambios de producto acumulados sin confirmar.
+APPROVED tramo 5; puerta de tramo exit 0, evidencia en `tramo-5.md`. Plan completo parcial.
+Tramo 5: defecto devuelto corregido en `core/references/planner/planning.md` y `core/agents/planner.md`; reforzado `tests/planner-validation/project-purpose.test.mjs`. Check específico: 17/17; regresión declarada: 31/31; `./verify --cambios`: VERIFY OK, huella `e7082d498e77`. `planner.md`: 8188 bytes (límite 8192). Las pruebas estáticas no demuestran una sesión real. Tramo 4 confirmado por la persona en `835a332`.
