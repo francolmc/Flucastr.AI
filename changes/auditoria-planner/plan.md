@@ -7,16 +7,16 @@ branch: feature/auditoria-planner
 base: main
 repos: [.]
 executor: builder
-segment: 10
+segment: 11
 type: code
 memoria: 1
-approved_hash: b19f3a692154b18d
+approved_hash: 81317aa271d75cf6
 ---
 # Mejoras del planner
 Excepción de tamaño: se conserva la cobertura de 23 requisitos en el mismo plan y las restricciones del tramo activo.
 
 ## Goal
-Mejorar el ciclo completo del planner sin perder solicitudes; este tramo aclara cuándo la aceptación puede reutilizar pasos verificados.
+Mejorar el ciclo completo del planner sin perder solicitudes; este tramo distingue retorno declarado y evidencia verificada del builder.
 
 ## Request
 1. Detectar proyecto vacío e inicializar kit.
@@ -56,81 +56,79 @@ Mejorar el ciclo completo del planner sin perder solicitudes; este tramo aclara 
 | 6 | A2 Antecedentes | done | tramo-1.md |
 | 6 | A10 Cambio de alcance durante ejecución | done | tramo-7.md |
 | 6 | A11 Exploración de dependencias entre repos | done | tramo-8.md |
-| 6 | — Resto de exploración y alcance | pending | segment 11 |
+| 6 | — Resto de exploración y alcance | pending | segment 12 |
 | 7 | A2 Lectura y contraste de antecedentes | done | tramo-1.md |
 | 7 | A9 Consulta del backlog existente | done | tramo-6.md |
 | 8 | A5 Clasificación | done | tramo-3.md |
-| 9 | — Lanzamiento | pending | segment 11 |
+| 9 | — Lanzamiento | pending | segment 12 |
 | 10 | A7 Fin de comando largo | done | tramo-4.md |
-| 10 | — Resto de recuperación | pending | segment 11 |
+| 10 | A14 Recuperación ante evidencia fallida | done | tramo-11.md |
+| 10 | — Resto de recuperación | pending | segment 12 |
 | 11 | A11 Evidencia de verificaciones multirrepo | done | tramo-8.md |
 | 11 | A12 Selección de comprobaciones | done | tramo-9.md |
 | 11 | A13 Niveles y reutilización declarada | done | tramo-10.md |
-| 11 | — Selector automático y cobertura de globs | pending | segment 11 |
+| 11 | — Selector automático y cobertura de globs | pending | segment 12 |
 | 12 | A12 Lint, tipos y pruebas pertinentes | done | tramo-9.md |
 | 13 | A8 Documentación de propósito | done | tramo-5.md |
-| 13 | — Resto de cierre y memoria | pending | segment 11 |
+| 13 | — Resto de cierre y memoria | pending | segment 12 |
 | 14 | A9 Reconciliación propuesta al cierre | done | tramo-6.md |
-| 15 | — Skills | pending | segment 11 |
-| 16 | — Tools | pending | segment 11 |
-| 17 | — Progreso | pending | segment 11 |
-| 18 | — Documentos builder | pending | segment 11 |
-| 19 | — Contratos | pending | segment 11 |
-| 20 | — Consumo | pending | segment 11 |
-| 21 | — Comparación | pending | segment 11 |
-| 22 | — Evaluación real | pending | segment 11 |
+| 15 | — Skills | pending | segment 12 |
+| 16 | — Tools | pending | segment 12 |
+| 17 | — Progreso | pending | segment 12 |
+| 18 | — Documentos builder | pending | segment 12 |
+| 19 | A14 Retorno declarado y verificación independiente | done | tramo-11.md |
+| 19 | — Resto de contratos | pending | segment 12 |
+| 20 | — Consumo | pending | segment 12 |
+| 21 | — Comparación | pending | segment 12 |
+| 22 | — Evaluación real | pending | segment 12 |
 | 23 | A10 Gestión del cambio de alcance | done | tramo-7.md |
 
 ## Exploration
-D-01 a D-17; `niveles-verificacion.md` documenta contradicción y elección B. `core/skills/plan-change/references/verification.md:4` y `rules.md:27` dicen sin caché; `core/contracts/verification.md` permite reutilización con huella en este proyecto. Línea base `node --test tests/verify-niveles/cache.test.mjs tests/planner-validation/verification-selection.test.mjs`: 9/9, no prueba cobertura de todos los globs ni otros proyectos.
+D-01 a D-17; propuesta en `retorno-evidencia.md` contrasta `tools/run/termination.mjs:35` y los tramos 8–10. `core/references/planner/workflow-detail.md:9` contradice el manejo de exit 3 en `core/contracts/verification.md`. Línea base `node --test tests/kit-await/await.test.mjs tests/kit-await/contract.test.mjs tests/pi-termination/termination.test.mjs tests/contracts/antes-de-done.test.mjs`: 19/19; Pi usa proveedor falso, no prueba sesiones reales.
 
-Superficie: cambia `core/skills/plan-change/references/verification.md`, `core/skills/plan-change/references/rules.md` y test nuevo `tests/planner-validation/verification-cache.test.mjs`. Otros en Scope son acumulados. No tocar runtime, tests existentes, Git ni datos.
+Superficie: cambia `core/references/planner/workflow-detail.md` y test nuevo `tests/planner-validation/builder-evidence.test.mjs`. Otros en Scope son acumulados. No tocar runtime, pruebas existentes, contratos de retorno, Git ni datos.
 
 ## Decisions already taken
-- D-01 a D-17; D-17 confirma la opción B de `niveles-verificacion.md`.
+- D-01 a D-18; D-18 confirma la propuesta de `retorno-evidencia.md`.
 - Executor: builder, because the plan adjusts lifecycle instructions and tests, with no production or credentials.
 
 ## Scope
-`core/skills/plan-change/references/verification.md`, `core/skills/plan-change/references/rules.md`, `tests/planner-validation/verification-cache.test.mjs`, `core/references/planner/planning.md`, `tests/planner-validation/verification-selection.test.mjs`, `tests/planner-validation/multirepo.test.mjs`, `core/references/planner/atascos.md`, `tests/planner-validation/scope-change.test.mjs`, `tests/planner-validation/backlog.test.mjs`, `core/agents/planner.md`, `tests/planner-validation/project-purpose.test.mjs`, `core/skills/define-project/SKILL.md`, `core/skills/prepare-project/SKILL.md`, `tools/run/pegado.mjs`, `tests/kit-run/long-command-regression.test.mjs`, `tests/planner-validation/workspace-definition.test.mjs`, `tests/planner-validation/classification.test.mjs`, `tests/planner-validation/empty-project.test.mjs`, `tests/planner-validation/exploration.test.mjs`. Todos salvo los tres primeros son acumulados y no se editan en este tramo. Evidence en el plan; sin datos reales ni tests existentes.
+`core/references/planner/workflow-detail.md`, `tests/planner-validation/builder-evidence.test.mjs`, `core/skills/plan-change/references/verification.md`, `core/skills/plan-change/references/rules.md`, `tests/planner-validation/verification-cache.test.mjs`, `core/references/planner/planning.md`, `tests/planner-validation/verification-selection.test.mjs`, `tests/planner-validation/multirepo.test.mjs`, `core/references/planner/atascos.md`, `tests/planner-validation/scope-change.test.mjs`, `tests/planner-validation/backlog.test.mjs`, `core/agents/planner.md`, `tests/planner-validation/project-purpose.test.mjs`, `core/skills/define-project/SKILL.md`, `core/skills/prepare-project/SKILL.md`, `tools/run/pegado.mjs`, `tests/kit-run/long-command-regression.test.mjs`, `tests/planner-validation/workspace-definition.test.mjs`, `tests/planner-validation/classification.test.mjs`, `tests/planner-validation/empty-project.test.mjs`, `tests/planner-validation/exploration.test.mjs`. Todos salvo los dos primeros son acumulados y no se editan en este tramo. Evidence en el plan; sin datos reales ni tests existentes.
 
 ## Verification
-`./verify` — aceptación completa; última huella `dac620a3ff31`. Además `node --test tests/planner-validation/*.test.mjs tests/context-size/*.test.mjs` — exit 0. Las pruebas estáticas no prueban comportamiento real; ítem 22 sigue pendiente.
+`./verify` — aceptación completa; última huella `feb72b2cbc9d`. Además `node --test tests/planner-validation/*.test.mjs tests/context-size/*.test.mjs` — exit 0. Las pruebas estáticas no prueban comportamiento real; ítem 22 sigue pendiente.
 
 ## Steps
-### Segment 10 — Story: aceptación y reutilización de pasos
-Context: `core/skills/plan-change/references/verification.md:4` y `core/skills/plan-change/references/rules.md:27` exigen sin caché; `core/contracts/verification.md` documenta reutilización por huella para este repo. D-17 y `niveles-verificacion.md`.
-Edge cases: proyecto sin política declarada; paso fallido; huella distinta; entradas o dependencias desconocidas; evidencia parcial; construcción limpia distinta de caché por paso; opción explícita sin caché.
-Contracts to keep: Level 3 final; huella, nivel y puertas; proyecto que exige ejecución limpia conserva su exigencia; no modificar contrato del proyecto ni runtime. No inferir que `VERIFY_RAPIDO` o `--sin-cache` existen en todo proyecto; no presumir que globs cubren dependencias.
-Concrete example of the expected result: el verify documentado reutiliza un paso previamente aprobado con huella válida de sus entradas y dependencias, y reporta reutilización; si cobertura o huella es incierta, se ejecuta ese paso y no se afirma que pasó por caché.
-Do not touch: runtime, tests existentes, contratos del proyecto, Git y datos reales.
-Files: `core/skills/plan-change/references/verification.md`, `core/skills/plan-change/references/rules.md`, `tests/planner-validation/verification-cache.test.mjs`.
-WHEN se planifica aceptación final THEN el planner distingue construcción limpia y reutilización de pasos, respetando la política declarada y evidencia válida.
+### Segment 11 — Story: contrastar retorno con evidencia
+Context: `tools/run/termination.mjs:35` traduce JSON done sin comprobar ejecución; `core/contracts/verification.md` define salida 1 y 3; `core/references/planner/workflow-detail.md:9` actualmente agrupa ambos. Propuesta en `retorno-evidencia.md`.
+Edge cases: DONE con solo check rápido cuando se exige completo; huella obsoleta; árbol igual con fallo registrado; verificación no disponible; entorno fallido; retorno bloqueado o interrumpido.
+Contracts to keep: no cambiar formatos ni semántica de retorno o runtime, límites de reintento, permisos y gates. El builder declara; planner revisa alcance y A#, y nunca cierra con verify rojo.
+Concrete example of the expected result: builder devuelve DONE pero solo consta `--cambios` cuando se exige completo; planner consulta evidencia y nivel, ejecuta Verification una vez si procede y no aprueba sin resultado válido. Si exit 3 confirma fallo del mismo árbol, investiga y corrige antes de cualquier reintento.
+Do not touch: runtime, tests existentes, contratos de retorno, Git, datos reales y deployment.
+Files: `core/references/planner/workflow-detail.md`, `tests/planner-validation/builder-evidence.test.mjs`.
+WHEN el builder devuelve DONE THEN el planner contrasta evidencia con Verification y distingue evidencia insuficiente de fallo ya registrado.
 Acceptance:
-- A13: La guía y reglas distinguen caché de construcción y pasos, permiten reutilizar solo cuando lo declara el proyecto, existe resultado aprobado y huella vigente que cubre entradas y dependencias, y se informa qué se reutilizó; ante ausencia, fallo, invalidez o cobertura incierta exige ejecutar el paso, conserva Level 3, verificación final y política más estricta del proyecto; check with `node --test tests/planner-validation/verification-cache.test.mjs`; expect exit 0.
+- A14: La guía aclara que DONE y la línea clásica declaran resultado sin sustituir comprobación independiente; exige contrastar comando, nivel, resultado y huella con Verification, comprobar Scope y A#; con evidencia ausente o insuficiente aplica verificación requerida una vez si procede, y con exit 3 del mismo árbol investiga y corrige sin repetir idéntico ni cerrar en rojo; preserva permisos y límites; check with `node --test tests/planner-validation/builder-evidence.test.mjs`; expect exit 0.
 TODO:
-- [x] 10.1 Crear `tests/planner-validation/verification-cache.test.mjs` con positivos y negativos A13; registrar fallo por aserción previo. Check: `node --test tests/planner-validation/verification-cache.test.mjs`; expect exit distinto de 0.
-- [x] 10.2 Alinear `core/skills/plan-change/references/verification.md` y `core/skills/plan-change/references/rules.md` con D-17. Check: `node --test tests/planner-validation/verification-cache.test.mjs`; expect exit 0.
-- [x] 10.3 Registrar evidencia en `changes/auditoria-planner/plan.md` y ejecutar regresiones. Check: `node --test tests/planner-validation/*.test.mjs tests/verify-niveles/cache.test.mjs tests/context-size/*.test.mjs`; expect exit 0.
-Segment verification: `node --test tests/planner-validation/*.test.mjs tests/verify-niveles/cache.test.mjs tests/context-size/*.test.mjs` — level 1; expect exit 0; covers A13.
+- [x] 11.1 Crear `tests/planner-validation/builder-evidence.test.mjs` con casos A14; registrar fallo por aserción previo. Check: `node --test tests/planner-validation/builder-evidence.test.mjs`; expect exit distinto de 0.
+- [x] 11.2 Alinear revisión en `core/references/planner/workflow-detail.md` con contratos existentes. Check: `node --test tests/planner-validation/builder-evidence.test.mjs`; expect exit 0.
+- [x] 11.3 Registrar evidencia en `changes/auditoria-planner/plan.md` y ejecutar regresiones. Check: `node --test tests/planner-validation/*.test.mjs tests/context-size/*.test.mjs`; expect exit 0.
+Segment verification: `node --test tests/planner-validation/*.test.mjs tests/context-size/*.test.mjs` — level 1; expect exit 0; covers A14.
 
 ## Evidence
-Tramos revisados: `tramo-1.md`, `tramo-2.md`, `tramo-3.md`, `tramo-4.md`, `tramo-5.md`, `tramo-6.md`, `tramo-7.md`, `tramo-8.md`, `tramo-9.md`, `tramo-10.md`.
+Tramos revisados: `tramo-1.md`, `tramo-2.md`, `tramo-3.md`, `tramo-4.md`, `tramo-5.md`, `tramo-6.md`, `tramo-7.md`, `tramo-8.md`, `tramo-9.md`, `tramo-10.md`, `tramo-11.md`.
+11.1/11.2: `node --test tests/planner-validation/builder-evidence.test.mjs` — exit 0 (4/4).
+11.3 y Segment verification: `node --test tests/planner-validation/*.test.mjs tests/context-size/*.test.mjs` — exit 0 (55/55).
+Verification completa solicitada: `./verify` — VERIFY OK; Fingerprint: 99f568052739 (40 pasos; 21 ejecutados, 19 reutilizados, 0 no afectados).
 
-10.1: `node --test tests/planner-validation/verification-cache.test.mjs` — exit 1 antes de documentar los requisitos (3/3 aserciones fallan por ausencia); después exit 0 (3/3).
-10.2: `node --test tests/planner-validation/verification-cache.test.mjs` — exit 0 (3/3).
-10.3 y Segment verification: `node --test tests/planner-validation/*.test.mjs tests/verify-niveles/cache.test.mjs tests/context-size/*.test.mjs` — exit 0 (55/55).
-`./verify --cambios` — VERIFY OK, Fingerprint: 1133ece6c541 (11 ejecutados, 6 reutilizados, 23 no afectados).
-A13 devolución corregida: `node --test tests/planner-validation/verification-cache.test.mjs` — exit 0 (4/4); regresión/Segment verification `node --test tests/planner-validation/*.test.mjs tests/verify-niveles/cache.test.mjs tests/context-size/*.test.mjs` — exit 0 (56/56).
-Verification completa: `./verify` — VERIFY OK, Fingerprint: feb72b2cbc9d (40 pasos; 23 ejecutados, 17 reutilizados, 0 no afectados).
-
-10.2:
-$ node --test tests/planner-validation/verification-cache.test.mjs
+11.2:
+$ node --test tests/planner-validation/builder-evidence.test.mjs
 exit 0
 
-10.3:
-$ node --test tests/planner-validation/*.test.mjs tests/verify-niveles/cache.test.mjs tests/context-size/*.test.mjs
+11.3:
+$ node --test tests/planner-validation/*.test.mjs tests/context-size/*.test.mjs
 exit 0
 
 ## Notes
-APPROVED tramo 10; puerta de tramo exit 0. El cierre ya revisado del tramo 9 se registró retrospectivamente en state.json. Evidencia en `tramo-10.md`.
-Devolución A13 resuelta: regla 9 ya no presenta Level 3 como corrida sin caché; sigue la política de reutilización declarada y cualquier requisito de construcción limpia más estricto. Test negativo agregado para prevenir la contradicción; sin tocar contratos ni runtime. Tramo 10 verificado con regresión 56/56 y `./verify` completo (VERIFY OK; huella feb72b2cbc9d). Riesgo residual: las pruebas son estáticas y no demuestran cobertura real de globs ni comportamiento de proyectos externos. Quedan segmentos posteriores.
+APPROVED tramo 11; puerta exit 0. Nota menor: medir si la consulta de estado para bajo riesgo causa repeticiones innecesarias; no bloquea A14. Evidencia en `tramo-11.md`.
+Tramo 11 completado: `core/references/planner/workflow-detail.md` ahora distingue declaración de retorno y evidencia verificada, coteja comando/nivel/resultado/huella y Scope/A#, y diferencia evidencia insuficiente (exit 1) del árbol fallido (exit 3), preservando permisos y límites. Prueba inicialmente falló por las cuatro aserciones ausentes, como se esperaba; después pasó 4/4. Regresión 55/55 y `./verify` completo pasan (huella 99f568052739). Riesgo residual: las pruebas estáticas no prueban sesiones reales del planner. Segmentos posteriores permanecen pendientes.

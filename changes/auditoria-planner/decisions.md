@@ -19,3 +19,4 @@
 | D-15 | Orientar planificación multirrepo y evidencia sin alterar runtime ni inicializar repos. | La persona aprobó el tramo conservador de multirrepo.md. | 2026-12-10 | active |
 | D-16 | Orientar selección de comprobaciones por riesgo y dependientes sin cambiar los contratos de verificación. | La persona aprobó el tramo conservador descrito en verificacion.md. | 2026-12-10 | active |
 | D-17 | Permitir reutilización de pasos aprobados con huella válida y dependencias cubiertas solo cuando el proyecto lo declare. | La persona eligió B en niveles-verificacion.md; distinguir reutilización de pasos de construcción limpia. | 2026-12-10 | active |
+| D-18 | Contrastar el retorno declarado con evidencia y no repetir sin cambios una verificación ya fallida. | La persona aprobó el tramo descrito en retorno-evidencia.md. | 2026-12-10 | active |

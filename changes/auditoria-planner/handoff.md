@@ -10,3 +10,4 @@ Próximo tramo: ninguno
 - tramo 8: hecho; intentos 3; sin chequeos
 - tramo 9: hecho; intentos 2; sin chequeos
 - tramo 10: hecho; intentos 3; sin chequeos
+- tramo 11: hecho; intentos 2; sin chequeos
