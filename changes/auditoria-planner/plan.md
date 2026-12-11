@@ -7,16 +7,16 @@ branch: feature/auditoria-planner
 base: main
 repos: [.]
 executor: builder
-segment: 7
+segment: 8
 type: code
 memoria: 1
-approved_hash: f2db42bfc4d328b8
+approved_hash: 570c752073b9613f
 ---
 # Mejoras del planner
 Excepción de tamaño: se conserva la cobertura de 23 requisitos en el mismo plan y las restricciones del tramo activo.
 
 ## Goal
-Mejorar el ciclo completo del planner sin perder solicitudes; este tramo aclara cambios de alcance y preserva aceptación y evidencia.
+Mejorar el ciclo completo del planner sin perder solicitudes; este tramo orienta la coordinación y verificación de cambios multirrepo.
 
 ## Request
 1. Detectar proyecto vacío e inicializar kit.
@@ -49,81 +49,87 @@ Mejorar el ciclo completo del planner sin perder solicitudes; este tramo aclara 
 | 1 | A3, A4 definición e inicialización | done | tramo-2.md |
 | 2 | A3, A4 selección y reentrada | done | tramo-2.md |
 | 2 | A6 Workspace declarado y raíz Git | done | tramo-4.md |
-| 2 | — Trabajo multirrepo | pending | segment 8 |
+| 2 | A11 Coordinación de trabajo multirrepo | done | tramo-8.md |
 | 3 | A8 Propósito y fuente existente | done | tramo-5.md |
 | 4 | A9 Backlog opcional y priorización existente | done | tramo-6.md |
 | 5 | A1 Línea base inicial | done | tramo-1.md |
 | 6 | A2 Antecedentes | done | tramo-1.md |
 | 6 | A10 Cambio de alcance durante ejecución | done | tramo-7.md |
-| 6 | — Resto de exploración y alcance | pending | segment 8 |
+| 6 | A11 Exploración de dependencias entre repos | done | tramo-8.md |
+| 6 | — Resto de exploración y alcance | pending | segment 9 |
 | 7 | A2 Lectura y contraste de antecedentes | done | tramo-1.md |
 | 7 | A9 Consulta del backlog existente | done | tramo-6.md |
 | 8 | A5 Clasificación | done | tramo-3.md |
-| 9 | — Lanzamiento | pending | segment 8 |
+| 9 | — Lanzamiento | pending | segment 9 |
 | 10 | A7 Fin de comando largo | done | tramo-4.md |
-| 10 | — Resto de recuperación | pending | segment 8 |
-| 11 | — Verificación | pending | segment 8 |
-| 12 | — Lint y pruebas | pending | segment 8 |
+| 10 | — Resto de recuperación | pending | segment 9 |
+| 11 | A11 Evidencia de verificaciones multirrepo | done | tramo-8.md |
+| 11 | — Resto de verificación | pending | segment 9 |
+| 12 | — Lint y pruebas | pending | segment 9 |
 | 13 | A8 Documentación de propósito | done | tramo-5.md |
-| 13 | — Resto de cierre y memoria | pending | segment 8 |
+| 13 | — Resto de cierre y memoria | pending | segment 9 |
 | 14 | A9 Reconciliación propuesta al cierre | done | tramo-6.md |
 | 15 | — Skills | pending | segment 9 |
 | 16 | — Tools | pending | segment 9 |
 | 17 | — Progreso | pending | segment 10 |
-| 18 | — Documentos builder | pending | segment 8 |
-| 19 | — Contratos | pending | segment 8 |
+| 18 | — Documentos builder | pending | segment 9 |
+| 19 | — Contratos | pending | segment 9 |
 | 20 | — Consumo | pending | segment 10 |
 | 21 | — Comparación | pending | segment 9 |
 | 22 | — Evaluación real | pending | segment 9 |
 | 23 | A10 Gestión del cambio de alcance | done | tramo-7.md |
 
 ## Exploration
-D-01 a D-14; `cambio-alcance.md` contrasta reglas. `core/references/planner/atascos.md:4` pide archivos faltantes, pero regla 4 resuelve algunos autónomamente tras Gate 1. `core/skills/plan-change/references/cobertura.md` conserva Request y prohíbe descartar sin persona. `tests/kit-scope/alcance.test.mjs` y `tests/escalera/autonomia.test.mjs` protegen límites. Línea base: `node --test tests/planner-validation/protocol.test.mjs tests/planner-validation/exploration.test.mjs tests/kit-scope/alcance.test.mjs`: 54/54. Sin sesión real.
+D-01 a D-14; propuesta en `multirrepo.md`. `core/agents/planner.md:21` exige vía completa; `core/skills/plan-change/references/rules.md:23` limita `repos:` a carpetas tocadas. `core/skills/prepare-project/SKILL.md:88` sitúa plan y verify en raíz; `core/contracts/verification.md` regula huella y nivel. Línea base: `node --test tests/planner-validation/workspace-definition.test.mjs tests/planner-validation/exploration.test.mjs tests/kit-run/preflight.test.mjs tests/kit-scope/alcance.test.mjs`: 67/67. Sin sesión real ni validación integral multirrepo.
 
-Superficie: Cambia `core/references/planner/atascos.md`, `core/references/planner/planning.md`, `tests/planner-validation/scope-change.test.mjs` nuevo. Otros en Scope son acumulados. No tocar runtime, tests existentes, contratos de seguridad, datos ni Git.
+Superficie: Cambia `core/references/planner/planning.md` y `tests/planner-validation/multirepo.test.mjs` nuevo. Otros en Scope son acumulados. No tocar runtime, tests existentes, hijos, Git ni contratos.
 
 ## Decisions already taken
-- D-01 a D-14; D-14 preserva límites de la solicitud original descritos en `cambio-alcance.md`.
+- D-01 a D-15; D-15 confirma la propuesta conservadora en `multirrepo.md`.
 - Executor: builder, because the plan adjusts lifecycle instructions and tests, with no production or credentials.
 
 ## Scope
-`core/references/planner/atascos.md`, `core/references/planner/planning.md`, `tests/planner-validation/scope-change.test.mjs`, `tests/planner-validation/backlog.test.mjs`, `core/agents/planner.md`, `tests/planner-validation/project-purpose.test.mjs`, `core/skills/define-project/SKILL.md`, `core/skills/prepare-project/SKILL.md`, `tools/run/pegado.mjs`, `tests/kit-run/long-command-regression.test.mjs`, `tests/planner-validation/workspace-definition.test.mjs`, `tests/planner-validation/classification.test.mjs`, `tests/planner-validation/empty-project.test.mjs`, `tests/planner-validation/exploration.test.mjs`. Todos salvo los tres primeros son acumulados y no se editan en este tramo. Evidence en el plan; sin datos reales ni tests existentes.
+`core/references/planner/planning.md`, `tests/planner-validation/multirepo.test.mjs`, `core/references/planner/atascos.md`, `tests/planner-validation/scope-change.test.mjs`, `tests/planner-validation/backlog.test.mjs`, `core/agents/planner.md`, `tests/planner-validation/project-purpose.test.mjs`, `core/skills/define-project/SKILL.md`, `core/skills/prepare-project/SKILL.md`, `tools/run/pegado.mjs`, `tests/kit-run/long-command-regression.test.mjs`, `tests/planner-validation/workspace-definition.test.mjs`, `tests/planner-validation/classification.test.mjs`, `tests/planner-validation/empty-project.test.mjs`, `tests/planner-validation/exploration.test.mjs`. Todos salvo los dos primeros son acumulados y no se editan en este tramo. Evidence en el plan; sin datos reales ni tests existentes.
 
 ## Verification
-`./verify` — aceptación completa; última huella `c87a8392ed91` (13 pasos ejecutados, 27 reutilizados). Además `node --test tests/planner-validation/*.test.mjs tests/escalera/autonomia.test.mjs tests/context-size/*.test.mjs` — exit 0. Las pruebas estáticas no prueban comportamiento real; ítem 22 sigue pendiente.
+`./verify` — aceptación completa; última huella `e84f07d89b99`. Además `node --test tests/planner-validation/*.test.mjs tests/context-size/*.test.mjs` — exit 0. Las pruebas estáticas no prueban comportamiento real; ítem 22 sigue pendiente.
 
 ## Steps
-### Segment 7 — Story: gestionar cambios de alcance sin perder el pedido
-Context: `core/references/planner/atascos.md:4` y `core/references/planner/planning.md:3` regulan decisiones; `core/skills/plan-change/references/cobertura.md:31` conserva solicitudes. D-14; `cambio-alcance.md`.
-Edge cases: nuevo archivo para mismo A#; petición nueva; cambio de aceptación o flujo; seguridad o datos; decisión incierta; solicitud retirada sin autorización; evidencia previa; `escalada: pedir`.
-Contracts to keep: regla 4 y lista de daño, Gate 1, cobertura y no descartar sin persona; no cambiar runtime ni debilitar pruebas. Añadir archivos autónomamente solo después de Gate 1 bajo las condiciones de regla 4; antes de Gate 1 agrupar los faltantes y confirmar. El usuario es quien decide cambios de resultado.
-Concrete example of the expected result: un archivo adicional necesario para el mismo A# y sin daño se registra, incorpora y resella según regla 4; un nuevo comportamiento vuelve a exploración y aprobación, preservando Request y evidencia anterior.
-Do not touch: runtime, tests existentes, contratos de seguridad, datos reales, Git y deployment.
-Files: `core/references/planner/atascos.md`, `core/references/planner/planning.md`, `tests/planner-validation/scope-change.test.mjs`.
-WHEN cambia el alcance durante ejecución THEN el planner distingue archivos necesarios de resultados nuevos, registra impacto y conserva trazabilidad y aprobaciones.
+### Segment 8 — Story: planificar trabajo y evidencia multirrepo
+Context: `core/agents/planner.md:21` exige un plan raíz; `core/skills/plan-change/references/rules.md:23` define `repos:`; `core/skills/prepare-project/SKILL.md:88` define raíz del workspace. Propuesta en `multirrepo.md`.
+Edge cases: raíz sin Git; repo dependiente no modificado; bases diferentes; dependencia incierta; verificación ausente o fallida; cambios solo en un hijo; evidencia sin huella válida.
+Contracts to keep: la persona decide tipo de repositorio y ejecuta Git reservado; repos: solo carpetas tocadas, bases por repo; no reescribir instrucciones hijas, modificar runtime, inventar soporte o debilitar puertas ni verificación. Vía completa para cambios multirrepo; atajo de un hijo solo si cumple las seis condiciones.
+Concrete example of the expected result: cambio en servicio y cliente: un plan raíz enumera ambos en repos:, bases y orden, dependiente no modificado separado, comandos locales y recorrido de integración realmente disponibles con evidencia o pendiente. No inicializar Git raíz automáticamente.
+Do not touch: runtime, tests existentes, repos hijos, datos reales, Git y deployment.
+Files: `core/references/planner/planning.md`, `tests/planner-validation/multirepo.test.mjs`.
+WHEN un cambio afecta varios repositorios THEN el planner identifica dependencias y coordina plan y evidencia desde la raíz sin suponer verificaciones.
 Acceptance:
-- A10: Las instrucciones aclaran la prioridad de regla 4 tras Gate 1, distinguen ampliación segura del mismo A# de nueva aceptación o comportamiento, vuelven a exploración y aprobación cuando corresponde, conservan solicitud, cobertura y evidencia sin descartar unilateralmente y registran decisiones; mantienen lista de daño y controles; check with `node --test tests/planner-validation/scope-change.test.mjs`; expect exit 0.
+- A11: La guía indica explorar repos tocados y dependientes, registrar orden e interfaces y dudas; un plan raíz lista solo carpetas tocadas en repos: y bases pertinentes, sin suponer Git raíz; define comprobaciones locales e integración basadas en comandos existentes y evidencia por repo, mantiene huella y nivel y reporta faltantes o fallos sin afirmar éxito, conservando vía completa, puertas y permisos; check with `node --test tests/planner-validation/multirepo.test.mjs`; expect exit 0.
 TODO:
-- [x] 7.1 Crear `tests/planner-validation/scope-change.test.mjs` con casos positivos y negativos A10; registrar fallo por aserción antes del cambio. Check: `node --test tests/planner-validation/scope-change.test.mjs`; expect exit distinto de 0.
-- [x] 7.2 Aclarar reglas en `core/references/planner/atascos.md` y `core/references/planner/planning.md`, sin duplicar ni relajar controles. Check: `node --test tests/planner-validation/scope-change.test.mjs tests/escalera/autonomia.test.mjs`; expect exit 0.
-- [x] 7.3 Registrar evidencia en `changes/auditoria-planner/plan.md` y ejecutar regresiones. Check: `node --test tests/planner-validation/*.test.mjs tests/escalera/autonomia.test.mjs tests/context-size/*.test.mjs`; expect exit 0.
-Segment verification: `node --test tests/planner-validation/*.test.mjs tests/escalera/autonomia.test.mjs tests/context-size/*.test.mjs` — level 1; expect exit 0; covers A10.
+- [x] 8.1 Crear `tests/planner-validation/multirepo.test.mjs` con casos A11; registrar fallo por aserción previo. Check: `node --test tests/planner-validation/multirepo.test.mjs`; expect exit distinto de 0.
+- [x] 8.2 Aclarar coordinación multirrepo en `core/references/planner/planning.md`, conservando contratos. Check: `node --test tests/planner-validation/multirepo.test.mjs`; expect exit 0.
+- [x] 8.3 Registrar evidencia en `changes/auditoria-planner/plan.md` y ejecutar regresiones. Check: `node --test tests/planner-validation/*.test.mjs tests/context-size/*.test.mjs`; expect exit 0.
+Segment verification: `node --test tests/planner-validation/*.test.mjs tests/context-size/*.test.mjs` — level 1; expect exit 0; covers A11.
 
 ## Evidence
-Tramos revisados: `tramo-1.md`, `tramo-2.md`, `tramo-3.md`, `tramo-4.md`, `tramo-5.md`, `tramo-6.md`, `tramo-7.md`.
+Tramos revisados: `tramo-1.md`, `tramo-2.md`, `tramo-3.md`, `tramo-4.md`, `tramo-5.md`, `tramo-6.md`, `tramo-7.md`, `tramo-8.md`.
 
-Segment 7: 7.1 test-first `node --test tests/planner-validation/scope-change.test.mjs` — exit 1 (three assertions fail against missing contract; one safety assertion passes). 7.2 `node --test tests/planner-validation/scope-change.test.mjs tests/escalera/autonomia.test.mjs` — exit 0 (23/23). 7.3 and segment check `node --test tests/planner-validation/*.test.mjs tests/escalera/autonomia.test.mjs tests/context-size/*.test.mjs` — exit 0 (58/58). `./verify --cambios` — VERIFY OK, Fingerprint: d37c06d2ece4. `./verify` — VERIFY OK, Fingerprint: d37c06d2ece4.
-A10 devolución corregida: `./verify --cambios` y `./verify` — VERIFY OK, Fingerprint: e84f07d89b99.
+8.1 test-first: `node --test tests/planner-validation/multirepo.test.mjs` — exit 1 with missing contract assertions (3 of 4 failed after adding the test); initial run before file creation also reported the expected missing test file. The test then passed after 8.2: exit 0 (4/4).
+8.2: `node --test tests/planner-validation/multirepo.test.mjs` — exit 0 (4/4).
+8.3 and Segment verification: `node --test tests/planner-validation/*.test.mjs tests/context-size/*.test.mjs` — exit 0 (43/43). `./verify --cambios` — VERIFY OK, Fingerprint: 2221abe10814.
+A11 correction: `./verify --cambios` y `./verify` — VERIFY OK, fingerprint 7b2b09616c8a.
 
-7.2:
-$ node --test tests/planner-validation/scope-change.test.mjs tests/escalera/autonomia.test.mjs
+8.2:
+$ node --test tests/planner-validation/multirepo.test.mjs
 exit 0
 
-7.3:
-$ node --test tests/planner-validation/*.test.mjs tests/escalera/autonomia.test.mjs tests/context-size/*.test.mjs
+8.3:
+$ node --test tests/planner-validation/*.test.mjs tests/context-size/*.test.mjs
 exit 0
 
 ## Notes
-APPROVED tramo 7; puerta de tramo exit 0. Pendientes en Coverage; evidencia en `tramo-7.md`.
-- Devolución A10 corregida: el texto ya reserva Exploración, Validación y Gate 1 para solicitudes nuevas o cambios de aceptación/comportamiento; las condiciones de daño siguen la acción/consulta/escalada de regla 4 y no fuerzan por sí solas un plan nuevo. Sin relajar seguridad.
-Tramo 7 completado y revalidado. Pruebas: 23/23 y 58/58; `./verify --cambios` y `./verify`: VERIFY OK, huella e84f07d89b99. Archivos modificados en esta corrección: planning.md y scope-change.test.mjs; test verifica que regla 4 gobierna daños sin confundirlos con cambios de resultado. Las pruebas estáticas no demuestran sesión real.
+APPROVED tramo 8; puerta de tramo exit 0. Pendientes en Coverage; evidencia en `tramo-8.md`.
+- Devuelto: defecto — tramo 8 — core/references/planner/planning.md:15, A11: prohibir modificar runtime es restricción de este ticket, no regla global de todo proyecto; eliminarla de la guía y ajustar el test nuevo sin debilitar A11. Además, Verification exige `./verify` completo; solo consta `--cambios`, ejecutar y registrar el completo.
+Tramo 8 completado: `core/references/planner/planning.md` añade coordinación multirrepo; `tests/planner-validation/multirepo.test.mjs` valida A11. Regresión 43/43 y `./verify --cambios` pasan (huella 2221abe10814). Pruebas estáticas no demuestran sesión real ni ejecución integral multirrepo.
+- Corrección de devolución A11: eliminado de la guía el veto global a modificar runtime, que era una restricción de este ticket, y retirado su aserto de prueba; se conservan los límites específicos multirrepo y los controles de aprobación, permisos y verificación. A11 pasa en test dirigido y regresión.
+- Verification completa prescrita: `./verify` — VERIFY OK, fingerprint 7b2b09616c8a (13 pasos ejecutados, 27 reutilizados). Riesgo residual: las pruebas estáticas no acreditan comportamiento real ni integración multirrepo.
