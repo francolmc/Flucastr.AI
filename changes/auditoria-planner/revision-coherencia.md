@@ -1,0 +1,7 @@
+# Exploración: coherencia de la revisión DONE
+
+El tramo 11 alineó `workflow-detail.md` con `core/contracts/verification.md`: exit 3 indica fallo registrado en el mismo árbol y no debe repetirse igual. Pero `core/references/planner/review-extras.md:9` todavía dice ejecutar Verification ante exit 1 o 3, y contiene orientación de relanzamientos más antigua. El agente carga de esa referencia principalmente «Mejora sugerida», de modo que no se afirma que esa línea se ejecute siempre; sigue siendo contradictoria para quien consulte el archivo completo.
+
+También existe una diferencia: antes, para bajo riesgo, se indicaba no repetir verify si diff y comprobación declarada bastan; `workflow-detail.md` ahora pide consultar el registro de huella sin distinguir riesgo. No hay medición de costo o sesión que demuestre repetición efectiva. La recomendación es mantener una sola guía operativa de DONE mediante referencia a `workflow-detail.md`, y aclarar en ella que bajo riesgo con comprobación requerida suficiente no requiere repetir verify; si la evidencia requerida falta, no se inventa éxito. Nivel alto conserva consulta de huella; exit 3 no se repite en el mismo árbol. Mantener Scope, A#, permisos, puertas y escalera; no modificar el contrato CLI ni el builder.
+
+Línea base: `node --test tests/planner-validation/builder-evidence.test.mjs tests/kit-await/await.test.mjs tests/contracts/antes-de-done.test.mjs`: 12/12. Las pruebas no demuestran comportamiento real del planner.
