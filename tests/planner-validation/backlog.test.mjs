@@ -35,6 +35,14 @@ test('uncertain or conflicting backlog data is not changed or deleted', () => {
   assert.match(planning, /If sources conflict or status is uncertain.{0,100}do not change or delete backlog data/is);
 });
 
+test('decomposition preserves known and deferred parts, exposes unknowns, and respects the agreed backlog', () => {
+  assert.match(planning, /when decomposing work.{0,180}all known parts.{0,180}states?.{0,180}deferred/is);
+  assert.match(planning, /unknown parts?.{0,100}without inventing/is);
+  assert.match(planning, /agreed backlog|primary backlog/i);
+  assert.match(planning, /do not assume a universal name, format, or status vocabulary/i);
+  assert.match(planning, /do not edit the backlog without authorization/i);
+});
+
 test('approved closure proposes traceable reconciliation without unauthorized edits or migration', () => {
   assert.match(planning, /At approved closure, when evidence supports a lifecycle change, propose a traceable backlog reconciliation tied to the evidence and current documentation/i);
   assert.match(planning, /do not edit the backlog without authorization/i);

@@ -1,0 +1,1 @@
+{"ticket":"changes/descomposicion-backlog/plan.md","status":"blocked","reason":"AMBIGUOUS","note":"La prueba previa pasó 6/6; falta aclarar que el fallo se exige tras añadir la regresión y antes de cambiar planning."}
