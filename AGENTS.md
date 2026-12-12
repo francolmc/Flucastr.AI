@@ -20,7 +20,7 @@ Detalle por tema: `docs/como-funciona.md` (lee solo lo pertinente; builder, A#, 
 - Pi: `scripts/kit piso --herramienta pi`; `docs/investigaciones/piso-pi.md`. Evaluación del planner: `docs/evaluaciones/planner.md` (sin resultados reales).
 - Glosario: `docs/glosario.md`; ADR: `docs/decisions/`.
 - Traspaso: `changes/<nombre>/plan.md`; `decisions.md`; `state.json` y `handoff.md` (≤ 15 líneas) del harness; con `tickets/`, el builder lee solo su ticket y `kit run` pone `done` solo tras APPROVED; cerrados en `changes/done/`. `kit close` con DONE marca solo los pasos `TODO:` del tramo indicado; sin tramos no requiere `--segment`.
-- Permisos: lógica en `guardrails/`. El hook de Claude solo bloquea texto si toda la línea es inerte. Sandbox Docker: exclusión opt-in.
+- Permisos: en `guardrails/`; ver `docs/guide.md`. El hook de Claude solo bloquea texto si toda la línea es inerte. Sandbox Docker: exclusión opt-in.
 
 ## Invariantes
 
