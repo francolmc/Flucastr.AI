@@ -1,73 +1,15 @@
-# Pendientes de la v2
+# Pendientes del kit
 
-> Lista de la v2 (ya en `main`); la lista de la v1 está en `old/v1/definitions/PENDIENTES.md`. Los agentes no la leen salvo pedido explícito.
-> Estado al 2026-11-23: la v2 está en uso real (Don Financio, Byteria, Andes, entre otros; dicho por Franco). Los puntos de «Para dar la v2 por buena» no se han reevaluado: lo marcado «por confirmar con Franco» está sin decidir.
+Queremos entregar y probar resultados pequeños con menos vueltas, documentos y tokens, sin perder confianza en lo que funciona. Esta lista es para trabajarla y actualizarla entre todos: el orden es una propuesta, no un compromiso. Revisar un tema a la vez; dividirlo en historias solo cuando ayude. No hace falta resolver toda la lista para cerrar una historia.
 
-## Dolor actual
+Prioridad MoSCoW para una primera etapa: entregar y evaluar una historia pequeña con menos vueltas. **Must**: necesario para probarla; **Should**: importante después de esa primera prueba. La clasificación no obliga a resolver cada tema completo de una vez.
 
-- El builder (subagente pequeño) se pega y tarda.
-- Sus entregas vuelven con defectos u omisiones y el planner debe iterar.
-
-## Qué está probado
-
-- El ciclo `principal` → plan → `constructor` → `verify` se completó cuatro veces en este repo (`changes/done/`).
-- El `constructor` corre en Haiku y recibe solo la ruta del plan y la rama.
-- `./verify` falla donde debe: probado con fallos a propósito en los seis escalones.
-- Las 12 reglas `permissions.deny` bloquean commit, push, merge, `gh pr`, `git -C`, `git -c`, `bash -c` y la lectura de `.env` con Claude Code real.
-
-## Para dar la v2 por buena (en este orden)
-
-1. **Probarla en un proyecto real con web, API y base de datos** (proyecto financiero). Es lo que motivó el rediseño y lo único que este repo no ejercita.
-   - Primer cambio: crear el `verify` del proyecto con `preparar-proyecto` (build limpio, arranque y primer recorrido real).
-   - Se considera superado si el proyecto llega a `verify` verde con solo las dos puertas de la persona usuaria, sin ampliaciones administrativas y sin abrir un plan por archivo.
-   - Revisar en el PC de trabajo la hipótesis de `express`: si `src/access-http.ts` lo importa sin que esté en el `package.json` del API (llega solo como dependencia de `@nestjs/platform-express`). No se pudo comprobar desde este equipo.
-   - Migrar un proyecto real con `bash install.sh --migrate <ruta> --dry-run` y luego sin `--dry-run`; también se admiten `install.sh`, `--migrate` y `--dry-run`. Después usar la skill `migrar-proyecto`. Lo hace la persona usuaria: los agentes no escriben en ese repo. La prueba sobre una copia ya está hecha (ver `changes/done/migrar-v1-v2/plan.md`). La migración también cubre workspaces (repos hijos) y el `.gitignore` (ver `changes/done/migrar-workspaces/plan.md`). *(por confirmar con Franco)*
-2. **Pi: probado en lo básico.** Una corrida real en Pi con un plan mínimo, con `skills: ejecutar-plan` e `inheritProjectContext: true`. `verify` comprueba que el constructor generado para Pi y para Claude Code trae `skills: ejecutar-plan`. Quedan pendientes:
-   - Un plan de varios archivos en Pi.
-   - El caso `PARCIAL` en Pi.
-   - En Pi no hay reglas deny: rige solo el prompt.
-   - No se sabe si `inheritProjectContext` hace algo. *(por confirmar con Franco)*
-3. **Probar la instalación remota de la v2** en el equipo de trabajo: el comando normal de `install-remote.sh` desde `main` (no se ha corrido). *(por confirmar con Franco)*
-4. **Usarla en 2 o 3 proyectos reales** antes de retirar nada de la v1. *(por confirmar con Franco)*
-5. **Ordenar el repo** (solo tras el punto 4):
-   - Hecho: lo de la v1 se movió a `old/v1/` con `git mv` (no se borró): `legacy/`, `definitions/`, `features/`, `pruebas/`, `registro/`, los scripts de v1 (todo `scripts/` salvo `resolver.mjs`) y los reportes sueltos. El `README.md` es el nuevo de la v2. Los lanzadores de `validar-tarea.mjs` y `entorno.mjs` salieron de `install.sh`.
-   - Pendiente: borrar `old/` (solo tras el punto 4; decisión de la persona usuaria).
-   - Pendiente: `rm -rf pruebas/.temporales` (3,9 GB, ignorado por git; lo ejecuta la persona usuaria).
-   - Hecho: `feature/kit-v2` ya está mergeada en `main`.
-
-## Detalles menores
-
-- Pegar en `changes/done/deny-endurecido/plan.md` la evidencia manual que quedó pendiente (la prueba con `claude -p` y las 12 reglas; el resultado ya se obtuvo en la revisión del 2026-11-05).
-- Los planes anteriores a `vocabulario-y-guias` quedaron con `estado: hecho`, un valor que la lista actual descarta. Son historia: no se tocan.
-- Algunos planes atribuyen a la persona usuaria pruebas que corrió el coordinador de la sesión de diseño.
-- Modo remoto de `verify` (`VERIFY_TARGET`, cambio `validar-despliegue`): probado con un servidor local (lectura, 500, escritura permitida, URL inválida). Falta la comprobación contra un despliegue real (la hace la persona usuaria) y cómo el recorrido de cada proyecto lee el correo en remoto (no hay Mailpit). Sin probar: «prepárame el despliegue» y la sección «Despliegue» en un proyecto real. *(por confirmar con Franco)*
-- Codex (soporte experimental): `verify` prueba la generación del TOML, el esfuerzo (`max` → `xhigh`), instalar, reinstalar, `--dry-run`, desinstalar y las reglas con `codex execpolicy`, todo en HOME temporal. Sin probar: una sesión real de Codex con un plan y el constructor como subagente (`spawn constructor`), y si el lanzador `codex-constructor` responde con `gpt-6-luna` en la cuenta de la persona usuaria (solo se probó con un `codex` de prueba). Lo mismo para elegir el rol a mano. *(por confirmar con Franco)*
-- Codex: `codex-<agente>` abre con el aviso «Running without the shared background server» (usa `-c`, que exige modo embedded). La persona usuaria lo probó: la sesión funciona, solo muestra el aviso. Alternativa si molesta: un perfil `$CODEX_HOME/<nombre>.config.toml` y `codex -p <nombre>` (sin probar).
-- Skill `definir-proyecto`: probada en una carpeta vacía (4 preguntas, no escribe antes de contestar; con respuestas escribe `AGENTS.md`, `docs/proyecto.md` y `cambios/` y se detiene). Falta usarla en un proyecto nuevo real. *(por confirmar con Franco)*
-
-## Límites conocidos de las reglas deny
-
-- No cubren un script que abre `.env` (Python, Node, etc.). Eso pide sandbox y queda fuera del kit.
-- `sudo` y `env <cmd>` no están probados.
-- Que los subagentes hereden las reglas viene de un resumen de la documentación, no de una lectura literal. Los `permissionMode` de subagentes podrían saltarlas: sin garantía.
-- El `bash -c` queda prohibido para los agentes (intencional); puede estorbar en algún flujo.
-- El archivo `.claude/settings.json` del proyecto es compartido y va a git.
-- Estas reglas bloquean también los commits que la persona usuaria haga a través de Claude en ese proyecto.
-
-## Banco de pruebas del builder (`evals/builder/`)
-
-- La línea base del 2026-11-27 no sirve para decidir un A/B (`changes/done/evals-builder/linea-base.md`, D-43). Límites y defectos en `evals/builder/README.md`, sección 6.
-- Pendiente para otro cambio: reconstruir el plan del tramo con todas sus secciones y documentos citados; leer el `repos:` real de la fuente; correr `calibrar` dentro del sandbox de Codex o marcar sus tramos; comprobar los archivos previos de P1-02.
-
-## Ideas, sin urgencia (solo si aparece el dolor)
-
-- **Medir de verdad** el costo y la calidad del constructor en Haiku contra un modelo de nivel medio. Hoy solo hay casos sueltos; subirlo de nivel es una línea en `models.json`.
-- **Tamaño de los planes:** hoy es una orientación (unos 5 KB; hasta unos 8 KB si el cambio investiga y toca varias piezas). Revisarla con más datos. No hay herramienta que lo mida.
-- **Revisión con un subagente nuevo** que no vea la conversación y compare el resultado contra el plan, como paso opcional antes de la puerta 2.
-- **Prueba automática de las reglas deny** con `claude -p` dentro de `verify`: hoy es manual porque cuesta tokens y requiere red.
-- **Un lugar para la «evidencia del principal»** en la plantilla del plan (hoy se agrega a mano antes de *Evidencia*).
-- **Declarar en el plan que dos cambios editan el mismo archivo** y deben correr en orden (hoy es una frase suelta).
-- **Escalón 5 de `verify`:** compara lo que `install.sh --dry-run` instala; no detecta cambios fuera de esas rutas, a propósito.
-- **Soporte de Codex:** hay soporte experimental (ver «Detalles menores»); lo que falta es probarlo en una sesión real.
-- **Fricciones sin resolver** de `friction.md`: avisos duplicados al cerrar un subagente y documentación oficial que el lector web trunca.
-- Codex: tras reinstalar con `--project`, comprobar en una sesión real que `./verify`, `npm test` y `git fetch` ya no piden permiso, y si `VERIFY_RAPIDO=1 ./verify` (con variable de entorno) también pasa. Si no, indicar al constructor que use `./verify` sin variable.
+1. [ ] **Should — Ordenar el backlog y los documentos.** Definir dónde vive cada cosa y para qué sirve: backlog principal, posibles épicas e historias, planes y documentos de apoyo. Mantenerlos breves, vivos y fáciles de depurar; no crear archivos o ceremonias por defecto. Acordar cómo priorizar, actualizar o retirar pendientes sin perder información importante.
+2. [ ] **Must — Elegir trabajo pequeño que se pueda probar.** Tomar una historia priorizada, acordar un resultado útil, sus límites y cómo comprobarlo. Si necesita dividirse, conservar visible lo que falta; no fragmentar artificialmente para saltarse controles. Una iteración o sprint es opcional.
+3. [ ] **Must — Explorar lo justo antes de planificar.** Para la historia elegida, entender el resultado, la superficie afectada, dependencias, riesgos y una comprobación adecuada. Definir cuándo esa información es suficiente y cuándo conviene investigar más. Usar la memoria y decisiones existentes como contexto relevante, contrastado con la realidad, sin releerlo todo.
+4. [ ] **Should — Preguntar lo necesario, sin repetir vueltas.** Revisar cuándo reutilizar decisiones ya confirmadas, cuándo preguntar por repositorio o workspace y cómo tratar fallos previos. Mantener las consultas necesarias para decisiones de producto, seguridad y otras acciones sensibles.
+5. [ ] **Must — Preparar un plan breve y claro para el builder.** Darle solo el contexto, alcance, criterios y comprobaciones que necesita para ejecutar la historia sin ambigüedades. Revisar el tamaño y detalle de planes, pasos y tramos, y limitar la documentación que el planner le solicita; no cambiar por ahora las instrucciones internas del builder.
+6. [ ] **Must — Evitar que una historia crezca sin control.** Si el planner o el builder encuentran algo nuevo, distinguir lo imprescindible para terminar lo acordado de una mejora separable o un cambio de resultado. Proponer los pendientes separables para este backlog y priorizarlos después; acordar los cambios de resultado antes de incorporarlos.
+7. [ ] **Should — Mantener `verify` por capacidades principales.** Revisar cómo agrupar las comprobaciones por módulos o recorridos importantes y actualizarlas cuando el proyecto cambie, incluido retirar las que correspondan a un módulo eliminado. Evitar convertir cada desarrollo en un control permanente duplicado. Revisar si el selector y sus globs cubren las dependencias necesarias, sin asumir que deban cambiar. No quitar ni debilitar pruebas solo para obtener verde; justificar y comprobar los cambios de cobertura.
+8. [ ] **Must — Usar comprobaciones proporcionales.** Elegir una línea base y pruebas focalizadas durante el trabajo; mantener la verificación final que corresponda. Distinguir una prueba rápida de aceptación completa y respetar los niveles y huellas de evidencia vigentes.
+9. [ ] **Must — Comprobar si realmente mejoramos.** Probar el método en trabajos reales y observar entregas verificables, vueltas, esperas, documentos y costo de contexto. Comparar con cuidado: una sola corrida o una prueba estática no demuestra por sí sola una mejora general.
