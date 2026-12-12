@@ -18,7 +18,7 @@ Próximo código: B11
    - [ ] B02.4 — Derivar la tarea elegida a planificación conservando su código y alcance, sin generar planes para las demás; la preparación del plan corresponde a B05.
 3. [ ] B03 — **Must — Explorar lo justo antes de planificar.** Para la historia elegida, entender el resultado, la superficie afectada, dependencias, riesgos y una comprobación adecuada. Definir cuándo esa información es suficiente y cuándo conviene investigar más. Usar la memoria y decisiones existentes como contexto relevante, contrastado con la realidad, sin releerlo todo.
    - [ ] B03.1 — Definir la información mínima necesaria: resultado, superficie afectada, dependencias y riesgos.
-   - [ ] B03.2 — Decidir cuándo la exploración es suficiente y cuándo conviene investigar más.
+   - [x] B03.2 — Decidir cuándo la exploración es suficiente y cuándo conviene investigar más. Evidencia: `changes/done/exploracion-suficiente/plan.md`; pruebas estáticas, sin evaluación en sesión real.
    - [ ] B03.3 — Elegir una comprobación y una línea base proporcionales, en coordinación con B08.
    - [ ] B03.4 — Consultar memoria y decisiones relevantes, contrastándolas con la realidad sin releerlo todo.
 4. [ ] B04 — **Should — Preguntar lo necesario, sin repetir vueltas.** Revisar cuándo reutilizar decisiones ya confirmadas, cuándo preguntar por repositorio o workspace y cómo tratar fallos previos. Mantener las consultas necesarias para decisiones de producto, seguridad y otras acciones sensibles.
