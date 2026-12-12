@@ -1,6 +1,6 @@
 # Flucastr.AI
 
-Kit de agentes/skills para Claude Code, Pi y Codex. **Versión 2 en `main`**; pendientes en `TODO.md`.
+Kit de agentes/skills para Claude Code, Pi y Codex. **Versión 2 en `main`**; backlog en `TODO.md`.
 
 ## Cómo funciona (v2)
 

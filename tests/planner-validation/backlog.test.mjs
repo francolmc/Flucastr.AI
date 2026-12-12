@@ -9,7 +9,16 @@ test('planner identifies the agreed primary backlog and selects relevant priorit
   assert.match(planning, /identify.{0,100}agreed.{0,100}backlog/i);
   assert.match(planning, /consult only items relevant/i);
   assert.match(planning, /priorit(?:y|ized|ised)/i);
-  assert.match(planning, /do not assume a universal name, format, or status vocabulary/i);
+  assert.match(planning, /common Markdown format/i);
+});
+
+test('planner defines a common Markdown backlog format with priorities, states, codes, and persistent counter', () => {
+  assert.match(planning, /visible priorities and states/i);
+  assert.match(planning, /B01/i);
+  assert.match(planning, /B01\.1/i);
+  assert.match(planning, /nested subitems/i);
+  assert.match(planning, /persistent `Próximo código` counter/i);
+  assert.match(planning, /never reuse.{0,80}codes/i);
 });
 
 test('planner proposes creating a missing backlog and waits for authorization', () => {
@@ -44,8 +53,16 @@ test('decomposition preserves known and deferred parts, exposes unknowns, and re
   assert.match(planning, /when decomposing work.{0,180}all known parts.{0,180}states?.{0,180}deferred/is);
   assert.match(planning, /unknown parts?.{0,100}without inventing/is);
   assert.match(planning, /agreed backlog|primary backlog/i);
-  assert.match(planning, /do not assume a universal name, format, or status vocabulary/i);
+  assert.match(planning, /common Markdown format/i);
   assert.match(planning, /do not edit the backlog without authorization/i);
+});
+
+test('plans link codes and names, retain evidence, and propose authorized cleanup only after verified completion', () => {
+  assert.match(planning, /When planning work, identify covered backlog codes and names in the plan/i);
+  assert.match(planning, /Closed plans retain the codes and names, results, and evidence/i);
+  assert.match(planning, /removing a main topic and all its subitems together/i);
+  assert.match(planning, /every item is complete and verified/i);
+  assert.match(planning, /authorization/i);
 });
 
 test('approved closure proposes traceable reconciliation without unauthorized edits or migration', () => {
