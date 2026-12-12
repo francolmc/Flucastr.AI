@@ -22,7 +22,10 @@ test('new requests or changed acceptance and visible behavior return to explorat
 test('request, coverage, and prior evidence remain traceable; user alone can withdraw requested work', () => {
   assert.match(planning, /preserve the original Request, prior coverage, and evidence/i);
   assert.match(coverage, /One row per Request item/i);
-  assert.match(coverage, /Only the person can set `dropped`/i);
+  assert.match(coverage, /Only the person can authorize this status by explicitly asking to drop the item/i);
+  assert.match(coverage, /when the person explicitly asks[\s\S]{0,160}planner may record/i);
+  assert.match(coverage, /The planner never drops an item on its own/i);
+  assert.match(coverage, /reason in `where`/i);
   assert.match(planning, /append the proposed change and its impact without erasing history/i);
 });
 
