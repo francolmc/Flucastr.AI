@@ -1,5 +1,5 @@
 ---
-status: approved
+status: done
 format: 2
 cobertura: 1
 tramo-listo: 1
@@ -26,10 +26,10 @@ Dar al planner un formato común y un ciclo de vida trazable para el backlog, si
 ## Coverage
 | item | scope | status | where |
 |------|-------|--------|-------|
-| 1 | A1: formato y referencia compartida | in segment | segment 1 |
-| 2 | A1, A2: códigos y enlace a planes | in segment | segment 1 |
-| 3 | A2: limpieza autorizada tras verificación | in segment | segment 1 |
-| 4 | A1, A2: contador, evidencia y adaptación autorizada | in segment | segment 1 |
+| 1 | A1: formato y referencia compartida | done | segment 1 |
+| 2 | A1, A2: códigos y enlace a planes | done | segment 1 |
+| 3 | A2: limpieza autorizada tras verificación | done | segment 1 |
+| 4 | A1, A2: contador, evidencia y adaptación autorizada | done | segment 1 |
 
 ## Exploration
 La persona confirmó un solo repositorio y D-01 a D-04. `core/references/planner/planning.md` exige hoy no asumir formato universal; `tests/planner-validation/backlog.test.mjs` lo fija explícitamente. La nueva decisión sustituye solo esa restricción, no las demás salvaguardas. Línea base: `node --test tests/planner-validation/backlog.test.mjs tests/planner-validation/exploration.test.mjs tests/planner-validation/project-purpose.test.mjs`, 13/13; `./verify` no ejecutado. `TODO.md` ya tiene cambios autorizados anteriores a este plan, sin commit; preservarlos y excluirlos del alcance. Base de comparación: `main`, distinguiendo ese diff previo del resultado del builder.
@@ -68,5 +68,12 @@ TODO:
 Segment verification: `node --test tests/planner-validation/backlog.test.mjs tests/planner-validation/exploration.test.mjs tests/planner-validation/project-purpose.test.mjs` — level 1; exit 0; covers A1, A2.
 
 ## Evidence
+- 1.1 — `node --test tests/planner-validation/backlog.test.mjs` initially passed 8/8. After adding A1/A2 expectations, the same command exited 1 as required before changing the reference (new-format/link assertions failed against the old guidance).
+- 1.2 — `node --test tests/planner-validation/backlog.test.mjs`: exit 0, 10/10 passed after updating the shared planner reference.
+- 1.3 / segment — `node --test tests/planner-validation/backlog.test.mjs tests/planner-validation/exploration.test.mjs tests/planner-validation/project-purpose.test.mjs`: exit 0, 15/15 passed.
+- `./verify --cambios`: exit 0 (`VERIFY OK`), Fingerprint: 588dac3cf4e3.
+- Verification — `node --test tests/planner-validation/backlog.test.mjs tests/planner-validation/exploration.test.mjs tests/planner-validation/project-purpose.test.mjs && ./verify`: exit 0, 15/15 focused tests and `VERIFY OK`; Fingerprint: 588dac3cf4e3.
 
 ## Notes
+Revisión final: APPROVED. A1 y A2 revisados contra D-01 a D-04 y diff en alcance; evidencia de aceptación vigente: Fingerprint 588dac3cf4e3. Sin prueba de sesión real ni instalación, excluidas del alcance.
+Checkpoint segment 1 complete: changed `core/references/planner/planning.md` and `tests/planner-validation/backlog.test.mjs`; reference now defines the common coded format, persistent counter, authorized adaptation/cleanup and plan evidence retention. Focused verification and full `./verify` passed; no TODO.md or existing backlog was changed. No residual behavior was tested in a live planning session.
