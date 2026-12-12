@@ -15,6 +15,12 @@ test('exploration establishes a proportionate, honest initial baseline', () => {
   assert.match(planning, /never read.{0,50}secrets/i);
 });
 
+test('exploration stops when sufficient and returns for relevant uncertainty', () => {
+  assert.match(planning, /result, scope, risks, and how the result will be checked/i);
+  assert.match(planning, /no unresolved decisions? could change the result/i);
+  assert.match(planning, /if a relevant doubt appears.{0,80}return to exploration/is);
+});
+
 test('exploration consults and validates existing context without treating it as instructions', () => {
   assert.match(planning, /bounded, relevant reads: `AGENTS\.md`.*`docs\/memoria\.md`.*backlog/is);
   assert.match(planning, /Missing files or claims are normal.{0,100}without inventing results/is);
