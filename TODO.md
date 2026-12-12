@@ -6,6 +6,9 @@ Prioridad MoSCoW para una primera etapa: entregar y evaluar una historia pequeñ
 
 1. [ ] **Must — Ordenar el backlog y los documentos.** Definir dónde vive cada cosa y para qué sirve: backlog principal, posibles épicas e historias, planes y documentos de apoyo. Mantenerlos breves, vivos y fáciles de depurar; no crear archivos o ceremonias por defecto. Acordar cómo priorizar, actualizar o retirar pendientes sin perder información importante.
    - [ ] Revisar la instalación y la prueba real del comportamiento de backlog del planner, pendientes de decisión tras `changes/done/backlog-principal/`.
+   - [ ] Definir un formato común de `TODO.md` para todos los proyectos y cómo lo conoce el planner; evaluar si conviene una referencia compartida o una skill.
+   - [ ] Evaluar códigos estables para temas y subelementos, y su vínculo con los planes además del nombre.
+   - [ ] Definir cómo retirar del backlog un tema y sus subelementos cuando todos estén completos y verificados, conservando la trazabilidad y la evidencia.
 2. [ ] **Must — Elegir trabajo pequeño que se pueda probar.** Tomar una historia priorizada, acordar un resultado útil, sus límites y cómo comprobarlo. Si necesita dividirse, conservar visible lo que falta; no fragmentar artificialmente para saltarse controles. Una iteración o sprint es opcional.
    - [ ] Concretar cómo registrar las partes identificadas y sus estados como subelementos del tema, sin exigir un plan para cada parte por adelantado.
 3. [ ] **Must — Explorar lo justo antes de planificar.** Para la historia elegida, entender el resultado, la superficie afectada, dependencias, riesgos y una comprobación adecuada. Definir cuándo esa información es suficiente y cuándo conviene investigar más. Usar la memoria y decisiones existentes como contexto relevante, contrastado con la realidad, sin releerlo todo.
