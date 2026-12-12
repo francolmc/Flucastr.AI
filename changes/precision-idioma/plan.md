@@ -1,5 +1,5 @@
 ---
-status: approved
+status: partial
 format: 2
 branch: feature/backlog-principal
 base: main
@@ -39,6 +39,8 @@ TODO:
 Segment verification: `node --test tests/context-size/*.test.mjs` — level 1; exit 0; covers A1.
 
 ## Evidence
+- A1: revisión manual confirma que `AGENTS.md` incluye «mensajes de comandos en español» y «opciones nuevas en inglés»; `wc -c AGENTS.md` = 6139 bytes; `node --test tests/context-size/*.test.mjs` exit 0 (14 tests, 0 fallos).
+- `./verify --cambios` exit 0; Fingerprint: 86a24543640c.
 
 ## Notes
-Bloqueado en preflight: `git status`/`git diff` muestran cambios ajenos en `AGENTS.md`, `core/references/planner/planning.md` y `tests/planner-validation/backlog.test.mjs`. El procedimiento exige detenerse si hay cambios fuera de `changes/precision-idioma/`; no se editó ningún archivo ni se ejecutó la verificación. `kit-nota blocked` registrado. Reanudar cuando el árbol no tenga esos cambios ajenos.
+Segmento 1 ejecutado: `AGENTS.md` corregido, resto de instrucciones preservadas; prueba de contexto aprobada. `./verify --cambios` también aprobó. Checkpoint: cambio limitado a `AGENTS.md`, frase de idioma corregida y compactación de la línea de detalle, 6139 bytes. Bloqueado por contrato `type: docs`: `git diff --name-only main` incluye archivos previos fuera de Scope que no son Markdown ni están en `docs/` (incluye JSONL, TXT y pruebas); se preservaron sin cambios. `kit-nota blocked` registrado; reanudar cuando proceda resolver esa condición sin modificar trabajo ajeno.

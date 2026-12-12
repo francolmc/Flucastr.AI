@@ -6,7 +6,7 @@ Kit de agentes/skills para Claude Code, Pi y Codex. **Versión 2 en `main`**; pe
 
 - Puerta 0 (`planner.md`). Tras Gate 1 el planner resuelve bloqueos y pregunta solo por daño (`core/references/planner/atascos.md`). Solo la persona decide descartar solicitudes; el planner registra su pedido y motivo explícitos en Coverage.
 
-Detalle: `docs/como-funciona.md` (solo lo pertinente; builder, A#, término, subprocesos y evaluaciones: «Detalle operativo»).
+Detalle: `docs/como-funciona.md` (pertinente; builder, A#, término, subprocesos y evaluaciones: «Detalle operativo»).
 
 - Aceptación: `node --test tests/acceptance/*.test.mjs`, un archivo por flujo (`builder-contract`, `kit-run`, `uso`, `structure`).
 - `verify`: `./verify`; `--cambios`; `--sin-cache` no reutiliza pasos. Detalle: `README.md` («Verificación»). Remoto: `VERIFY_TARGET=<url> ./verify`, solo lectura salvo `VERIFY_PERMITIR_ESCRITURA=1`. `TMPDIR` bajo Git puede fallar paso 13; usar `TMPDIR=/tmp`. Paso 13: `tests/kit-run/`. 5d aislada: `node --test tests/verify/aislamiento-5d.test.mjs`.
@@ -25,7 +25,7 @@ Detalle: `docs/como-funciona.md` (solo lo pertinente; builder, A#, término, sub
 ## Invariantes
 
 - `core/agents/` y `core/skills/` no nombran herramientas de un stack: los proyectos declaran sus comandos en su `AGENTS.md`.
-- Instrucciones operativas de agentes/skills en inglés; documentación en español; opciones nuevas en inglés, sin alias; agentes responden en el idioma de la conversación. Protocolo del builder en inglés ASCII (`done`, `blocked`); comandos en español.
+- Instrucciones operativas de agentes/skills en inglés; documentación en español; opciones nuevas en inglés, sin alias; agentes responden en idioma de conversación. Protocolo del builder en inglés ASCII (`done`, `blocked`); mensajes de comandos en español.
 - Tamaños (piso tras compactar): `planner.md` ≤ 8192 bytes; `plan-change/SKILL.md` ≤ 6144 y `template.md` ≤ 3072; `builder.md` + `execute-plan/SKILL.md` ≤ 5120 y ≤ 15 reglas; este archivo ≤ 6144 (`tests/context-size/`). Detalle en referencias o `docs/`.
 - Contrato del builder: límites y retorno en `builder.md` (`kit run` lo antepone al prompt); procedimiento en `execute-plan`. No repitas una regla en el otro archivo.
 - Hay pruebas que exigen frases literales (`tools/verify/`, `tests/builder-contract.mjs`, `tests/continuity/`): al mover una frase, mueve su comprobación sin debilitarla.
