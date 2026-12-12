@@ -45,11 +45,13 @@ TODO:
 Segment verification: `node --test tests/planner-validation/backlog.test.mjs tests/planner-validation/exploration.test.mjs tests/planner-validation/project-purpose.test.mjs` — level 1; exit 0; covers A1.
 
 ## Evidence
+- Revisión final A1 (D-01, D-02): APPROVED tras la corrección independiente en `changes/done/precision-idioma/`; pruebas focalizadas 11/11 y `./verify` completo con Fingerprint `edb22e394843` validado. La adición posterior a `TODO.md` fue solicitada expresamente por la persona, fuera de la implementación de esta historia.
 - A1/1.2: `node --test tests/planner-validation/backlog.test.mjs tests/planner-validation/exploration.test.mjs tests/planner-validation/project-purpose.test.mjs` — pasó, 11/11 tests (incluye la regresión del backlog y exploración/contexto).
 - 1.3: `node --test tests/context-size/*.test.mjs` — pasó, 14/14 tests; `AGENTS.md` quedó en 6141 bytes y conserva «una revisión final» y «`./verify` una vez».
 - Verificación tras rescate: `node --test tests/planner-validation/backlog.test.mjs tests/planner-validation/exploration.test.mjs tests/planner-validation/project-purpose.test.mjs && ./verify` — pasó, 11/11; `Fingerprint: 40057ed1ee6a`.
 
 ## Notes
+- Cierre autorizado: A1 quedó aprobado tras la corrección independiente; se conserva `status: partial` como estado histórico del último retorno de este plan, sin fingir otro retorno del builder.
 - Devuelto: defecto — tramo 1 — `AGENTS.md` cambia «mensajes de comandos en español» por «comandos en español», que altera la regla y contradice opciones nuevas en inglés; el rescate exige conservar la información original.
 - Devuelto: defecto — tramo 1 — `AGENTS.md` elimina «una» de la revisión final y «una vez» de `./verify`; el alcance exige reducir sin perder información ni debilitar reglas. Restaurar esas limitaciones y ahorrar bytes en otra redacción antes de aprobar.
 - 1.1: la regresión actualizada falló antes de modificar la referencia, como se esperaba; mostró ausencia de las instrucciones A1 para backlog principal, creación propuesta y actualización autorizada.
