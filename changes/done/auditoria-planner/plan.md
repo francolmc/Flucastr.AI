@@ -56,38 +56,38 @@ Mejorar el ciclo completo del planner sin perder solicitudes; este tramo disting
 | 6 | A2 Antecedentes | done | tramo-1.md |
 | 6 | A10 Cambio de alcance durante ejecución | done | tramo-7.md |
 | 6 | A11 Exploración de dependencias entre repos | done | tramo-8.md |
-| 6 | — Resto de exploración y alcance | pending | segment 16 |
+| 6 | — Resto de exploración y alcance | dropped | decisión de la persona: continuar desde TODO.md |
 | 7 | A2 Lectura y contraste de antecedentes | done | tramo-1.md |
 | 7 | A9 Consulta del backlog existente | done | tramo-6.md |
 | 8 | A5 Clasificación | done | tramo-3.md |
-| 9 | — Lanzamiento | pending | segment 16 |
+| 9 | — Lanzamiento | dropped | decisión de la persona: fuera del foco actual |
 | 10 | A7 Fin de comando largo | done | tramo-4.md |
 | 10 | A14 Recuperación ante evidencia fallida | done | tramo-11.md |
 | 10 | A15 Tratamiento consistente de fallo | done | segment 12 |
-| 10 | — Resto de recuperación | pending | segment 16 |
+| 10 | — Resto de recuperación | dropped | decisión de la persona: fuera del foco actual |
 | 11 | A11 Evidencia de verificaciones multirrepo | done | tramo-8.md |
 | 11 | A12 Selección de comprobaciones | done | tramo-9.md |
 | 11 | A13 Niveles y reutilización declarada | done | tramo-10.md |
 | 11 | A17 Suite del planner en verify y su mapa de entradas | done | tramo-14.md |
-| 11 | — Resto del selector y cobertura de globs | pending | segment 16 |
+| 11 | — Resto del selector y cobertura de globs | dropped | decisión de la persona: revisar desde TODO.md sin comprometer cambios |
 | 12 | A12 Lint, tipos y pruebas pertinentes | done | tramo-9.md |
 | 13 | A8 Documentación de propósito | done | tramo-5.md |
-| 13 | — Resto de cierre y memoria | pending | segment 16 |
+| 13 | — Resto de cierre y memoria | dropped | decisión de la persona: continuar desde TODO.md |
 | 14 | A9 Reconciliación propuesta al cierre | done | tramo-6.md |
 | 15 | A16 Modos de traspaso en plan-change | done | tramo-13.md |
-| 15 | — Resto de skills | pending | segment 16 |
-| 16 | — Tools | pending | segment 16 |
+| 15 | — Resto de skills | dropped | decisión de la persona: fuera del foco actual |
+| 16 | — Tools | dropped | decisión de la persona: fuera del foco actual |
 | 17 | A18 Fuentes de progreso declarado y estado del tramo | done | tramo-15.md |
-| 17 | — Resto de progreso | pending | segment 16 |
+| 17 | — Resto de progreso | dropped | decisión de la persona: fuera del foco actual |
 | 18 | A16 Documentos según modo de traspaso | done | tramo-13.md |
-| 18 | — Resto de documentos builder | pending | segment 16 |
+| 18 | — Resto de documentos builder | dropped | decisión de la persona: continuar desde TODO.md, reglas del planner |
 | 19 | A14 Retorno declarado y verificación independiente | done | tramo-11.md |
 | 19 | A15 Coherencia de revisión DONE | done | segment 12 |
 | 19 | A16 Descripción del contrato de traspaso | done | tramo-13.md |
-| 19 | — Resto de contratos | pending | segment 16 |
-| 20 | — Consumo | pending | segment 16 |
-| 21 | — Comparación | pending | segment 16 |
-| 22 | — Evaluación real | pending | segment 16 |
+| 19 | — Resto de contratos | dropped | decisión de la persona: fuera del foco actual |
+| 20 | — Consumo | dropped | decisión de la persona: objetivo de reducir tokens en TODO.md |
+| 21 | — Comparación | dropped | decisión de la persona: fuera del foco actual |
+| 22 | — Evaluación real | dropped | decisión de la persona: continuar desde TODO.md |
 | 23 | A10 Gestión del cambio de alcance | done | tramo-7.md |
 
 ## Exploration
