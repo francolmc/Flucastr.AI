@@ -29,7 +29,7 @@ Statuses:
 - `in segment`: the active segment builds it. `where` names the segment.
 - `done`: finished in a closed tramo. `where` names its `tramo-N.md`, which is also listed in the index.
 - `pending`: not built yet and not in the active segment. `where` names the segment that will take it.
-- `dropped`: removed from the plan. Only the person can set it, and the reason goes in `where`. The planner never drops an item on its own.
+- `dropped`: removed from the plan. Only the person can authorize this status by explicitly asking to drop the item; the planner may then record the request and its reason in `where`. The planner never drops an item on its own.
 
 Rules:
 
@@ -39,6 +39,6 @@ Rules:
 - A plan with any `pending` row does not go to `changes/done/`. It continues with its next `segment:`.
 - A# convention: the `scope` cell names the criteria the row covers (for example `A1, A2`); a row with no criteria uses `—`.
 
-Review: `node scripts/review-plan.mjs <plan>` prints `cobertura:` warnings for a plan with the marker (missing item row, invalid status, A# with no row, `dropped` without a reason, missing section). Fix each one in the plan. Only the person can set `dropped`: when a warning needs it, ask them, and never set it yourself.
+Review: `node scripts/review-plan.mjs <plan>` prints `cobertura:` warnings for a plan with the marker (missing item row, invalid status, A# with no row, `dropped` without a reason, missing section). Fix each one in the plan. Only the person can authorize `dropped`: when the person explicitly asks, the planner may record that decision and its reason in `where`; without that request, never set it.
 
 Report: when the planner asks for approval and when it closes, it writes one line with the totals by status and the pending items by number, for example `Coverage: 5 done, 1 in segment, 2 pending (items 7, 8).`

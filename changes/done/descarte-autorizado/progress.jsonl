@@ -1,0 +1,4 @@
+{"t":"2026-12-12T12:30:23.377Z","seg":1,"tipo":"paso_iniciado","o":"builder","id":"1.1","texto":"Actualizar la regresión del literal contradictorio para comprobar explícitamente autorización previa, prohibición de descarte autónomo y motivo, sin eliminar l…"}
+{"t":"2026-12-12T12:31:12.545Z","seg":1,"tipo":"casilla_marcada","o":"builder","id":"1.1","texto":"Actualizar la regresión del literal contradictorio para comprobar explícitamente autorización previa, prohibición de descarte autónomo y motivo, sin eliminar l…"}
+{"t":"2026-12-12T12:31:33.069Z","seg":1,"tipo":"paso_iniciado","o":"builder","id":"1.2","texto":"Alinear la referencia de la skill con la referencia del planner; mantener que no se archiva con filas `pending` o `in segment`"}
+{"t":"2026-12-12T12:32:08.587Z","seg":1,"tipo":"casilla_marcada","o":"builder","id":"1.2","texto":"Alinear la referencia de la skill con la referencia del planner; mantener que no se archiva con filas `pending` o `in segment`"}
