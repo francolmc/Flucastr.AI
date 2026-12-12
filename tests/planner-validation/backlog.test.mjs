@@ -18,6 +18,11 @@ test('planner proposes creating a missing backlog and waits for authorization', 
   assert.match(planning, /do not create or migrate one without permission/i);
 });
 
+test('planner suggests a concrete adaptable path for a missing backlog', () => {
+  assert.match(planning, /TODO\.md.{0,100}root/i);
+  assert.match(planning, /adapt.{0,100}context/i);
+});
+
 test('planner proposes backlog updates for findings and completed work without editing it', () => {
   assert.match(planning, /when separable findings arise.{0,120}propose updating/i);
   assert.match(planning, /priority/i);
