@@ -26,7 +26,7 @@ Que cada proyecto deje un registro local, redactado y acotado, de los comandos b
 | 1 | bloqueos del hook (A1, A2) | done | segment 1 |
 | 1 | comandos fallidos y sandbox (A3, A4) | done | segment 2 |
 | 2 | informe agrupado (A5, A6) | done | segment 3 |
-| 2 | regla fina por decisión; Codex y Pi; chequeo en `doctor`; raíz del log por `CLAUDE_PROJECT_DIR` en `fallo-hook`; resumen por `primer_comando` y `motivo` | pending | cambio futuro |
+| 2 | regla fina por decisión; Codex y Pi; chequeo en `doctor`; raíz del log por `CLAUDE_PROJECT_DIR` en `fallo-hook`; resumen por `primer_comando` y `motivo` | dropped | decisión de la persona: fuera del foco actual; no implementado por este plan |
 
 ## Exploration
 `Superficie:`

@@ -1,0 +1,25 @@
+{"t":"2026-12-09T14:52:01.032Z","seg":1,"tipo":"paso_iniciado","o":"builder","id":"1.1","texto":"Escribe `tests/kit/registro-eventos.test.mjs` (A1, A2, rotación) con carpetas temporales"}
+{"t":"2026-12-09T14:53:25.295Z","seg":1,"tipo":"paso_iniciado","o":"builder","id":"1.2","texto":"Crea `tools/registro/eventos.mjs` con `registrar(raiz, evt)` que nunca lanza"}
+{"t":"2026-12-09T14:53:54.229Z","seg":1,"tipo":"casilla_marcada","o":"builder","id":"1.1","texto":"Escribe `tests/kit/registro-eventos.test.mjs` (A1, A2, rotación) con carpetas temporales"}
+{"t":"2026-12-09T14:53:54.269Z","seg":1,"tipo":"casilla_marcada","o":"builder","id":"1.2","texto":"Crea `tools/registro/eventos.mjs` con `registrar(raiz, evt)` que nunca lanza"}
+{"t":"2026-12-09T14:53:54.312Z","seg":1,"tipo":"casilla_marcada","o":"builder","id":"1.3","texto":"En `guardrails/permissions-hook.mjs` llama `registrar` en deny y ask, dentro de try-catch"}
+{"t":"2026-12-09T14:53:54.348Z","seg":1,"tipo":"paso_iniciado","o":"builder","id":"1.3","texto":"En `guardrails/permissions-hook.mjs` llama `registrar` en deny y ask, dentro de try-catch"}
+{"t":"2026-12-09T14:53:54.380Z","seg":1,"tipo":"casilla_marcada","o":"builder","id":"1.3","texto":"En `guardrails/permissions-hook.mjs` llama `registrar` en deny y ask, dentro de try-catch"}
+{"t":"2026-12-09T14:56:23.569Z","seg":2,"tipo":"paso_iniciado","o":"builder","id":"2.1","texto":"Escribe `tests/kit/registro-fallo.test.mjs` y `tests/kit/registro-instalacion.test.mjs` (HOME, CODEX_HOME y PI_CODING_AGENT_DIR temporales)"}
+{"t":"2026-12-09T14:57:57.568Z","seg":2,"tipo":"casilla_marcada","o":"builder","id":"2.1","texto":"Escribe `tests/kit/registro-fallo.test.mjs` y `tests/kit/registro-instalacion.test.mjs` (HOME, CODEX_HOME y PI_CODING_AGENT_DIR temporales)"}
+{"t":"2026-12-09T14:57:57.596Z","seg":2,"tipo":"paso_iniciado","o":"builder","id":"2.2","texto":"Crea `adapters/claude-code/fallo-hook.mjs` con stdin acotado y `registrar`"}
+{"t":"2026-12-09T15:00:43.668Z","seg":2,"tipo":"casilla_marcada","o":"builder","id":"2.2","texto":"Crea `adapters/claude-code/fallo-hook.mjs` con stdin acotado y `registrar`"}
+{"t":"2026-12-09T15:00:43.697Z","seg":2,"tipo":"casilla_marcada","o":"builder","id":"2.3","texto":"Crea `adapters/claude-code/install-fallo-hook.sh` (instalar, quitar, comprobar) y enlázalo en `install.sh` tras el de progreso"}
+{"t":"2026-12-09T15:00:43.725Z","seg":2,"tipo":"bloqueo","o":"builder","texto":"OUT_OF_SCOPE: A4 exige retirar hook-fallos al desinstalar; tools/uninstall/project.sh no está en Scope; ./verify --cambios paso 6 escenario 8 falla por eso"}
+{"t":"2026-12-09T15:01:41.446Z","seg":2,"tipo":"paso_iniciado","o":"builder","id":"2.4","texto":"Añade en `tools/uninstall/project.sh` el caso `hook-fallos)` como `hook-progreso)`, con `install-fallo-hook.sh quitar`"}
+{"t":"2026-12-09T15:08:20.175Z","seg":2,"tipo":"casilla_marcada","o":"builder","id":"2.4","texto":"Añade en `tools/uninstall/project.sh` el caso `hook-fallos)` como `hook-progreso)`, con `install-fallo-hook.sh quitar`"}
+{"t":"2026-12-09T15:09:29.677Z","seg":3,"tipo":"paso_iniciado","o":"builder","id":"3.1","texto":"Escribe `tests/kit/registro-resumen.test.mjs` con un `eventos.jsonl` de ejemplo"}
+{"t":"2026-12-09T15:10:42.109Z","seg":3,"tipo":"casilla_marcada","o":"builder","id":"3.1","texto":"Escribe `tests/kit/registro-resumen.test.mjs` con un `eventos.jsonl` de ejemplo"}
+{"t":"2026-12-09T15:10:42.142Z","seg":3,"tipo":"paso_iniciado","o":"builder","id":"3.2","texto":"Crea `tools/registro/resumen.mjs` y `runtime/kit-registro.mjs`"}
+{"t":"2026-12-09T15:11:10.886Z","seg":3,"tipo":"casilla_marcada","o":"builder","id":"3.2","texto":"Crea `tools/registro/resumen.mjs` y `runtime/kit-registro.mjs`"}
+{"t":"2026-12-09T15:11:10.913Z","seg":3,"tipo":"paso_iniciado","o":"builder","id":"3.3","texto":"Añade `registro` a `DESTINOS` y `USO` de `scripts/kit.mjs`"}
+{"t":"2026-12-09T15:11:27.626Z","seg":3,"tipo":"casilla_marcada","o":"builder","id":"3.3","texto":"Añade `registro` a `DESTINOS` y `USO` de `scripts/kit.mjs`"}
+{"t":"2026-12-09T15:11:27.658Z","seg":3,"tipo":"paso_iniciado","o":"builder","id":"3.4","texto":"Documenta en `docs/como-funciona.md` archivo, formato y límites"}
+{"t":"2026-12-09T15:11:47.156Z","seg":3,"tipo":"casilla_marcada","o":"builder","id":"3.4","texto":"Documenta en `docs/como-funciona.md` archivo, formato y límites"}
+{"t":"2026-12-09T15:17:36.516Z","seg":3,"tipo":"bloqueo","o":"builder","texto":"x"}
+{"t":"2026-12-09T15:25:39.467Z","seg":3,"tipo":"casilla_marcada","o":"builder","id":"3.2","texto":"Crea `tools/registro/resumen.mjs` y `runtime/kit-registro.mjs`"}
