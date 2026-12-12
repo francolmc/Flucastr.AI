@@ -34,9 +34,9 @@ Cada tramo deja un informe fiable, `kit run` puede encadenar tramos con una sesi
 | 1 | A10, A11 | done | segment 2 |
 | 1 | A4, A5, A6, A7 | done | segment 3 |
 | 3 | A8, A9 | done | segment 4 |
-| 6 | — | pending | segment 5 |
-| 7 | — | pending | segment 6 |
-| 5 | — | pending | segment 6 |
+| 6 | — | dropped | decisión de la persona: compactación, fuera del foco actual |
+| 7 | — | dropped | decisión de la persona: comparación de encadenado, fuera del foco actual |
+| 5 | — | dropped | decisión de la persona: división según nivel del builder, fuera del foco actual |
 
 ## Exploration
 Ver `exploracion.md`.
