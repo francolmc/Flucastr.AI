@@ -2,7 +2,6 @@
 
 Regla: máximo 30 entradas y 3 por cambio; para podar, borra líneas; nada de secretos ni credenciales.
 
-- [decision] La memoria de cada proyecto vive en docs/memoria.md; el kit avisa si un cierre no la registra, pero nunca bloquea. (memoria-proyecto, 2026-12-07)
 - [decision] kit doctor revisa y repara Claude Code, Codex y Pi; --fix renueva lo antiguo según ~/.flucastr-ai/marca.json y no sobrescribe lo editado. (doctor-tres-herramientas, 2026-12-07)
 - [aprendizaje] Toda prueba que instale el kit debe fijar HOME, CODEX_HOME y PI_CODING_AGENT_DIR en carpetas temporales; cambiar solo HOME escribe en la instalación real. (doctor-tres-herramientas, 2026-12-07)
 - [aprendizaje] install.sh --only <herramienta> desinstala las demás; un comando que reinstale debe mirar antes el manifiesto. (doctor-tres-herramientas, 2026-12-07)
@@ -32,3 +31,4 @@ Regla: máximo 30 entradas y 3 por cambio; para podar, borra líneas; nada de se
 - [decision] El registro de bloqueos y fallos vive en .flucastr/logs/eventos.jsonl por proyecto, redactado y rotado a 1 MB; kit registro resumen lo agrupa. (registro-de-bloqueos, 2026-12-09)
 - [aprendizaje] Un registro nuevo del manifiesto de instalación (hook-*) necesita su caso en tools/uninstall/project.sh; el paso 6 de ./verify lo detecta. (registro-de-bloqueos, 2026-12-09)
 - [aprendizaje] El hook bloquea incluso texto de una acción protegida dentro de un comando de prueba; el script de prueba va en un archivo del scratchpad. (registro-de-bloqueos, 2026-12-09)
+- [aprendizaje] La política de permisos del kit no garantiza que desaparezcan los avisos de cada herramienta; verificar la configuración efectiva ante un caso concreto. (permisos-trabajo-local, 2026-12-12)

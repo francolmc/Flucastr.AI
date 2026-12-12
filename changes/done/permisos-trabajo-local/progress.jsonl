@@ -1,0 +1,11 @@
+{"t":"2026-12-11T22:31:59.118Z","seg":1,"tipo":"paso_iniciado","o":"builder","id":"1.1","texto":"Crea prueba nueva de A1 y A2 leyendo el texto del planner"}
+{"t":"2026-12-11T22:32:25.715Z","seg":1,"tipo":"casilla_marcada","o":"builder","id":"1.1","texto":"Crea prueba nueva de A1 y A2 leyendo el texto del planner"}
+{"t":"2026-12-11T22:32:25.742Z","seg":1,"tipo":"paso_iniciado","o":"builder","id":"1.2","texto":"Sustituye la prohibición absoluta por una regla concisa en inglés según A1 y A2, sin eliminar excepciones"}
+{"t":"2026-12-11T22:33:44.931Z","seg":1,"tipo":"bloqueo","o":"builder","texto":"La verificación del tramo falló dos veces por el límite de tamaño de planner.md (8192 bytes); tras el segundo fallo no se reintentó."}
+{"t":"2026-12-11T22:35:22.666Z","seg":1,"tipo":"paso_iniciado","o":"builder","id":"1.1","texto":"Crea prueba nueva de A1 y A2 leyendo el texto del planner"}
+{"t":"2026-12-11T22:40:18.288Z","seg":1,"tipo":"casilla_marcada","o":"builder","id":"1.1","texto":"Crea prueba nueva de A1 y A2 leyendo el texto del planner"}
+{"t":"2026-12-11T22:40:26.868Z","seg":1,"tipo":"casilla_marcada","o":"builder","id":"1.2","texto":"Sustituye la prohibición absoluta por una regla concisa en inglés según A1 y A2, sin eliminar excepciones"}
+{"t":"2026-12-12T02:52:34.453Z","seg":2,"tipo":"paso_iniciado","o":"builder","id":"2.1","texto":"Crea `tests/permissions-contract/guide.test.mjs` para A3, contrastando la guía con las reglas generadas y verificando que no prometa permisos amplios"}
+{"t":"2026-12-12T02:53:13.375Z","seg":2,"tipo":"paso_iniciado","o":"builder","id":"2.2","texto":"Corrige `docs/guide.md` con reglas reales de las tres herramientas, fuentes y límites, sin acceso a ajustes personales"}
+{"t":"2026-12-12T02:54:21.761Z","seg":2,"tipo":"casilla_marcada","o":"builder","id":"2.1","texto":"Crea `tests/permissions-contract/guide.test.mjs` para A3, contrastando la guía con las reglas generadas y verificando que no prometa permisos amplios"}
+{"t":"2026-12-12T02:54:21.765Z","seg":2,"tipo":"casilla_marcada","o":"builder","id":"2.2","texto":"Corrige `docs/guide.md` con reglas reales de las tres herramientas, fuentes y límites, sin acceso a ajustes personales"}
