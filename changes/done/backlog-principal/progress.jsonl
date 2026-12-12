@@ -1,0 +1,9 @@
+{"t":"2026-12-12T14:48:02.333Z","seg":1,"tipo":"paso_iniciado","o":"builder","id":"1.1","texto":"Actualizar la regresión existente para exigir A1 sin eliminar sus salvaguardas; antes de modificar la referencia, ejecutar `node --test tests/planner-validatio…"}
+{"t":"2026-12-12T14:48:37.471Z","seg":1,"tipo":"casilla_marcada","o":"builder","id":"1.1","texto":"Actualizar la regresión existente para exigir A1 sin eliminar sus salvaguardas; antes de modificar la referencia, ejecutar `node --test tests/planner-validatio…"}
+{"t":"2026-12-12T14:48:39.235Z","seg":1,"tipo":"paso_iniciado","o":"builder","id":"1.2","texto":"Alinear la referencia de planificación con A1; conservar explícitamente los contratos"}
+{"t":"2026-12-12T14:49:44.410Z","seg":1,"tipo":"casilla_marcada","o":"builder","id":"1.2","texto":"Alinear la referencia de planificación con A1; conservar explícitamente los contratos"}
+{"t":"2026-12-12T14:56:32.791Z","seg":1,"tipo":"bloqueo","o":"builder","texto":"Verification falla dos veces en paso 23 por AGENTS.md de 6250 bytes (límite 6144), fuera de Scope"}
+{"t":"2026-12-12T15:00:20.635Z","seg":1,"tipo":"paso_iniciado","o":"builder","id":"1.3","texto":"Reducir `./AGENTS.md` a ≤6144 bytes, sin perder información ni debilitar reglas; el exceso ya existía en `main`"}
+{"t":"2026-12-12T15:02:31.778Z","seg":1,"tipo":"casilla_marcada","o":"builder","id":"1.3","texto":"Reducir `./AGENTS.md` a ≤6144 bytes, sin perder información ni debilitar reglas; el exceso ya existía en `main`"}
+{"t":"2026-12-12T15:12:44.787Z","seg":1,"tipo":"paso_iniciado","o":"builder","id":"1.3","texto":"Reducir `./AGENTS.md` a ≤6144 bytes sin perder información; preservar expresamente «una revisión final» y «`./verify` una vez»"}
+{"t":"2026-12-12T15:20:07.432Z","seg":1,"tipo":"casilla_marcada","o":"builder","id":"1.3","texto":"Reducir `./AGENTS.md` a ≤6144 bytes sin perder información; preservar expresamente «una revisión final» y «`./verify` una vez»"}
