@@ -1,0 +1,5 @@
+{"t":"2026-12-12T19:30:52.978Z","seg":1,"tipo":"bloqueo","o":"builder","texto":"Falla antes no cumple: el test declarado como fallo previo pasó y no hay evidencia previa del fallo en Notes; se pausa antes de editar."}
+{"t":"2026-12-12T19:32:24.976Z","seg":1,"tipo":"paso_iniciado","o":"builder","id":"1.1","texto":"Añadir regresión A1 sin debilitar las existentes; después de añadirla y antes de editar la referencia, check: `node --test tests/planner-validation/backlog.tes…"}
+{"t":"2026-12-12T19:32:50.760Z","seg":1,"tipo":"casilla_marcada","o":"builder","id":"1.1","texto":"Añadir regresión A1 sin debilitar las existentes; después de añadirla y antes de editar la referencia, check: `node --test tests/planner-validation/backlog.tes…"}
+{"t":"2026-12-12T19:32:50.788Z","seg":1,"tipo":"paso_iniciado","o":"builder","id":"1.2","texto":"Actualizar la referencia para A1; check: `node --test tests/planner-validation/backlog.test.mjs`; expect exit 0"}
+{"t":"2026-12-12T19:33:20.924Z","seg":1,"tipo":"casilla_marcada","o":"builder","id":"1.2","texto":"Actualizar la referencia para A1; check: `node --test tests/planner-validation/backlog.test.mjs`; expect exit 0"}
