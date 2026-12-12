@@ -39,9 +39,9 @@ Entrega 1 (scripts): invocados por su ruta completa desde otro proyecto, tambié
 |------|-------|--------|-------|
 | 1 | reproducción | done | inventario.md |
 | 2 | scripts: A3, A4 | done | tramo-2.md, tramo-3.md |
-| 2 | instrucciones con `<kit-root>`, aviso de kit-nota (D-03) | pending | entrega 2 |
-| 3 | prueba de invocaciones sin raíz | pending | entrega 2 |
-| 4 | control con ruta completa, incluidos negativos | pending | entrega 2 |
+| 2 | instrucciones con `<kit-root>`, aviso de kit-nota (D-03) | dropped | decisión de la persona: archivar sin segunda entrega |
+| 3 | prueba de invocaciones sin raíz | dropped | decisión de la persona: archivar sin segunda entrega |
+| 4 | control con ruta completa, incluidos negativos | dropped | decisión de la persona: archivar sin segunda entrega |
 | 5 | comparación | done | inventario.md y D-01 |
 | 6 | A1, A2 | done | tramo-1.md |
 
@@ -88,6 +88,8 @@ Entrega 1, terminada y aprobada:
 - Cierre de tramo 3: `./verify --cambios` exit 0, «VERIFY OK».
 
 ## Notes
+
+- Archivo autorizado por la persona: los tres pendientes de la entrega 2 se descartan de este plan sin afirmar que estén implementados. Se conserva el estado histórico `in progress`.
 
 - Tramo 1 (A1, A2): guarda por `realpath` en `scripts/kit-verificado.mjs`, `scripts/kit-termino-codex.mjs` y `runtime/kit-doctor.mjs`; `faltantesDelComando` lee las rutas entre comillas enteras. Diseño de A2: la instalación de referencia se construye desde la copia, así que el caso ROTO reescribe la ruta del hook a una carpeta inexistente en vez de borrar el script.
 - Tramo 2 (A3): `runtime/kit-run.mjs` y `runtime/kit-escalera.mjs` toman `process.cwd()` por defecto; `docs/kit-run.md` y paso 28 de `tools/verify/areas.json` actualizados. Corrección de expectativa en `tests/kit/raiz-proyecto.test.mjs`: sin plan, `kit-escalera` sale con 2 (contrato de A3), no con 1.
