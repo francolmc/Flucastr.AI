@@ -4,7 +4,7 @@ Queremos entregar y probar resultados pequeños con menos vueltas, documentos y 
 
 Prioridad MoSCoW para una primera etapa: entregar y evaluar una historia pequeña con menos vueltas. **Must**: necesario para probarla; **Should**: importante después de esa primera prueba. La clasificación no obliga a resolver cada tema completo de una vez.
 
-Próximo código: B11
+Próximo código: B14
 
 1. [ ] B01 — **Must — Ordenar el backlog y los documentos.** Definir dónde vive cada cosa y para qué sirve: backlog principal, posibles épicas e historias, planes y documentos de apoyo. Mantenerlos breves, vivos y fáciles de depurar; no crear archivos o ceremonias por defecto. Acordar cómo priorizar, actualizar o retirar pendientes sin perder información importante.
    - [ ] B01.1 — Revisar la instalación y la prueba real del comportamiento de backlog del planner, pendientes de decisión tras `changes/done/backlog-principal/`.
@@ -33,7 +33,24 @@ Próximo código: B11
    - [x] B05.3 — Revisar el tamaño y detalle de planes, pasos y tramos. Evidencia: `changes/done/plan-sin-duplicacion/plan.md`; el efecto en una sesión real aún no se midió.
    - [ ] B05.4 — Limitar la documentación solicitada al planner, sin cambiar las instrucciones internas del builder.
 6. [ ] B06 — **Must — Evitar que una historia crezca sin control.** Si el planner o el builder encuentran algo nuevo, distinguir lo imprescindible para terminar lo acordado de una mejora separable o un cambio de resultado. Proponer los pendientes separables para este backlog y priorizarlos después; acordar los cambios de resultado antes de incorporarlos.
+   - [ ] B06.1 — Acotar cada elemento o subelemento antes de empezarlo: resultado, límites y condición concreta de cierre; coordinar con B01.7.
+   - [ ] B06.2 — Corregir dentro del alcance lo necesario y proporcionado para dejar bien cerrada la tarea; registrar mejoras independientes sin bloquear el cierre por ellas.
+   - [ ] B06.3 — Cuando una corrección resulte demasiado grande, delimitarla como nueva tarea del backlog y acordar el orden de cierre; evitar ramas dependientes que mantengan abierta innecesariamente la tarea de origen.
+   - [ ] B06.4 — Elegir la verificación proporcional al cambio y distinguir fallos preexistentes de los introducidos, especialmente en actualizaciones solo documentales; coordinar con B08.
+   - [ ] B06.5 — Si falla una verificación exigida o no se cumple la aceptación, informar la evidencia y no declarar el plan completado con pruebas en rojo; acordar cómo resolver o separar el problema sin debilitar garantías ni ocultar pendientes.
 7. [ ] B07 — **Should — Mantener `verify` por capacidades principales.** Revisar cómo agrupar las comprobaciones por módulos o recorridos importantes y actualizarlas cuando el proyecto cambie, incluido retirar las que correspondan a un módulo eliminado. Evitar convertir cada desarrollo en un control permanente duplicado. Revisar si el selector y sus globs cubren las dependencias necesarias, sin asumir que deban cambiar. No quitar ni debilitar pruebas solo para obtener verde; justificar y comprobar los cambios de cobertura.
 8. [ ] B08 — **Must — Usar comprobaciones proporcionales.** Elegir una línea base y pruebas focalizadas durante el trabajo; mantener la verificación final que corresponda. Distinguir una prueba rápida de aceptación completa y respetar los niveles y huellas de evidencia vigentes.
 9. [ ] B09 — **Must — Comprobar si realmente mejoramos.** Probar el método en trabajos reales y observar entregas verificables, vueltas, esperas, documentos y costo de contexto. Comparar con cuidado: una sola corrida o una prueba estática no demuestra por sí sola una mejora general.
 10. [ ] B10 — **Should — Definir planes sobre ramas con trabajo previo.** Al preparar un plan, identificar los cambios ya presentes y elegir una base de comparación, alcance y tipo coherentes, sin confundir trabajo anterior con archivos de la nueva historia ni ocultar dependencias. Comprobar que las herramientas acepten esa definición antes de lanzar al builder; acordar el orden de cierre de planes relacionados antes de pedir un PR.
+11. [ ] B11 — **Should — Entorno integrado para probar la plataforma.** Definir cómo el planner evalúa y propone un entorno estable y reproducible para validar plataformas, especialmente workspaces con varios repositorios y servicios; no es un despliegue en producción.
+   - [ ] B11.1 — Identificar repositorios, servicios y dependencias necesarios para probar, como base de datos, API y frontend.
+   - [ ] B11.2 — Evaluar con evidencia la estabilidad y reproducibilidad del sistema existente; distinguir fallos del entorno de fallos del producto.
+   - [ ] B11.3 — Comparar alternativas y proponer Docker Compose cuando sea adecuado, sin imponerlo; explicar requisitos, costos y riesgos frente a reutilizar o mejorar lo existente.
+   - [ ] B11.4 — Acordar con la persona cómo levantar, comprobar y detener el entorno, sin tocar datos reales ni producción por defecto.
+   - [ ] B11.5 — Definir una verificación integrada del recorrido relevante entre servicios e indicar qué queda sin comprobar.
+12. [ ] B12 — **Must — Detectar y detener el enfrascamiento.** Evitar iteraciones prolongadas sin avance productivo, incluso cuando atraviesan varios planes o ramas; revisar el caso de Don Financio sin atribuirle una causa no demostrada.
+   - [ ] B12.1 — Identificar señales de repetición o falta de progreso, tiempo y recursos consumidos y límites proporcionales sin reiniciarlos artificialmente al cambiar de plan.
+   - [ ] B12.2 — Conservar evidencia de intentos, cambios y comprobaciones; distinguir problemas de entorno, pruebas, código o modelo antes de atribuir una causa.
+   - [ ] B12.3 — Definir cuándo cambiar de estrategia, dividir o pausar, y cómo informar a la persona un siguiente paso concreto sin ocultar aceptación pendiente.
+   - [ ] B12.4 — Evaluar con evidencia el caso del workspace Don Financio y probar que el método evita prolongar el atasco, sin intervenir en su trabajo activo.
+13. [ ] B13 — **Should — Evaluar `verify` de forma independiente.** Revisar costo, estabilidad, utilidad y diagnóstico de la verificación sin asumir que explica el atasco de Don Financio; coordinar con B07 y B08 y no debilitar cobertura para obtener verde.
