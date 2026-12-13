@@ -13,7 +13,7 @@ Próximo código: B11
    - [x] B01.4 — Definir cómo retirar del backlog un tema y sus subelementos cuando todos estén completos y verificados, conservando la trazabilidad y la evidencia. Evidencia: `changes/done/formato-backlog/plan.md`; prueba real pendiente en B01.1.
    - [ ] B01.5 — Precisar el formato común de todos los `TODO.md`: secciones, estados, códigos estables y presentación de prioridades, conservando las tareas y prioridades propias de cada proyecto.
    - [ ] B01.6 — Precisar las reglas MoSCoW: significado de cada categoría, asignación y revisión de prioridades y resolución de cambios de prioridad.
-   - [ ] B01.7 — Precisar las reglas de subelementos: cuándo descomponer, cómo numerar, información y estado de cada uno, herencia o prioridad propia y registro de dependencias.
+   - [x] B01.7 — Precisar las reglas de subelementos: cuándo descomponer, cómo numerar, información y estado de cada uno, herencia o prioridad propia y registro de dependencias. Evidencia: `changes/done/reglas-subelementos/plan.md`; prueba en sesión real pendiente.
    - [ ] B01.8 — Precisar el cierre y la limpieza de temas y subelementos: condiciones para completarlos o retirarlos, tratamiento de pendientes y conservación de evidencia y trazabilidad; coordinar con B01.4.
    - [ ] B01.9 — Definir cómo conocen y aplican los agentes el formato y las reglas comunes en proyectos nuevos y existentes, sin perder contenido al adaptar un backlog; coordinar con B01.1 y B01.2.
 2. [ ] B02 — **Must — Elegir trabajo pequeño que se pueda probar.** Tomar una historia priorizada, acordar un resultado útil, sus límites y cómo comprobarlo. Si necesita dividirse, conservar visible lo que falta; no fragmentar artificialmente para saltarse controles. Una iteración o sprint es opcional.
