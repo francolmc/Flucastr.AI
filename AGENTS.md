@@ -5,6 +5,7 @@ Kit de agentes/skills para Claude Code, Pi y Codex. **Versión 2 en `main`**; ba
 ## Cómo funciona (v2)
 
 - Puerta 0 (`planner.md`). Tras Gate 1 el planner resuelve bloqueos y pregunta solo por daño (`core/references/planner/atascos.md`). Solo la persona decide descartar solicitudes; el planner registra su pedido y motivo explícitos en Coverage.
+- Backlog: el planner concilia cada parte con evidencia y conserva pendientes; la limpieza conjunta requiere verificación y autorización (`core/references/planner/planning.md`).
 
 Detalle: `docs/como-funciona.md` (pertinente; builder, A#, término, subprocesos y evaluaciones: «Detalle operativo»).
 
