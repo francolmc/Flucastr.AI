@@ -1,5 +1,5 @@
 ---
-status: approved
+status: done
 format: 2
 cobertura: 1
 tramo-listo: 1
@@ -24,7 +24,7 @@ B05.1 — Reunir la información mínima que el planner debe hacer accesible al 
 ## Coverage
 | item | scope | status | where |
 |------|-------|--------|-------|
-| 1 | A1: información mínima accesible y garantías conservadas | in segment | segment 1 |
+| 1 | A1: información mínima accesible y garantías conservadas | done | segment 1 |
 
 ## Exploration
 La persona confirmó un único repositorio y D-01. `TODO.md` B05.1 sigue pendiente; B05.3 ya admite referencias precisas. La plantilla `core/skills/plan-change/references/template.md` enumera campos y `core/skills/plan-change/references/rules.md` contiene el test de ejecutabilidad, pero no reúne explícitamente las categorías acordadas. `core/skills/plan-change/SKILL.md` remite a rules antes de escribir; su límite es 6144 bytes y mide 6117. Las plantillas idénticas miden 3066 de 3072 bytes. La prueba focalizada `node --test tests/planner-validation/handoff-documents.test.mjs tests/planner-validation/plan-sin-duplicacion.test.mjs tests/context-size/sizes.test.mjs` pasó 16/16; no se corrió `./verify` en exploración. Las pruebas estáticas no demuestran una sesión real.
@@ -62,4 +62,12 @@ Segment verification: `node --test tests/planner-validation/contexto-minimo-buil
 
 ## Evidence
 
+- 1.1: La prueba nueva falló antes de editar la guía, con 0/2 passing (faltaba la información mínima y el criterio de referencias).
+- 1.2: `node --test tests/planner-validation/contexto-minimo-builder.test.mjs` pasó, 2/2.
+- 1.3: El conjunto de consumidores y contratos pasó, 21 tests; `node tests/builder-contract.mjs` terminó con `ok`.
+- Verificación del tramo: conjunto declarado pasó, 23 tests; `node tests/builder-contract.mjs` pasó; `./verify` terminó con `VERIFY OK` (40 pasos).
+
 ## Notes
+- Revisión final: APPROVED. A1 cumple D-01; alcance y garantías conservados. Aceptación válida: Fingerprint `b33399dea183`.
+- Hallazgo menor: la regresión comprueba texto estáticamente; no demuestra el comportamiento en una sesión real.
+- Cierre: `TODO.md` actualizado con autorización; `./verify` pasó con Fingerprint `1e412d3b2abf` (4 pasos ejecutados, 36 reutilizados). Se revirtió un añadido a `AGENTS.md` que superaba su límite; comprobación de tamaño posterior 9/9.

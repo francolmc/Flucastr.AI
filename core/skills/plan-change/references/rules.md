@@ -31,6 +31,17 @@ With `format: 2`, these rules stay mandatory; the automatic review only enforces
 14. **Experience.** If a plan touches a screen, route, or UI flow, load the `design-experience` skill before planning and get its sketch in `changes/<name>/pantallas.md` approved. Link `pantallas.md` under *Scope* and add experience criteria to affected story acceptance: the task is completable in N steps, uses no prohibited terms from `docs/experiencia.md`, and a 390 px screenshot has no horizontal overflow. Present the sketch in your gate 1 response, not just its path. This rule does not apply if no screens are touched.
 
 
+## Minimum information for the builder
+
+For each story, make the handoff sufficient to implement and verify without guessing. Ensure the plan makes available:
+
+- The intended result, the allowed paths and scope, and explicit exclusions.
+- Applicable context and prerequisites that the builder can access, including precise paths or references when the detail is already recorded elsewhere in the same plan.
+- Internal and external dependencies, their reasons, and applicable contracts to preserve.
+- Observable acceptance criteria and checks with expected results.
+
+A precise reference to applicable information already in the plan is enough; do not duplicate it or require new fields solely to repeat it. References must identify the information unambiguously. Do not rely on inaccessible material or leave applicability implicit. Keep the human review of sufficiency, paths, dependencies, and executability; this guidance supplements rather than replaces the existing rules and template requirements.
+
 ## Before Requesting Approval
 
 Apply the executability test (rule 7) and record the executor. Reread the plan as if you were a builder without context: what would you have to guess? Fix it. Check every story's links among WHEN/THEN, A#, TODO, file, and check; every criterion must be covered by a step and verification, and dependencies must be ordered. For each story, confirm it documents its real dependencies, including external dependencies beyond the segments and their reasons, contracts to preserve, paths likely to change, and a concrete example of the expected result. If a test uses a path, confirm it says whether the path may move or be archived and which test must be updated. Any of these fields may say “Not applicable”. Confirm each story lists at most three product files and there are no orphan A# criteria or contradictions. Then stop and tell the user the plan path. After the user says yes, set `status: approved`.
