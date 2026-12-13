@@ -7,7 +7,7 @@ Prioridad MoSCoW para una primera etapa: entregar y evaluar una historia pequeñ
 Próximo código: B14
 
 1. [ ] B01 — **Must — Ordenar el backlog y los documentos.** Definir dónde vive cada cosa y para qué sirve: backlog principal, posibles épicas e historias, planes y documentos de apoyo. Mantenerlos breves, vivos y fáciles de depurar; no crear archivos o ceremonias por defecto. Acordar cómo priorizar, actualizar o retirar pendientes sin perder información importante.
-   - [ ] B01.1 — Revisar la instalación y la prueba real del comportamiento de backlog del planner, pendientes de decisión tras `changes/done/backlog-principal/`.
+   - [ ] B01.1 — Revisar la instalación y la prueba real del comportamiento de backlog del planner, pendientes de decisión tras `changes/done/backlog-principal/`. Evidencia parcial en Don Financio: `doctor` informó Pi sano y cinco faltantes en Claude Code/Codex; una sesión real en Pi identificó el backlog y explicó una adaptación autorizada sin pérdida. Pendiente reparar y comprobar las otras herramientas y validar una adaptación real.
    - [x] B01.2 — Definir un formato común de `TODO.md` para todos los proyectos y cómo lo conoce el planner; evaluar si conviene una referencia compartida o una skill. Evidencia: `changes/done/formato-backlog/plan.md`; prueba real pendiente en B01.1.
    - [x] B01.3 — Evaluar códigos estables para temas y subelementos, y su vínculo con los planes además del nombre. Evidencia: `changes/done/formato-backlog/plan.md`; prueba real pendiente en B01.1.
    - [x] B01.4 — Definir cómo retirar del backlog un tema y sus subelementos cuando todos estén completos y verificados, conservando la trazabilidad y la evidencia. Evidencia: `changes/done/formato-backlog/plan.md`; prueba real pendiente en B01.1.
