@@ -28,7 +28,7 @@ Próximo código: B11
    - [x] B03.4 — Consultar memoria y decisiones relevantes, contrastándolas con la realidad sin releerlo todo. Evidencia: `core/references/planner/planning.md` y `tests/planner-validation/exploration.test.mjs`, `tests/planner-validation/project-purpose.test.mjs`; pruebas estáticas, sin evaluación en sesión real.
 4. [ ] B04 — **Should — Preguntar lo necesario, sin repetir vueltas.** Revisar cuándo reutilizar decisiones ya confirmadas, cuándo preguntar por repositorio o workspace y cómo tratar fallos previos. Mantener las consultas necesarias para decisiones de producto, seguridad y otras acciones sensibles.
 5. [ ] B05 — **Must — Preparar un plan breve y claro para el builder.** Darle solo el contexto, alcance, criterios y comprobaciones que necesita para ejecutar la historia sin ambigüedades. Revisar el tamaño y detalle de planes, pasos y tramos, y limitar la documentación que el planner le solicita; no cambiar por ahora las instrucciones internas del builder.
-   - [ ] B05.1 — Definir qué información mínima necesita el builder.
+   - [x] B05.1 — Definir qué información mínima necesita el builder. Evidencia: `changes/done/contexto-minimo-builder/plan.md`; prueba en sesión real pendiente.
    - [ ] B05.2 — Mantener claros el alcance, los criterios y las comprobaciones.
    - [x] B05.3 — Revisar el tamaño y detalle de planes, pasos y tramos. Evidencia: `changes/done/plan-sin-duplicacion/plan.md`; el efecto en una sesión real aún no se midió.
    - [ ] B05.4 — Limitar la documentación solicitada al planner, sin cambiar las instrucciones internas del builder.
