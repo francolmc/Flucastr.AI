@@ -1,0 +1,1 @@
+PAUSED: plan=changes/plan-sin-duplicacion/plan.md; segment=1; motivo=verify; hecho=1/1; siguiente=restaurar información eliminada de ambas plantillas sin perder el criterio A1; no_intentado=las plantillas omiten la regla de base predeterminada, restricciones del ejecutor planner y el requisito de una línea por clase de Scope ampliable; incumple conservar información y garantías.

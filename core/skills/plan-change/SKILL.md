@@ -5,7 +5,7 @@ description: "Plan `changes/<name>/plan.md`; linked active segments; tickets via
 
 # Plan a Change
 
-Normal handoff: plan. Include linked active `tramo-N.md` (see `references/segments.md` and the builder's `execute-plan` rules). Tickets replace plans only via `kit run`; the harness, not tickets, guarantees approval, Verification, and status (see `references/ticket.md`, `docs/kit-run.md`). Explore with evidence; never cite unseen files. Ask behavior questions, evaluate, validate, then write stories. One plan covers a cross-layer flow.
+Normal handoff: plan. Include linked active `tramo-N.md` (`references/segments.md`; builder `execute-plan` rules). Tickets replace plans only via `kit run`; the harness, not tickets, guarantees approval, Verification, and status (`references/ticket.md`, `docs/kit-run.md`). Explore with evidence; never cite unseen files. Ask behavior questions; evaluate and validate before stories. One plan per cross-layer flow.
 
 ## Template
 
@@ -37,7 +37,7 @@ type: code   # docs: only documents
 ## Steps
 ```
 
-New plans use `format: 2`, the short template in `references/template.md`: only Goal, Scope, Verification, and Steps are required; each segment needs Files, A# with a command, TODO, and Segment verification. Otherwise every heading and field is required.
+`format: 2` uses `references/template.md`: Goal, Scope, Verification, Steps; each segment needs Files, A# check, TODO, Segment verification. Else all fields required. Refer precisely to applicable information already in this plan; keep detail; reject vague, missing, inaccessible references. Human-review sufficiency.
 For code plans, `## Exploration` inventories `Superficie:` as `Cambia`, `Puede cambiar`, and `No tocar`. Trace product paths to importers, tests, wrappers, docs, verification scripts, and byte caps. Classify evidenced paths; state exclusions, not time limits. In `## Scope`, optional `Scope ampliable para <clase>:` lines list user-approved backticked paths or globs; classes: `pruebas`, `inventarios`, `envoltorios`, `documentación`, `registros del cambio`.
 
 Under `## Steps`, each story is a `### Segment N — Story: <outcome>`, dependencies first. See example in `references/story-example.md`.
@@ -56,7 +56,7 @@ End the file with these sections, written by the builder:
 ## Notes
 ```
 
-Also write `changes/<name>/decisions.md` and `notes.md` (`references/records.md`). The plan cites decisions by ID and never restates them.
+Also write `changes/<name>/decisions.md` and `notes.md` (`references/records.md`); cite decision IDs, never restate them.
 
 ## Segment rules
 
@@ -67,7 +67,7 @@ Also write `changes/<name>/decisions.md` and `notes.md` (`references/records.md`
 
 ## Short Plans by Default
 
-- At most 8 KB and 3 segments per plan; `review-plan` enforces both. Beyond that, the rest stays `pending` in the same plan (`core/skills/plan-change/references/cobertura.md`). A line `Excepción de tamaño: <reason>` with a non-empty reason raises the cap to 12 KB.
+- Max 8 KB and 3 segments; `review-plan` enforces both. Excess stays `pending` in the same plan (`core/skills/plan-change/references/cobertura.md`). `Excepción de tamaño: <reason>` with a reason raises the cap to 12 KB.
 - Two changes in one request: ask the user their order before writing.
 - Verify only what you touch and its direct dependents: for each A#, the happy path and that criterion's edges.
 - Explore until scope, each tramo, and each task are clear: fill each tramo's `Context`, `Edge cases`, `Contracts to keep`, `Concrete example of the expected result`, and `Do not touch`, and leave `Open questions:` empty. With `tramo-listo: 1`, `review-plan` checks this. Ask behavior questions before approval, never inside the plan; deliver complete tramos only.
