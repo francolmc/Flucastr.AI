@@ -1,0 +1,14 @@
+{"t":"2026-12-13T19:39:40.249Z","seg":1,"tipo":"paso_iniciado","o":"builder","id":"1.1","texto":"Crear regresión de A1"}
+{"t":"2026-12-13T19:40:37.456Z","seg":1,"tipo":"paso_iniciado","o":"builder","id":"1.2","texto":"Precisar acceso en el planner sin exceder el límite"}
+{"t":"2026-12-13T19:41:43.937Z","seg":1,"tipo":"casilla_marcada","o":"builder","id":"1.2","texto":"Precisar acceso en el planner sin exceder el límite"}
+{"t":"2026-12-13T19:41:43.964Z","seg":1,"tipo":"paso_iniciado","o":"builder","id":"1.3","texto":"Precisar aplicación y traspaso en la referencia"}
+{"t":"2026-12-13T19:41:54.866Z","seg":1,"tipo":"casilla_marcada","o":"builder","id":"1.1","texto":"Crear regresión de A1"}
+{"t":"2026-12-13T19:41:54.895Z","seg":1,"tipo":"casilla_marcada","o":"builder","id":"1.3","texto":"Precisar aplicación y traspaso en la referencia"}
+{"t":"2026-12-13T19:41:54.925Z","seg":1,"tipo":"paso_iniciado","o":"builder","id":"1.4","texto":"Comprobar regresiones existentes"}
+{"t":"2026-12-13T19:42:11.498Z","seg":1,"tipo":"casilla_marcada","o":"builder","id":"1.4","texto":"Comprobar regresiones existentes"}
+{"t":"2026-12-13T19:55:56.131Z","seg":1,"tipo":"paso_iniciado","o":"builder","id":"1.2","texto":"Precisar acceso en el planner sin exceder el límite"}
+{"t":"2026-12-13T19:55:56.160Z","seg":1,"tipo":"paso_iniciado","o":"builder","id":"1.3","texto":"Precisar aplicación y traspaso en la referencia"}
+{"t":"2026-12-13T19:57:04.502Z","seg":1,"tipo":"casilla_marcada","o":"builder","id":"1.2","texto":"Precisar acceso en el planner sin exceder el límite"}
+{"t":"2026-12-13T19:57:04.528Z","seg":1,"tipo":"casilla_marcada","o":"builder","id":"1.3","texto":"Precisar aplicación y traspaso en la referencia"}
+{"t":"2026-12-13T19:57:04.556Z","seg":1,"tipo":"paso_iniciado","o":"builder","id":"1.4","texto":"Comprobar regresiones existentes"}
+{"t":"2026-12-13T20:01:14.068Z","seg":1,"tipo":"casilla_marcada","o":"builder","id":"1.4","texto":"Comprobar regresiones existentes"}
