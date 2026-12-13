@@ -1,0 +1,13 @@
+{"t":"2026-12-13T17:37:47.117Z","seg":1,"tipo":"paso_iniciado","o":"builder","id":"1.1","texto":"Crear regresión de A1"}
+{"t":"2026-12-13T17:38:29.234Z","seg":1,"tipo":"casilla_marcada","o":"builder","id":"1.1","texto":"Crear regresión de A1"}
+{"t":"2026-12-13T17:38:29.264Z","seg":1,"tipo":"paso_iniciado","o":"builder","id":"1.2","texto":"Precisar el mínimo y las secciones opcionales sin debilitar garantías"}
+{"t":"2026-12-13T17:39:09.049Z","seg":1,"tipo":"casilla_marcada","o":"builder","id":"1.2","texto":"Precisar el mínimo y las secciones opcionales sin debilitar garantías"}
+{"t":"2026-12-13T17:39:09.078Z","seg":1,"tipo":"paso_iniciado","o":"builder","id":"1.3","texto":"Comprobar regresiones existentes"}
+{"t":"2026-12-13T17:39:40.193Z","seg":1,"tipo":"casilla_marcada","o":"builder","id":"1.3","texto":"Comprobar regresiones existentes"}
+{"t":"2026-12-13T17:47:40.839Z","seg":1,"tipo":"bloqueo","o":"builder","texto":"TEST_FAIL: ./verify --cambios y ./verify fallan en paso 23 por AGENTS.md 6316 B > 6144 B; presente también en main y fuera del Scope."}
+{"t":"2026-12-13T18:24:02.474Z","seg":1,"tipo":"paso_iniciado","o":"builder","id":"1.1","texto":"Crear regresión de A1"}
+{"t":"2026-12-13T18:24:02.504Z","seg":1,"tipo":"paso_iniciado","o":"builder","id":"1.2","texto":"Precisar el mínimo y las secciones opcionales sin debilitar garantías"}
+{"t":"2026-12-13T18:24:02.534Z","seg":1,"tipo":"paso_iniciado","o":"builder","id":"1.3","texto":"Comprobar regresiones existentes"}
+{"t":"2026-12-13T18:30:29.059Z","seg":1,"tipo":"casilla_marcada","o":"builder","id":"1.1","texto":"Crear regresión de A1"}
+{"t":"2026-12-13T18:30:29.085Z","seg":1,"tipo":"casilla_marcada","o":"builder","id":"1.2","texto":"Precisar el mínimo y las secciones opcionales sin debilitar garantías"}
+{"t":"2026-12-13T18:30:29.112Z","seg":1,"tipo":"casilla_marcada","o":"builder","id":"1.3","texto":"Comprobar regresiones existentes"}
