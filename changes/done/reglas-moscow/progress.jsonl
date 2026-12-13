@@ -1,0 +1,4 @@
+{"t":"2026-12-13T18:50:47.953Z","seg":1,"tipo":"paso_iniciado","o":"builder","id":"1.1","texto":"Crear regresión de A1"}
+{"t":"2026-12-13T18:51:52.148Z","seg":1,"tipo":"casilla_marcada","o":"builder","id":"1.1","texto":"Crear regresión de A1"}
+{"t":"2026-12-13T18:51:52.183Z","seg":1,"tipo":"casilla_marcada","o":"builder","id":"1.2","texto":"Precisar MoSCoW opcional y la revisión acordada"}
+{"t":"2026-12-13T18:52:03.855Z","seg":1,"tipo":"casilla_marcada","o":"builder","id":"1.3","texto":"Comprobar regresiones existentes"}
