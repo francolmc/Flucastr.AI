@@ -1,0 +1,1 @@
+{"ticket":"changes/plan-sin-duplicacion/plan.md","status":"blocked","reason":"TEST_FAIL","note":"Steps 1.1–1.3 and segment verification passed. ./verify --cambios failed twice on a builder-contract phrase shortened in SKILL.md. Restore required wording within the 6144-byte cap; declared Verification was not run."}
