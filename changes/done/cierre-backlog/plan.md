@@ -1,5 +1,5 @@
 ---
-status: approved
+status: done
 format: 2
 cobertura: 1
 tramo-listo: 1
@@ -24,7 +24,7 @@ B01.8 — Precisar para el planner el cierre y la limpieza de temas y subelement
 ## Coverage
 | item | scope | status | where |
 |------|-------|--------|-------|
-| 1 | A1: cierre, pendientes y limpieza trazable | in segment | segment 1 |
+| 1 | A1: cierre, pendientes y limpieza trazable | done | segment 1 |
 
 ## Exploration
 La persona confirmó un solo repositorio y D-01. `TODO.md` es el backlog principal; B01.8 está pendiente y B01.4 consta completado en `changes/done/formato-backlog/plan.md`. `core/references/planner/planning.md` ya exige evidencia, autorización, conservación de códigos y retiro conjunto solo después de completar y verificar todo; las pruebas de `tests/planner-validation/backlog.test.mjs` lo protegen. Precisar la distinción entre partes completas, pendientes e inciertas al conciliar, sin convertir casillas en evidencia. Línea base: `node --test tests/planner-validation/backlog.test.mjs tests/planner-validation/reglas-subelementos.test.mjs` pasó 15/15; son pruebas estáticas, no una sesión real. `./verify` no ejecutado en exploración. `TODO.md` tiene cambios previos sin commit; `changes/kit-run/handoff.md` y `state.json` están sin seguimiento: conservarlos.
@@ -61,5 +61,10 @@ TODO:
 Segment verification: `node --test tests/planner-validation/cierre-backlog.test.mjs tests/planner-validation/backlog.test.mjs tests/planner-validation/reglas-subelementos.test.mjs tests/planner-validation/exploration.test.mjs tests/planner-validation/project-purpose.test.mjs` — level 1; exit 0; covers A1.
 
 ## Evidence
+- Regresión nueva: antes de modificar la guía, `node --test tests/planner-validation/cierre-backlog.test.mjs` falló como se esperaba (dos requisitos nuevos ausentes); después pasó 3/3.
+- Regresiones existentes: `node --test tests/planner-validation/backlog.test.mjs tests/planner-validation/reglas-subelementos.test.mjs tests/planner-validation/exploration.test.mjs tests/planner-validation/project-purpose.test.mjs` pasó 21/21.
+- Verificación durante construcción: `./verify --cambios` — VERIFY OK.
+- Verificación final del segmento: `node --test tests/planner-validation/cierre-backlog.test.mjs tests/planner-validation/backlog.test.mjs tests/planner-validation/reglas-subelementos.test.mjs tests/planner-validation/exploration.test.mjs tests/planner-validation/project-purpose.test.mjs && ./verify` — 24/24 pruebas, VERIFY OK (40 pasos). `kit-verificado.mjs estado --nivel aceptacion`: Fingerprint: 6468f854625e.
 
 ## Notes
+- Revisión APPROVED: A1 cumple D-01; cambios dentro del alcance, sin pruebas existentes modificadas. Las pruebas son estáticas, no una sesión real. Redundancia menor en la frase de retirada y autorización: preserva comprobaciones literales existentes; no bloquea.
