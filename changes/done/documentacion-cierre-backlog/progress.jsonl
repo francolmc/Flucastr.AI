@@ -1,0 +1,6 @@
+{"t":"2026-12-13T21:58:08.486Z","seg":1,"tipo":"paso_iniciado","o":"builder","id":"1.1","texto":"Crear regresión de A1"}
+{"t":"2026-12-13T21:58:34.267Z","seg":1,"tipo":"casilla_marcada","o":"builder","id":"1.1","texto":"Crear regresión de A1"}
+{"t":"2026-12-13T21:58:34.367Z","seg":1,"tipo":"paso_iniciado","o":"builder","id":"1.2","texto":"Precisar revisión documental y salvaguardas en la guía"}
+{"t":"2026-12-13T21:59:24.979Z","seg":1,"tipo":"casilla_marcada","o":"builder","id":"1.2","texto":"Precisar revisión documental y salvaguardas en la guía"}
+{"t":"2026-12-13T21:59:25.008Z","seg":1,"tipo":"paso_iniciado","o":"builder","id":"1.3","texto":"Comprobar regresiones existentes"}
+{"t":"2026-12-13T21:59:36.396Z","seg":1,"tipo":"casilla_marcada","o":"builder","id":"1.3","texto":"Comprobar regresiones existentes"}
