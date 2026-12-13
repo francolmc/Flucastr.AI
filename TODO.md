@@ -4,7 +4,7 @@ Queremos entregar y probar resultados pequeños con menos vueltas, documentos y 
 
 Prioridad MoSCoW para una primera etapa: entregar y evaluar una historia pequeña con menos vueltas. **Must**: necesario para probarla; **Should**: importante después de esa primera prueba. La clasificación no obliga a resolver cada tema completo de una vez.
 
-Próximo código: B14
+Próximo código: B15
 
 1. [ ] B01 — **Must — Ordenar el backlog y los documentos.** Definir dónde vive cada cosa y para qué sirve: backlog principal, posibles épicas e historias, planes y documentos de apoyo. Mantenerlos breves, vivos y fáciles de depurar; no crear archivos o ceremonias por defecto. Acordar cómo priorizar, actualizar o retirar pendientes sin perder información importante.
    - [x] B01.1 — Revisar la instalación y la prueba real del comportamiento de backlog del planner, pendientes de decisión tras `changes/done/backlog-principal/`. Validado para Pi: `doctor` informó instalación sana en Don Financio; el planner identificó su backlog y, en un repositorio ficticio sin inicializar el kit, pidió autorización y adaptó un backlog preservando tareas, estados, prioridades, secciones y nota. Evidencia de esos casos, no de todos los flujos; Claude Code/Codex quedan en B01.10.
@@ -56,3 +56,4 @@ Próximo código: B14
    - [ ] B12.3 — Definir cuándo cambiar de estrategia, dividir o pausar, y cómo informar a la persona un siguiente paso concreto sin ocultar aceptación pendiente.
    - [ ] B12.4 — Evaluar con evidencia el caso del workspace Don Financio y probar que el método evita prolongar el atasco, sin intervenir en su trabajo activo.
 13. [ ] B13 — **Should — Evaluar `verify` de forma independiente.** Revisar costo, estabilidad, utilidad y diagnóstico de la verificación sin asumir que explica el atasco de Don Financio; coordinar con B07 y B08 y no debilitar cobertura para obtener verde.
+14. [ ] B14 — **Must — Evitar bloqueos repetidos por el lock previo.** Investigar y corregir por qué el planner en Pi pide reiteradamente guardar `.flucastr/lock.json` con `git stash` en Don Financio, bloqueando el trabajo. Reproducir y distinguir la causa sin asumirla; preservar el estado y los cambios de la persona, no ejecutar `stash` ni descartar cambios automáticamente, y comprobar que el flujo pueda avanzar sin solicitudes innecesarias. Coordinar con B12 sin intervenir en el trabajo activo.
