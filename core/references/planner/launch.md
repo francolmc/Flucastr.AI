@@ -8,7 +8,7 @@ It checks, in one pass: plan `approved`, the builder procedure, the plan seal, e
 
 ## Order of operations
 
-The builder refuses to start on a dirty base. Anything that leaves the tree dirty (staged removals, new files, edits outside `changes/<name>/`) must be resolved **before** the first launch, so decide it during Exploration, not after approval. Never ask the person to run a command that dirties the tree without saying so first and saying how it ends (commit it, or undo it with `git restore --staged -- <path>`). `git rm --cached` stages a deletion: the tree is dirty until the person commits it.
+The builder refuses to start on a dirty base. Anything that leaves the tree dirty (staged removals, new files, edits outside `changes/<name>/`) must be resolved **before** the first launch, so decide it during Exploration, not after approval. Exception: a sole regular `.flucastr/lock.json` with exact unprepared Git status `??` or ` M` is warned about and preserved; staging, deletion, type change, rename/copy or any neighboring change still blocks. Never ask the person to run a command that dirties the tree without saying so first and saying how it ends (commit it, or undo it with `git restore --staged -- <path>`). `git rm --cached` stages a deletion: the tree is dirty until the person commits it.
 
 ## A blocker is a solution, not a status
 
