@@ -1,10 +1,10 @@
 # Decision and progress records
 
-Each change keeps both files in `changes/<name>/`, next to `plan.md`. Fixed keys are in English; cell and bullet text use the conversation language.
+Each change keeps `notes.md` in `changes/<name>/`, next to `plan.md`; add `decisions.md` when decisions are cited by ID. Fixed keys are in English; cell and bullet text use the conversation language.
 
 ## decisions.md
 
-One row per resolved decision. This is the only place where its text lives; plans cite the ID.
+For decisions assigned IDs, use one row per resolved decision in `decisions.md`; the plan cites the ID instead of restating its text.
 
 ```markdown
 # Decisions — <name>
@@ -20,6 +20,8 @@ One row per resolved decision. This is the only place where its text lives; plan
 - One line per row, no empty cell; write a literal pipe as `\|`.
 - To change a decision, add a row and set the old one to `superseded by D-NN`. Never rewrite its text.
 - The planner writes rows and statuses. The builder only adds rows for minor in-scope decisions; product or scope decisions stay with the user.
+- Plans without decision IDs may record decisions in the plan under `Resuelto:` with rationale and traceability; do not create `decisions.md` solely for those decisions. Keep `notes.md` for continuity and memory.
+- IDs require a corresponding `decisions.md` record; retain superseded and revoked rows as history.
 
 ## Citing in the plan
 
@@ -42,4 +44,4 @@ Findings go to `changes/<name>/<topic>.md`, not here.
 
 ## Plans without decisions.md
 
-They keep working as before: `Resuelto:` under *Decisions already taken* and builder notes in *Notes*.
+Plans without IDs remain valid: record the decision and its rationale under `Resuelto:` in the plan, and keep builder notes in *Notes* for continuity and memory.

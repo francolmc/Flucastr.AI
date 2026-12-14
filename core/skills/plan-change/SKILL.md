@@ -37,10 +37,10 @@ type: code   # docs: only documents
 ## Steps
 ```
 
-`format: 2` uses `references/template.md`: Goal, Scope, Verification, Steps; each segment needs Files, A# check, TODO, Segment verification. Else all fields required. Refer precisely to applicable information already in this plan; keep detail; reject vague, missing, inaccessible references. Human-review sufficiency.
+`format: 2` uses `references/template.md`: Goal, Scope, Verification, Steps; each segment needs Files, A# check, TODO, Segment verification. Else all fields required. Refer precisely to applicable plan information; keep detail; reject vague, missing, inaccessible references. Human-review sufficiency.
 For code plans, `## Exploration` inventories `Superficie:` as `Cambia`, `Puede cambiar`, and `No tocar`. Trace product paths to importers, tests, wrappers, docs, verification scripts, and byte caps. Classify evidenced paths; state exclusions, not time limits. In `## Scope`, optional `Scope ampliable para <clase>:` lines list user-approved backticked paths or globs; classes: `pruebas`, `inventarios`, `envoltorios`, `documentación`, `registros del cambio`.
 
-Under `## Steps`, each story is a `### Segment N — Story: <outcome>`, dependencies first. See example in `references/story-example.md`.
+Each `## Steps` story is a `### Segment N — Story: <outcome>`, dependencies first; see `references/story-example.md`.
 
 ```markdown
 Dependencies: External — <system, tool, requirement, or external contract needed and reason>; identify the real dependencies. (optional)
@@ -49,14 +49,14 @@ Paths likely to change: <if a test uses one, say whether it can move or be archi
 Concrete example of the expected result: <action and result; or "Not applicable">. (optional)
 ```
 
-End the file with these sections, written by the builder:
+Builder writes:
 
 ```markdown
 ## Evidence
 ## Notes
 ```
 
-Also write `changes/<name>/decisions.md` and `notes.md` (`references/records.md`); cite decision IDs, never restate them.
+Without IDs, record decisions under `Resuelto:` with rationale and traceability; do not create `decisions.md` solely for those decisions. Keep `notes.md` for continuity and memory. IDs require a matching `decisions.md` record; cite, never restate.
 
 ## Segment rules
 
@@ -87,6 +87,6 @@ Read what applies:
 
 ## Before Requesting Approval
 
-Run executability test; record executor; reread as builder. Check each A# has a step and check, dependencies are ordered, no orphans or contradictions, and ≤3 product files/story. For each story verify real dependencies, including external dependencies beyond the segments and their reasons; contracts to preserve; paths likely to change; a concrete example of the expected result; and whether the path may move or be archived and which test must be updated. Any may say “Not applicable”. Without `format: 2`, identify these explicitly. Run `review-plan`; report the path; after “yes”, set `status: approved`.
+Run executability test; record executor; reread as builder. Verify each A# has a step and check; dependencies ordered; no orphans/contradictions; ≤3 product files/story. For each story verify real dependencies (including external dependencies beyond the segments and their reasons), contracts to preserve, paths likely to change, a concrete example of the expected result, and whether the path may move or be archived and which test must be updated. Any may be “Not applicable”. Without `format: 2`, identify these. Run `review-plan`; report path; after “yes”, set `status: approved`.
 
 If the builder returns `partial`, fix the plan and set `approved` before relaunching; add no stop-condition text, only the next step.

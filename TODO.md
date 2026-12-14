@@ -33,7 +33,7 @@ Próximo código: B15
    - [x] B05.1 — Definir qué información mínima necesita el builder. Evidencia: `changes/done/contexto-minimo-builder/plan.md`; prueba en sesión real pendiente.
    - [x] B05.2 — Mantener claros el alcance, los criterios y las comprobaciones. Evidencia: `core/skills/plan-change/SKILL.md`, `core/skills/plan-change/references/template.md` y pruebas `tests/review-plan/tramo-listo.test.mjs`, `tests/review-plan/review-plan.test.mjs` (49/49); observación en sesión real pendiente.
    - [x] B05.3 — Revisar el tamaño y detalle de planes, pasos y tramos. Evidencia: `changes/done/plan-sin-duplicacion/plan.md`; el efecto en una sesión real aún no se midió.
-   - [ ] B05.4 — Limitar la documentación solicitada al planner, sin cambiar las instrucciones internas del builder.
+   - [x] B05.4 — Limitar la documentación solicitada al planner, sin cambiar las instrucciones internas del builder. Evidencia: `changes/done/registros-proporcionales/plan.md`; observación en sesión real pendiente.
 6. [ ] B06 — **Must — Evitar que una historia crezca sin control.** Si el planner o el builder encuentran algo nuevo, distinguir lo imprescindible para terminar lo acordado de una mejora separable o un cambio de resultado. Proponer los pendientes separables para este backlog y priorizarlos después; acordar los cambios de resultado antes de incorporarlos.
    - [ ] B06.1 — Acotar cada elemento o subelemento antes de empezarlo: resultado, límites y condición concreta de cierre; coordinar con B01.7.
    - [ ] B06.2 — Corregir dentro del alcance lo necesario y proporcionado para dejar bien cerrada la tarea; registrar mejoras independientes sin bloquear el cierre por ellas.
