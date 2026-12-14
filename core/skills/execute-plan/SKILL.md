@@ -1,6 +1,6 @@
 ---
 name: execute-plan
-description: "Execute an approved plan in `changes/<name>/plan.md`: follow its steps, fix issues within scope, run `verify`, and record real evidence. Use when building."
+description: "Execute approved plans; verify and record evidence."
 ---
 
 # Execute a plan
