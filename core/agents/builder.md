@@ -1,6 +1,6 @@
 ---
 name: builder
-description: "Apply an approved plan (`changes/<name>/plan.md`): complete its steps, fix issues within scope, run `verify`, and record real evidence."
+description: "Execute approved plans within scope; verify and record evidence."
 skills: execute-plan
 inheritProjectContext: true
 timeoutMs: 3600000

@@ -81,6 +81,12 @@ export function analizarJs(ruta, texto) {
     }
     const x = (mk ?? tmp)[1];
     const esMk = Boolean(mk);
+    if (!esMk) {
+      const llamadaPlantilla = new RegExp(`\\bmkdtemp(?:Sync)?\\s*\\(\\s*${x}\\b`).test(texto);
+      const usos = [...texto.matchAll(new RegExp(`\\b${x}\\b`, 'g'))].length;
+      // Una ruta usada solo como argumento de mkdtemp es una plantilla, no el directorio creado.
+      if (llamadaPlantilla && usos === 2) return;
+    }
     creaciones.push({ ruta, linea: n, variable: x });
     const borrado = new RegExp(`\\brm(?:Sync)?\\s*\\(\\s*${x}\\b`).test(texto);
     const push = new RegExp(`\\b([\\w$]+)\\.push\\(\\s*${x}\\s*\\)`).exec(texto);
