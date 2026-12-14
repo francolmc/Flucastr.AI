@@ -51,7 +51,7 @@ Próximo código: B15
    - [ ] B11.4 — Acordar con la persona cómo levantar, comprobar y detener el entorno, sin tocar datos reales ni producción por defecto.
    - [ ] B11.5 — Definir una verificación integrada del recorrido relevante entre servicios e indicar qué queda sin comprobar.
 12. [ ] B12 — **Must — Detectar y detener el enfrascamiento.** Evitar iteraciones prolongadas sin avance productivo, incluso cuando atraviesan varios planes o ramas; revisar el caso de Don Financio sin atribuirle una causa no demostrada.
-   - [ ] B12.1 — Identificar señales de repetición o falta de progreso, tiempo y recursos consumidos y límites proporcionales sin reiniciarlos artificialmente al cambiar de plan.
+   - [x] B12.1 — Identificar señales de repetición o falta de progreso, tiempo y recursos consumidos y límites proporcionales sin reiniciarlos artificialmente al cambiar de plan. Evidencia: `changes/done/senales-enfrascamiento/plan.md`; observación en sesión real pendiente.
    - [ ] B12.2 — Conservar evidencia de intentos, cambios y comprobaciones; distinguir problemas de entorno, pruebas, código o modelo antes de atribuir una causa.
    - [ ] B12.3 — Definir cuándo cambiar de estrategia, dividir o pausar, y cómo informar a la persona un siguiente paso concreto sin ocultar aceptación pendiente.
    - [ ] B12.4 — Evaluar con evidencia el caso del workspace Don Financio y probar que el método evita prolongar el atasco, sin intervenir en su trabajo activo.
