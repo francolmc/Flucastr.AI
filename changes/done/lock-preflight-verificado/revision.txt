@@ -1,0 +1,1 @@
+PAUSED: A1 no acreditado; motivo=verify; el caso modified no versiona la marca y sigue siendo ??, no prueba estado M; falta prueba de cambio de tipo symlink versionado a archivo regular y manejo de error Git previsto en Edge cases. Además no se ejecutó ./verify completo exigido en Verification.

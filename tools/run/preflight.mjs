@@ -4,7 +4,7 @@
 // Solo `sellarPlan` escribe (una línea `approved_hash:` en el frontmatter del plan). Nada aquí hace commit.
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { tieneRegistro } from "../check/memoria.mjs";
@@ -171,7 +171,9 @@ export function evaluarRepo({ raiz, repo, planDir, rama, base }) {
   const tema = `repo ${repo}`;
   if (!existsSync(dir)) return [{ nivel: "BLOQUEA", tema, detalle: `la carpeta ${dir} no existe`, siguiente: "corrige `repos:` en el plan" }];
   if (!existsSync(path.join(dir, ".git"))) return [{ nivel: "ADVERTENCIA", tema, detalle: "sin .git: el builder lo anota en Notes y sigue" }];
-  const actual = git(["branch", "--show-current"], dir).stdout.trim();
+  const consultaRama = git(["branch", "--show-current"], dir);
+  if (consultaRama.status !== 0) return [{ nivel: "BLOQUEA", tema, detalle: `Git no pudo consultar la rama (${consultaRama.stderr.trim() || `exit ${consultaRama.status}`})`, siguiente: "reparar el repositorio Git antes de lanzar" }];
+  const actual = consultaRama.stdout.trim();
   if (rama && actual === rama) return [{ nivel: "OK", tema, detalle: `ya está en la rama ${rama}` }];
   const hallazgos = [];
   if (rama && git(["rev-parse", "--verify", "--quiet", `refs/heads/${rama}`], dir).status === 0) {
@@ -179,9 +181,17 @@ export function evaluarRepo({ raiz, repo, planDir, rama, base }) {
   }
   const relativo = path.relative(dir, planDir).split(path.sep).join("/");
   const prefijo = relativo && !relativo.startsWith("..") ? `${relativo}/` : null;
-  const sucias = entradasDeStatus(git(["status", "--porcelain", "-z", "--untracked-files=all"], dir).stdout).filter((e) => !(prefijo && e.ruta.startsWith(prefijo)));
-  const preparadas = sucias.filter((e) => e.x !== " " && e.x !== "?");
-  const sinPreparar = sucias.filter((e) => e.x === " " || e.x === "?");
+  const consultaEstado = git(["status", "--porcelain", "-z", "--untracked-files=all"], dir);
+  if (consultaEstado.status !== 0) return [{ nivel: "BLOQUEA", tema, detalle: `Git no pudo consultar el estado (${consultaEstado.stderr.trim() || `exit ${consultaEstado.status}`})`, siguiente: "reparar el repositorio Git antes de lanzar" }];
+  const sucias = entradasDeStatus(consultaEstado.stdout).filter((e) => !(prefijo && e.ruta.startsWith(prefijo)));
+  const lock = sucias.filter((e) => e.ruta === ".flucastr/lock.json");
+  const lockRegularSinPreparar = lock.length === 1
+    && ((lock[0].x === "?" && lock[0].y === "?") || (lock[0].x === " " && lock[0].y === "M"))
+    && (() => { try { return lstatSync(path.join(dir, lock[0].ruta)).isFile(); } catch { return false; } })();
+  const suciasFueraLock = lockRegularSinPreparar ? sucias.filter((e) => e !== lock[0]) : sucias;
+  if (lockRegularSinPreparar) hallazgos.push({ nivel: "ADVERTENCIA", tema, detalle: "se conserva sin cambios la marca regular nueva o modificada sin preparar .flucastr/lock.json; no se solicita stash" });
+  const preparadas = suciasFueraLock.filter((e) => e.x !== " " && e.x !== "?");
+  const sinPreparar = suciasFueraLock.filter((e) => e.x === " " || e.x === "?");
   if (preparadas.length) {
     hallazgos.push({
       nivel: "BLOQUEA", tema,
