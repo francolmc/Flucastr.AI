@@ -1,0 +1,1 @@
+PAUSED: segmento 1; motivo=verify; segunda ejecución falló en límite SKILL.md (6148 y 6149 bytes). Estado actual 6149 bytes; queda corregir tamaño y verificar segmento y sistema completo.

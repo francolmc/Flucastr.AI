@@ -23,7 +23,7 @@ type: code   # docs if only documents
 # <Change>
 
 ## Goal
-One or two sentences: what will work and for whom.
+1–2 sentences: outcome, beneficiary.
 
 ## Request
 1. <lo pedido, en palabras de la persona>
@@ -36,11 +36,11 @@ One or two sentences: what will work and for whom.
 Statuses: `in segment`, `done`, `pending`, `dropped`; planner updates this table.
 
 ## Exploration (optional)
-Code plans: `Superficie:` inventory (`Cambia`, `Puede cambiar`, `No tocar`) with evidenced consumers, tests, docs, and checks.
+Code plans: `Superficie:` inventory of `Cambia`, `Puede cambiar`, `No tocar`, with evidenced consumers, tests, docs, checks.
 
 ## Scope
-Folders and product files the builder may touch; anything else is out of scope.
-Scope ampliable para <clase>: <one line per class: pruebas, inventarios, envoltorios, documentación, registros del cambio; user-approved paths or globs in backticks>
+Builder may touch listed folders/files only.
+Scope ampliable para <clase>: one line per class (pruebas, inventarios, envoltorios, documentación, registros del cambio) <approved `paths`>
 
 ## Verification
 `<command>` — defines done; fails if anything fails from a clean start.
@@ -48,7 +48,7 @@ Scope ampliable para <clase>: <one line per class: pruebas, inventarios, envolto
 ## Steps
 ### Segment 1 — Story: <useful outcome>
 Context: `<archivo:línea>` or `archivo nuevo <path>`; needed context.
-Edge cases: <cases that must keep working or be refused>
+Edge cases: <cases to keep working or refuse>
 Contracts to keep: <what must not change>
 Concrete example of the expected result: <input → output>
 Do not touch: <paths outside this tramo>
@@ -64,11 +64,11 @@ Segment verification: `<command>` — level 1; exit 0; covers A1.
 
 Acceptance: `revisión manual` replaces command if none applies. `prueba-primero: 1` adds `Falla antes: <command>; esperado exit distinto de 0` to a `node --test` A#. `tramo-listo: 1` requires five tramo fields and executable A# (`check with` backticked command, then `expect exit N`, `falla`, or `contiene «…»`).
 
-Optional: Exploration, Evaluation, Assumptions, Decisions already taken, Decisions, Validation, Stop conditions, As, Dependencies, Handoff. Cite decisions by ID in `decisions.md`. Format 3: `references/ticket.md`.
+Optional: Exploration, Evaluation, Assumptions, Decisions already taken, Decisions, Validation, Stop conditions, As, Dependencies, Handoff. No IDs: use `Resuelto:` for rationale/traceability; no `decisions.md` solely for these. IDs need a `decisions.md` record; retain superseded/revoked history. Format 3: `references/ticket.md`.
 
-Refer precisely to existing information only when it applies; keep necessary detail. Reject vague, ambiguous, missing, inaccessible references. Human review confirms sufficiency.
+Refer precisely to applicable existing information; keep necessary detail. Reject vague, ambiguous, missing or inaccessible references. Human review confirms sufficiency.
 
-The builder writes these at the end:
+Builder writes:
 
 ```markdown
 ## Evidence
