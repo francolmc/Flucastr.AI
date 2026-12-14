@@ -52,7 +52,7 @@ Próximo código: B15
    - [ ] B11.5 — Definir una verificación integrada del recorrido relevante entre servicios e indicar qué queda sin comprobar.
 12. [ ] B12 — **Must — Detectar y detener el enfrascamiento.** Evitar iteraciones prolongadas sin avance productivo, incluso cuando atraviesan varios planes o ramas; revisar el caso de Don Financio sin atribuirle una causa no demostrada.
    - [x] B12.1 — Identificar señales de repetición o falta de progreso, tiempo y recursos consumidos y límites proporcionales sin reiniciarlos artificialmente al cambiar de plan. Evidencia: `changes/done/senales-enfrascamiento/plan.md`; observación en sesión real pendiente.
-   - [ ] B12.2 — Conservar evidencia de intentos, cambios y comprobaciones; distinguir problemas de entorno, pruebas, código o modelo antes de atribuir una causa.
+   - [x] B12.2 — Conservar evidencia de intentos, cambios y comprobaciones; distinguir problemas de entorno, pruebas, código o modelo antes de atribuir una causa. Evidencia: `changes/done/evidencia-atascos/plan.md`; observación en sesión real pendiente.
    - [ ] B12.3 — Definir cuándo cambiar de estrategia, dividir o pausar, y cómo informar a la persona un siguiente paso concreto sin ocultar aceptación pendiente.
    - [ ] B12.4 — Evaluar con evidencia el caso del workspace Don Financio y probar que el método evita prolongar el atasco, sin intervenir en su trabajo activo.
 13. [ ] B13 — **Should — Evaluar `verify` de forma independiente.** Revisar costo, estabilidad, utilidad y diagnóstico de la verificación sin asumir que explica el atasco de Don Financio; coordinar con B07 y B08 y no debilitar cobertura para obtener verde.

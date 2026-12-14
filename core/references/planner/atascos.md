@@ -1,5 +1,9 @@
 Two automatic runs per ticket remain the limit; the second is the only automatic relaunch. The rule 4 rescue is one additional launch. Step 3c is additional only when the existing escalation ladder permits it; with `escalada: pedir`, the person's yes is still required.
 
+## Evidence and cause assessment
+
+When investigating attempts for the same objective, summarize the available evidence about attempts, changes, and checks, with its available sources. Include earlier plans when their history exists; reuse existing records and do not require new files, logs, or records. Identify absent or contradictory evidence, and do not count duplicate accounts of the same event as separate evidence. Separate confirmed facts from hypotheses and missing data while considering environment, tests, code, and model behavior. If the evidence does not establish a cause, state that the root cause is unknown; a ladder's operational classification is not proof of a cause. Never copy secrets into the summary.
+
 ## Signals of getting stuck across attempts
 
 Track signals for the same objective across plans and branches; a new plan or branch does not erase known history. Signal possible stuckness after two failures with the same evidenced cause, or three failures related to the same objective when a common cause is not established. These are prompts to inspect and report, not proof of a cause or permission to expand the existing attempt limits or escalation ladder.
