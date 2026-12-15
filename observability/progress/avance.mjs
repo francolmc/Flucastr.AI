@@ -5,6 +5,7 @@
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { leerEventos } from "./eventos.mjs";
+import { frontmatter } from "../../tools/run/plan.mjs";
 
 export const NOMBRE_AVANCE = "avance.md";
 const ETIQUETA = { hecho: "hecho (registrado)", pausado: "pausado", devuelto: "devuelto", en_curso: "en curso", pendiente: "pendiente" };
@@ -83,7 +84,7 @@ export function pasosDelPlan(textoPlan, dir = null) {
 // Texto de avance.md. Solo cuentan los eventos de paso del builder (o: builder).
 export function avanceTexto({ nombre, textoPlan, dir = null, eventos = [], estado = null }) {
   const secciones = tramosDelPlan(textoPlan, dir);
-  const activo = Number(/^---\\s*\\n[\\s\\S]*?^segment:\\s*(\\d+)\\s*$/m.exec(String(textoPlan))?.[1] ?? 1);
+  const activo = Number(frontmatter(textoPlan).segment ?? 1);
   const total = totalTramosConocido(secciones, activo);
   const pasos = pasosDelPlan(textoPlan, dir);
   const ultimoEvento = new Map();

@@ -97,6 +97,20 @@ test("A2 escribirEstado regenera avance.md y distingue hecho registrado", () => 
   assert.match(av, /Tramo 2 de 2 — dos · pendiente/);
 }));
 
+test("A4 avance ignora segment en el cuerpo cuando no aparece en el frontmatter", () => conDir((dir, plan) => {
+  const texto = PLAN.replace("segment: 1\n", "").replace("### Segment 1", "```yaml\nsegment: 3\n```\n### Segment 1");
+  escribirEstado(plan, texto);
+  assert.match(leerAvance(dir), /Tramo 1 de 2 — uno/);
+  assert.match(leerAvance(dir), /Tramo 2 de 2 — dos/);
+}));
+
+test("A4 avance no infiere el total si el tramo activo falta tras secciones consecutivas", () => conDir((dir, plan) => {
+  const activoAusente = PLAN.replace("segment: 1", "segment: 3");
+  escribirEstado(plan, activoAusente);
+  assert.match(leerAvance(dir), /Tramo 1 · total sin dato — uno/);
+  assert.match(leerAvance(dir), /Tramo 2 · total sin dato — dos/);
+}));
+
 test("A4 avance muestra total solo con tramos consecutivos desde uno que incluyen el activo", () => conDir((dir, plan) => {
   const incompleto = PLAN.replace("segment: 1", "segment: 3").replace("Segment 2", "Segment 3");
   escribirEstado(plan, incompleto);
