@@ -6,6 +6,12 @@
       "intentos": 1,
       "chequeos": {},
       "ultimo_motivo": null
+    },
+    "2": {
+      "estado": "pausado",
+      "intentos": 2,
+      "chequeos": {},
+      "ultimo_motivo": "motivo=access"
     }
   },
   "next": 1
