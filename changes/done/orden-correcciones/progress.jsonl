@@ -1,0 +1,12 @@
+{"t":"2026-12-14T23:12:42.327Z","seg":1,"tipo":"paso_iniciado","o":"builder","id":"1.1","texto":"Crear prueba inglesa de A1 sin modificar guía"}
+{"t":"2026-12-14T23:12:49.799Z","seg":1,"tipo":"paso_iniciado","o":"builder","id":"1.2","texto":"Precisar orden y dependencias en guía"}
+{"t":"2026-12-14T23:12:49.831Z","seg":1,"tipo":"paso_iniciado","o":"builder","id":"1.3","texto":"Comprobar regresiones"}
+{"t":"2026-12-14T23:14:34.970Z","seg":1,"tipo":"casilla_marcada","o":"builder","id":"1.1","texto":"Crear prueba inglesa de A1 sin modificar guía"}
+{"t":"2026-12-14T23:14:56.205Z","seg":1,"tipo":"casilla_marcada","o":"builder","id":"1.2","texto":"Precisar orden y dependencias en guía"}
+{"t":"2026-12-14T23:14:56.215Z","seg":1,"tipo":"casilla_marcada","o":"builder","id":"1.3","texto":"Comprobar regresiones"}
+{"t":"2026-12-14T23:22:46.123Z","seg":1,"tipo":"paso_iniciado","o":"builder","id":"1.1","texto":"Crear prueba inglesa de A1 sin modificar guía"}
+{"t":"2026-12-14T23:23:37.780Z","seg":1,"tipo":"casilla_marcada","o":"builder","id":"1.1","texto":"Crear prueba inglesa de A1 sin modificar guía"}
+{"t":"2026-12-14T23:23:37.808Z","seg":1,"tipo":"paso_iniciado","o":"builder","id":"1.2","texto":"Precisar orden y dependencias en guía"}
+{"t":"2026-12-14T23:23:37.917Z","seg":1,"tipo":"casilla_marcada","o":"builder","id":"1.2","texto":"Precisar orden y dependencias en guía"}
+{"t":"2026-12-14T23:23:49.392Z","seg":1,"tipo":"paso_iniciado","o":"builder","id":"1.3","texto":"Comprobar regresiones"}
+{"t":"2026-12-14T23:23:55.685Z","seg":1,"tipo":"casilla_marcada","o":"builder","id":"1.3","texto":"Comprobar regresiones"}
