@@ -25,9 +25,9 @@ Revisar un tramo sin ocultar pendientes futuros ni inventar números de tramo, c
 ## Coverage
 | item | scope | status | where |
 |------|-------|--------|-------|
-| 1 | A1: diferimiento explícito sin número ficticio | in segment | segment 1 |
-| 2 | A2: marcado acotado de casillas tras texto | in segment | segment 1 |
-| 3 | A3: reproducción integrada sin tocar el plan real | in segment | segment 1 |
+| 1 | A1: diferimiento explícito sin número ficticio | done | segment 1 |
+| 2 | A2: marcado acotado de casillas tras texto | done | segment 1 |
+| 3 | A3: reproducción integrada sin tocar el plan real | done | segment 1 |
 
 ## Exploration
 - Un repositorio. `changes/proceso-vivo/recuperacion-puerta.md` contiene diagnóstico y límites; `changes/proceso-vivo/plan.md` está partial en segmento 5. A5 conserva dos corridas y un rescate consumidos. Los cierres de tramos 1 y 2 se reconciliaron tras contrastar evidencia; no revertirlos.
@@ -73,16 +73,22 @@ Tras 1.1, antes de producto, ejecutar `node --test tests/kit-close/run.mjs`; deb
 Segment verification: `node --test tests/kit-close/run.mjs` — level 1; exit 0; covers A1, A2, A3.
 
 ## Evidence
+- Revisión independiente APPROVED: `kit-check` A1–A3 pasa y suite 105/105; `kit-verificado` confirma aceptación huella 2d6f35d4b9d7 (18 pasos ejecutados, 22 reutilizados). `kit-scope` contra main: 47 rutas en alcance, cero errores y plan nuevo no verificable frente a base. Reproducción adicional en copia temporal del plan real con status DONE simulado, pendientes marcados como futuros y bloques de evidencia: puerta de tramo 5 pasa y marca las tres casillas. La copia se eliminó; no es aprobación ni cierre de A5 y no modifica el plan real.
 - 1.1: `node --check tests/kit-close/run.mjs` — exit 0.
 - 1.2: `node --test tests/kit-close/run.mjs` — exit 0 (104/104; A1–A3 integration, existing checks retained).
 - 1.3: `node --test tests/kit-close/run.mjs` — exit 0 (104/104).
 - Segment verification: `node --test tests/kit-close/run.mjs` — exit 0 (104/104).
 - Verification: `TMPDIR=/tmp ./verify` — VERIFY OK; Fingerprint: c6ce2e5952d8 (8 corrieron, 32 reutilizados, 0 no afectados).
+- Relanzamiento A2: regresión previa a producto en `node --test tests/kit-close/run.mjs` — exit 1 esperado, 104 pass / 1 fail, prueba Acceptance con contenido repro hecha.
+- Relanzamiento A2: `node --check tests/kit-close/run.mjs` — exit 0; tras la corrección, `node --test tests/kit-close/run.mjs` — exit 0 (105/105).
+- Relanzamiento final: `TMPDIR=/tmp ./verify` — VERIFY OK; Fingerprint: 2d6f35d4b9d7 (18 corrieron, 22 reutilizados, 0 no afectados).
 
 ## Notes
 No cierra A5 ni B15. Antes de lanzar, la persona conserva la base en commit. Tras revisión se decidirá cómo registrar evidencia y diferimientos reales sin borrar historia ni debilitar la puerta.
 - 1.1: la regresión previa al producto falló como se esperaba: A1 `future-unassigned` no se aparta (código 1 vs 0); A2 la explicación tras `TODO:` impide marcar `paso uno` (101 pass, 2 fail, 103 total). El caso de active A# / ambiguous ya bloqueaba.
 - 1.2: implementar A3 reveló que exit no-cero era solo aviso en puerta de tramo; se hizo error ahí, sin cambiar el cierre general. La suite pasó 104/104. No se tocaron `changes/proceso-vivo/` ni `changes/reconciliar-revisiones/`; A5 solo fue fixture temporal.
 - 1.3 checkpoint/final: cambios en `tools/check/cierre.mjs`, `runtime/kit-close.mjs`, `tests/kit-close/run.mjs`, `core/references/planner/cobertura.md`; A1 aparta solo marker exacto en puerta intermedia, A2 limita marcado a TODO y A3 usa copia sintética. Test 104/104; `TMPDIR=/tmp ./verify --cambios` y `TMPDIR=/tmp ./verify` OK, Fingerprint `c6ce2e5952d8`. `changes/proceso-vivo/` y `changes/reconciliar-revisiones/` preservados; A5 e intentos reales sin tocar.
-- Devuelto: defecto — tramo 1 — `runtime/kit-close.mjs:117`, A2: con `Acceptance: criterios adicionales` tras TODO, `kit-close --resultado DONE --segment 1` marca también la casilla de Acceptance. Reproducido en plan temporal: `- [ ] criterio que no es tarea` quedó `[x]`. Debe reconocer encabezados con contenido y no marcar fuera de TODO; preservar texto explicativo, pruebas y todos los límites. `git diff --check` también señaló línea vacía al final de este plan.
+- Devuelto: defecto — tramo 1 — `runtime/kit-close.mjs:117`, A2: con `Acceptance: criterios adicionales` tras TODO, `kit-close --resultado DONE --segment 1` marca también la casilla de Acceptance. Reproducido en plan temporal: `- [ ] criterio que no es tarea` quedó `[x]`. Debe reconocer encabezados con contenido y no marcar fuera de TODO; preservar texto explicativo, pruebas y todos los límites. `git diff --check` también señaló línea vacía al final de este plan. La persona confirmó el checkpoint cd6bb26; árbol limpio antes de reanudar.
+- Relanzamiento: añadida regresión A2 en `tests/kit-close/run.mjs` para `Acceptance: criterios adicionales`, con tarea TODO marcada y casilla Acceptance sin marcar. `node --check tests/kit-close/run.mjs` pasó; la corrida previa a producto de `node --test tests/kit-close/run.mjs` falló solo en esa regresión (104 pass, 1 fail), al encontrar marcada la casilla de Acceptance.
+- A2 corregido en `runtime/kit-close.mjs`: los encabezados reconocidos con texto tras dos puntos finalizan el bloque TODO; el texto explicativo simple dentro de TODO se conserva. El primer ajuste regex no contempló el salto de línea final; corregido antes de la corrida satisfactoria. `node --test tests/kit-close/run.mjs` pasó 105/105 y `TMPDIR=/tmp ./verify` pasó con Fingerprint `2d6f35d4b9d7`. Checkpoint cd6bb26 sin alterar; no se modificaron planes/revisiones ajenos ni corridas reales.
 

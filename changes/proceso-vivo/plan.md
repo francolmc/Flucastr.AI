@@ -27,15 +27,15 @@ Hacer utilizable el proceso completo de exploración y ejecución, con fuentes v
 | item | scope | status | where |
 |------|-------|--------|-------|
 | 1 | B15.4: A1, distinguir registro de aceptación en avance | done | tramo-1.md |
-| 1 | B15.1: mapa de artefactos, fuentes y responsables | pending | mapa.md provisional; falta validar carencias y uso |
+| 1 | B15.1: mapa de artefactos, fuentes y responsables | pending | future-unassigned |
 | 1 | B15.2 y B15.5: A2, fuente vigente y propuesta | done | tramo-2.md |
-| 1 | B15.3: traspaso accionable y bloqueos evitables | pending | tramo posterior por definir |
+| 1 | B15.3: traspaso accionable y bloqueos evitables | pending | future-unassigned |
 | 1 | B15.4: A3, pasos sin inferir de comandos | done | tramo-3.md |
 | 1 | B15.4: A4, total conocido o desconocido | done | tramo-4.md |
-| 1 | B15.4: A5, estado de terminación y resumen coherentes | in segment | segment 5 |
-| 1 | B15.4: registrar revisiones de subagentes y reconciliar historial con evidencia | pending | siguiente tramo por definir |
-| 1 | B15.4: otros bloqueos y recuperación | pending | tramo posterior por definir |
-| 2 | B15.6: evaluación real con B04 | pending | tramo posterior por definir |
+| 1 | B15.4: A5, estado de terminación y resumen coherentes | done | segment 5 |
+| 1 | B15.4: registrar revisiones de subagentes y reconciliar historial con evidencia | pending | future-unassigned |
+| 1 | B15.4: otros bloqueos y recuperación | pending | future-unassigned |
+| 2 | B15.6: evaluación real con B04 | pending | future-unassigned |
 
 ## Exploration
 - Un repositorio, backlog `TODO.md`, B15 Must; B04 acordado para evaluación posterior. `mapa.md` inventaría fuentes, sin validación real; el histórico íntegro previo está en `plan-tramo-4-historico.md`, `historial.md` y `tramo-1.md` a `tramo-4.md`.
@@ -77,13 +77,31 @@ Acceptance:
 - A5: `DONE` de terminación sin cierre es pendiente de revisión, PAUSED no es actividad, un cierre explícito posterior es hecho registrado; el resumen usa plan y archivos de tramo y expresa incertidumbre si faltan datos; reconstrucción y contratos vecinos se conservan; check with `node --test tests/kit-run/estado.test.mjs tests/progress/avance.test.mjs && node tests/progress/run.mjs`; expect exit 0.
 TODO:
 El checkpoint 3ef8f78 preserva el trabajo previo de 5.1–5.3, sus pruebas y evidencia; no repetirlo ni descartarlo. Rescate 3b: el defecto reproducido de A5 es el tramo de estado ausente del plan; no ampliar ni debilitar aceptación.
-- [ ] 5.4 Añadir una regresión de A5 para plan con tramo 1 y estado con tramos 1 y 2; Check: `node --check tests/kit-run/estado.test.mjs`; expect exit 0.
+- [x] 5.4 Añadir una regresión de A5 para plan con tramo 1 y estado con tramos 1 y 2; Check: `node --check tests/kit-run/estado.test.mjs`; expect exit 0.
 Después de añadir la regresión y antes de editar producto, ejecutar `node --test tests/kit-run/estado.test.mjs`; debe fallar por la nueva aserción de A5, registrar comando y fallo en Notes. Si no falla por A5, detenerse sin editar producto.
-- [ ] 5.5 Corregir `tools/run/estado.mjs` para total sin dato cuando cualquier tramo de estado no esté identificado por el plan y sus archivos (A5); Check: `node --test tests/kit-run/estado.test.mjs tests/progress/avance.test.mjs`; expect exit 0 (≈1 min).
-- [ ] 5.6 Verificar vistas y contratos vecinos conservados (A5); Check: `node tests/progress/run.mjs`; expect exit 0.
+- [x] 5.5 Corregir `tools/run/estado.mjs` para total sin dato cuando cualquier tramo de estado no esté identificado por el plan y sus archivos (A5); Check: `node --test tests/kit-run/estado.test.mjs tests/progress/avance.test.mjs`; expect exit 0 (≈1 min).
+- [x] 5.6 Verificar vistas y contratos vecinos conservados (A5); Check: `node tests/progress/run.mjs`; expect exit 0.
 Segment verification: `node --test tests/kit-run/estado.test.mjs tests/progress/avance.test.mjs && node tests/progress/run.mjs` — level 1; exit 0; covers A5 (≈1 min).
 
 ## Evidence
+A5 — revisión independiente APPROVED: reconstrucción, terminaciones, cierre explícito, total conocido/desconocido y consumidores contrastados contra el diff del tramo 5 desde 2679928; cadena exacta 26/26 y 46 casos, exit 0. La verificación vigente de aceptación confirma huella 2d6f35d4b9d7 (18 pasos ejecutados, 22 reutilizados); incluye las dependencias de puerta. `kit-check` mantiene el comando compuesto como bloqueado/no automatizable incluso con `--revisado`; no se declara verde la herramienta. Revisión manual realizada. `kit-close` en copia temporal con status DONE simulado pasó 4/4 tras conciliar historial, identificar pendientes futuros y registrar evidencia; status real sigue partial porque el plan integral continúa abierto. Scope acumulado revisado contra `main` en `changes/done/reconciliar-revisiones/plan.md` y `changes/done/puerta-pendientes/plan.md`; `kit-scope` del plan original sigue señalando archivos de otros tramos y dependencias fuera de su Scope, no se ocultan ni se altera la base.
+
+A5 — comprobaciones revisadas tras rescate:
+$ node --check tests/kit-run/estado.test.mjs
+exit 0
+
+A5 — comprobación de reconstrucción y avance:
+$ node --test tests/kit-run/estado.test.mjs tests/progress/avance.test.mjs
+exit 0
+
+A5 — contratos vecinos:
+$ node tests/progress/run.mjs
+exit 0
+
+A5 — cadena exacta ejecutada independientemente:
+$ node --test tests/kit-run/estado.test.mjs tests/progress/avance.test.mjs && node tests/progress/run.mjs
+exit 0
+
 Tramos 1–4 y huellas históricas en `plan-tramo-4-historico.md`, `historial.md` y sus documentos. La evidencia nueva corresponde solo al árbol que la produjo.
 - 5.1: `node --check tests/kit-run/estado.test.mjs && node --check tests/progress/avance.test.mjs && node --check tests/progress/run.mjs` — pasa.
 - 5.2: `node --test tests/kit-run/estado.test.mjs tests/progress/avance.test.mjs` — 25/25 pasan; reconstrucción y salida diferencian terminación pendiente de revisión de cierre explícito, incluidos handoff y avance.
@@ -98,6 +116,7 @@ Tramos 1–4 y huellas históricas en `plan-tramo-4-historico.md`, `historial.md
 - Verificación del tramo tras el rescate: `node --test tests/kit-run/estado.test.mjs tests/progress/avance.test.mjs && node tests/progress/run.mjs` — 26/26 pruebas y 46 casos pasan.
 
 ## Notes
+- Los cinco pendientes de Coverage se indican `future-unassigned` sin asignar tramo, descartar trabajo ni cerrar el plan. Para B15.1, `mapa.md` sigue provisional y faltan validar carencias y uso; la conciliación histórica ya hecha no completa el registro futuro de revisiones. Se preserva la redacción previa en el historial Git y en los ítems de Coverage.
 El plan sigue abierto con cobertura pendiente; no actualizar backlog ni declarar mejora general antes de evaluación real. Dos rechazos en el tramo 4 se resolvieron con rescate mínimo 3a y verify; no reiniciar su historial.
 - Bloqueo tramo 5.1: antes de cambios ejecuté exactamente `node --test tests/kit-run/estado.test.mjs tests/progress/avance.test.mjs && node tests/progress/run.mjs`; salió 0 (23 pruebas y 45 casos). Sin regresiones nuevas, no existe fallo previo de A5 que satisfaga el requisito; por el procedimiento Falla antes, no añadí tests ni producto. `kit-nota start 5.1` y `kit-nota blocked` registrados. Comprobación inicial no equivale a aceptación A5.
 - Resolución: se aclaró el orden sin variar aceptación ni alcance; añadir las pruebas primero, comprobar sintaxis y después demostrar fallo previo. `git status`: solo registros de changes; `git diff --stat`: solo plan y registros; producto intacto. No se descartaron registros.

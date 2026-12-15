@@ -26,13 +26,13 @@
       "ultimo_motivo": null
     },
     "5": {
-      "estado": "pausado",
-      "intentos": 6,
+      "estado": "hecho",
+      "intentos": 7,
       "chequeos": {
         "A5": "bloqueado"
       },
-      "ultimo_motivo": "puerta"
+      "ultimo_motivo": null
     }
   },
-  "next": 5
+  "next": null
 }

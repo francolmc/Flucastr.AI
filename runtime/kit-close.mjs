@@ -114,7 +114,7 @@ function marcarSegmento(texto, segmento, archivoDeTramo = false) {
   for (let i = inicio + 1; i < fin; i++) {
     const l = lineas[i];
     if (/^TODO:\s*.*$/.test(l)) { enTodo = true; continue; }
-    if (/^#{1,6}\s/.test(l) || /^[A-Z][A-Za-z ]*:\s*$/.test(l)) { enTodo = false; continue; }
+    if (/^#{1,6}\s/.test(l) || /^[A-Z][A-Za-z ]*:[^\n]*\n?$/.test(l)) { enTodo = false; continue; }
     if (enTodo && /^- \[ \]/.test(l)) {
       lineas[i] = l.replace(/^- \[ \]/, "- [x]");
       cambios++;

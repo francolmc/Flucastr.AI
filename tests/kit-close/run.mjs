@@ -1167,6 +1167,18 @@ describe("modo puerta tramo: la puerta de un tramo no mira los posteriores (A10,
     assert.ok(despues.includes("- [ ] no marcar futuro."));
   });
 
+  test("A2 regresión: Acceptance con contenido termina TODO y deja sus casillas sin marcar", () => {
+    const texto = plan({ status: "done", segment: 1, pasos: [
+      "### Segment 1 — Story: primera", "TODO:", "- [ ] tarea del tramo.",
+      "Acceptance: criterios adicionales", "- [ ] criterio que no es tarea",
+    ] });
+    const planPath = escribirPlan(texto);
+    cli(planPath, ["--resultado", "DONE", "--segment", "1"]);
+    const despues = readFileSync(planPath, "utf8");
+    assert.ok(despues.includes("- [x] tarea del tramo."));
+    assert.ok(despues.includes("- [ ] criterio que no es tarea"));
+  });
+
   test("A3: fixture integrado de A5 temporal pasa la puerta de tramo pero el cierre final bloquea", () => {
     const comando = 'node -e "process.exit(0)"';
     const corrida = spawnSyncSeguro(process.execPath, ["-e", "process.exit(0)"], { encoding: "utf8" });
