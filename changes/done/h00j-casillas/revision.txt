@@ -1,1 +1,0 @@
-PAUSED: A2 incumplido; el parser no delimita TODO y marca casillas de Acceptance y Decisions dentro del tramo. La prueba no usa casillas reales fuera de TODO dentro del tramo; motivo=verify

@@ -1,6 +1,0 @@
-{"t":"2026-12-12T15:30:30.007Z","seg":1,"tipo":"bloqueo","o":"builder","texto":"Preflight: git status/diff muestran cambios fuera de changes/precision-idioma/ (AGENTS.md, core/references/planner/planning.md y tests/planner-validation/backl…"}
-{"t":"2026-12-12T15:33:39.434Z","seg":1,"tipo":"paso_iniciado","o":"builder","id":"1.1","texto":"Corregir la frase en `./AGENTS.md` y compensar los bytes sin perder información ni debilitar reglas"}
-{"t":"2026-12-12T15:35:37.876Z","seg":1,"tipo":"casilla_marcada","o":"builder","id":"1.1","texto":"Corregir la frase en `./AGENTS.md` y compensar los bytes sin perder información ni debilitar reglas"}
-{"t":"2026-12-12T15:35:42.167Z","seg":1,"tipo":"bloqueo","o":"builder","texto":"type docs: git diff --name-only main incluye archivos previos fuera de Scope; no se modificaron"}
-{"t":"2026-12-12T15:48:29.887Z","seg":1,"tipo":"paso_iniciado","o":"builder","id":"1.1","texto":"Corregir la frase en `./AGENTS.md` y compensar los bytes sin perder información ni debilitar reglas"}
-{"t":"2026-12-12T15:48:45.615Z","seg":1,"tipo":"casilla_marcada","o":"builder","id":"1.1","texto":"Corregir la frase en `./AGENTS.md` y compensar los bytes sin perder información ni debilitar reglas"}

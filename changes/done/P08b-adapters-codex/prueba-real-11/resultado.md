@@ -1,1 +1,0 @@
-Corrida 11 completada

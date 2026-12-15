@@ -1,1 +1,0 @@
-Elimina `base/registro.json`.

@@ -1,6 +1,0 @@
-{"t":"2026-12-14T16:24:20.657Z","seg":1,"tipo":"paso_iniciado","o":"builder","id":"1.1","texto":"Crear `tests/planner-validation/elegir-trabajo-backlog.test.mjs`"}
-{"t":"2026-12-14T16:24:49.161Z","seg":1,"tipo":"casilla_marcada","o":"builder","id":"1.1","texto":"Crear `tests/planner-validation/elegir-trabajo-backlog.test.mjs`"}
-{"t":"2026-12-14T16:24:49.188Z","seg":1,"tipo":"paso_iniciado","o":"builder","id":"1.2","texto":"Incorporar acuerdo de tarea en `core/references/planner/planning.md`"}
-{"t":"2026-12-14T16:25:11.481Z","seg":1,"tipo":"casilla_marcada","o":"builder","id":"1.2","texto":"Incorporar acuerdo de tarea en `core/references/planner/planning.md`"}
-{"t":"2026-12-14T16:25:11.509Z","seg":1,"tipo":"paso_iniciado","o":"builder","id":"1.3","texto":"Verificar selección y prioridad sin editar pruebas existentes"}
-{"t":"2026-12-14T16:32:22.416Z","seg":1,"tipo":"casilla_marcada","o":"builder","id":"1.3","texto":"Verificar selección y prioridad sin editar pruebas existentes"}

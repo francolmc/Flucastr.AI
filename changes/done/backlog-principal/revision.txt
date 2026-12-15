@@ -1,1 +1,0 @@
-PAUSED: plan=changes/backlog-principal/plan.md; segment=1; motivo=verify; hecho=0/0; siguiente=Restaurar en AGENTS.md una revisión final y verify una vez sin exceder el límite ni perder información; no_intentado=instalación

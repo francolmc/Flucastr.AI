@@ -1,1 +1,0 @@
-{"ticket":"changes/proceso-vivo/plan.md","status":"blocked","reason":"AMBIGUOUS","note":"El check previo pasó sin regresiones nuevas; no se editaron pruebas ni producto. Procedimiento interpretado como bloqueo previo a añadir pruebas."}

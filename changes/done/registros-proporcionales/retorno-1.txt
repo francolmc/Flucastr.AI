@@ -1,1 +1,0 @@
-PAUSED: segmento 1; motivo=verify; Prueba de tamaño falló dos veces: SKILL.md supera 6144 bytes. Tras las fallas hubo un ajuste adicional no comprobado; el archivo actual mide 6174 bytes. Preservar garantías y pruebas existentes; falta corregir tamaño, ejecutar las comprobaciones y completar el segmento 1.

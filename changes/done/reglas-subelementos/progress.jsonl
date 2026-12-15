@@ -1,6 +1,0 @@
-{"t":"2026-12-13T03:58:22.590Z","seg":1,"tipo":"paso_iniciado","o":"builder","id":"1.1","texto":"Crear regresión para A1"}
-{"t":"2026-12-13T03:58:47.419Z","seg":1,"tipo":"casilla_marcada","o":"builder","id":"1.1","texto":"Crear regresión para A1"}
-{"t":"2026-12-13T03:58:47.459Z","seg":1,"tipo":"paso_iniciado","o":"builder","id":"1.2","texto":"Precisar reglas en `planning.md` manteniendo salvaguardas"}
-{"t":"2026-12-13T03:59:20.426Z","seg":1,"tipo":"casilla_marcada","o":"builder","id":"1.2","texto":"Precisar reglas en `planning.md` manteniendo salvaguardas"}
-{"t":"2026-12-13T03:59:20.454Z","seg":1,"tipo":"paso_iniciado","o":"builder","id":"1.3","texto":"Comprobar regresiones existentes"}
-{"t":"2026-12-13T03:59:29.309Z","seg":1,"tipo":"casilla_marcada","o":"builder","id":"1.3","texto":"Comprobar regresiones existentes"}
