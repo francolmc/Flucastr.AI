@@ -15,7 +15,7 @@ const RAIZ = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const KIT_STATUS = join(RAIZ, "scripts", "kit-status.mjs");
 const KIT = join(RAIZ, "scripts", "kit.mjs");
 const FIXTURES = join(RAIZ, "tests", "progress", "fixtures", "linea");
-const LINEA = "P21-prueba · tramo 1 de 2 · paso 2 de 3 · A1, A2 · hace 14 s · intentos sin dato";
+const LINEA = "P21-prueba · tramo 1 de 2 · paso sin dato · A# sin dato · hace 14 s · intentos sin dato";
 const AHORA = "2026-01-01T10:00:20.000Z";
 
 const temporales = [];
@@ -61,6 +61,34 @@ test("A1 leerPasos separa tramos, Check y A# de cada paso", () => {
   assert.equal(pasos[1].cmd, "node dos.mjs");
   assert.deepEqual(pasos[1].as, ["A1", "A2"]);
   assert.equal(pasos[3].tramo, 2);
+});
+
+test("A3 comando exitoso sin eventos de paso no infiere paso ni A# y conserva privacidad", () => {
+  const eventos = leerEventos(join(FIXTURES, "claude.jsonl")).eventos;
+  const linea = construirLinea({ plan: PLAN, texto: planTexto, eventos, ahora: Date.parse(AHORA) });
+  assert.match(linea, / · paso sin dato · A# sin dato · /);
+  assert.equal(linea.includes("node uno.mjs"), false);
+  assert.equal(linea.includes("/x/P21-prueba/plan.md"), false);
+});
+
+test("A3 un paso explícito del tramo activo se muestra como declaración, no verificación", () => {
+  const linea = construirLinea({
+    plan: PLAN,
+    texto: planTexto,
+    eventos: [{ tipo: "paso_iniciado", seg: 1, id: "1.2", o: "builder", texto: "Segundo paso", t: "2026-01-01T10:00:06.000Z" }],
+    ahora: Date.parse(AHORA),
+  });
+  assert.match(linea, / · paso 2 de 3 · A1, A2 · declarado · /);
+});
+
+test("A3 ignora ID inexistente o de otro tramo", () => {
+  for (const evento of [
+    { tipo: "paso_iniciado", seg: 1, id: "1.9", o: "builder", texto: "inexistente", t: "2026-01-01T10:00:06.000Z" },
+    { tipo: "paso_iniciado", seg: 2, id: "2.1", o: "builder", texto: "otro tramo", t: "2026-01-01T10:00:06.000Z" },
+  ]) {
+    const linea = construirLinea({ plan: PLAN, texto: planTexto, eventos: [evento], ahora: Date.parse(AHORA) });
+    assert.match(linea, / · paso sin dato · A# sin dato · /);
+  }
 });
 
 test("A1 con Claude (hook): tramo, paso, A#, actividad e intentos en una línea", () => {

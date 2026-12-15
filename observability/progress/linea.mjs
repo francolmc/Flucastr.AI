@@ -33,6 +33,7 @@ function tiempo(seg) {
 export function leerPasos(texto) {
   const pasos = [];
   const tramos = new Set();
+  const posiciones = new Map();
   let tramo = null;
   for (const linea of texto.split("\n")) {
     const cab = /^(#{2,3}) (.*)$/.exec(linea);
@@ -48,9 +49,13 @@ export function leerPasos(texto) {
     }
     const paso = /^- \[[ x]\] (.*)$/.exec(linea);
     if (!paso) continue;
+    const posicion = (posiciones.get(tramo) ?? 0) + 1;
+    posiciones.set(tramo, posicion);
+    const numerado = /^(\d+\.\d+)\s+/.exec(paso[1]);
+    const id = numerado?.[1] ?? `${tramo}.${posicion}`;
     const check = /Check:\s*`([^`]+)`/.exec(paso[1]);
     const refs = [...paso[1].matchAll(/\((A\d+(?:\s*,\s*A\d+)*)\)/g)].pop();
-    pasos.push({ tramo, cmd: check ? check[1] : null, as: refs ? refs[1].match(/A\d+/g) : [] });
+    pasos.push({ tramo, id, cmd: check ? check[1] : null, as: refs ? refs[1].match(/A\d+/g) : [] });
   }
   return { pasos, tramos: tramos.size };
 }
@@ -92,30 +97,25 @@ export function construirLinea({ plan, texto, eventos = [], state = null, ahora 
 
   const estado = calcularEstado(eventos, { ahora, umbralSeg });
 
-  // progress.jsonl guarda el comando en comando_iniciado; comando_terminado solo trae el id.
-  const cmdPorId = new Map();
-  for (const e of eventos) if (e.tipo === "comando_iniciado" && e.id != null) cmdPorId.set(String(e.id), e.cmd);
-  const exitosos = new Set();
+  // Solo eventos de paso del builder acreditan una declaración; comandos no identifican pasos.
+  const idsValidos = new Set(delTramo.map((p) => p.id));
+  let declaracion = null;
   for (const e of eventos) {
-    if (e.tipo !== "comando_terminado" || e.id == null || e.exit == null || Number(e.exit) !== 0) continue;
-    const cmd = cmdPorId.get(String(e.id));
-    if (cmd) exitosos.add(cmd);
+    if (e.o !== "builder" || Number(e.seg) !== tramo || !idsValidos.has(String(e.id))) continue;
+    if (e.tipo !== "paso_iniciado" && e.tipo !== "casilla_marcada") continue;
+    declaracion = e;
   }
-
-  const clave = (p) => (p.cmd ? truncar(redactar(p.cmd), LIMITE_COMANDO) : null);
-  const hecho = delTramo.map((p) => clave(p) !== null && exitosos.has(clave(p)));
-  const hechos = hecho.filter(Boolean).length;
   const total = delTramo.length;
+  const idxDeclarado = declaracion ? delTramo.findIndex((p) => p.id === String(declaracion.id)) : -1;
+  const actual = idxDeclarado >= 0 ? delTramo[idxDeclarado] : null;
+  const paso = idxDeclarado >= 0 ? idxDeclarado + 1 : null;
   const enCurso = estado.ultimoComando?.enCurso === true ? estado.ultimoComando : null;
-  const idxCurso = enCurso ? delTramo.findIndex((p) => clave(p) === enCurso.cmd) : -1;
-  // D-01: hechos más 1 si hay un paso en curso, con tope total.
-  const paso = total === 0 ? null : Math.min(total, hechos + (idxCurso >= 0 && !hecho[idxCurso] ? 1 : 0));
-  const actual = idxCurso >= 0 ? delTramo[idxCurso] : (delTramo.find((_, i) => !hecho[i]) ?? null);
   const verify = enCurso && RE_VERIFY.test(enCurso.cmd ?? "") ? enCurso : null;
 
   const partes = [basename(dirname(plan)), `tramo ${tramo} de ${tramos || 1}`];
-  partes.push(total ? `paso ${paso} de ${total}` : "paso sin dato");
+  partes.push(paso !== null ? `paso ${paso} de ${total}` : "paso sin dato");
   partes.push(actual && actual.as.length ? actual.as.join(", ") : "A# sin dato");
+  if (declaracion) partes.push("declarado");
   if (eventos.length === 0 || estado.segundosDesdeActividad === null) partes.push("sin eventos");
   else if (estado.senal === "sin actividad") partes.push(`sin actividad desde hace ${tiempo(estado.segundosDesdeActividad)}`);
   else partes.push(`hace ${tiempo(estado.segundosDesdeActividad)}`);
