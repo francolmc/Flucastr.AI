@@ -26,10 +26,12 @@
       "ultimo_motivo": null
     },
     "5": {
-      "estado": "devuelto",
-      "intentos": 4,
-      "chequeos": {},
-      "ultimo_motivo": "verify"
+      "estado": "pausado",
+      "intentos": 6,
+      "chequeos": {
+        "A5": "bloqueado"
+      },
+      "ultimo_motivo": "puerta"
     }
   },
   "next": 1

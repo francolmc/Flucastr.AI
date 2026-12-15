@@ -1,5 +1,5 @@
 ---
-status: done
+status: partial
 format: 2
 cobertura: 1
 tramo-listo: 1
@@ -10,7 +10,7 @@ executor: builder
 segment: 5
 type: code
 memoria: 1
-approved_hash: d6da68be5e3ad51e
+approved_hash: 898de5097ec996d2
 ---
 # Proceso vivo de exploración y ejecución
 
@@ -53,6 +53,7 @@ Preferir una vista de terminación pendiente de revisión y un total desconocido
 - Resuelto: reutilizar fuentes existentes, sin exigir PRD ni spec; declaraciones no prueban aceptación.
 - Resuelto: la persona aprobó abordar reconstrucción de estado, revisión explícita e historial sin borrar registros ni inventar aceptación.
 - Resuelto: autónoma: aclarar orden de prueba primero sin cambiar A5: añadir pruebas y comprobar sintaxis; después ejecutar la suite nueva y registrar su fallo previo antes de editar producto. El verde de la suite antigua no impide añadir regresiones.
+- Resuelto: autónoma: rescate único 3b del tramo 5, sin reiniciar intentos ni alterar A5; conservar checkpoint 3ef8f78, añadir prueba del tramo en estado ausente del plan y corregir el total desconocido. El límite de dos corridas automáticas permanece agotado.
 - Executor: builder porque la corrección de estado y la compatibilidad de consumidores no es un cambio pequeño; el tramo tiene alcance, referencias y comprobaciones accesibles.
 
 ## Scope
@@ -75,10 +76,11 @@ WHEN se reconstruye y consulta estado THEN la terminación del builder queda dif
 Acceptance:
 - A5: `DONE` de terminación sin cierre es pendiente de revisión, PAUSED no es actividad, un cierre explícito posterior es hecho registrado; el resumen usa plan y archivos de tramo y expresa incertidumbre si faltan datos; reconstrucción y contratos vecinos se conservan; check with `node --test tests/kit-run/estado.test.mjs tests/progress/avance.test.mjs && node tests/progress/run.mjs`; expect exit 0.
 TODO:
-- [ ] 5.1 Añadir regresiones de reconstrucción, orden de eventos y salidas reales `kit-status`, con archivos de tramo y huecos (A5); Check: `node --check tests/kit-run/estado.test.mjs && node --check tests/progress/avance.test.mjs && node --check tests/progress/run.mjs`; expect exit 0.
-Después de añadir las regresiones y antes de editar producto, ejecutar `node --test tests/kit-run/estado.test.mjs tests/progress/avance.test.mjs && node tests/progress/run.mjs`: debe fallar por las nuevas aserciones A5; registrar comando y fallo en Notes. Si no falla por A5, detenerse sin editar producto.
-- [ ] 5.2 Reconstruir terminaciones y cierres sin confundirlos; presentar pendiente de revisión en handoff y avance (A5); Check: `node --test tests/kit-run/estado.test.mjs tests/progress/avance.test.mjs`; expect exit 0 (≈1 min).
-- [ ] 5.3 Obtener total coherente del plan y archivos; presentar desconocido cuando no sea demostrable (A5); Check: `node tests/progress/run.mjs`; expect exit 0.
+El checkpoint 3ef8f78 preserva el trabajo previo de 5.1–5.3, sus pruebas y evidencia; no repetirlo ni descartarlo. Rescate 3b: el defecto reproducido de A5 es el tramo de estado ausente del plan; no ampliar ni debilitar aceptación.
+- [ ] 5.4 Añadir una regresión de A5 para plan con tramo 1 y estado con tramos 1 y 2; Check: `node --check tests/kit-run/estado.test.mjs`; expect exit 0.
+Después de añadir la regresión y antes de editar producto, ejecutar `node --test tests/kit-run/estado.test.mjs`; debe fallar por la nueva aserción de A5, registrar comando y fallo en Notes. Si no falla por A5, detenerse sin editar producto.
+- [ ] 5.5 Corregir `tools/run/estado.mjs` para total sin dato cuando cualquier tramo de estado no esté identificado por el plan y sus archivos (A5); Check: `node --test tests/kit-run/estado.test.mjs tests/progress/avance.test.mjs`; expect exit 0 (≈1 min).
+- [ ] 5.6 Verificar vistas y contratos vecinos conservados (A5); Check: `node tests/progress/run.mjs`; expect exit 0.
 Segment verification: `node --test tests/kit-run/estado.test.mjs tests/progress/avance.test.mjs && node tests/progress/run.mjs` — level 1; exit 0; covers A5 (≈1 min).
 
 ## Evidence
@@ -90,6 +92,10 @@ Tramos 1–4 y huellas históricas en `plan-tramo-4-historico.md`, `historial.md
 - `git diff --check` — pasa.
 - `./verify --cambios` — VERIFY OK; Fingerprint: 09da6ede608b.
 - `TMPDIR=/tmp ./verify` — VERIFY OK; Fingerprint: 09da6ede608b.
+- 5.4: se añadió la regresión de plan Segment 1 con estado en segmentos 1 y 2; `node --check tests/kit-run/estado.test.mjs` — pasa.
+- 5.5: `node --test tests/kit-run/estado.test.mjs tests/progress/avance.test.mjs` — 26/26 pasan; tramos del estado no identificados en plan/devueltos por los archivos declaran total `null`.
+- 5.6: `node tests/progress/run.mjs` — 46 casos pasan; contratos de vistas y vecinos conservados.
+- Verificación del tramo tras el rescate: `node --test tests/kit-run/estado.test.mjs tests/progress/avance.test.mjs && node tests/progress/run.mjs` — 26/26 pruebas y 46 casos pasan.
 
 ## Notes
 El plan sigue abierto con cobertura pendiente; no actualizar backlog ni declarar mejora general antes de evaluación real. Dos rechazos en el tramo 4 se resolvieron con rescate mínimo 3a y verify; no reiniciar su historial.
@@ -98,4 +104,8 @@ El plan sigue abierto con cobertura pendiente; no actualizar backlog ni declarar
 - Tramo 5.1 reanudado: añadí regresiones de reconstrucción/orden, avance y salida de kit-status con tramo-N y hueco; `node --check tests/kit-run/estado.test.mjs && node --check tests/progress/avance.test.mjs && node --check tests/progress/run.mjs` pasó (sin salida). Antes de producto, `node --test tests/kit-run/estado.test.mjs tests/progress/avance.test.mjs && node tests/progress/run.mjs` falló en las dos regresiones nuevas de A5: la terminación DONE reconstruye como `en_curso` y avance también la muestra `en curso`; detectado `actual en_curso` frente a `esperado pendiente_revision`. La cadena `&&` no ejecutó `tests/progress/run.mjs`.
 - Checkpoint tramo 5: cambios en `tools/run/estado.mjs`, `observability/progress/avance.mjs`, `scripts/kit-status.mjs` y pruebas `tests/kit-run/estado.test.mjs`, `tests/progress/avance.test.mjs`, `tests/progress/run.mjs`; termina DONE sin cierre => pendiente de revisión, y resumen combina secciones/archivos con incertidumbre ante huecos. Check de tramo, `./verify --cambios`, `TMPDIR=/tmp ./verify` y `git diff --check` pasan (09da6ede608b). Se preservaron Coverage y registros históricos; B15.1, B15.3, resto de B15.4 y evaluación real B15.6 siguen pendientes fuera de este tramo.
 - Devuelto: defecto — tramo 5 — A5: con plan que identifica solo segmento 1 y registros DONE de segmentos 1 y 2, `resumenHecho` devuelve `{hechos:2,total:1}`; debe declarar total desconocido. Caso de tramos de estado no identificados expresamente previsto. Reproducción independiente; 25/25 y 46 casos verdes no cubren este borde.
-- Dos corridas del builder consumidas: una bloqueada por ambigüedad y una devuelta por A5. La escalera indica relanzar porque la primera se clasificó como decisión, pero el límite de dos corridas automáticas también cuenta esa primera; no se lanza una tercera automáticamente. Tiempo acumulado de builder no verificable desde los registros. Pendiente base limpia y decidir rescate permitido sin reiniciar historial.
+- Dos corridas del builder consumidas: una bloqueada por ambigüedad y una devuelta por A5. La escalera indica relanzar porque la primera se clasificó como decisión, pero el límite de dos corridas automáticas también cuenta esa primera; no se lanza una tercera automáticamente. Tiempo acumulado de builder no verificable desde los registros. La persona confirmó el checkpoint 3ef8f78; árbol limpio antes del rescate.
+- Señal de repetición en el objetivo de estado: A3 requirió un relanzamiento, A4 dos devoluciones y corrección mínima, A5 una ambigüedad y una devolución. Las causas observadas son una lectura de tramo omitida, errores distintos del extractor y un caso de total no cubierto; no se demuestra una causa común. Se cambia a rescate 3b acotado al borde reproducido, sin nueva cuota ni descarte de aceptación. Duración y coste acumulados no verificables desde los registros.
+- Rescate 3b: conservado HEAD/checkpoint `3ef8f78269e8e5239daca58232340456ab63416c`; no se repitieron 5.1–5.3 ni se alteraron Coverage ni registros históricos. La regresión 5.4 falló antes del cambio de producto con `node --test tests/kit-run/estado.test.mjs`: `resumenHecho` devolvió `{hechos: 2, total: 1}` en vez de `{hechos: 2, total: null}`; fallo localizado en la nueva aserción A5. Sintaxis, chequeo 5.5, chequeo 5.6 y verificación del tramo pasaron. No se ejecutó `./verify` en este rescate acotado.
+- Revisión PAUSED: `TMPDIR=/tmp ./verify` ejecutado independientemente en el árbol actual, VERIFY OK, huella 1ba63983b735 (19 pasos ejecutados, 21 reutilizados). Sin embargo la puerta mecánica no cierra: `kit-check` bloquea el comando A5 compuesto con `&&`; `kit-scope` compara contra `main` e identifica archivos de los tramos previos aprobados fuera del Scope del tramo actual; `kit-close` observa Coverage pendiente, estado de tramos anteriores y A5 sin corrida reconocida. No se declara A5 aprobado ni se registra cierre. Rescate ya usado; no reiniciar intentos. Pendiente acordar corrección del plan y de la puerta conservando todos los criterios y evidencia.
+- Precisión de revisión: la llamada inicial a `kit-close` fue en modo normal y `kit-check` bloqueado es no automatizable, no necesariamente fallo automático; `recuperacion-puerta.md` distingue ambos hechos y documenta la posterior prueba aislada del modo de tramo.

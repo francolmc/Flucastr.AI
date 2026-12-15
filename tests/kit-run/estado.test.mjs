@@ -67,6 +67,11 @@ test("resumenHecho cuenta los «### Segment» del plan", () => {
   assert.deepEqual(resumenHecho(estado, "# sin segmentos\n"), { hechos: 1, total: 1 });
 });
 
+test("resumenHecho declara total desconocido si el estado tiene tramos fuera del plan", () => {
+  const estado = reconstruir([DONE, { ...DONE, tramo: 2 }]);
+  assert.deepEqual(resumenHecho(estado, PLAN), { hechos: 2, total: null });
+});
+
 test("handoff.md tiene como mucho 15 líneas aunque haya muchos tramos", () => {
   const runs = Array.from({ length: 40 }, (_, i) => ({ ...DONE, tramo: i + 1 }));
   const lineas = handoffTexto(reconstruir(runs)).trimEnd().split("\n");

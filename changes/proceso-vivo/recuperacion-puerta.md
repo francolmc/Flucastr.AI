@@ -1,0 +1,20 @@
+# Recuperación de la revisión del tramo 5 — borrador
+
+## Situación preservada
+- El tramo 5 sigue `partial`; A5 no está aprobado. Se usaron dos corridas automáticas y el rescate 3b; no se recuperan intentos al cambiar de plan o rama.
+- El árbol con el rescate pasó `TMPDIR=/tmp ./verify`, huella `1ba63983b735`, con 19 pasos ejecutados y 21 reutilizados. La regresión A5 y las suites del tramo también pasaron según Evidence. Esa huella no acredita futuras ediciones de producto.
+- El punto de control anterior al rescate es `3ef8f78`. Ningún registro ni cambio se descarta. Las revisiones de los tramos 1–4 y su alcance constan en `tramo-1.md` a `tramo-4.md` y `plan-tramo-4-historico.md`.
+
+## Diagnóstico comprobado y límites
+1. `kit-check` no ejecuta el comando de A5 porque contiene `&&`: lo clasifica `bloqueado` (salida 3). `tools/run/puerta.mjs` trata esa fila como no automatizable para revisión humana, no como falla automática por sí sola. La corrección de planificación debe conservar las dos comprobaciones, sin saltar la revisión del A#.
+2. La puerta compara el alcance contra `main`: informa como fuera de Scope archivos de tramos previos ya revisados y detecta la diferencia de Scope/A# respecto de la versión del plan en esa base. `node scripts/kit-scope.mjs changes/proceso-vivo/plan.md --base 3ef8f78` da 0 para el diff del rescate, con cuatro avisos por archivos del Scope no tocados; esto **no** revisa los cambios anteriores de la rama ni sustituye la comprobación acumulada contra `main`.
+3. La llamada manual que se informó inicialmente en Notes usó `kit-close` en modo normal, no `--modo-puerta-tramo`; no era prueba del modo real. Después se ejecutó `kit-close --resultado DONE --segment 5 --modo-puerta-tramo` sobre una copia temporal aislada (eliminada al terminar): señaló Coverage pendiente 1 y 2, 2 tramos pendientes en state, 3 casillas, y A5 sin corrida en Evidence. También señaló `status: partial`, diferencia esperable porque la copia es posterior a la pausa; no prueba que ese error existiera cuando el builder terminó. No se modificó el plan original.
+4. `pendientesCoverageActivos` en `tools/check/cierre.mjs` solo excluye pendientes cuando `where` enumera claramente tramos futuros. Las filas actuales dicen «tramo posterior por definir», por lo que la puerta las considera activas deliberadamente; no se ha demostrado un defecto del código. `state.json` conserva los tramos 1 y 2 pendientes porque faltan cierres explícitos, aunque sus revisiones están documentadas; requiere conciliación trazable, no inventar eventos.
+5. `escribirEstado` devuelve un resumen que aún llama a `resumenHecho` sin directorio; para planes con archivos de tramo puede declarar total desconocido aunque estén disponibles. Los consumidores actuales inspeccionados no usan ese total retornado; hallazgo menor, no causa demostrada del bloqueo.
+
+## Propuesta para decidir
+- Conservar A5 íntegro y las comprobaciones existentes; revisar por separado sus resultados cuando el comando compuesto no se automatice. No considerar verde un comando bloqueado.
+- Diseñar una revisión de alcance **acumulada** que contraste contra `main` todos los archivos de tramos aprobados, sus límites y el diff del rescate; no cambiar `base: main` para ocultar cambios ni considerar el diff de `3ef8f78` suficiente por sí solo.
+- Investigar con pruebas aisladas por qué el modo de tramo considera activos los ítems de Coverage 1 y 2 y los dos tramos históricos, y cómo reconoce evidencia A5 y casillas; determinar qué es estado histórico incompleto, qué es fallo de planificación y qué es defecto de la puerta antes de modificarla.
+- Si la herramienta necesita corrección de código, acordar alcance y plan separado con evidencia reproducible; es dependencia de la revisión, no permiso para una cuarta corrida del builder del tramo 5. No debilitar los controles ni dar A5 por aprobado hasta resolverlos y revisar los resultados.
+- Una vez resuelta la puerta y revisado A5, registrar explícitamente la revisión del tramo. B15.1, B15.3, recuperación y evaluación real B15.6 permanecen pendientes.

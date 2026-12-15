@@ -1,0 +1,77 @@
+---
+status: approved
+format: 2
+cobertura: 1
+tramo-listo: 1
+branch: feature/proceso-vivo
+base: main
+repos: [.]
+executor: builder
+segment: 1
+type: code
+approved_hash: ca9965417c60a098
+memoria: 1
+---
+# Conciliar revisiones y alcance acumulado
+
+## Goal
+Registrar revisiones históricas sin falsificar aceptación y revisar el alcance acumulado, sin reiniciar intentos de A5.
+
+## Request
+1. Conciliar de forma trazable los tramos 1 y 2 de `changes/proceso-vivo/`, cuyas revisiones APPROVED existen pero no se reflejan en `state.json`.
+2. Revisar el alcance acumulado contra `main`, manteniendo separados los archivos de tramos aprobados y el tramo 5 aún pendiente; no ocultar cambios ni debilitar la puerta.
+
+## Coverage
+| item | scope | status | where |
+|------|-------|--------|-------|
+| 1 | A1: selector explícito para registrar revisión histórica declarada | in segment | segment 1 |
+| 2 | A2: inventario y revisión acumulada de alcance | in segment | segment 1 |
+
+## Exploration
+- `changes/proceso-vivo/plan.md` está partial; A5 no aprobado. Diagnóstico y límites: `changes/proceso-vivo/recuperacion-puerta.md`. Dos corridas y un rescate ya usados no se reinician.
+- Revisiones históricas: `changes/proceso-vivo/tramo-1.md`, `tramo-2.md` y `historial.md`. `state.json` deriva de `runs.jsonl`; `runtime/kit-escalera.mjs:99` selecciona el tramo desde frontmatter. Una terminación no es revisión.
+- `kit-scope` compara contra `main`, pero el plan parcial solo incluye el tramo actual. `--base 3ef8f78` no revisa cambios anteriores. `kit-check` no automatiza el `&&` de A5; ambas partes requieren revisión.
+- Superficie: Cambia `runtime/kit-escalera.mjs`, `core/references/planner/workflow-detail.md`, `tests/escalera/cli.test.mjs` y `tests/escalera/reglas.test.mjs`; consumidores `scripts/kit-escalera.mjs`, `tools/run/escalera.mjs`, `tools/run/estado.mjs`, `tests/kit/kit.test.mjs` y `docs/kit-run.md`. No tocar `core/agents/builder.md`, capturas ni el código de A5. Las pruebas usan copias temporales y no mueven planes.
+- Línea base: `node --test tests/escalera/cli.test.mjs tests/escalera/reglas.test.mjs` 32/32; `TMPDIR=/tmp ./verify` previo pasa con huella `1ba63983b735`, anterior a cualquier implementación futura. Existen cambios del rescate de A5 sin commit: conservar y pedir a la persona una base limpia antes de lanzar al builder.
+
+## Evaluation
+Añadir un selector histórico explícito al comando existente permite mantener el formato del registro y auditar la declaración; cuesta ampliar y probar una interfaz. Alternativa rechazada: editar `runs.jsonl` a mano o convertir automáticamente el DONE del builder en aceptación. La revisión acumulada compara todos los archivos con `main`, sin sustituirla por el diff desde el checkpoint. No pretende demostrar todavía la mejora general B15.6.
+
+## Decisions already taken
+- Resuelto: la persona aprobó preparar la conciliación trazable y revisión acumulada; no autoriza borrar registros, relanzar A5 ni declarar su aceptación.
+- Resuelto: el selector histórico solo declara una revisión ya realizada; su bandera no demuestra por sí sola la evidencia. La persona o planner debe contrastarla antes de usarlo.
+- Executor: builder porque se amplía una interfaz y su cobertura; contexto, exclusiones, pruebas y dependencias están definidos sin credenciales ni despliegue.
+
+## Scope
+Implementación: `runtime/kit-escalera.mjs`, `core/references/planner/workflow-detail.md`, `tests/escalera/cli.test.mjs`, `tests/escalera/reglas.test.mjs` y `changes/reconciliar-revisiones/`.
+Alcance acumulado ya presente en esta rama, a revisar contra `main` y **no modificar en este tramo**: `changes/proceso-vivo/`, `core/references/planner/planning.md`, `core/skills/plan-change/references/rules.md`, `docs/como-funciona.md`, `observability/progress/avance.mjs`, `observability/progress/linea.mjs`, `scripts/kit-status.mjs`, `tests/kit-run/estado.test.mjs`, `tests/planner-validation/requisitos-vigentes.test.mjs`, `tests/progress/avance.test.mjs`, `tests/progress/linea.test.mjs`, `tests/progress/run.mjs`, `tools/run/estado.mjs`. Su inclusión permite comprobar el diff acumulado, no autoriza alterar el trabajo anterior. No tocar backlog, A5, registros reales, verify, esquemas de captura, ni `core/agents/builder.md`.
+
+## Verification
+`TMPDIR=/tmp ./verify` — aceptación completa; indicar huella y pasos reutilizados. No demuestra evaluación real B15.6.
+
+## Steps
+### Segment 1 — Story: revisión histórica explícita y alcance trazable
+Context: `runtime/kit-escalera.mjs:99` selecciona el tramo activo y el cierre explícito ya requiere `--resuelto --revision-aprobada`; `tests/escalera/cli.test.mjs:260` cubre esa protección.
+Dependencies: Git y Node locales; `changes/proceso-vivo/` aporta historia y no debe escribirse. El criterio anterior sigue pendiente de revisión.
+Edge cases: selector ausente; cero, negativo, no numérico, actual o futuro; sin segmento activo; cierre histórico ya registrado; eventos posteriores contradictorios; registros corruptos; combinación con `--salida`, `--rectificar` o `--paso`; intentos agotados del tramo activo. En usos rechazados salir 2 sin escribir.
+Contracts to keep: sin selector se conserva el comportamiento actual; no reiniciar ni modificar límites del tramo activo, no borrar registros, no crear DONE desde una terminación sola, mantener rectificación y declaraciones existentes. Las pruebas no usan el historial real.
+Do not touch: fuentes listadas como acumuladas, registros reales de `changes/proceso-vivo/`, backlog y `verify`.
+Concrete example of the expected result: con activo 5 y revisión ya contrastada del tramo 2, `--resuelto --revision-aprobada --segment 2` anexa una declaración para tramo 2 y reconstruye estado; una repetición o `--segment 5` no escribe. Sin bandera no cambia la interfaz vigente.
+Files: `runtime/kit-escalera.mjs`, `core/references/planner/workflow-detail.md`, `tests/escalera/cli.test.mjs`, `tests/escalera/reglas.test.mjs`.
+WHEN un operador declara una revisión histórica THEN se registra solo el tramo indicado; WHEN se revisa la rama THEN se inventaría el alcance sin aprobar el criterio pendiente (A1, A2).
+Acceptance:
+- A1: el selector opcional `--segment N` solo se admite con `--resuelto --revision-aprobada`, para N positivo anterior al activo y con terminación existente no contradicha ni cierre vigente; rechaza duplicados o combinaciones inválidas sin escribir; conserva el comportamiento sin selector y nunca cierra automáticamente desde una terminación; check with `node --test tests/escalera/cli.test.mjs tests/escalera/reglas.test.mjs`; expect exit 0.
+- A2: Evidence identifica cada archivo acumulado contra `main`, lo vincula con un tramo aprobado, el rescate pendiente o esta dependencia y registra cualquier discrepancia sin modificarlo; check with `git diff --name-only main`; expect exit 0 and inventory complete.
+TODO:
+- [ ] 1.1 Añadir regresiones CLI para A1 y revisar sintaxis; Check: `node --check tests/escalera/cli.test.mjs`; expect exit 0.
+Tras 1.1 y antes de editar producto, ejecutar `node --test tests/escalera/cli.test.mjs`; debe fallar por el selector ausente; registrar el fallo en Notes.
+- [ ] 1.2 Implementar selector histórico protegido y conservar la interfaz anterior (A1); Check: `node --test tests/escalera/cli.test.mjs tests/escalera/reglas.test.mjs`; expect exit 0.
+- [ ] 1.3 Documentar revisión explícita y límites del selector sin decir que declara aceptación por sí solo (A1); Check: `node --test tests/escalera/reglas.test.mjs`; expect exit 0.
+- [ ] 1.4 Inventariar rutas acumuladas en `changes/reconciliar-revisiones/plan.md` sin modificarlas (A2); Check: `git diff --name-only main`; expect exit 0 and inventory complete.
+Segment verification: `node --test tests/escalera/cli.test.mjs tests/escalera/reglas.test.mjs` — level 1; exit 0; covers A1. A2 requiere revisión humana del inventario y diff.
+
+## Evidence
+Pendiente. El checkpoint y la evidencia anterior están en `changes/proceso-vivo/` y no se reemplazan.
+
+## Notes
+No cierra A5 ni B15. Antes de lanzar, la persona deja limpia la base de producto sin descartar el rescate.

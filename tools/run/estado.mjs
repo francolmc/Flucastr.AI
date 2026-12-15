@@ -71,7 +71,9 @@ function pendienteDePersona(runs) {
 export function resumenHecho(estado, textoPlan = "", dir = null) {
   const activo = frontmatter(textoPlan).segment ?? 1;
   const secciones = tramosDelPlan(textoPlan, dir);
-  const total = totalTramosConocido(secciones, activo);
+  const tramosIdentificados = new Set(secciones.map((s) => String(s.tramo)));
+  const estadoFueraDelPlan = Object.keys(estado.tramos).some((tramo) => !tramosIdentificados.has(tramo));
+  const total = estadoFueraDelPlan ? null : totalTramosConocido(secciones, activo);
   const hechos = Object.values(estado.tramos).filter((t) => t.estado === "hecho").length;
   return { hechos, total };
 }
