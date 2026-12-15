@@ -8,7 +8,7 @@ import { leerEventos } from "./eventos.mjs";
 import { frontmatter } from "../../tools/run/plan.mjs";
 
 export const NOMBRE_AVANCE = "avance.md";
-const ETIQUETA = { hecho: "hecho (registrado)", pausado: "pausado", devuelto: "devuelto", en_curso: "en curso", pendiente: "pendiente" };
+const ETIQUETA = { hecho: "hecho (registrado)", pausado: "pausado", devuelto: "devuelto", en_curso: "en curso", pendiente: "pendiente", pendiente_revision: "pendiente de revisión" };
 const RE_SEGMENTO = /^###\s+Segment\s+(\d+)\s*—\s*(?:Story:\s*)?(.*)$/;
 const RE_PASO = /^- \[( |x|X|>)\]\s+(.*)$/;
 const RE_NUMERO = /^(\d+\.\d+)\s+(.*)$/;

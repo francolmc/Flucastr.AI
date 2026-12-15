@@ -281,6 +281,23 @@ caso("R03 sin runs.jsonl kit-status avisa «sin estado»", () => {
   assert.match(r.stdout, /tramos: sin estado/);
 });
 
+caso("A5 kit-status cuenta plan y tramo-N.md, y no inventa total ante huecos", () => {
+  const plan = proyecto("a5-tramos", "normal.jsonl");
+  const carpeta = dirname(plan);
+  writeFileSync(plan, "---\nstatus: in progress\nsegment: 4\n---\n# Prueba\n");
+  for (const n of [1, 2, 3, 4]) writeFileSync(join(carpeta, `tramo-${n}.md`), `# Segment ${n} — prueba\n`);
+  writeFileSync(join(carpeta, "runs.jsonl"), [1, 2].map((n) => JSON.stringify({ plan: "changes/prueba/plan.md", tramo: n, resultado: "DONE" })).join("\n") + "\n");
+  const conocido = kit([plan]);
+  assert.equal(conocido.status, 0, conocido.stderr);
+  assert.match(conocido.stdout, /tramos: 2\/4/);
+
+  rmSync(join(carpeta, "tramo-2.md"));
+  rmSync(join(carpeta, "tramo-4.md"));
+  const hueco = kit([plan]);
+  assert.equal(hueco.status, 0, hueco.stderr);
+  assert.match(hueco.stdout, /tramos: 2\/[^\n]*sin dato/);
+});
+
 // Segmento 3: hook de progreso en Claude Code (A1–A4). Nunca bloquea: sale 0 y no escribe por stdout.
 const HOOK = fileURLToPath(new URL("../../adapters/claude-code/progress-hook.mjs", import.meta.url));
 const INSTALA_HOOK = fileURLToPath(new URL("../../adapters/claude-code/install-progress-hook.sh", import.meta.url));

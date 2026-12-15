@@ -4,11 +4,13 @@
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { escribirAvance } from "../../observability/progress/avance.mjs";
+import { escribirAvance, totalTramosConocido, tramosDelPlan } from "../../observability/progress/avance.mjs";
+import { frontmatter } from "./plan.mjs";
 
 export const VERSION_ESTADO = 1;
 export const MAX_LINEAS_HANDOFF = 15;
 const ESTADO_DE_RESULTADO = { DONE: "hecho", PAUSED: "pausado", devuelto: "devuelto", puerta: "en_curso", RECTIFICACION: "pendiente" };
+const ETIQUETA_ESTADO = { pendiente_revision: "pendiente de revisión" };
 
 // Clave del tramo: sin segment cuenta como 1 (igual que kit run en sus mensajes).
 const claveTramo = (r) => String(r.tramo ?? 1);
@@ -36,13 +38,16 @@ export function reconstruir(runs) {
     if (!r || typeof r !== "object") continue;
     const k = claveTramo(r);
     const previo = tramos[k] ?? { estado: "pendiente", intentos: 0, chequeos: {}, ultimo_motivo: null };
-    const estado = ESTADO_DE_RESULTADO[r.resultado] ?? "en_curso";
-    const intentos = r.resultado === "RECTIFICACION" ? previo.intentos : previo.intentos + 1;
+    const resultado = r.resultado ?? r.terminacion?.resultado;
+    const estado = r.resultado == null && resultado === "DONE"
+      ? "pendiente_revision"
+      : ESTADO_DE_RESULTADO[resultado] ?? "en_curso";
+    const intentos = resultado === "RECTIFICACION" ? previo.intentos : previo.intentos + 1;
     const chequeos = Array.isArray(r.puerta_a) && r.puerta_a.length
       ? Object.fromEntries(r.puerta_a.map((f) => [f.id, f.estado]))
       : previo.chequeos;
     let ultimo_motivo = r.terminacion?.motivo ?? r.motivo_relanzamiento ?? r.senal ?? null;
-    if (estado === "hecho") ultimo_motivo = null;
+    if (estado === "hecho" || estado === "pendiente_revision") ultimo_motivo = null;
     tramos[k] = { estado, intentos, chequeos, ultimo_motivo };
   }
   const pendientes = Object.keys(tramos).filter((k) => tramos[k].estado !== "hecho");
@@ -62,9 +67,11 @@ function pendienteDePersona(runs) {
   return pendiente && { comando: pendiente.comando, causa: pendiente.causa };
 }
 
-// Hechos y total de tramos: el total son los «### Segment N» del plan (o 1 si no tiene).
-export function resumenHecho(estado, textoPlan = "") {
-  const total = Math.max(1, (String(textoPlan).match(/^### Segment \d+/gm) ?? []).length);
+// Hechos y total: combina secciones del plan con archivos tramo-N.md; null expresa total no demostrable.
+export function resumenHecho(estado, textoPlan = "", dir = null) {
+  const activo = frontmatter(textoPlan).segment ?? 1;
+  const secciones = tramosDelPlan(textoPlan, dir);
+  const total = totalTramosConocido(secciones, activo);
   const hechos = Object.values(estado.tramos).filter((t) => t.estado === "hecho").length;
   return { hechos, total };
 }
@@ -82,7 +89,7 @@ export function handoffTexto(estado) {
     const t = estado.tramos[k];
     const chequeos = Object.entries(t.chequeos).map(([id, e]) => `${id}=${e}`).join(", ") || "sin chequeos";
     const motivo = t.ultimo_motivo ? `; motivo ${t.ultimo_motivo}` : "";
-    lineas.push(`- tramo ${k}: ${t.estado}; intentos ${t.intentos}; ${chequeos}${motivo}`);
+    lineas.push(`- tramo ${k}: ${ETIQUETA_ESTADO[t.estado] ?? t.estado}; intentos ${t.intentos}; ${chequeos}${motivo}`);
   }
   if (mostrar < claves.length) lineas.push(`- y ${claves.length - mostrar} tramo(s) más en state.json`);
   return `${lineas.join("\n")}\n`;

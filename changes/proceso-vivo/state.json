@@ -2,13 +2,13 @@
   "version": 1,
   "tramos": {
     "1": {
-      "estado": "en_curso",
+      "estado": "pendiente_revision",
       "intentos": 1,
       "chequeos": {},
       "ultimo_motivo": null
     },
     "2": {
-      "estado": "en_curso",
+      "estado": "pendiente_revision",
       "intentos": 3,
       "chequeos": {},
       "ultimo_motivo": null
@@ -24,6 +24,12 @@
       "intentos": 6,
       "chequeos": {},
       "ultimo_motivo": null
+    },
+    "5": {
+      "estado": "devuelto",
+      "intentos": 4,
+      "chequeos": {},
+      "ultimo_motivo": "verify"
     }
   },
   "next": 1

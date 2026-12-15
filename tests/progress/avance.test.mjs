@@ -97,6 +97,14 @@ test("A2 escribirEstado regenera avance.md y distingue hecho registrado", () => 
   assert.match(av, /Tramo 2 de 2 — dos · pendiente/);
 }));
 
+test("A5 terminación DONE sin cierre se ve pendiente de revisión, no como actividad", () => conDir((dir, plan) => {
+  escribirRuns(dir, [{ plan: "plan.md", tramo: 1, terminacion: { resultado: "DONE" }, intentos: 1, puerta_a: null }]);
+  escribirEstado(plan, PLAN);
+  const av = leerAvance(dir);
+  assert.match(av, /Tramo 1 de 2 — uno · pendiente de revisión/);
+  assert.doesNotMatch(av, /Tramo 1 de 2 — uno · en curso/);
+}));
+
 test("A4 avance ignora segment en el cuerpo cuando no aparece en el frontmatter", () => conDir((dir, plan) => {
   const texto = PLAN.replace("segment: 1\n", "").replace("### Segment 1", "```yaml\nsegment: 3\n```\n### Segment 1");
   escribirEstado(plan, texto);

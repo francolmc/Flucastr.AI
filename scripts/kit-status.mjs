@@ -108,8 +108,8 @@ function tramosActivos(planPath) {
     estado = null;
   }
   if (estado === null) estado = escribirEstado(planPath, texto).estado;
-  const { hechos, total } = resumenHecho(estado, texto);
-  return `${hechos}/${total}`;
+  const { hechos, total } = resumenHecho(estado, texto, dir);
+  return `${hechos}/${total ?? "total sin dato"}`;
 }
 
 // Devuelve las líneas a imprimir. Sin log, avisa y muestra solo los tramos.
