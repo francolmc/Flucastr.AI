@@ -89,11 +89,11 @@ test("A1 start y done no cambian el texto del plan", () => conDir((dir, plan) =>
 }));
 
 // A2: escribirEstado regenera avance.md con el estado de cada tramo
-test("A2 escribirEstado regenera avance.md y muestra verificado solo con hecho", () => conDir((dir, plan) => {
+test("A2 escribirEstado regenera avance.md y distingue hecho registrado", () => conDir((dir, plan) => {
   escribirRuns(dir, [{ plan: "plan.md", tramo: 1, resultado: "DONE", intentos: 1, motivo_relanzamiento: null, puerta_a: [{ id: "A1", estado: "pasa" }] }]);
   escribirEstado(plan, PLAN);
   const av = leerAvance(dir);
-  assert.match(av, /Tramo 1 de 2 — uno · verificado/);
+  assert.match(av, /Tramo 1 de 2 — uno · hecho \(registrado\)/);
   assert.match(av, /Tramo 2 de 2 — dos · pendiente/);
 }));
 

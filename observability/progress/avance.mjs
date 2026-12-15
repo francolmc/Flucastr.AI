@@ -1,5 +1,5 @@
 // Avance en vivo: changes/<nombre>/avance.md, generado desde el plan (o tramo-N.md), progress.jsonl y state.json.
-// Solo lee el plan; nunca lo escribe. Un paso es declarado por el builder ([x]); «verificado» solo si state.json marca el tramo como hecho.
+// Solo lee el plan; nunca lo escribe. Un paso es declarado por el builder ([x]); «hecho (registrado)» refleja state.json, no aceptación verificada independientemente.
 // escribirAvance nunca lanza.
 
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
@@ -7,7 +7,7 @@ import { basename, dirname, join } from "node:path";
 import { leerEventos } from "./eventos.mjs";
 
 export const NOMBRE_AVANCE = "avance.md";
-const ETIQUETA = { hecho: "verificado", pausado: "pausado", devuelto: "devuelto", en_curso: "en curso", pendiente: "pendiente" };
+const ETIQUETA = { hecho: "hecho (registrado)", pausado: "pausado", devuelto: "devuelto", en_curso: "en curso", pendiente: "pendiente" };
 const RE_SEGMENTO = /^###\s+Segment\s+(\d+)\s*—\s*(?:Story:\s*)?(.*)$/;
 const RE_PASO = /^- \[( |x|X|>)\]\s+(.*)$/;
 const RE_NUMERO = /^(\d+\.\d+)\s+(.*)$/;
