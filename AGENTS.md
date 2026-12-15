@@ -1,10 +1,10 @@
 # Flucastr.AI
 
-Kit de agentes/skills para Claude Code, Pi y Codex. **Versión 2 en `main`**; backlog en `TODO.md`.
+Kit de agentes/skills para Claude Code, Pi y Codex. **v2 en `main`**; backlog en `TODO.md`.
 
 ## Cómo funciona (v2)
 
-- Puerta 0: `planner.md`. Tras Gate 1 resuelve bloqueos y pregunta solo por daño (`core/references/planner/atascos.md`). Solo la persona descarta solicitudes; planner registra pedido y motivo explícitos en Coverage. Mejoras diferibles no bloquean.
+- Puerta 0: `planner.md`. Tras Gate 1 resuelve bloqueos y pregunta solo por daño (`core/references/planner/atascos.md`). Solo la persona descarta; planner registra solicitud y motivo explícitos en Coverage. Mejoras diferibles no bloquean; acordar orden.
 
 Detalle: `docs/como-funciona.md` (pertinente; builder, A#, término, subprocesos y evaluaciones: «Detalle operativo»).
 
