@@ -1,0 +1,1 @@
+PAUSED: defecto de revisión A5; motivo=verify; con el plan identificando solo segmento 1 y el estado con segmentos 1 y 2 hechos, resumenHecho produce {hechos:2,total:1}; debe mostrar total sin dato para tramos del estado no identificados. Reproducido independientemente. Añadir regresión real antes de corregir y preservar historial y contratos.

@@ -1131,6 +1131,85 @@ describe("modo puerta tramo: la puerta de un tramo no mira los posteriores (A10,
     assert.equal(r.codigo, 0, r.error + r.salida);
   });
 
+  test("A1: future-unassigned aparta pending sin criterio activo solo en la puerta de tramo", () => {
+    const cobertura = ["| item | scope | status | where |", "|---|---|---|---|", "| 3 | A3 | pending | future-unassigned |"].join("\n");
+    const texto = planDeTramos({ cobertura });
+    assert.equal(puertaTramo(escribirPlan(texto)).codigo, 0);
+    const final = cli(escribirPlan(texto), ["--resultado", "DONE", "--segment", "1", "--json"]);
+    assert.equal(final.codigo, 1);
+    assert.match(final.salida, /ítems pending activos en Coverage: 3/);
+  });
+
+  test("A1: future-unassigned con referencia activa, fila adicional o texto ambiguo bloquea", () => {
+    const filas = [
+      "| 3 | A1 | pending | future-unassigned |",
+      "| 3 | A3 | pending | future-unassigned; revisar |",
+      "| 3 | A3 | pending | future-unassigned |\n| 3 | A4 | pending | sin asignación |",
+    ];
+    for (const fila of filas) {
+      const cobertura = `| item | scope | status | where |\n|---|---|---|---|\n${fila}`;
+      const r = puertaTramo(escribirPlan(planDeTramos({ cobertura })));
+      assert.equal(r.codigo, 1, `${fila}: ${r.error}${r.salida}`);
+      assert.match(r.salida, /ítems pending activos en Coverage: 3/);
+    }
+  });
+
+  test("A2: explicación dentro de TODO permite marcar solo casillas TODO del tramo", () => {
+    const texto = plan({ status: "done", segment: 1, pasos: [
+      "### Segment 1 — Story: primera", "TODO:", "Explicación pendiente aquí.", "- [ ] paso uno.",
+      "Acceptance:", "- [ ] no marcar criterio", "### Segment 2 — Story: segunda", "TODO:", "- [ ] no marcar futuro.",
+    ] });
+    const planPath = escribirPlan(texto);
+    cli(planPath, ["--resultado", "DONE", "--segment", "1"]);
+    const despues = readFileSync(planPath, "utf8");
+    assert.ok(despues.includes("- [x] paso uno."));
+    assert.ok(despues.includes("- [ ] no marcar criterio"));
+    assert.ok(despues.includes("- [ ] no marcar futuro."));
+  });
+
+  test("A2 regresión: Acceptance con contenido termina TODO y deja sus casillas sin marcar", () => {
+    const texto = plan({ status: "done", segment: 1, pasos: [
+      "### Segment 1 — Story: primera", "TODO:", "- [ ] tarea del tramo.",
+      "Acceptance: criterios adicionales", "- [ ] criterio que no es tarea",
+    ] });
+    const planPath = escribirPlan(texto);
+    cli(planPath, ["--resultado", "DONE", "--segment", "1"]);
+    const despues = readFileSync(planPath, "utf8");
+    assert.ok(despues.includes("- [x] tarea del tramo."));
+    assert.ok(despues.includes("- [ ] criterio que no es tarea"));
+  });
+
+  test("A3: fixture integrado de A5 temporal pasa la puerta de tramo pero el cierre final bloquea", () => {
+    const comando = 'node -e "process.exit(0)"';
+    const corrida = spawnSyncSeguro(process.execPath, ["-e", "process.exit(0)"], { encoding: "utf8" });
+    assert.equal(corrida.status, 0, corrida.stderr);
+    const segmentos = Array.from({ length: 5 }, (_, i) => [
+      `### Segment ${i + 1} — Story: segmento ${i + 1}`, `Acceptance:`, `- A${i + 1}: criterio ${i + 1}.`,
+      "TODO:", `- [x] paso ${i + 1}. Check: \`${comando}\``,
+    ].join("\n")).join("\n");
+    const evidencia = Array.from({ length: 5 }, (_, i) => `A${i + 1}:\n$ ${comando}\nexit ${corrida.status}`).join("\n\n");
+    const coverage = ["| item | scope | status | where |", "|---|---|---|---|", "| 6 | A6 | pending | future-unassigned |"].join("\n");
+    const texto = plan({ status: "done", segment: 5, pasos: segmentos.split("\n"), evidencia })
+      .replace("type: code", "cobertura: 1\ntype: code")
+      .replace("## Steps", `## Coverage\n${coverage}\n\n## Steps`);
+    const planPath = escribirPlan(texto);
+    const puerta = cli(planPath, ["--resultado", "DONE", "--segment", "5", "--modo-puerta-tramo", "--json"]);
+    assert.equal(puerta.codigo, 0, puerta.error + puerta.salida);
+    const final = cli(planPath, ["--resultado", "DONE", "--segment", "5", "--json"]);
+    assert.equal(final.codigo, 1, `code=${final.codigo}; ${final.error}${final.salida}`);
+    assert.match(final.salida, /ítems pending activos en Coverage: 6/);
+
+    const evidenciaFallida = Array.from({ length: 5 }, (_, i) => `A${i + 1}:\n$ ${comando}\nexit 1`).join("\n\n");
+    const sinEvidencia = escribirPlan(texto.replace(evidencia, evidenciaFallida));
+    const puertaFallida = cli(sinEvidencia, ["--resultado", "DONE", "--segment", "5", "--modo-puerta-tramo", "--json"]);
+    assert.equal(puertaFallida.codigo, 1);
+    assert.match(puertaFallida.salida, /exit 1/);
+    const sinBloque = escribirPlan(texto.replace(evidencia, ""));
+    const puertaSinEvidencia = cli(sinBloque, ["--resultado", "DONE", "--segment", "5", "--modo-puerta-tramo", "--json"]);
+    assert.equal(puertaSinEvidencia.codigo, 1);
+    assert.match(puertaSinEvidencia.salida, /sin evidencia|paso marcado sin evidencia/);
+  });
+
   test("A10: una casilla pendiente de un tramo anterior bloquea el tramo activo", () => {
     const seg1Pendiente = SEG1.map(l => l.replace("- [x]", "- [ ]"));
     const r = puertaTramo(escribirPlan(planDeTramos({ segment: 2, segmentos: [seg1Pendiente, SEG2.map(l => l.replace("- [ ]", "- [x]"))], evidencia: `${EVID_A1}\n\n${EVID_A2}` })), "2");

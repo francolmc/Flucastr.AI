@@ -38,6 +38,20 @@ test("un PAUSED deja el tramo pausado con su motivo y no avanza next", () => {
   assert.equal(estado.next, 1);
 });
 
+test("terminación DONE sin cierre queda pendiente de revisión; cierre posterior es hecho", () => {
+  const pendiente = reconstruir([{ ...DONE, resultado: undefined, terminacion: { resultado: "DONE" }, puerta_a: null }]);
+  assert.equal(pendiente.tramos[1].estado, "pendiente_revision");
+  assert.equal(pendiente.next, 1);
+  assert.match(handoffTexto(pendiente), /tramo 1: pendiente de revisión/);
+
+  const cerrado = reconstruir([
+    { ...DONE, resultado: undefined, terminacion: { resultado: "DONE" }, puerta_a: null },
+    { ...DONE, resultado: "DONE" },
+  ]);
+  assert.equal(cerrado.tramos[1].estado, "hecho");
+  assert.equal(cerrado.next, null);
+});
+
 test("un relanzamiento cuenta intentos y conserva el último motivo", () => {
   const estado = reconstruir([
     { ...DONE, resultado: "devuelto", motivo_relanzamiento: "puerta", puerta_a: null },
@@ -51,6 +65,11 @@ test("resumenHecho cuenta los «### Segment» del plan", () => {
   const estado = reconstruir([DONE]);
   assert.deepEqual(resumenHecho(estado, PLAN + "### Segment 2 — Story: dos\n"), { hechos: 1, total: 2 });
   assert.deepEqual(resumenHecho(estado, "# sin segmentos\n"), { hechos: 1, total: 1 });
+});
+
+test("resumenHecho declara total desconocido si el estado tiene tramos fuera del plan", () => {
+  const estado = reconstruir([DONE, { ...DONE, tramo: 2 }]);
+  assert.deepEqual(resumenHecho(estado, PLAN), { hechos: 2, total: null });
 });
 
 test("handoff.md tiene como mucho 15 líneas aunque haya muchos tramos", () => {

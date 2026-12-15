@@ -1,0 +1,1 @@
+{"ticket":"changes/proceso-vivo/plan.md","status":"done","reason":null,"note":"Rescate 3b completado: regresión añadida y fallo A5 demostrado antes del cambio; arreglo y pruebas pasan. Cambios en plan, tests/kit-run/estado.test.mjs y tools/run/estado.mjs; checkpoint 3ef8f78 conservado, Coverage e historial intactos. No se ejecutó ./verify ni se añadieron filas D-NN."}

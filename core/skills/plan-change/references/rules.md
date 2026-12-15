@@ -40,7 +40,7 @@ For each story, make the handoff sufficient to implement and verify without gues
 - Internal and external dependencies, their reasons, and applicable contracts to preserve.
 - Observable acceptance criteria and checks with expected results.
 
-A precise reference to applicable information already in the plan is enough; do not duplicate it or require new fields solely to repeat it. References must identify the information unambiguously. Do not rely on inaccessible material or leave applicability implicit. Keep the human review of sufficiency, paths, dependencies, and executability; this guidance supplements rather than replaces the existing rules and template requirements.
+For affected existing requirements or guidance, the handoff links the current source and states the proposed change and its acceptance, distinguishing the known current state from unresolved doubts and proposals. The planner updates a source as current only when implementation has verification evidence and applicable permission; otherwise it remains explicitly pending. Make this information accessible to the builder through precise references, without requiring a PRD or specification, creating new files, or duplicating documentation. A precise reference to applicable information already in the plan is enough; do not duplicate it or require new fields solely to repeat it. References must identify the information unambiguously. Do not rely on inaccessible material or leave applicability implicit. Keep the human review of sufficiency, paths, dependencies, and executability; this guidance supplements rather than replaces the existing rules and template requirements.
 
 ## Before Requesting Approval
 

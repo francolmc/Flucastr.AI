@@ -1,13 +1,14 @@
 // Avance en vivo: changes/<nombre>/avance.md, generado desde el plan (o tramo-N.md), progress.jsonl y state.json.
-// Solo lee el plan; nunca lo escribe. Un paso es declarado por el builder ([x]); «verificado» solo si state.json marca el tramo como hecho.
+// Solo lee el plan; nunca lo escribe. Un paso es declarado por el builder ([x]); «hecho (registrado)» refleja state.json, no aceptación verificada independientemente.
 // escribirAvance nunca lanza.
 
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { leerEventos } from "./eventos.mjs";
+import { frontmatter } from "../../tools/run/plan.mjs";
 
 export const NOMBRE_AVANCE = "avance.md";
-const ETIQUETA = { hecho: "verificado", pausado: "pausado", devuelto: "devuelto", en_curso: "en curso", pendiente: "pendiente" };
+const ETIQUETA = { hecho: "hecho (registrado)", pausado: "pausado", devuelto: "devuelto", en_curso: "en curso", pendiente: "pendiente", pendiente_revision: "pendiente de revisión" };
 const RE_SEGMENTO = /^###\s+Segment\s+(\d+)\s*—\s*(?:Story:\s*)?(.*)$/;
 const RE_PASO = /^- \[( |x|X|>)\]\s+(.*)$/;
 const RE_NUMERO = /^(\d+\.\d+)\s+(.*)$/;
@@ -32,6 +33,12 @@ function archivosTramo(dir) {
   } catch {
     return [];
   }
+}
+
+export function totalTramosConocido(secciones, activo) {
+  const numeros = secciones.map((s) => s.tramo);
+  const consecutivos = numeros.length > 0 && numeros.every((n, i) => n === i + 1);
+  return consecutivos && numeros.includes(Number(activo)) ? numeros.length : null;
 }
 
 export function tramosDelPlan(textoPlan, dir = null) {
@@ -77,6 +84,8 @@ export function pasosDelPlan(textoPlan, dir = null) {
 // Texto de avance.md. Solo cuentan los eventos de paso del builder (o: builder).
 export function avanceTexto({ nombre, textoPlan, dir = null, eventos = [], estado = null }) {
   const secciones = tramosDelPlan(textoPlan, dir);
+  const activo = Number(frontmatter(textoPlan).segment ?? 1);
+  const total = totalTramosConocido(secciones, activo);
   const pasos = pasosDelPlan(textoPlan, dir);
   const ultimoEvento = new Map();
   let iUltimoPaso = -1;
@@ -99,7 +108,7 @@ export function avanceTexto({ nombre, textoPlan, dir = null, eventos = [], estad
     const conPasos = pasos.some((x) => x.tramo === sec.tramo && ultimoEvento.has(x.numero));
     const estadoTramo = estado?.tramos?.[String(sec.tramo)]?.estado ?? (conPasos ? "en_curso" : "pendiente");
     const titulo = sec.titulo ? ` — ${sec.titulo}` : "";
-    lineas.push(`## Tramo ${sec.tramo} de ${secciones.length}${titulo} · ${ETIQUETA[estadoTramo] ?? estadoTramo}`, "");
+    lineas.push(`## Tramo ${sec.tramo}${total === null ? " · total sin dato" : ` de ${total}`}${titulo} · ${ETIQUETA[estadoTramo] ?? estadoTramo}`, "");
     for (const p of pasos.filter((x) => x.tramo === sec.tramo)) {
       const ev = ultimoEvento.get(p.numero);
       const marca = !ev ? " " : ev.tipo === "casilla_marcada" ? "x" : ">";

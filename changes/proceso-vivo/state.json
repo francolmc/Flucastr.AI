@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "tramos": {
+    "1": {
+      "estado": "hecho",
+      "intentos": 2,
+      "chequeos": {},
+      "ultimo_motivo": null
+    },
+    "2": {
+      "estado": "hecho",
+      "intentos": 4,
+      "chequeos": {},
+      "ultimo_motivo": null
+    },
+    "3": {
+      "estado": "hecho",
+      "intentos": 4,
+      "chequeos": {},
+      "ultimo_motivo": null
+    },
+    "4": {
+      "estado": "hecho",
+      "intentos": 6,
+      "chequeos": {},
+      "ultimo_motivo": null
+    },
+    "5": {
+      "estado": "hecho",
+      "intentos": 7,
+      "chequeos": {
+        "A5": "bloqueado"
+      },
+      "ultimo_motivo": null
+    }
+  },
+  "next": null
+}
