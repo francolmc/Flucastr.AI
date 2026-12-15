@@ -93,7 +93,17 @@ test("A3 kit estado lee el paso real declarado en tramo-3.md tras kit-nota", () 
   assert.equal(nota.status, 0, nota.stderr);
   const estado = correr([KIT, "estado", "changes/P21-prueba/plan.md"], { cwd: raiz });
   assert.equal(estado.status, 0, estado.stderr);
-  assert.match(estado.stdout, /tramo 3 de 1 · paso 1 de 1 · A3 · declarado/);
+  assert.match(estado.stdout, /tramo 3 · total sin dato · paso 1 de 1 · A3 · declarado/);
+});
+
+test("A4 kit estado no inventa total con huecos ni cuando falta el tramo activo", () => {
+  const texto = `---\nstatus: in progress\nsegment: 3\n---\n# Cambio\n### Segment 1 — Story: uno\n- [ ] 1.1 Paso uno (A1); Check: \`node test.mjs\`\n### Segment 3 — Story: tres\n- [ ] 3.1 Paso tres (A3); Check: \`node test.mjs\`\n`;
+  const linea = construirLinea({ plan: PLAN, texto, ahora: Date.parse(AHORA) });
+  assert.match(linea, /tramo 3 · total sin dato/);
+
+  const activoAusente = texto.replace("segment: 3", "segment: 2");
+  const sinActivo = construirLinea({ plan: PLAN, texto: activoAusente, ahora: Date.parse(AHORA) });
+  assert.match(sinActivo, /tramo 2 · total sin dato/);
 });
 
 test("A3 ignora ID inexistente o de otro tramo", () => {

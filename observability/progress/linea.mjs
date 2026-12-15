@@ -8,7 +8,7 @@ import { capturar } from "../../memory/progress/captura.mjs";
 import { leerEventos, redactar, truncar, LIMITE_COMANDO } from "../../memory/progress/eventos.mjs";
 import { calcularEstado, UMBRAL_POR_DEFECTO } from "../../memory/progress/estado.mjs";
 import { frontmatter } from "../../tools/run/plan.mjs";
-import { tramosDelPlan } from "./avance.mjs";
+import { totalTramosConocido, tramosDelPlan } from "./avance.mjs";
 
 export const MAX_INTENTOS = 2;
 export const PISO_POR_DEFECTO = 30;
@@ -82,7 +82,9 @@ export function raizDe(plan) {
 export function construirLinea({ plan, texto, eventos = [], state = null, ahora = Date.now(), umbralSeg = UMBRAL_POR_DEFECTO }) {
   const meta = frontmatter(texto);
   const { pasos, tramos } = leerPasos(texto, dirname(plan));
+  const secciones = tramosDelPlan(texto, dirname(plan));
   const tramo = meta.segment ? Number(meta.segment) : 1;
+  const totalConocido = totalTramosConocido(secciones, tramo);
   const delTramo = tramos > 0 && meta.segment ? pasos.filter((p) => p.tramo === tramo) : pasos;
 
   const estado = calcularEstado(eventos, { ahora, umbralSeg });
@@ -102,7 +104,7 @@ export function construirLinea({ plan, texto, eventos = [], state = null, ahora 
   const enCurso = estado.ultimoComando?.enCurso === true ? estado.ultimoComando : null;
   const verify = enCurso && RE_VERIFY.test(enCurso.cmd ?? "") ? enCurso : null;
 
-  const partes = [basename(dirname(plan)), `tramo ${tramo} de ${tramos || 1}`];
+  const partes = [basename(dirname(plan)), totalConocido === null ? `tramo ${tramo} · total sin dato` : `tramo ${tramo} de ${totalConocido}`];
   partes.push(paso !== null ? `paso ${paso} de ${total}` : "paso sin dato");
   partes.push(actual && actual.as.length ? actual.as.join(", ") : "A# sin dato");
   if (declaracion) partes.push("declarado");
