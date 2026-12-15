@@ -89,9 +89,9 @@ Segment verification: `node --test tests/progress/linea.test.mjs tests/progress/
 - Tramo 2, 2.2: `node --test tests/planner-validation/requisitos-vigentes.test.mjs` — aún falla en la aserción de traspaso al builder, como se esperaba antes de completar las reglas A2.
 - Tramo 2, 2.3: `node --test tests/planner-validation/requisitos-vigentes.test.mjs` — 3/3 pasan después de completar ambas referencias y ajustar las aserciones al texto explícito.
 - Tramo 2, 2.4: `node --test tests/planner-validation/exploration.test.mjs tests/planner-validation/project-purpose.test.mjs tests/planner-validation/documentacion-cierre-backlog.test.mjs tests/planner-validation/contexto-minimo-builder.test.mjs` — 13/13 pasan.
-- 3.1: `node --test tests/progress/linea.test.mjs` — falla en 3 nuevas aserciones A3, como se esperaba antes de cambiar el producto; comprueba inferencia incorrecta actual.
-- 3.2: `node --test tests/progress/linea.test.mjs tests/progress/avance.test.mjs` — 26/26 pasan tras sustituir inferencia por declaraciones explícitas; privacidad y demás contratos cubiertos.
-- 3.3: `git diff --check` — pasa sin errores de whitespace.
+- 3.1: `node --test tests/progress/linea.test.mjs` — regresión de flujo real nueva: antes de corregir, `kit-nota start 3.1` registraba el evento desde `tramo-3.md`, pero `kit estado` decía `paso sin dato`; el comando falló por la aserción A3, como se esperaba. Tras corregir, 17/17 pasan.
+- 3.2: `node --test tests/progress/linea.test.mjs tests/progress/avance.test.mjs` — 27/27 pasan; el flujo real de `kit-nota start 3.1` y `kit estado` con `tramo-3.md` muestra `paso 1 de 1 · A3 · declarado`; contratos vecinos conservados.
+- 3.3: `git diff --check` — pasa sin errores de whitespace; documentación aclara que `tramo-N.md` reemplaza la sección del mismo tramo para `kit-nota` y `kit estado`.
 - 3.4: `node tests/progress/run.mjs` — 45 casos pasan; dependientes y captura Claude/Codex/Pi conservados.
 - Verificación de segmento: `node --test tests/progress/linea.test.mjs tests/progress/avance.test.mjs` — 26/26 pasan.
 - `./verify --cambios` — VERIFY OK; Fingerprint: a909bbf7aa11.
@@ -100,6 +100,11 @@ Segment verification: `node --test tests/progress/linea.test.mjs tests/progress/
 - `./verify --cambios` — VERIFY OK; Fingerprint: ed70c8573b3f.
 - `git diff --check` — pasa sin errores de whitespace.
 - Verificación histórica del tramo 1: `TMPDIR=/tmp ./verify` — VERIFY OK; fingerprint 43d2cb4b589c. No es evidencia del árbol del tramo 2.
+- Relanzamiento tramo 3: `node --test tests/progress/linea.test.mjs tests/progress/avance.test.mjs` — 27/27 pasan, incluido flujo con plan+`tramo-3.md`, `kit-nota start 3.1` y `kit estado` mostrando paso/A3 declarados.
+- Relanzamiento tramo 3: `node tests/progress/run.mjs` — 45 casos pasan.
+- Relanzamiento tramo 3: `git diff --check` — pasa.
+- Relanzamiento: `./verify --cambios` — VERIFY OK, Fingerprint: 9ec7a3358d10.
+- Verificación final: `TMPDIR=/tmp ./verify` — VERIFY OK, Fingerprint: 9ec7a3358d10.
 
 ## Notes
 Tramo 1 ejecutado y verificado; no se avanzó a los tramos pendientes. `./verify --cambios` también pasó (fingerprint 43d2cb4b589c).
@@ -111,3 +116,5 @@ Tramo 3, 3.1: añadidas pruebas A3 para comandos sin eventos de paso, paso expl�
 Checkpoint tramo 3 completado: `observability/progress/linea.mjs` usa solo eventos explícitos del builder, `tests/progress/linea.test.mjs` cubre declaraciones, desconocidos, IDs fuera de tramo y privacidad, y `docs/como-funciona.md` aclara origen/limitaciones. Pruebas del tramo 26/26, dependientes 45 casos, `./verify --cambios` y `TMPDIR=/tmp ./verify` pasan (a909bbf7aa11). No se probó una sesión real; B15.6 y el resto de Coverage pendientes siguen sin demostración ni cambios en este tramo.
 Revisión: APPROVED tramo 2 — A2 cumple en las referencias; comprobación independiente 16/16, nivel rápida con fingerprint ed70c8573b3f. Pruebas estáticas: no demuestran aplicación real; evaluación y verify final siguen pendientes.
 Devuelto: defecto — tramo 3 — A3: con pasos en `tramo-3.md`, `kit-nota` puede registrar 3.1 pero `linea.mjs` solo lee `plan.md`; reproduce `tramo 3 de 1 · paso sin dato` pese a evento válido. El flujo segmentado real no cumple A3; conservar contratos y cobertura existentes.
+Punto de control f150d2a confirmado por la persona; historial previo preservado. Relanzamiento tramo 3: prueba integrada falla antes de la corrección con `paso sin dato` pese a `kit-nota start 3.1`; `kit estado` ahora comparte la lectura de `tramo-N.md` con `kit-nota`. Checkpoint: cambios en `observability/progress/linea.mjs`, `tests/progress/linea.test.mjs`, `docs/como-funciona.md` y registros del cambio; 27/27 pruebas de segmento, 45 dependientes, `./verify --cambios` y verificación final pasan (9ec7a3358d10). No se probó una sesión real; B15.6 y elementos restantes de Coverage siguen pendientes.
+Revisión: APPROVED tramo 3 — A3 y alcance cumplen; revisión independiente 27/27 y fingerprint de aceptación 9ec7a3358d10. Hallazgo menor para seguimiento de B15.4: un fixture con solo tramo 3 muestra «tramo 3 de 1»; no equivale a aceptación ni se corrigió aquí.

@@ -81,6 +81,21 @@ test("A3 un paso explícito del tramo activo se muestra como declaración, no ve
   assert.match(linea, / · paso 2 de 3 · A1, A2 · declarado · /);
 });
 
+test("A3 kit estado lee el paso real declarado en tramo-3.md tras kit-nota", () => {
+  const raiz = base();
+  const dir = join(raiz, "changes", "P21-prueba");
+  mkdirSync(dir, { recursive: true });
+  const plan = join(dir, "plan.md");
+  writeFileSync(plan, "---\nstatus: in progress\nsegment: 3\n---\n# Cambio\n### Segment 3 — Story: ejecución\nDetalle en tramo-3.md.\n");
+  writeFileSync(join(dir, "tramo-3.md"), "# Segment 3 — ejecución\n- [ ] 3.1 Ejecutar paso (A3); Check: `node test.mjs`\n");
+
+  const nota = correr([join(RAIZ, "scripts", "kit-nota.mjs"), "changes/P21-prueba/plan.md", "start", "3.1"], { cwd: raiz });
+  assert.equal(nota.status, 0, nota.stderr);
+  const estado = correr([KIT, "estado", "changes/P21-prueba/plan.md"], { cwd: raiz });
+  assert.equal(estado.status, 0, estado.stderr);
+  assert.match(estado.stdout, /tramo 3 de 1 · paso 1 de 1 · A3 · declarado/);
+});
+
 test("A3 ignora ID inexistente o de otro tramo", () => {
   for (const evento of [
     { tipo: "paso_iniciado", seg: 1, id: "1.9", o: "builder", texto: "inexistente", t: "2026-01-01T10:00:06.000Z" },

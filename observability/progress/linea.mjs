@@ -8,6 +8,7 @@ import { capturar } from "../../memory/progress/captura.mjs";
 import { leerEventos, redactar, truncar, LIMITE_COMANDO } from "../../memory/progress/eventos.mjs";
 import { calcularEstado, UMBRAL_POR_DEFECTO } from "../../memory/progress/estado.mjs";
 import { frontmatter } from "../../tools/run/plan.mjs";
+import { tramosDelPlan } from "./avance.mjs";
 
 export const MAX_INTENTOS = 2;
 export const PISO_POR_DEFECTO = 30;
@@ -30,34 +31,23 @@ function tiempo(seg) {
 }
 
 // Pasos del plan: `### Segment N` abre un tramo; cada `- [ ]` o `- [x]` es un paso con su Check y sus A#.
-export function leerPasos(texto) {
+export function leerPasos(texto, dir = null) {
+  const secciones = tramosDelPlan(texto, dir);
   const pasos = [];
-  const tramos = new Set();
-  const posiciones = new Map();
-  let tramo = null;
-  for (const linea of texto.split("\n")) {
-    const cab = /^(#{2,3}) (.*)$/.exec(linea);
-    if (cab) {
-      const seg = /^Segment (\d+)\b/.exec(cab[2]);
-      if (cab[1] === "###" && seg) {
-        tramo = Number(seg[1]);
-        tramos.add(tramo);
-      } else if (cab[1] === "##") {
-        tramo = null;
-      }
-      continue;
+  for (const seccion of secciones) {
+    let posicion = 0;
+    for (const linea of seccion.lineas) {
+      const paso = /^- \[[ x]\] (.*)$/.exec(linea);
+      if (!paso) continue;
+      posicion++;
+      const numerado = /^(\d+\.\d+)\s+/.exec(paso[1]);
+      const id = numerado?.[1] ?? `${seccion.tramo}.${posicion}`;
+      const check = /Check:\s*`([^`]+)`/.exec(paso[1]);
+      const refs = [...paso[1].matchAll(/\((A\d+(?:\s*,\s*A\d+)*)\)/g)].pop();
+      pasos.push({ tramo: seccion.tramo, id, cmd: check ? check[1] : null, as: refs ? refs[1].match(/A\d+/g) : [] });
     }
-    const paso = /^- \[[ x]\] (.*)$/.exec(linea);
-    if (!paso) continue;
-    const posicion = (posiciones.get(tramo) ?? 0) + 1;
-    posiciones.set(tramo, posicion);
-    const numerado = /^(\d+\.\d+)\s+/.exec(paso[1]);
-    const id = numerado?.[1] ?? `${tramo}.${posicion}`;
-    const check = /Check:\s*`([^`]+)`/.exec(paso[1]);
-    const refs = [...paso[1].matchAll(/\((A\d+(?:\s*,\s*A\d+)*)\)/g)].pop();
-    pasos.push({ tramo, id, cmd: check ? check[1] : null, as: refs ? refs[1].match(/A\d+/g) : [] });
   }
-  return { pasos, tramos: tramos.size };
+  return { pasos, tramos: secciones.length };
 }
 
 // Planes que el builder puede estar ejecutando: changes/<nombre>/plan.md con status approved o in progress.
@@ -91,7 +81,7 @@ export function raizDe(plan) {
 // Función pura: plan (ruta), texto del plan, eventos, state.json (o null), ahora (ms) → una línea.
 export function construirLinea({ plan, texto, eventos = [], state = null, ahora = Date.now(), umbralSeg = UMBRAL_POR_DEFECTO }) {
   const meta = frontmatter(texto);
-  const { pasos, tramos } = leerPasos(texto);
+  const { pasos, tramos } = leerPasos(texto, dirname(plan));
   const tramo = meta.segment ? Number(meta.segment) : 1;
   const delTramo = tramos > 0 && meta.segment ? pasos.filter((p) => p.tramo === tramo) : pasos;
 
