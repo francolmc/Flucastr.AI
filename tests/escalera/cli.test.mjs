@@ -406,7 +406,7 @@ describe("A8: escalera del flujo por subagente", () => {
     const before = readFileSync(ruta, "utf8");
     const r = escalera(raiz, ["--resuelto", "--revision-aprobada", "--segment", "2"]);
     assert.equal(r.status, 0, r.error);
-    assert.equal(primeraLinea(r.salida), "accion=resuelto; resuelto_por=2");
+    assert.equal(primeraLinea(r.salida), "accion=resuelto; resuelto_por=null");
     assert.equal(registros(raiz).at(-1).tramo, 2);
     assert.equal(registros(raiz).at(-1).resultado, "DONE");
     assert.ok(readFileSync(ruta, "utf8").startsWith(before));
@@ -417,6 +417,45 @@ describe("A8: escalera del flujo por subagente", () => {
     const repetida = escalera(raiz, ["--resuelto", "--revision-aprobada", "--segment", "2"]);
     assert.equal(repetida.status, 2);
     assert.ok(readFileSync(ruta).equals(bytes));
+  });
+
+  test("--segment deriva campos de escalera de su historial y no del activo", () => {
+    const raiz = proyectoHistorico();
+    const ruta = join(raiz, "changes", "prueba", "runs.jsonl");
+    const activo = { ruta: "completa", plan: PLAN, tramo: 3, resultado: "devuelto", clase: "tarea", paso: 1, relanzamientos: 1 };
+    writeFileSync(ruta, `${JSON.stringify(activo)}\n${readFileSync(ruta, "utf8")}`);
+
+    const r = escalera(raiz, ["--resuelto", "--revision-aprobada", "--segment", "2"]);
+    assert.equal(r.status, 0, r.error);
+    const cierre = registros(raiz).at(-1);
+    assert.equal(cierre.tramo, 2);
+    assert.equal(cierre.relanzamientos, 0);
+    assert.equal(cierre.paso, null);
+    assert.equal(cierre.resuelto_por, null);
+
+    const activa = escalera(raiz, ["--salida", fixture("salida-infra.txt")]);
+    assert.equal(activa.status, 0, activa.error);
+    assert.equal(registros(raiz).at(-1).tramo, 3);
+    assert.equal(registros(raiz).at(-1).relanzamientos, 1);
+  });
+
+  test("--segment permite terminación tras DONE rectificado, pero no una terminación contradicha", () => {
+    const rectificada = proyectoHistorico();
+    const ruta = join(rectificada, "changes", "prueba", "runs.jsonl");
+    const filas = registros(rectificada);
+    filas.unshift({ ruta: "completa", plan: PLAN, tramo: 2, fecha: "2025-12-31T23:00:00.000Z", resultado: "DONE" });
+    filas.splice(1, 0, { ruta: "completa", plan: PLAN, tramo: 2, fecha: "2025-12-31T23:01:00.000Z", resultado: "RECTIFICACION", rectifica_fecha: "2025-12-31T23:00:00.000Z" });
+    writeFileSync(ruta, `${filas.map((f) => JSON.stringify(f)).join("\n")}\n`);
+    const cierre = escalera(rectificada, ["--resuelto", "--revision-aprobada", "--segment", "2"]);
+    assert.equal(cierre.status, 0, cierre.error);
+    assert.equal(registros(rectificada).at(-1).resultado, "DONE");
+
+    const contradicha = proyectoHistorico();
+    const rutaContradicha = join(contradicha, "changes", "prueba", "runs.jsonl");
+    writeFileSync(rutaContradicha, `${readFileSync(rutaContradicha, "utf8")}${JSON.stringify({ ruta: "completa", plan: PLAN, tramo: 2, resultado: "PAUSED" })}\n`);
+    const before = readFileSync(rutaContradicha);
+    assert.equal(escalera(contradicha, ["--resuelto", "--revision-aprobada", "--segment", "2"]).status, 2);
+    assert.ok(readFileSync(rutaContradicha).equals(before));
   });
 
   test("--segment rechaza usos inválidos o historia ausente, contradictoria o corrupta sin escribir", () => {

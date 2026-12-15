@@ -116,7 +116,8 @@ async function main() {
       try { r = JSON.parse(linea); } catch { fallar(`--segment no puede validar el registro corrupto de ${a.plan}`); }
       if (r?.plan === a.plan && (r.tramo ?? 1) === a.segment) registros.push(r);
     }
-    if (registros.some((r) => r.resultado === "DONE")) fallar(`--segment ${a.segment} ya tiene un cierre DONE vigente`);
+    const rectificadas = new Set(registros.filter((r) => r.resultado === "RECTIFICACION").map((r) => r.rectifica_fecha));
+    if (registros.some((r) => r.resultado === "DONE" && !rectificadas.has(r.fecha))) fallar(`--segment ${a.segment} ya tiene un cierre DONE vigente`);
     const indiceTerminacion = registros.findLastIndex((r) => r.resultado == null && r.terminacion?.resultado === "DONE");
     if (indiceTerminacion < 0) fallar(`--segment ${a.segment} no tiene una terminación DONE declarada`);
     if (indiceTerminacion !== registros.length - 1) fallar(`--segment ${a.segment} tiene eventos posteriores que contradicen la terminación DONE`);
@@ -139,11 +140,18 @@ async function main() {
     console.log(`accion=rectificada; rectifica_fecha=${objetivo.fecha}`);
     return;
   }
+  const historiaRegistro = a.segment === null ? h : historial(registroLineas, a.plan, a.segment);
+  const pasoRegistro = a.segment === null || registroLineas.some((linea) => {
+    try {
+      const r = JSON.parse(linea);
+      return r?.plan === a.plan && (r.tramo ?? 1) === a.segment && r.paso != null && Number.isFinite(Number(r.paso));
+    } catch { return false; }
+  }) ? historiaRegistro.paso : null;
   const base = (campos) => ({
     ruta: "completa",
     plan: a.plan, tramo: a.segment ?? numTramo, fecha: new Date().toISOString(), herramienta: a.herramienta, builder_modelo: null,
-    builder_ms: null, verify_ms: null, revisor_ms: null, resultado: null, motivo_relanzamiento: null, relanzamientos: h.usados,
-    huella_inicio: null, huella_fin: null, puerta: null, puerta_ms: null, puerta_a: null, clase: null, paso: h.paso, resuelto_por: null, senal: null,
+    builder_ms: null, verify_ms: null, revisor_ms: null, resultado: null, motivo_relanzamiento: null, relanzamientos: historiaRegistro.usados,
+    huella_inicio: null, huella_fin: null, puerta: null, puerta_ms: null, puerta_a: null, clase: null, paso: pasoRegistro, resuelto_por: null, senal: null,
     ...campos,
   });
   // Cada registro deja state.json y handoff.md reconstruidos desde runs.jsonl (R03).
@@ -157,7 +165,7 @@ async function main() {
   // es el mayor del tramo; con --paso 3 (DONE del paso 3) es ese paso, con las mismas condiciones.
   if (a.resuelto) {
     if (a.paso === 3 && !pasoTresPermitido(h)) fallar(mensajePasoTres(a.plan, h));
-    const resueltoPor = a.segment ?? a.paso ?? h.paso;
+    const resueltoPor = a.paso ?? pasoRegistro;
     const ok = registrarEstado(base({ resultado: "DONE", paso: resueltoPor, resuelto_por: resueltoPor }));
     console.log(`accion=resuelto; resuelto_por=${resueltoPor}`);
     process.exit(ok ? 0 : 1);
