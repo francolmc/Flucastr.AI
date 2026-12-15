@@ -24,7 +24,7 @@ import { casillasDelPlan } from "../observability/progress-watch.mjs";
 
 const RAIZ_KIT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const HERRAMIENTAS = ["codex", "claude", "pi"];
-const USO = "uso: node scripts/kit-escalera.mjs <plan.md> (--salida <archivo> | --resuelto --revision-aprobada | --rectificar <fecha-ISO-UTC-completa>) [--paso 3] [--herramienta claude|pi|codex] [--raiz <dir>]";
+const USO = "uso: node scripts/kit-escalera.mjs <plan.md> (--salida <archivo> | --resuelto --revision-aprobada | --rectificar <fecha-ISO-UTC-completa>) [--segment <N>] [--paso 3] [--herramienta claude|pi|codex] [--raiz <dir>]";
 // Motivo de relanzamiento en el vocabulario del informe (MOTIVOS de observability/runs-report/informe.mjs): infra,
 // revisor (devolución del revisor) o verify (falla de tarea). La señal (`senal`) se guarda aparte y no cambia.
 const motivoDeRelanzamiento = (clas) => (clas.clase === "infra" ? "infra" : clas.senal === "RETURNED" ? "revisor" : clas.clase === "tarea" ? "verify" : null);
@@ -39,13 +39,19 @@ function fallar(mensaje, { conUso = false } = {}) {
 }
 
 function leerArgs(argv) {
-  const a = { plan: null, salida: null, resuelto: false, revisionAprobada: false, rectificar: null, paso: null, herramienta: "codex", raiz: process.cwd() };
+  const a = { plan: null, salida: null, resuelto: false, revisionAprobada: false, rectificar: null, segment: null, paso: null, herramienta: "codex", raiz: process.cwd() };
   for (let i = 0; i < argv.length; i++) {
     const x = argv[i];
     if (x === "--salida") a.salida = argv[++i] ?? "";
     else if (x === "--resuelto") a.resuelto = true;
     else if (x === "--revision-aprobada") a.revisionAprobada = true;
     else if (x === "--rectificar") a.rectificar = argv[++i] ?? "";
+    else if (x === "--segment") {
+      const v = argv[++i] ?? "";
+      if (a.segment !== null) fallar("--segment no se repite", { conUso: true });
+      if (!/^\d+$/.test(v) || !Number.isSafeInteger(Number(v)) || Number(v) < 1) fallar("--segment espera un entero positivo", { conUso: true });
+      a.segment = Number(v);
+    }
     else if (x === "--paso") {
       const v = argv[++i];
       if (v !== "3") fallar("--paso solo admite 3 (nivel superior del builder)", { conUso: true });
@@ -62,7 +68,8 @@ function leerArgs(argv) {
   if (modos !== 1) fallar("indica exactamente --salida, --resuelto o --rectificar", { conUso: true });
   if (a.resuelto && !a.revisionAprobada) fallar("--resuelto requiere --revision-aprobada (declaración de quien ejecuta)", { conUso: true });
   if (a.revisionAprobada && !a.resuelto) fallar("--revision-aprobada solo vale con --resuelto", { conUso: true });
-  if (a.rectificar !== null && (a.paso !== null || a.revisionAprobada)) fallar("--rectificar no se combina con --paso ni con --revision-aprobada", { conUso: true });
+  if (a.rectificar !== null && (a.paso !== null || a.revisionAprobada || a.segment !== null)) fallar("--rectificar no se combina con --paso, --revision-aprobada ni --segment", { conUso: true });
+  if (a.segment !== null && (!a.resuelto || !a.revisionAprobada || a.paso !== null)) fallar("--segment solo vale con --resuelto --revision-aprobada y sin --paso", { conUso: true });
   if (a.rectificar !== null && (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(a.rectificar) || Number.isNaN(Date.parse(a.rectificar)) || new Date(a.rectificar).toISOString() !== a.rectificar)) fallar("--rectificar espera una fecha ISO UTC completa (YYYY-MM-DDTHH:mm:ss.sssZ)", { conUso: true });
   if (!HERRAMIENTAS.includes(a.herramienta)) fallar(`herramienta «${a.herramienta}» no existe`, { conUso: true });
   if (a.paso === 3 && a.herramienta === "pi") fallar("--paso 3 no vale con Pi (sin modelo superior)", { conUso: true });
@@ -100,6 +107,20 @@ async function main() {
   const ruta = join(dirname(planPath), "runs.jsonl");
   const registroLineas = lineasRegistro(ruta);
   const h = historial(registroLineas, a.plan, numTramo);
+  if (a.segment !== null) {
+    if (!Number.isSafeInteger(numTramo) || a.segment >= numTramo) fallar(`--segment ${a.segment} debe ser anterior al tramo activo ${numTramo ?? "desconocido"}`);
+    const registros = [];
+    for (const linea of registroLineas) {
+      if (!linea.trim()) continue;
+      let r;
+      try { r = JSON.parse(linea); } catch { fallar(`--segment no puede validar el registro corrupto de ${a.plan}`); }
+      if (r?.plan === a.plan && (r.tramo ?? 1) === a.segment) registros.push(r);
+    }
+    if (registros.some((r) => r.resultado === "DONE")) fallar(`--segment ${a.segment} ya tiene un cierre DONE vigente`);
+    const indiceTerminacion = registros.findLastIndex((r) => r.resultado == null && r.terminacion?.resultado === "DONE");
+    if (indiceTerminacion < 0) fallar(`--segment ${a.segment} no tiene una terminación DONE declarada`);
+    if (indiceTerminacion !== registros.length - 1) fallar(`--segment ${a.segment} tiene eventos posteriores que contradicen la terminación DONE`);
+  }
   // D-05: tope_min es el tiempo de builder del ticket; gastado, no hay otro relanzamiento ni paso 3.
   const sinTiempo = h.ms >= politica.tope_min * 60000;
   if (a.rectificar !== null) {
@@ -120,7 +141,7 @@ async function main() {
   }
   const base = (campos) => ({
     ruta: "completa",
-    plan: a.plan, tramo: numTramo, fecha: new Date().toISOString(), herramienta: a.herramienta, builder_modelo: null,
+    plan: a.plan, tramo: a.segment ?? numTramo, fecha: new Date().toISOString(), herramienta: a.herramienta, builder_modelo: null,
     builder_ms: null, verify_ms: null, revisor_ms: null, resultado: null, motivo_relanzamiento: null, relanzamientos: h.usados,
     huella_inicio: null, huella_fin: null, puerta: null, puerta_ms: null, puerta_a: null, clase: null, paso: h.paso, resuelto_por: null, senal: null,
     ...campos,
@@ -136,7 +157,7 @@ async function main() {
   // es el mayor del tramo; con --paso 3 (DONE del paso 3) es ese paso, con las mismas condiciones.
   if (a.resuelto) {
     if (a.paso === 3 && !pasoTresPermitido(h)) fallar(mensajePasoTres(a.plan, h));
-    const resueltoPor = a.paso ?? h.paso;
+    const resueltoPor = a.segment ?? a.paso ?? h.paso;
     const ok = registrarEstado(base({ resultado: "DONE", paso: resueltoPor, resuelto_por: resueltoPor }));
     console.log(`accion=resuelto; resuelto_por=${resueltoPor}`);
     process.exit(ok ? 0 : 1);

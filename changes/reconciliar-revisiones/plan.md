@@ -1,5 +1,5 @@
 ---
-status: approved
+status: done
 format: 2
 cobertura: 1
 tramo-listo: 1
@@ -71,7 +71,13 @@ Tras 1.1 y antes de editar producto, ejecutar `node --test tests/escalera/cli.te
 Segment verification: `node --test tests/escalera/cli.test.mjs tests/escalera/reglas.test.mjs` — level 1; exit 0; covers A1. A2 requiere revisión humana del inventario y diff.
 
 ## Evidence
-Pendiente. El checkpoint y la evidencia anterior están en `changes/proceso-vivo/` y no se reemplazan.
+- 1.1: `node --check tests/escalera/cli.test.mjs` — exit 0.
+- 1.2: `node --test tests/escalera/cli.test.mjs tests/escalera/reglas.test.mjs` — 34/34 pass; selector aprobado únicamente con declaración explícita y rechazo sin escritura en usos inválidos.
+- 1.3: `node --test tests/escalera/reglas.test.mjs` — 15/15 pass; la referencia limita el selector a declaración del revisor tras revisar evidencia, sin aceptación automática.
+- 1.4 / A2: `git diff --name-only main` — exit 0; inventario acumulado completo y cotejado contra la base. Tramo 1 APPROVED (`tramo-1.md`): `observability/progress/avance.mjs`, `tests/progress/avance.test.mjs`; `docs/como-funciona.md` también recoge tramos 3–4. Tramo 2 APPROVED (`tramo-2.md`): `core/references/planner/planning.md`, `core/skills/plan-change/references/rules.md`, `tests/planner-validation/requisitos-vigentes.test.mjs`. Tramo 3 APPROVED (`tramo-3.md`): `observability/progress/linea.mjs`, `tests/progress/linea.test.mjs`. Tramo 4 APPROVED (`tramo-4.md`): `observability/progress/avance.mjs`, `observability/progress/linea.mjs`, `tests/progress/avance.test.mjs`, `tests/progress/linea.test.mjs`, `tests/progress/run.mjs`. El soporte acumulado de segmento 5 aún partial/rescate, no aprobación A5: `scripts/kit-status.mjs`, `tools/run/estado.mjs`, `tests/kit-run/estado.test.mjs`, `tests/progress/avance.test.mjs`, `tests/progress/run.mjs`; se preservan junto con `plan.md`, `state.json`, `runs.jsonl`, `handoff.md`, `recuperacion-puerta.md`, `retorno-tramo-5-1.txt`, `retorno-tramo-5-rescate.txt` y `revision-tramo-5-2.txt`. Archivo de propuesta pendiente B15.1: `mapa.md`; contexto acumulado: `historial.md` y `plan-tramo-4-historico.md`. Registros de intentos/revisiones preservados y no editados: `retorno-tramo-2-1.txt`, `revision-tramo-3-1.txt`, `revision-tramo-4-1.txt`, `revision-tramo-4-2.txt`; especificaciones históricas no alteradas: `tramo-1.md` a `tramo-4.md`. Sin discrepancias de alcance detectadas: cada archivo de producto se vincula a los segmentos indicados; los únicos archivos de `changes/proceso-vivo/` son historia, rescate, contexto o estado registrado, y no se modificaron. El diff también incluye solo los cuatro archivos de implementación/documentación/pruebas de este tramo y este plan.
+- Verificación final: `TMPDIR=/tmp ./verify` — VERIFY OK; Fingerprint: 5924ebabf35e (23 pasos ejecutados, 17 reutilizados; 40 pasos en total).
 
 ## Notes
-No cierra A5 ni B15. Antes de lanzar, la persona deja limpia la base de producto sin descartar el rescate.
+- 1.1: `node --test tests/escalera/cli.test.mjs` antes de producto falló como se esperaba: `opción desconocida --segment` (18 pass, 1 fail); regresión reproduce selector ausente.
+- Checkpoint tramo 1 completado: `runtime/kit-escalera.mjs`, `core/references/planner/workflow-detail.md`, `tests/escalera/cli.test.mjs` y este plan; selector histórico protegido, documentado y cubierto con fixtures temporales. Suite de segmento 34/34 y verificación completa pasan (5924ebabf35e). El inventario acumulado contra `main` identifica los archivos previos; no se modificaron archivos ni registros de `changes/proceso-vivo/`. A5, intentos agotados y B15.6 siguen pendientes; no se ejecutó el selector contra el historial real ni se cerró A5.
+- Devuelto: defecto — tramo 1 — A1: selector histórico calcula `h` desde el tramo activo y asigna el número de tramo a `paso` y `resuelto_por`. Reproducido en temporal: activo 5 con un relanzamiento y cierre histórico 2 genera tramo 2 con `relanzamientos:1`, `paso:2`, `resuelto_por:2` aunque el historial del tramo 2 no los registra. Contamina la trazabilidad de la escalera; el número de tramo no es un paso de recuperación. Además rechaza cualquier DONE anterior, incluso si está rectificado, en vez de distinguir un cierre vigente. Preservar límites y pruebas.
