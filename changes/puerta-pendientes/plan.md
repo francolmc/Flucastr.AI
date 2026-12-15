@@ -1,5 +1,5 @@
 ---
-status: approved
+status: done
 format: 2
 cobertura: 1
 tramo-listo: 1
@@ -73,7 +73,16 @@ Tras 1.1, antes de producto, ejecutar `node --test tests/kit-close/run.mjs`; deb
 Segment verification: `node --test tests/kit-close/run.mjs` — level 1; exit 0; covers A1, A2, A3.
 
 ## Evidence
-Pendiente. El resultado de A5 real sigue en `changes/proceso-vivo/recuperacion-puerta.md`, no es aceptación de este plan.
+- 1.1: `node --check tests/kit-close/run.mjs` — exit 0.
+- 1.2: `node --test tests/kit-close/run.mjs` — exit 0 (104/104; A1–A3 integration, existing checks retained).
+- 1.3: `node --test tests/kit-close/run.mjs` — exit 0 (104/104).
+- Segment verification: `node --test tests/kit-close/run.mjs` — exit 0 (104/104).
+- Verification: `TMPDIR=/tmp ./verify` — VERIFY OK; Fingerprint: c6ce2e5952d8 (8 corrieron, 32 reutilizados, 0 no afectados).
 
 ## Notes
 No cierra A5 ni B15. Antes de lanzar, la persona conserva la base en commit. Tras revisión se decidirá cómo registrar evidencia y diferimientos reales sin borrar historia ni debilitar la puerta.
+- 1.1: la regresión previa al producto falló como se esperaba: A1 `future-unassigned` no se aparta (código 1 vs 0); A2 la explicación tras `TODO:` impide marcar `paso uno` (101 pass, 2 fail, 103 total). El caso de active A# / ambiguous ya bloqueaba.
+- 1.2: implementar A3 reveló que exit no-cero era solo aviso en puerta de tramo; se hizo error ahí, sin cambiar el cierre general. La suite pasó 104/104. No se tocaron `changes/proceso-vivo/` ni `changes/reconciliar-revisiones/`; A5 solo fue fixture temporal.
+- 1.3 checkpoint/final: cambios en `tools/check/cierre.mjs`, `runtime/kit-close.mjs`, `tests/kit-close/run.mjs`, `core/references/planner/cobertura.md`; A1 aparta solo marker exacto en puerta intermedia, A2 limita marcado a TODO y A3 usa copia sintética. Test 104/104; `TMPDIR=/tmp ./verify --cambios` y `TMPDIR=/tmp ./verify` OK, Fingerprint `c6ce2e5952d8`. `changes/proceso-vivo/` y `changes/reconciliar-revisiones/` preservados; A5 e intentos reales sin tocar.
+- Devuelto: defecto — tramo 1 — `runtime/kit-close.mjs:117`, A2: con `Acceptance: criterios adicionales` tras TODO, `kit-close --resultado DONE --segment 1` marca también la casilla de Acceptance. Reproducido en plan temporal: `- [ ] criterio que no es tarea` quedó `[x]`. Debe reconocer encabezados con contenido y no marcar fuera de TODO; preservar texto explicativo, pruebas y todos los límites. `git diff --check` también señaló línea vacía al final de este plan.
+

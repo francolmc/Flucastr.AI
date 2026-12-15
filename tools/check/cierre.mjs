@@ -145,10 +145,13 @@ function pendientesCoverageActivos(textoPlan, segmento, idsActivos) {
   const filas = seccion(textoPlan.replace(/\r\n/g, "\n").split("\n"), /^## Coverage\s*$/i)
     .map(l => l.trim().replace(/^\||\|$/g, "").split("|").map(c => c.trim()))
     .filter(([, , status]) => status === "pending");
-  const esFutura = ([, scope = "", , donde = ""]) =>
-    RE_LISTA_TRAMOS.test(donde)
-    && donde.match(/\d+/g).every(n => Number(n) > segmento)
-    && ![...idsCubiertos(scope)].some(id => idsActivos.has(id));
+  const esFutura = ([, scope = "", , donde = ""]) => {
+    const referenciasActivas = [...idsCubiertos(`${scope} ${donde}`)].some(id => idsActivos.has(id));
+    if (donde === "future-unassigned") return !referenciasActivas;
+    return RE_LISTA_TRAMOS.test(donde)
+      && donde.match(/\d+/g).every(n => Number(n) > segmento)
+      && !referenciasActivas;
+  };
   return pendientes.filter(item => {
     const propias = filas.filter(([n]) => Number(n) === item);
     return propias.length === 0 || !propias.every(esFutura);
@@ -311,6 +314,8 @@ export function revisarCierre(textoPlan, tramos = [], { resultado, estado, modoP
         filas.push({ nivel: "error", elemento: etiqueta, mensaje: `paso sin exit N tras \`$ ${p.comando}\`` });
       } else if (ultima.exit === 0) {
         filas.push({ nivel: "ok", elemento: etiqueta, mensaje: "evidencia con exit 0" });
+      } else if (modoPuertaTramo) {
+        filas.push({ nivel: "error", elemento: etiqueta, mensaje: `exit ${ultima.exit} (la puerta de tramo exige exit 0)` });
       } else {
         filas.push({ nivel: "aviso", elemento: etiqueta, mensaje: `exit ${ultima.exit} (verifica que el paso lo esperaba)` });
       }
