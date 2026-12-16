@@ -31,7 +31,9 @@ pi_agent_dir="${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}"
 pi_agents="$pi_agent_dir/agents"
 pi_builder="$pi_agents/flucastr-builder.md"
 mkdir -p "$pi_agents"
-expected="$(mktemp)"
+# Preserve the caller's temporary directory when it is usable; fall back to
+# mktemp's default only when TMPDIR cannot be used. Do not create TMPDIR.
+expected="$(mktemp 2>/dev/null)" || expected="$(unset TMPDIR; mktemp)"
 sed "s|{{KIT}}|$dest|g" "$dest/agents/flucastr-builder.md" > "$expected"
 if [ -e "$pi_builder" ] || [ -L "$pi_builder" ]; then
   if [ -f "$pi_builder" ] && cmp -s "$expected" "$pi_builder"; then

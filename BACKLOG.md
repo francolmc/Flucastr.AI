@@ -7,10 +7,9 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 
 ## Should
 
+- [ ] B21 Modelos y razonamiento en `kit/models.conf`: configuración actual de Claude y Pi confirmada por la persona; Codex usa los valores por defecto. Falta validar los modelos elegidos en uso real y decidir los de Codex
 - [ ] B13 Skills del kit: capacidades reutilizables que usan los agentes; pospuesto hasta identificar una necesidad concreta
 - [ ] B14 El planner gestiona más de un builder (se empieza con uno; decidir si hacen falta dos)
-- [ ] B21 Modelos y razonamiento en `kit/models.conf`: configuración actual de Claude y Pi confirmada por la persona; Codex usa los valores por defecto. Falta validar los modelos elegidos en uso real y decidir los de Codex
-- [ ] B22 Revisar el fallo del instalador cuando `TMPDIR` apunta a una carpeta inexistente
 - [ ] B23 Consulta de salud: el planner audita y documenta el proyecto, propone limpieza y orden según el kit y pide confirmación antes de eliminar
 - [ ] B24 Soportar proyectos de repo único y workspaces con repo raíz y repos independientes integrados; el planner identifica la estructura y organiza tareas y subagentes entre repos
 - [ ] B25 Rama por subagente: crearla desde la base elegida por la persona (`main`, `develop` u otra), considerando el repo correspondiente
@@ -29,6 +28,7 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 
 ## Done
 
+- [x] B22 Instalador con `TMPDIR` inexistente: alternativa al temporal predeterminado; instalación, reinstalación y conflicto del agente Pi comprobados en aislamiento
 - [x] B20 Primera instalación real: la persona comprobó `claude-flucastr` y `pi-flucastr` desde otra carpeta y el reemplazo de `models.conf` al reinstalar
 - [x] B12 Builder mínimo: integrado con `pi-subagents` y probado como subagente Pi con `gpt-6-luna high`, contexto nuevo y traspaso real; comprobó una reinstalación aislada
 - [x] B18 Validación por tarea: ciclo real planner → builder → planner comprobado con B12.2, revisando informe y evidencia de la reinstalación aislada
