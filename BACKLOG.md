@@ -8,6 +8,7 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 ## Should
 
 - [ ] B31 Evaluar una configuración de Codex compatible con el servidor compartido que conserve instrucciones, modelo, razonamiento y hook de protección
+- [ ] B32 Investigar e implementar la delegación del builder como subagente en Codex, conservando el traspaso y el contexto aislado
 - [ ] B21 Modelos y razonamiento en `kit/models.conf`: Claude, Pi y Codex configurados; falta validar los modelos elegidos en uso real
   - [x] B21.1 Configurar los modelos elegidos para Codex → comprobado con lanzamiento aislado de ambos roles y argumentos capturados
 - [ ] B14 El planner gestiona más de un builder (se empieza con uno; decidir si hacen falta dos)
