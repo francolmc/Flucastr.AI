@@ -47,7 +47,7 @@ Dos agentes, cada uno con un rol muy acotado; se apoyan en skills (por definir).
 
 Restricción de diseño desde el inicio: el kit no debe disparar el consumo de tokens ni llenar las ventanas de contexto.
 
-- **Modelo por rol:** el planner usa un modelo grande porque explora y decide; el builder usa uno más pequeño y barato porque ejecuta un traspaso ya acotado. Los modelos se configuran en `kit/models.conf`: Claude usa `sonnet high` y `haiku high`; Pi usa `gpt-6.1-terra high` y `gpt-6-luna high`; Codex conserva sus valores por defecto. La persona confirmó esta configuración; falta validarla en uso real y decidir los modelos de Codex (B21).
+- **Modelo por rol:** el planner usa un modelo grande porque explora y decide; el builder usa uno más pequeño y barato porque ejecuta un traspaso ya acotado. Los modelos se configuran en `kit/models.conf`: Claude usa `sonnet high` y `haiku high`; Pi usa `gpt-6.1-terra high` y `gpt-6-luna high`; Codex usa `gpt-6.1-terra high` para el planner y `gpt-6-luna high` para el builder en el kit fuente; los argumentos se comprobaron en aislamiento, pero aún falta reinstalar y validar en uso real. Falta evaluar las configuraciones en uso real (B21).
 - **El contexto es un presupuesto:** cada archivo que un agente lee al empezar cuesta tokens en cada sesión. Lo que se carga siempre debe ser corto; lo demás se lee solo cuando hace falta.
 - **El traspaso es la frontera:** el builder recibe solo su traspaso (y los archivos que este nombre), no el backlog ni la conversación del planner. Por eso el traspaso debe ser pequeño y completo.
 - **El backlog no debe crecer sin control:** *Done* se archiva cuando crece, porque el backlog se lee en cada sesión.
@@ -70,7 +70,7 @@ Los topes de tamaño, el archivado de *Done* y la declaración de modelos están
 - `kit/install.sh` copia el kit a `~/.flucastr/kit` y enlaza `claude-flucastr`, `codex-flucastr` y `pi-flucastr` en `~/.local/bin` (`FLUCASTR_HOME` y `FLUCASTR_BIN` cambian los destinos). Reinstalar reemplaza el kit completo, `models.conf` incluido: se edita en `kit/models.conf` del repo y se reinstala.
 - `claude-flucastr` o `pi-flucastr` abre el planner en el proyecto actual. `claude-flucastr builder <ID>` abre el builder para el traspaso `<ID>`.
 - El lanzador sustituye `{{KIT}}` en el agente por la ruta del kit. Para Claude añade además `--add-dir` con el kit, para que pueda leer las directivas fuera del proyecto.
-- Si `models.conf` no tiene línea para una herramienta y rol, o declara `-`, se usa el valor por defecto de la herramienta para ese campo (hoy, el caso de Codex).
+- Si `models.conf` no tiene línea para una herramienta y rol, o declara `-`, se usa el valor por defecto de la herramienta para ese campo.
 
 ## Decisiones
 

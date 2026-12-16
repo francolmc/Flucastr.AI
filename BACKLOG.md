@@ -7,8 +7,9 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 
 ## Should
 
-- [ ] B28 Mostrar el agente planner dentro de la interfaz de Claude Code, Codex y Pi cuando sea posible; investigar las opciones de cada herramienta y el comportamiento anterior
-- [ ] B21 Modelos y razonamiento en `kit/models.conf`: configuración actual de Claude y Pi confirmada por la persona; Codex usa los valores por defecto. Falta validar los modelos elegidos en uso real y decidir los de Codex
+- [ ] B30 Investigar cómo evitar el warning de modo integrado de Codex sin perder instrucciones, configuración ni protecciones
+- [ ] B21 Modelos y razonamiento en `kit/models.conf`: Claude, Pi y Codex configurados; falta validar los modelos elegidos en uso real
+  - [x] B21.1 Configurar los modelos elegidos para Codex → comprobado con lanzamiento aislado de ambos roles y argumentos capturados
 - [ ] B14 El planner gestiona más de un builder (se empieza con uno; decidir si hacen falta dos)
 - [ ] B23 Consulta de salud: el planner audita y documenta el proyecto, propone limpieza y orden según el kit y pide confirmación antes de eliminar
 - [ ] B24 Soportar proyectos de repo único y workspaces con repo raíz y repos independientes integrados; el planner identifica la estructura y organiza tareas y subagentes entre repos
@@ -16,6 +17,7 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 - [ ] B26 Estadísticas por sesión: consumo y rendimiento; definir métricas útiles antes de implementar
 - [ ] B27 Compactación controlada y óptima: decidir cuándo y cómo preservar el contexto relevante
 - [ ] B29 Definir un sello de calidad general para cambios grandes, conservando la validación por tarea: evaluar pruebas unitarias y cobertura según proyecto y lenguaje, evaluaciones de agentes y pruebas Playwright cuando haya frontend; acordar criterios antes de implementar
+- [ ] B28 Mostrar el agente planner dentro de la interfaz de Claude Code, Codex y Pi cuando sea posible; investigar las opciones de cada herramienta y el comportamiento anterior
 
 ## Could
 
