@@ -5,7 +5,7 @@
 # Env:   FLUCASTR_HOME  where the kit is copied   (default: ~/.flucastr)
 #        FLUCASTR_BIN   where commands are linked (default: ~/.local/bin)
 #
-# Safe to run again: it updates the installed kit and keeps your models.conf.
+# Safe to run again: it replaces the installed kit, including models.conf (edit it in the source kit).
 set -euo pipefail
 
 src="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
@@ -20,21 +20,9 @@ fi
 
 mkdir -p "$home_dir" "$bin_dir"
 
-# Keep the person's models.conf across reinstalls.
-keep=""
-if [ -f "$dest/models.conf" ]; then
-  keep="$(mktemp)"
-  cp "$dest/models.conf" "$keep"
-fi
-
 rm -rf "$dest"
 cp -R "$src" "$dest"
 rm -f "$dest/install.sh"
-
-if [ -n "$keep" ]; then
-  cp "$keep" "$dest/models.conf"
-  rm -f "$keep"
-fi
 
 for cmd in claude-flucastr codex-flucastr pi-flucastr; do
   ln -sf "$dest/bin/$cmd" "$bin_dir/$cmd"

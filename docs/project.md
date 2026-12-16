@@ -33,7 +33,7 @@ Dos agentes, cada uno con un rol muy acotado; se apoyan en skills (por definir).
 
 - **Planner:** es dueño del backlog y lo mantiene ordenado, actualizado, limpio y en unidades mínimas. Explora y entiende el problema a fondo antes de pasarlo a nadie. Prepara el traspaso para el builder y gestiona al builder.
 - **Builder:** recibe un traspaso del planner y construye exactamente eso, sin ampliar el alcance. Devuelve el resultado al planner.
-- **Traspaso:** el documento que el planner entrega al builder se basa en OpenSpec: escenarios Given/When/Then, lista de áreas afectadas y observaciones. Formato exacto pendiente (B11).
+- **Traspaso:** el documento que el planner entrega al builder se basa en OpenSpec: escenarios Given/When/Then, lista de áreas afectadas y observaciones. El formato está definido en `kit/directives/handoff.md` (B11); falta probarlo en un ciclo real (B12 y B18).
 - **Invocación del builder:** para el mínimo, el builder se lanza como comando aparte (`<herramienta>-flucastr builder <ID>`), igual en las tres herramientas; el planner prepara el traspaso y la persona (o un script) lo ejecuta. Lanzarlo como subagente del planner queda para después, porque cambia por herramienta.
 - **Cuántos builders:** se empieza con uno; el planner podría gestionar dos o más (B14).
 - **Traspasos como archivos:** el planner y el builder se pasan trabajo mediante documentos, no conversación. El builder corre como especialista aparte y devuelve un informe corto; así el contexto del planner no se ensucia (B11).
@@ -46,13 +46,13 @@ Dos agentes, cada uno con un rol muy acotado; se apoyan en skills (por definir).
 
 Restricción de diseño desde el inicio: el kit no debe disparar el consumo de tokens ni llenar las ventanas de contexto.
 
-- **Modelo por rol:** el planner usa un modelo grande (hoy, Sonnet) porque explora y decide; el builder usa uno más pequeño y barato (por ejemplo Haiku, o el equivalente en otras empresas) porque ejecuta un traspaso ya acotado. Los nombres de modelo se configuran en un solo lugar del kit, por herramienta, para poder cambiarlos sin tocar los agentes.
+- **Modelo por rol:** el planner usa un modelo grande porque explora y decide; el builder usa uno más pequeño y barato porque ejecuta un traspaso ya acotado. Los modelos se configuran en `kit/models.conf`: Claude usa `sonnet high` y `haiku high`; Pi usa `gpt-6.1-terra high` y `gpt-6-luna high`; Codex conserva sus valores por defecto. La persona confirmó esta configuración; falta validarla en uso real y decidir los modelos de Codex (B21).
 - **El contexto es un presupuesto:** cada archivo que un agente lee al empezar cuesta tokens en cada sesión. Lo que se carga siempre debe ser corto; lo demás se lee solo cuando hace falta.
 - **El traspaso es la frontera:** el builder recibe solo su traspaso (y los archivos que este nombre), no el backlog ni la conversación del planner. Por eso el traspaso debe ser pequeño y completo.
 - **El backlog no debe crecer sin control:** *Done* se archiva cuando crece, porque el backlog se lee en cada sesión.
 - **Medir antes de optimizar:** saber cuánto consume cada sesión, sin construir observabilidad compleja (B10 sigue fuera).
 
-Decisiones abiertas (B17): tope de tamaño de los archivos que se cargan siempre, cuándo se archiva *Done*, y cómo se declara el modelo de cada rol y herramienta.
+Los topes de tamaño, el archivado de *Done* y la declaración de modelos están definidos en `kit/directives/budget.md` y `kit/models.conf` (B17).
 
 ## Herramientas (investigado)
 
@@ -66,10 +66,10 @@ Decisiones abiertas (B17): tope de tamaño de los archivos que se cargan siempre
 
 - El kit soporta Claude Code, Codex y Pi. Cada uno recibe el agente por su vía: Claude y Pi con `--append-system-prompt`; Codex con `-c developer_instructions` (no tiene flag de prompt). Modelo y razonamiento: `--model`/`--effort` (Claude), `--model`/`--thinking` (Pi), `--model` y `-c model_reasoning_effort` (Codex).
 - `models.conf` lleva `<herramienta> <rol> <modelo> <razonamiento>`; `-` o línea ausente = el valor por defecto de la herramienta. El lanzador le dice a cada agente con qué modelo corre, y al planner con cuál corre el builder.
-- `kit/install.sh` copia el kit a `~/.flucastr/kit` y enlaza `claude-flucastr`, `codex-flucastr` y `pi-flucastr` en `~/.local/bin` (`FLUCASTR_HOME` y `FLUCASTR_BIN` cambian los destinos). Reinstalar actualiza el kit y conserva `models.conf`.
+- `kit/install.sh` copia el kit a `~/.flucastr/kit` y enlaza `claude-flucastr`, `codex-flucastr` y `pi-flucastr` en `~/.local/bin` (`FLUCASTR_HOME` y `FLUCASTR_BIN` cambian los destinos). Reinstalar reemplaza el kit completo, `models.conf` incluido: se edita en `kit/models.conf` del repo y se reinstala.
 - `claude-flucastr` o `pi-flucastr` abre el planner en el proyecto actual. `claude-flucastr builder <ID>` abre el builder para el traspaso `<ID>`.
 - El lanzador sustituye `{{KIT}}` en el agente por la ruta del kit. Para Claude añade además `--add-dir` con el kit, para que pueda leer las directivas fuera del proyecto.
-- Si `models.conf` no tiene línea para una herramienta y rol, se usa el modelo por defecto de la herramienta (hoy, el caso de Pi).
+- Si `models.conf` no tiene línea para una herramienta y rol, o declara `-`, se usa el valor por defecto de la herramienta para ese campo (hoy, el caso de Codex).
 
 ## Decisiones
 
@@ -80,6 +80,6 @@ Decisiones abiertas (B17): tope de tamaño de los archivos que se cargan siempre
 
 ## Pendiente
 
-- Definir cómo cada herramienta carga el agente planner (formato propio de Claude Code, Codex y Pi).
-- Definir dónde viven los agentes y cómo se instalan los comandos en el PATH.
-- Primer cambio: esqueleto con un solo comando funcionando de punta a punta (sugerido: `claude-flucastr`) antes de añadir los otros dos.
+- Primera instalación real y comprobación de Claude y Pi desde cualquier carpeta (B20).
+- Probar el builder con un traspaso real y validar un ciclo completo por tarea (B12 y B18).
+- Confirmar que el kit se use para gestionar su propio desarrollo (B5).
