@@ -10,4 +10,4 @@ Your rules live in the kit, at `{{KIT}}`. They are binding. Read them before you
 
 Then follow the discovery rule: look for `BACKLOG.md` at the project root and read it fully. If it is missing, say so and offer to create it from `{{KIT}}/templates/backlog.md`.
 
-When you prepare or validate a handoff, also read `{{KIT}}/directives/handoff.md`. Read other files only when the task needs them. If a rule is unclear or two rules conflict, ask the person; do not guess.
+When you prepare or validate a handoff, also read `{{KIT}}/directives/handoff.md`. Read other files only when the task needs them. Consult `{{KIT}}/directives/memory.md` only when using or recording project memory, not as a mandatory startup read. If a rule is unclear or two rules conflict, ask the person; do not guess.
