@@ -1,0 +1,85 @@
+# Project: Flucastr.AI v3
+
+## Qué es
+
+Un harness que se lanza desde la terminal y abre una herramienta de agentes (Claude Code, Codex o Pi) ya configurada con los agentes del proyecto.
+
+## Espíritu
+
+Lo mínimo que sirva. El **planner** es el Flucastr principal: maneja el proyecto y mantiene el **backlog**, que es la herramienta y el documento vivo central por ahora.
+
+- **Priorización MoSCoW:** cada tarea es `Must`, `Should`, `Could` o `Won't`.
+- **Tareas y subtareas**, sin épicas ni jerarquías grandes.
+- **Detalle según cercanía:** lo más próximo o importante se descompone en unidades mínimas (que se puedan hacer y comprobar de una vez); lo lejano queda grueso y se descompone cuando se acerca.
+- **Documento vivo:** el planner lo actualiza al avanzar; refleja el estado real, no una promesa.
+
+- **Formato del backlog:** `BACKLOG.md` en la raíz, secciones Must / Should / Could / Won't / Done (en ese orden), y el orden dentro de cada sección es la prioridad.
+- **Autodesarrollo:** el kit debe ser lo mínimo para usarse a sí mismo y a otros proyectos. Por eso la gestión del backlog vive en el kit como directiva (`kit/directives/backlog.md`); el `AGENTS.md` de cada proyecto solo apunta a ella.
+- **Descubrimiento:** el planner busca `BACKLOG.md` en la raíz. Si no existe, lo dice y ofrece crearlo desde una plantilla; solo lo crea si la persona acepta.
+- **Reglas aparte del agente:** el agente planner es corto y lee la directiva del backlog.
+- **Orden de construcción:** directiva → plantilla → agente → script.
+- **Kit vs proyecto:** hay dos clases de archivos que no se mezclan.
+  - *Del kit* (lo que hace que funcione: agentes, directivas, plantillas, comandos): todo dentro de `kit/`. Es lo que se instala en otro lugar y se usa en cualquier proyecto.
+  - *Del proyecto* (el control de un proyecto concreto): `BACKLOG.md`, `AGENTS.md` y `docs/` en la raíz. En este repo describen el desarrollo del propio kit.
+  - Nada en `kit/` puede suponer que `BACKLOG.md` o `docs/` existen en el repo donde está; solo conoce el proyecto donde se lanza.
+- **Idioma:**
+  - Nombres de archivos y carpetas: siempre en inglés (`backlog`, `project`, `directives`).
+  - Lógica del kit (agentes, directivas, scripts, código): en inglés.
+  - Contenido pensado para que lo lea la persona (backlog, `docs/`): en el idioma de la persona usuaria, sea español, inglés u otro. Este repo usa español.
+
+## Agentes del kit
+
+Dos agentes, cada uno con un rol muy acotado; se apoyan en skills (por definir).
+
+- **Planner:** es dueño del backlog y lo mantiene ordenado, actualizado, limpio y en unidades mínimas. Explora y entiende el problema a fondo antes de pasarlo a nadie. Prepara el traspaso para el builder y gestiona al builder.
+- **Builder:** recibe un traspaso del planner y construye exactamente eso, sin ampliar el alcance. Devuelve el resultado al planner.
+- **Traspaso:** el documento que el planner entrega al builder se basa en OpenSpec: escenarios Given/When/Then, lista de áreas afectadas y observaciones. Formato exacto pendiente (B11).
+- **Invocación del builder:** para el mínimo, el builder se lanza como comando aparte (`<herramienta>-flucastr builder <ID>`), igual en las tres herramientas; el planner prepara el traspaso y la persona (o un script) lo ejecuta. Lanzarlo como subagente del planner queda para después, porque cambia por herramienta.
+- **Cuántos builders:** se empieza con uno; el planner podría gestionar dos o más (B14).
+- **Traspasos como archivos:** el planner y el builder se pasan trabajo mediante documentos, no conversación. El builder corre como especialista aparte y devuelve un informe corto; así el contexto del planner no se ensucia (B11).
+- **Validación por tarea (Polya):** entender → ejecutar → validar esa solución concreta, no el sistema completo. Los escenarios del traspaso son la comprobación; el builder entrega evidencia y el planner confirma solo esa tarea (B18). Eso permite escalar. Se avanza despacio y de a una: no se empieza la siguiente tarea hasta validar la anterior (decisión de la persona).
+- **Memoria:** un solo Markdown acotado que ayuda al proyecto a recordar decisiones y aprendizajes, con un algoritmo de consolidación y descarte (B19).
+- **Regla de arranque:** hasta que el builder (B12) esté validado, el planner escribe los archivos del kit a pedido explícito de la persona, tarea por tarea. Después, lo hace el builder.
+- **Por ahora no usamos el kit:** estamos construyendo su parte inicial. Primero el mínimo instalable; después el kit se usa sobre sí mismo.
+
+## Costos y contexto
+
+Restricción de diseño desde el inicio: el kit no debe disparar el consumo de tokens ni llenar las ventanas de contexto.
+
+- **Modelo por rol:** el planner usa un modelo grande (hoy, Sonnet) porque explora y decide; el builder usa uno más pequeño y barato (por ejemplo Haiku, o el equivalente en otras empresas) porque ejecuta un traspaso ya acotado. Los nombres de modelo se configuran en un solo lugar del kit, por herramienta, para poder cambiarlos sin tocar los agentes.
+- **El contexto es un presupuesto:** cada archivo que un agente lee al empezar cuesta tokens en cada sesión. Lo que se carga siempre debe ser corto; lo demás se lee solo cuando hace falta.
+- **El traspaso es la frontera:** el builder recibe solo su traspaso (y los archivos que este nombre), no el backlog ni la conversación del planner. Por eso el traspaso debe ser pequeño y completo.
+- **El backlog no debe crecer sin control:** *Done* se archiva cuando crece, porque el backlog se lee en cada sesión.
+- **Medir antes de optimizar:** saber cuánto consume cada sesión, sin construir observabilidad compleja (B10 sigue fuera).
+
+Decisiones abiertas (B17): tope de tamaño de los archivos que se cargan siempre, cuándo se archiva *Done*, y cómo se declara el modelo de cada rol y herramienta.
+
+## Herramientas (investigado)
+
+- `claude`, `pi` y `codex` están instalados.
+- Claude Code: `--agent`, `--agents`, `--append-system-prompt`, `--model`.
+- Pi: `--append-system-prompt` (texto o archivo), `--system-prompt`, `--model`, `--skill`, `--tools`, `--thinking`; sin flag de agente; los subagentes van por extensiones (ya está `pi-agent-mode`).
+- Codex: sin flag de agente ni de prompt; se configura con `-c clave=valor`, perfiles y `AGENTS.md`.
+- Lo común y suficiente para el mínimo: lanzar la herramienta con el texto del planner añadido al prompt y un modelo elegido. El builder como subagente cambia por herramienta y se deja para después.
+
+## Instalación y uso
+
+- El kit soporta Claude Code, Codex y Pi. Cada uno recibe el agente por su vía: Claude y Pi con `--append-system-prompt`; Codex con `-c developer_instructions` (no tiene flag de prompt). Modelo y razonamiento: `--model`/`--effort` (Claude), `--model`/`--thinking` (Pi), `--model` y `-c model_reasoning_effort` (Codex).
+- `models.conf` lleva `<herramienta> <rol> <modelo> <razonamiento>`; `-` o línea ausente = el valor por defecto de la herramienta. El lanzador le dice a cada agente con qué modelo corre, y al planner con cuál corre el builder.
+- `kit/install.sh` copia el kit a `~/.flucastr/kit` y enlaza `claude-flucastr`, `codex-flucastr` y `pi-flucastr` en `~/.local/bin` (`FLUCASTR_HOME` y `FLUCASTR_BIN` cambian los destinos). Reinstalar actualiza el kit y conserva `models.conf`.
+- `claude-flucastr` o `pi-flucastr` abre el planner en el proyecto actual. `claude-flucastr builder <ID>` abre el builder para el traspaso `<ID>`.
+- El lanzador sustituye `{{KIT}}` en el agente por la ruta del kit. Para Claude añade además `--add-dir` con el kit, para que pueda leer las directivas fuera del proyecto.
+- Si `models.conf` no tiene línea para una herramienta y rol, se usa el modelo por defecto de la herramienta (hoy, el caso de Pi).
+
+## Decisiones
+
+- **Comandos:** `claude-flucastr`, `codex-flucastr`, `pi-flucastr`. Cada uno es un envoltorio delgado sobre un núcleo compartido.
+- **Alcance inicial:** solo el planner (explora y planifica). Builder, verificación y memoria se añaden después, uno a uno, cuando hagan falta.
+- **Lenguaje:** shell mínimo (bash), sin dependencias ni paso de instalación. Los agentes son archivos Markdown. Pasar a otro lenguaje solo si un script crece demasiado.
+- **Reinicio:** se borró todo el repo v2; el historial lo conserva.
+
+## Pendiente
+
+- Definir cómo cada herramienta carga el agente planner (formato propio de Claude Code, Codex y Pi).
+- Definir dónde viven los agentes y cómo se instalan los comandos en el PATH.
+- Primer cambio: esqueleto con un solo comando funcionando de punta a punta (sugerido: `claude-flucastr`) antes de añadir los otros dos.

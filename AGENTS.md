@@ -1,0 +1,13 @@
+# Flucastr.AI
+
+Harness que corre sobre Claude Code, Codex y Pi. Reinicio desde cero (v3); la v2 está en `main` y en el tag `kit-v1`. Detalle y decisiones: `docs/project.md`.
+
+## Reglas
+
+- La conducta del planner (qué archivos puede editar, qué registra y cuándo confirma) está en `kit/directives/planner.md`; el backlog, en `kit/directives/backlog.md`; los topes de tamaño y los modelos, en `kit/directives/budget.md` y `kit/models.conf`. Las reglas de abajo son las de este proyecto.
+- Los agentes no hacen commit, push, PR, merge ni despliegue: lo hace la persona usuaria.
+- No se leen `.env`, llaves ni credenciales (`.env.example` sí).
+- Git permitido: crear la rama del cambio con `git switch -c <prefijo>/<nombre>` (`feature/`, `fix/`, `chore/`, `docs/`).
+- Dos clases de archivos: lo del kit va dentro de `kit/` (se instala y vale para cualquier proyecto); lo de la raíz (`BACKLOG.md`, `AGENTS.md`, `docs/`) es el control de este proyecto. No mezclarlos; `kit/` no puede depender de los archivos de la raíz.
+- Mantener el proyecto pequeño: no añadir estructura, reglas ni pruebas hasta que hagan falta.
+- Idioma: nombres de archivos y carpetas siempre en inglés; la lógica del kit (agentes, directivas, scripts) en inglés; el contenido que lee la persona (backlog, `docs/`) en el idioma de la persona usuaria (aquí, español).
