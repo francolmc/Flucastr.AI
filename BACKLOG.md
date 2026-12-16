@@ -8,7 +8,6 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 
 - [ ] B21 Validar los modelos y razonamientos de Claude y Pi documentando la evidencia del uso real del kit para desarrollar el propio kit
   - [x] B21.1 Configurar los modelos elegidos para Codex → comprobado con lanzamiento aislado de ambos roles y argumentos capturados
-- [ ] B25 Rama por subagente: crearla desde la base elegida por la persona (`main`, `develop` u otra), considerando el repo correspondiente
 - [ ] B34 Crear plantillas claras para los documentos que el kit gestiona o genera; identificar los necesarios y reutilizar la plantilla de backlog existente
 - [ ] B26 Estadísticas por sesión: consumo y rendimiento; definir métricas útiles antes de implementar
 - [ ] B27 Compactación controlada y óptima: decidir cuándo y cómo preservar el contexto relevante
@@ -32,6 +31,8 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 
 ## Done
 
+- [x] B25 Rama por tarea y repositorio: protocolo de creación y reutilización comprobado por inspección y repositorios aislados; sin sesión real
+  - [x] B25.1 Definir y comprobar el protocolo de nombre automático, creación segura y reutilización de la rama → inspección y Git en repositorios aislados; sin sesión real
 - [x] B24 Soporte de repositorio único y workspace multirrepo: descubrimiento y protocolo de trabajo comprobados por inspección y estructuras aisladas; sin sesión real
   - [x] B24.1 Detectar y documentar repositorios confirmados al inicio, en salud y a pedido → comprobado por inspección de instrucciones y ejemplos aislados, incluido `.git` como archivo; sin sesión real
   - [x] B24.2 Organizar traspasos y trabajo del builder entre repos desde la raíz principal → comprobado con un workspace aislado y revisión de instrucciones; sin sesión real
