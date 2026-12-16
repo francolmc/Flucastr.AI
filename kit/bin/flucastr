@@ -111,4 +111,7 @@ esac
 if [ -n "$id" ]; then
   exec "$tool" "${args[@]}" "$@" "Build handoff $id."
 fi
+if [ "$role" = planner ] && [ -t 2 ]; then
+  printf '%s\n' 'Flucastr · Planner' >&2
+fi
 exec "$tool" "${args[@]}" "$@"
