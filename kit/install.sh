@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# Install the Flucastr kit: copy this kit to a fixed place and link its commands into the PATH.
+#
+# Usage: kit/install.sh
+# Env:   FLUCASTR_HOME  where the kit is copied   (default: ~/.flucastr)
+#        FLUCASTR_BIN   where commands are linked (default: ~/.local/bin)
+#
+# Safe to run again: it replaces the installed kit, including models.conf (edit it in the source kit).
+set -euo pipefail
+
+src="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+home_dir="${FLUCASTR_HOME:-$HOME/.flucastr}"
+bin_dir="${FLUCASTR_BIN:-$HOME/.local/bin}"
+dest="$home_dir/kit"
+
+if [ "$(readlink -f "$src")" = "$(readlink -f "$dest" 2> /dev/null || true)" ]; then
+  echo "install: the source and the destination are the same folder: $dest" >&2
+  exit 1
+fi
+
+mkdir -p "$home_dir" "$bin_dir"
+
+rm -rf "$dest"
+cp -R "$src" "$dest"
+rm -f "$dest/install.sh"
+# Resolve the builder's kit paths so a separately launched subagent can follow them.
+sed -i "s|{{KIT}}|$dest|g" "$dest/agents/builder.md"
+
+# pi-subagents discovers agent definitions from Pi's agents directory.
+pi_agent_dir="${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}"
+pi_agents="$pi_agent_dir/agents"
+pi_builder="$pi_agents/flucastr-builder.md"
+mkdir -p "$pi_agents"
+# Preserve the caller's temporary directory when it is usable; fall back to
+# mktemp's default only when TMPDIR cannot be used. Do not create TMPDIR.
+expected="$(mktemp 2>/dev/null)" || expected="$(unset TMPDIR; mktemp)"
+sed "s|{{KIT}}|$dest|g" "$dest/agents/flucastr-builder.md" > "$expected"
+if [ -e "$pi_builder" ] || [ -L "$pi_builder" ]; then
+  if [ -f "$pi_builder" ] && cmp -s "$expected" "$pi_builder"; then
+    echo "pi-subagents agent already installed: $pi_builder"
+  else
+    echo "Warning: pi-subagents agent conflict; leaving existing $pi_builder unchanged." >&2
+  fi
+else
+  cp "$expected" "$pi_builder"
+  echo "pi-subagents agent installed: $pi_builder"
+fi
+rm -f "$expected"
+
+for cmd in claude-flucastr codex-flucastr pi-flucastr; do
+  ln -sf "$dest/bin/$cmd" "$bin_dir/$cmd"
+done
+
+echo "Kit installed in $dest"
+echo "Commands linked in $bin_dir: claude-flucastr, codex-flucastr, pi-flucastr"
+case ":$PATH:" in
+  *":$bin_dir:"*) ;;
+  *) echo "Warning: $bin_dir is not in your PATH." >&2 ;;
+esac

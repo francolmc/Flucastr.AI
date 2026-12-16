@@ -1,1 +1,0 @@
-{"ticket":"changes/propuesta-ruta-backlog/plan.md","status":"blocked","reason":"AMBIGUOUS","note":"El prerequisito Falla antes pasó (7/7, exit 0) y no había evidencia previa de que fallara. No se editaron archivos de producto. Bloqueo registrado; el plan quedó partial. Se requiere resolver el prerequisito antes de reanudar."}

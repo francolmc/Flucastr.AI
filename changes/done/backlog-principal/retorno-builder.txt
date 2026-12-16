@@ -1,1 +1,0 @@
-PAUSED: plan=changes/backlog-principal/plan.md; segment=1; motivo=verify; hecho=0/0; siguiente=Segmento implementado; pruebas 11/11; verify falló dos veces por AGENTS.md 6250/6144 bytes fuera de Scope; no_intentado=instalación

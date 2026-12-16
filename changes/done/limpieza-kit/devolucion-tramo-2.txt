@@ -1,1 +1,0 @@
-PAUSED: plan=changes/limpieza-kit/plan.md; segment=2; motivo=verify; hecho=1/1; siguiente=corregir afirmacion sobre Evidence; no_intentado=revision aprobada

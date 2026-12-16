@@ -1,0 +1,117 @@
+#!/usr/bin/env bash
+# Launch a tool (claude, codex, pi) with a Flucastr agent.
+#
+# Usage:
+#   flucastr <tool>                 start the planner
+#   flucastr <tool> builder <ID>    start the builder for handoff <ID>
+#
+# Extra arguments after the role are passed to the tool.
+# Model and reasoning effort per tool and role come from models.conf.
+set -euo pipefail
+
+here="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+kit="$(dirname "$here")"
+
+usage() {
+  echo "Usage: flucastr <claude|codex|pi> [builder <ID>] [tool args...]" >&2
+  exit 2
+}
+
+tool="${1:-}"
+[ -n "$tool" ] || usage
+shift
+
+role=planner
+id=""
+if [ "${1:-}" = "builder" ]; then
+  role=builder
+  id="${2:-}"
+  [ -n "$id" ] || { echo "flucastr: builder needs a handoff ID" >&2; usage; }
+  shift 2
+fi
+
+case "$tool" in
+  claude | codex | pi) ;;
+  *) echo "flucastr: unsupported tool '$tool' (supported: claude, codex, pi)" >&2; exit 2 ;;
+esac
+
+command -v "$tool" > /dev/null || { echo "flucastr: '$tool' is not installed" >&2; exit 1; }
+
+agent="$kit/agents/$role.md"
+[ -f "$agent" ] || { echo "flucastr: missing agent file $agent" >&2; exit 1; }
+
+# conf_field <tool> <role> <column>: a models.conf field, empty when absent or "-".
+conf_field() {
+  awk -v t="$1" -v r="$2" -v c="$3" \
+    '$1 !~ /^#/ && $1 == t && $2 == r { print ($c == "-" ? "" : $c); exit }' "$kit/models.conf"
+}
+
+model="$(conf_field "$tool" "$role" 3)"
+effort="$(conf_field "$tool" "$role" 4)"
+
+describe() {
+  local m="${1:-}" e="${2:-}"
+  echo "${m:-the default model}, effort ${e:-default}"
+}
+
+prompt="$(< "$agent")"
+prompt="${prompt//'{{KIT}}'/$kit}"
+prompt+=$'\n\n'"You run as the $role on $(describe "$model" "$effort")."
+if [ "$role" = "planner" ]; then
+  builder_model="$(conf_field "$tool" builder 3)"
+  builder_effort="$(conf_field "$tool" builder 4)"
+  prompt+=$'\n'"The builder runs on $(describe "$builder_model" "$builder_effort"). Size each handoff for that model."
+  if [ "$tool" = pi ]; then
+    prompt+=$'\n'"For each handoff, invoke pi-subagents with agent name flucastr-builder, model ${builder_model:-the Pi default model}, and thinking level ${builder_effort:-the Pi default}. Start a fresh subagent context: pass only the handoff ID/task, not the backlog or this planner conversation."
+  fi
+fi
+if [ -n "$id" ]; then
+  prompt+=$'\n'"Your handoff ID is: $id"
+fi
+
+args=()
+case "$tool" in
+  claude)
+    if [ "$role" = planner ]; then
+      command -v node > /dev/null || { echo "flucastr: Node.js is required for the Claude planner guard" >&2; exit 1; }
+      hook_command="node $(printf '%q' "$kit/hooks/claude-planner-guard.mjs")"
+      settings="$(node -e 'process.stdout.write(JSON.stringify({hooks:{PreToolUse:[{matcher:"*",hooks:[{type:"command",command:process.argv[1]}]}]}}))' "$hook_command")"
+      args+=(--settings "$settings")
+    fi
+    [ -n "$model" ] && args+=(--model "$model")
+    [ -n "$effort" ] && args+=(--effort "$effort")
+    args+=(--append-system-prompt "$prompt" --add-dir "$kit")
+    ;;
+  pi)
+    [ -n "$model" ] && args+=(--model "$model")
+    [ -n "$effort" ] && args+=(--thinking "$effort")
+    if [ "$role" = planner ]; then
+      args+=(--extension "$kit/extensions/planner-guard.ts")
+    fi
+    args+=(--append-system-prompt "$prompt")
+    ;;
+  codex)
+    if [ "$role" = planner ]; then
+      command -v node > /dev/null || { echo "flucastr: Node.js is required for the Codex planner guard" >&2; exit 1; }
+      hook_command="node $(printf '%q' "$kit/hooks/claude-planner-guard.mjs")"
+      hooks_config="$(node -e '
+        const quote = (value) => JSON.stringify(value);
+        process.stdout.write(`hooks = { PreToolUse = [{ matcher = ${quote("Bash")}, hooks = [{ type = ${quote("command")}, command = ${quote(process.argv[1])} }] }] }`);
+      ' "$hook_command")"
+      args+=(-c "$hooks_config")
+    fi
+    [ -n "$model" ] && args+=(--model "$model")
+    [ -n "$effort" ] && args+=(-c "model_reasoning_effort=\"$effort\"")
+    args+=(-c "developer_instructions='''
+$prompt
+'''")
+    ;;
+esac
+
+if [ -n "$id" ]; then
+  exec "$tool" "${args[@]}" "$@" "Build handoff $id."
+fi
+if [ "$role" = planner ] && [ -t 2 ]; then
+  printf '%s\n' 'Flucastr · Planner' >&2
+fi
+exec "$tool" "${args[@]}" "$@"

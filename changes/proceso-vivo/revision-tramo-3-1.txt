@@ -1,1 +1,0 @@
-PAUSED: plan=changes/proceso-vivo/plan.md; segment=3; motivo=verify; hecho=0/1; siguiente=A3 falla con pasos en tramo-3.md: kit-nota emite evento valido 3.1 pero linea.mjs lee solo plan.md y devuelve paso sin dato; corregir sin debilitar pruebas existentes; no_intentado=

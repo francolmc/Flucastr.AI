@@ -1,1 +1,0 @@
-Corrida 13 completada

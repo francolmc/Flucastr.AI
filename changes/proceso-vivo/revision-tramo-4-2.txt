@@ -1,1 +1,0 @@
-PAUSED: fallo A4; motivo=verify; `avanceTexto` reconoce segment: fuera del frontmatter. Un plan sin segment en frontmatter, con un ejemplo segment: 3 en el cuerpo y tramos consecutivos 1 y 2, muestra falsamente total sin dato. Añadir regresión y usar el parser de frontmatter existente; preservar contratos y alcance.

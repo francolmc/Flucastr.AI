@@ -1,1 +1,0 @@
-PAUSED: plan=changes/P16-permisos-y-sandbox/plan.md; segment=2; motivo=access; hecho=6/9; siguiente=preparar entorno escribible para preflight en sandbox; no_intentado=tercera ejecucion de ./verify

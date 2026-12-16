@@ -1,1 +1,0 @@
-{"ticket":"changes/proceso-vivo/plan.md","status":"blocked","reason":"ENV","note":"No inicié el tramo 2: el árbol conserva cambios del tramo 1 en docs/como-funciona.md, observability/progress/avance.mjs y tests/progress/avance.test.mjs, fuera de changes/proceso-vivo. El bloqueo quedó anotado con kit-nota; cambios preservados."}

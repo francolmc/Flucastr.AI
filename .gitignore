@@ -1,12 +1,2 @@
-.claude/settings.local.json
-pruebas/*
-tests/.tmp/
-changes/*/progress.jsonl
-changes/*/estado.txt
-changes/*/progress-resumen.md
-
-.codex/
-.claude/
-.flucastr/
-evals/builder/local.json
-changes/*/avance.md
+/pruebas/
+pruebas/.temporales/
