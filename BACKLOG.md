@@ -17,6 +17,7 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 - [ ] B26 Estadísticas por sesión: consumo y rendimiento; definir métricas útiles antes de implementar
 - [ ] B27 Compactación controlada y óptima: decidir cuándo y cómo preservar el contexto relevante
 - [ ] B28 Mostrar claramente al arrancar `claude-flucastr`, `codex-flucastr` o `pi-flucastr` que el agente activo es el planner
+- [ ] B29 Definir un sello de calidad general para cambios grandes, conservando la validación por tarea: evaluar pruebas unitarias y cobertura según proyecto y lenguaje, evaluaciones de agentes y pruebas Playwright cuando haya frontend; acordar criterios antes de implementar
 
 ## Could
 
