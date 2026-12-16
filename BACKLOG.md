@@ -7,30 +7,33 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 
 ## Should
 
-- [ ] B31 Evaluar una configuración de Codex compatible con el servidor compartido que conserve instrucciones, modelo, razonamiento y hook de protección
-- [ ] B32 Investigar e implementar la delegación del builder como subagente en Codex, conservando el traspaso y el contexto aislado
-- [ ] B21 Modelos y razonamiento en `kit/models.conf`: Claude, Pi y Codex configurados; falta validar los modelos elegidos en uso real
+- [ ] B21 Validar los modelos y razonamientos de Claude y Pi documentando la evidencia del uso real del kit para desarrollar el propio kit
   - [x] B21.1 Configurar los modelos elegidos para Codex → comprobado con lanzamiento aislado de ambos roles y argumentos capturados
-- [ ] B14 El planner gestiona más de un builder (se empieza con uno; decidir si hacen falta dos)
-- [ ] B23 Consulta de salud: el planner audita y documenta el proyecto, propone limpieza y orden según el kit y pide confirmación antes de eliminar
 - [ ] B24 Soportar proyectos de repo único y workspaces con repo raíz y repos independientes integrados; el planner identifica la estructura y organiza tareas y subagentes entre repos
 - [ ] B25 Rama por subagente: crearla desde la base elegida por la persona (`main`, `develop` u otra), considerando el repo correspondiente
 - [ ] B26 Estadísticas por sesión: consumo y rendimiento; definir métricas útiles antes de implementar
 - [ ] B27 Compactación controlada y óptima: decidir cuándo y cómo preservar el contexto relevante
 - [ ] B29 Definir un sello de calidad general para cambios grandes, conservando la validación por tarea: evaluar pruebas unitarias y cobertura según proyecto y lenguaje, evaluaciones de agentes y pruebas Playwright cuando haya frontend; acordar criterios antes de implementar
-- [ ] B28 Mostrar el agente planner dentro de la interfaz de Claude Code, Codex y Pi cuando sea posible; investigar las opciones de cada herramienta y el comportamiento anterior
+- [ ] B28 Mostrar el agente planner dentro de la interfaz de Claude Code y Pi cuando sea posible; investigar las opciones de cada herramienta y el comportamiento anterior
 
 ## Could
 
+- [ ] B14 El planner gestiona más de un builder para tareas en paralelo; pospuesto hasta identificar una necesidad concreta
 - [ ] B13 Skills del kit: capacidades reutilizables que usan los agentes; pospuesto hasta identificar una necesidad concreta
 - [ ] B9 Mejorar el builder: reintentos automáticos ante fallo
 
 ## Won't
 
 - [ ] B10 Verificación del sistema completo y observabilidad: fuera del mínimo por ahora (la validación por tarea está en B18 y la memoria en B19)
+- [ ] B31 Resolver el aviso de Codex — cancelada por decisión de la persona
+  - [x] B31.1 Evaluar roles y guard en servidor temporal compartido → comprobado con proveedor y Git simulados
+  - [ ] B31.2 Conectar la interfaz al servidor compartido conservando instrucciones, configuración y guard → cancelada por decisión de la persona
+- [ ] B32 Delegación del builder como subagente en Codex — cancelada por decisión de la persona
+- [ ] B33 Investigar la baja productividad de Codex — cancelada por decisión de la persona
 
 ## Done
 
+- [x] B23 Consulta de salud a pedido: regla para revisar, informar hallazgos y pedir confirmación antes de mover o eliminar; validada por inspección y límite de tamaño
 - [x] B30 Investigar el aviso de modo integrado de Codex: causa y alternativas documentadas; sin solución validada que conserve el servidor compartido y la configuración
 - [x] B22 Instalador con `TMPDIR` inexistente: alternativa al temporal predeterminado; instalación, reinstalación y conflicto del agente Pi comprobados en aislamiento
 - [x] B20 Primera instalación real: la persona comprobó `claude-flucastr` y `pi-flucastr` desde otra carpeta y el reemplazo de `models.conf` al reinstalar
