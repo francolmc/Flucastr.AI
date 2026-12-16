@@ -10,4 +10,5 @@ Harness que corre sobre Claude Code, Codex y Pi. Reinicio desde cero (v3); la v2
 - Git permitido: crear la rama del cambio con `git switch -c <prefijo>/<nombre>` (`feature/`, `fix/`, `chore/`, `docs/`).
 - Dos clases de archivos: lo del kit va dentro de `kit/` (se instala y vale para cualquier proyecto); lo de la raíz (`BACKLOG.md`, `AGENTS.md`, `docs/`) es el control de este proyecto. No mezclarlos; `kit/` no puede depender de los archivos de la raíz.
 - Mantener el proyecto pequeño: no añadir estructura, reglas ni pruebas hasta que hagan falta.
+- Validación de integraciones: priorizar pruebas deterministas sin modelo ni credenciales para la lógica y su conexión con cada herramienta, por igual. No exigir pruebas reales por defecto; hacerlas cuando haya una razón concreta y declarar los límites de lo comprobado.
 - Idioma: nombres de archivos y carpetas siempre en inglés; la lógica del kit (agentes, directivas, scripts) en inglés; el contenido que lee la persona (backlog, `docs/`) en el idioma de la persona usuaria (aquí, español).

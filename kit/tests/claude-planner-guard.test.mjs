@@ -1,0 +1,107 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+
+const sourceKit = resolve(new URL('..', import.meta.url).pathname);
+const temp = mkdtempSync(join(tmpdir(), 'flucastr-b16.2-'));
+const run = (command, args = [], options = {}) => spawnSync(command, args, { encoding: 'utf8', ...options });
+const hook = join(sourceKit, 'hooks/claude-planner-guard.mjs');
+try {
+  // Exercise Claude's documented tool_name/tool_input event shape without running blocked commands.
+  const invokeHook = (toolName, toolInput) => run('node', [hook], { input: JSON.stringify({ tool_name: toolName, tool_input: toolInput }) });
+  for (const command of ['git commit -m test', 'git push origin main']) {
+    const result = invokeHook('Bash', { command });
+    assert.equal(result.status, 2, `${command} should be denied`);
+  }
+  assert.equal(invokeHook('Bash', { command: 'git status' }).status, 0);
+  for (const path of ['.env', '.env.local', '.env.production', '.env.staging', '.env.custom', 'dir/.env', 'dir/.env.local', 'dir/.env.production', 'dir/.env.staging', 'dir/.env.custom']) {
+    assert.equal(invokeHook('Read', { file_path: path }).status, 2, `${path} Read should be denied`);
+    assert.equal(invokeHook('Bash', { command: `cat ${path}` }).status, 2, `${path} cat should be denied`);
+  }
+  for (const path of ['.env.example', 'dir/.env.example']) {
+    assert.equal(invokeHook('Read', { file_path: path }).status, 0);
+    assert.equal(invokeHook('Bash', { command: `cat ${path}` }).status, 0);
+  }
+
+  const fakeBin = join(temp, 'fake tools');
+  mkdirSync(fakeBin);
+  const capture = join(temp, 'args.json');
+  for (const tool of ['claude', 'codex', 'pi']) {
+    const executable = join(fakeBin, tool);
+    writeFileSync(executable, `#!/usr/bin/env node\nrequire('node:fs').writeFileSync(process.env.CAPTURE_ARGS, JSON.stringify(process.argv.slice(2)));\n`);
+    chmodSync(executable, 0o755);
+  }
+  const env = { ...process.env, PATH: `${fakeBin}:${process.env.PATH}`, CAPTURE_ARGS: capture };
+  const readArgs = () => JSON.parse(readFileSync(capture, 'utf8'));
+
+  // Install to isolated destinations with a kit path containing spaces.
+  const home = join(temp, 'home');
+  const installedHome = join(temp, 'flucastr home');
+  const bin = join(temp, 'installed bin');
+  mkdirSync(home);
+  const installResult = run(join(sourceKit, 'install.sh'), [], {
+    env: { ...env, HOME: home, FLUCASTR_HOME: installedHome, FLUCASTR_BIN: bin },
+  });
+  assert.equal(installResult.status, 0, installResult.stderr);
+  const installedKit = join(installedHome, 'kit');
+  assert.equal(existsSync(join(installedKit, 'hooks/claude-planner-guard.mjs')), true, 'installation must include the hook');
+  writeFileSync(join(installedKit, 'models.conf'), 'claude planner model-x high\nclaude builder builder-x low\n');
+  const launchInstalled = (args, tool = 'claude') => run(join(installedKit, 'bin/flucastr'), [tool, ...args], { env });
+  const plannerResult = launchInstalled(['--extra', 'value']);
+  assert.equal(plannerResult.status, 0, plannerResult.stderr);
+  const claudeArgs = readArgs();
+  const settingsIndex = claudeArgs.indexOf('--settings');
+  assert.notEqual(settingsIndex, -1, 'Claude planner should receive session settings');
+  const settings = JSON.parse(claudeArgs[settingsIndex + 1]);
+  const configuredCommand = settings.hooks.PreToolUse[0].hooks[0].command;
+  assert.match(configuredCommand, /^node /);
+  const decodedHookPath = run('bash', ['-c', `printf '%s' ${configuredCommand.slice(5)}`]);
+  const hookPath = decodedHookPath.stdout;
+  assert.equal(hookPath, join(installedKit, 'hooks/claude-planner-guard.mjs'));
+  assert.equal(existsSync(hookPath), true, 'configured hook must exist in the installed kit');
+  assert.ok(claudeArgs.includes('--model') && claudeArgs.includes('model-x'));
+  assert.ok(claudeArgs.includes('--effort') && claudeArgs.includes('high'));
+  assert.ok(claudeArgs.includes('--append-system-prompt'));
+  assert.ok(claudeArgs.includes('--add-dir') && claudeArgs.includes(installedKit));
+  assert.ok(claudeArgs.includes('--extra') && claudeArgs.includes('value'));
+
+  const builderResult = launchInstalled(['builder', 'B16.2', '--extra', 'builder-value']);
+  assert.equal(builderResult.status, 0, builderResult.stderr);
+  const builderArgs = readArgs();
+  assert.equal(builderArgs.includes('--settings'), false, 'Claude builder must not receive guard settings');
+  assert.ok(builderArgs.includes('--extra') && builderArgs.includes('builder-value'));
+  for (const tool of ['pi', 'codex']) {
+    const result = launchInstalled(['--extra', 'value'], tool);
+    assert.equal(result.status, 0, result.stderr);
+    const args = readArgs();
+    assert.equal(args.includes('--settings'), false, `${tool} must not receive Claude settings`);
+    assert.ok(args.includes('--extra') && args.includes('value'));
+  }
+  // No global or project Claude settings are created or changed by the launcher.
+  assert.equal(existsSync(join(home, '.claude/settings.json')), false);
+  assert.equal(existsSync(join(installedKit, '.claude/settings.json')), false);
+
+  // A missing Node runtime must fail closed before invoking Claude.
+  const noNodeBin = join(temp, 'without node');
+  mkdirSync(noNodeBin);
+  for (const utility of ['readlink', 'dirname', 'awk']) {
+    const utilityPath = run('sh', ['-c', `command -v ${utility}`]).stdout.trim();
+    assert.ok(utilityPath, `${utility} must be available for the isolated launcher test`);
+    run('ln', ['-s', utilityPath, join(noNodeBin, utility)]);
+  }
+  const noNodeCapture = join(temp, 'unexpected-claude-launch');
+  writeFileSync(join(noNodeBin, 'claude'), `#!/bin/sh\nprintf launched > "${noNodeCapture}"\n`);
+  chmodSync(join(noNodeBin, 'claude'), 0o755);
+  const noNodeResult = run('/bin/bash', [join(installedKit, 'bin/flucastr'), 'claude'], {
+    env: { ...env, PATH: noNodeBin },
+  });
+  assert.notEqual(noNodeResult.status, 0, 'launcher must fail when Node is unavailable');
+  assert.match(noNodeResult.stderr, /Node\.js is required/);
+  assert.equal(existsSync(noNodeCapture), false, 'Claude must not launch without the guard runtime');
+
+  console.log('B16.2 Claude planner guard checks passed');
+} finally {
+  rmSync(temp, { recursive: true, force: true });
+}

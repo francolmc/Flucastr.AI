@@ -72,6 +72,12 @@ fi
 args=()
 case "$tool" in
   claude)
+    if [ "$role" = planner ]; then
+      command -v node > /dev/null || { echo "flucastr: Node.js is required for the Claude planner guard" >&2; exit 1; }
+      hook_command="node $(printf '%q' "$kit/hooks/claude-planner-guard.mjs")"
+      settings="$(node -e 'process.stdout.write(JSON.stringify({hooks:{PreToolUse:[{matcher:"*",hooks:[{type:"command",command:process.argv[1]}]}]}}))' "$hook_command")"
+      args+=(--settings "$settings")
+    fi
     [ -n "$model" ] && args+=(--model "$model")
     [ -n "$effort" ] && args+=(--effort "$effort")
     args+=(--append-system-prompt "$prompt" --add-dir "$kit")
@@ -79,9 +85,21 @@ case "$tool" in
   pi)
     [ -n "$model" ] && args+=(--model "$model")
     [ -n "$effort" ] && args+=(--thinking "$effort")
+    if [ "$role" = planner ]; then
+      args+=(--extension "$kit/extensions/planner-guard.ts")
+    fi
     args+=(--append-system-prompt "$prompt")
     ;;
   codex)
+    if [ "$role" = planner ]; then
+      command -v node > /dev/null || { echo "flucastr: Node.js is required for the Codex planner guard" >&2; exit 1; }
+      hook_command="node $(printf '%q' "$kit/hooks/claude-planner-guard.mjs")"
+      hooks_config="$(node -e '
+        const quote = (value) => JSON.stringify(value);
+        process.stdout.write(`hooks = { PreToolUse = [{ matcher = ${quote("Bash")}, hooks = [{ type = ${quote("command")}, command = ${quote(process.argv[1])} }] }] }`);
+      ' "$hook_command")"
+      args+=(-c "$hooks_config")
+    fi
     [ -n "$model" ] && args+=(--model "$model")
     [ -n "$effort" ] && args+=(-c "model_reasoning_effort=\"$effort\"")
     args+=(-c "developer_instructions='''

@@ -7,11 +7,16 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 
 ## Should
 
-- [ ] B16 Hooks que hagan cumplir lo esencial de la directiva del planner aunque el agente lo olvide (bloquear commit/push y lectura de secretos); se decide la forma ahora que existe el lanzador
 - [ ] B13 Skills del kit: capacidades reutilizables que usan los agentes; pospuesto hasta identificar una necesidad concreta
 - [ ] B14 El planner gestiona más de un builder (se empieza con uno; decidir si hacen falta dos)
 - [ ] B21 Modelos y razonamiento en `kit/models.conf`: configuración actual de Claude y Pi confirmada por la persona; Codex usa los valores por defecto. Falta validar los modelos elegidos en uso real y decidir los de Codex
 - [ ] B22 Revisar el fallo del instalador cuando `TMPDIR` apunta a una carpeta inexistente
+- [ ] B23 Consulta de salud: el planner audita y documenta el proyecto, propone limpieza y orden según el kit y pide confirmación antes de eliminar
+- [ ] B24 Soportar proyectos de repo único y workspaces con repo raíz y repos independientes integrados; el planner identifica la estructura y organiza tareas y subagentes entre repos
+- [ ] B25 Rama por subagente: crearla desde la base elegida por la persona (`main`, `develop` u otra), considerando el repo correspondiente
+- [ ] B26 Estadísticas por sesión: consumo y rendimiento; definir métricas útiles antes de implementar
+- [ ] B27 Compactación controlada y óptima: decidir cuándo y cómo preservar el contexto relevante
+- [ ] B28 Mostrar claramente al arrancar `claude-flucastr`, `codex-flucastr` o `pi-flucastr` que el agente activo es el planner
 
 ## Could
 
@@ -28,3 +33,7 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 - [x] B18 Validación por tarea: ciclo real planner → builder → planner comprobado con B12.2, revisando informe y evidencia de la reinstalación aislada
 - [x] B5 El kit se usa sobre sí mismo: el planner gestionó el backlog de este repo con las directivas instaladas, coincidentes con las del repo
 - [x] B19 Memoria del proyecto: directiva integrada al planner; comprobada por inspección de creación, lectura selectiva, límite de 6.000 bytes y consolidación
+- [x] B16.1 Protección del planner de Pi para llamadas directas; comprobada con eventos simulados y lanzador aislado, sin validar despacho real de Pi
+- [x] B16.2 Protección del planner de Claude para llamadas directas; comprobada con eventos JSON y lanzador aislado, sin modelo
+- [x] B16.3 Protección del planner de Codex para Bash directo; comprobada con eventos JSON y lanzador aislado, sin modelo ni validación de despacho real
+- [x] B16 Protecciones acotadas contra errores accidentales para los planners de Pi, Claude y Codex; validadas con pruebas deterministas, no son una barrera de seguridad completa
