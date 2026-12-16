@@ -33,14 +33,14 @@ Dos agentes, cada uno con un rol muy acotado; se apoyan en skills (por definir).
 
 - **Planner:** es dueño del backlog y lo mantiene ordenado, actualizado, limpio y en unidades mínimas. Explora y entiende el problema a fondo antes de pasarlo a nadie. Prepara el traspaso para el builder y gestiona al builder.
 - **Builder:** recibe un traspaso del planner y construye exactamente eso, sin ampliar el alcance. Devuelve el resultado al planner.
-- **Traspaso:** el documento que el planner entrega al builder se basa en OpenSpec: escenarios Given/When/Then, lista de áreas afectadas y observaciones. El formato está definido en `kit/directives/handoff.md` (B11); falta probarlo en un ciclo real (B12 y B18).
-- **Invocación del builder:** para el mínimo, el builder se lanza como comando aparte (`<herramienta>-flucastr builder <ID>`), igual en las tres herramientas; el planner prepara el traspaso y la persona (o un script) lo ejecuta. Lanzarlo como subagente del planner queda para después, porque cambia por herramienta.
+- **Traspaso:** el documento que el planner entrega al builder se basa en OpenSpec: escenarios Given/When/Then, lista de áreas afectadas y observaciones. El formato está definido en `kit/directives/handoff.md` (B11) y se probó en un ciclo real con Pi (B12 y B18).
+- **Invocación del builder:** el planner lanzó al builder como subagente desde Pi con `pi-subagents` (B12). El instalador registra `flucastr-builder` sin sobrescribir un agente ajeno; el planner comunica el modelo configurado y usa contexto nuevo y traspasos del kit. El mecanismo puede variar entre herramientas; los comandos separados (`<herramienta>-flucastr builder <ID>`) ya existen.
 - **Cuántos builders:** se empieza con uno; el planner podría gestionar dos o más (B14).
 - **Traspasos como archivos:** el planner y el builder se pasan trabajo mediante documentos, no conversación. El builder corre como especialista aparte y devuelve un informe corto; así el contexto del planner no se ensucia (B11).
 - **Validación por tarea (Polya):** entender → ejecutar → validar esa solución concreta, no el sistema completo. Los escenarios del traspaso son la comprobación; el builder entrega evidencia y el planner confirma solo esa tarea (B18). Eso permite escalar. Se avanza despacio y de a una: no se empieza la siguiente tarea hasta validar la anterior (decisión de la persona).
 - **Memoria:** un solo Markdown acotado que ayuda al proyecto a recordar decisiones y aprendizajes, con un algoritmo de consolidación y descarte (B19).
-- **Regla de arranque:** hasta que el builder (B12) esté validado, el planner escribe los archivos del kit a pedido explícito de la persona, tarea por tarea. Después, lo hace el builder.
-- **Por ahora no usamos el kit:** estamos construyendo su parte inicial. Primero el mínimo instalable; después el kit se usa sobre sí mismo.
+- **Regla de arranque:** mientras el builder (B12) no estaba validado, el planner podía escribir archivos del kit a pedido explícito de la persona. Ahora, los cambios del kit se encargan al builder mediante un traspaso, salvo pedido explícito de edición por el planner.
+- **Autodesarrollo:** el proyecto ya usa el kit instalado para gestionar su backlog y ejecutar trabajo mediante el builder (B5, B12 y B18).
 
 ## Costos y contexto
 
@@ -80,6 +80,4 @@ Los topes de tamaño, el archivado de *Done* y la declaración de modelos están
 
 ## Pendiente
 
-- Primera instalación real y comprobación de Claude y Pi desde cualquier carpeta (B20).
-- Probar el builder con un traspaso real y validar un ciclo completo por tarea (B12 y B18).
-- Confirmar que el kit se use para gestionar su propio desarrollo (B5).
+- Continuar con las tareas pendientes de `Should`, según el orden del backlog.

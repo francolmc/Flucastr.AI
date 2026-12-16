@@ -4,10 +4,6 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 
 ## Must
 
-- [ ] B20 Primera instalación real: la persona ejecuta `kit/install.sh` → se comprueba con `claude-flucastr` y `pi-flucastr` funcionando desde cualquier carpeta y verificando que la reinstalación reemplaza `models.conf`
-- [ ] B12 Agente builder mínimo en `kit/agents/builder.md`: aprobado por la persona; falta probarlo con un traspaso real ejecutado con `claude-flucastr builder <ID>` → se comprueba con esa prueba
-- [ ] B18 Validación por tarea (Polya: entender → ejecutar → validar esa solución, no el todo): las reglas ya están en `handoff.md` y `planner.md`; falta verlas funcionar en un ciclo real planner → builder → planner con una tarea pequeña, de a una → se comprueba con ese ciclo
-- [ ] B5 Que el kit se use sobre sí mismo: este repo gestiona su backlog con la misma directiva
 
 ## Should
 
@@ -16,6 +12,7 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 - [ ] B16 Hooks que hagan cumplir lo esencial de la directiva del planner aunque el agente lo olvide (bloquear commit/push y lectura de secretos); se decide la forma ahora que existe el lanzador
 - [ ] B14 El planner gestiona más de un builder (se empieza con uno; decidir si hacen falta dos)
 - [ ] B21 Modelos y razonamiento en `kit/models.conf`: configuración actual de Claude y Pi confirmada por la persona; Codex usa los valores por defecto. Falta validar los modelos elegidos en uso real y decidir los de Codex
+- [ ] B22 Revisar el fallo del instalador cuando `TMPDIR` apunta a una carpeta inexistente
 
 ## Could
 
@@ -37,4 +34,8 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 - [x] B4 `claude-flucastr` en `kit/bin/`; comprobado con herramientas simuladas (modelo `sonnet`/`haiku`, ruta del kit sustituida, rol builder con ID) y con `claude` real para el planner; el builder real se prueba en B12
 - [x] B8 `pi-flucastr` en `kit/bin/`; comprobado con `pi` real: usa el modelo por defecto de Pi (B21)
 - [x] B7 `codex-flucastr` en `kit/bin/`; comprobado con `codex` real: recibe el agente por `developer_instructions`, lee las directivas del kit y ofrece crear `BACKLOG.md`. Modelo y razonamiento de las tres herramientas en `models.conf` (4.ª columna) y el agente sabe con cuál corre
-- [x] B6 Instalador `kit/install.sh`; comprobado en carpetas temporales. Después se cambió la reinstalación para reemplazar `models.conf` desde el repositorio; ese comportamiento actualizado queda por comprobar en B20
+- [x] B6 Instalador `kit/install.sh`; comprobado en carpetas temporales. La reinstalación reemplaza `models.conf` desde el repositorio, comprobado en B20
+- [x] B20 Primera instalación real: la persona comprobó `claude-flucastr` y `pi-flucastr` desde otra carpeta y el reemplazo de `models.conf` al reinstalar
+- [x] B12 Builder mínimo: integrado con `pi-subagents` y probado como subagente Pi con `gpt-6-luna high`, contexto nuevo y traspaso real; comprobó una reinstalación aislada
+- [x] B18 Validación por tarea: ciclo real planner → builder → planner comprobado con B12.2, revisando informe y evidencia de la reinstalación aislada
+- [x] B5 El kit se usa sobre sí mismo: el planner gestionó el backlog de este repo con las directivas instaladas, coincidentes con las del repo

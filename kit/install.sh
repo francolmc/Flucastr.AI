@@ -23,6 +23,27 @@ mkdir -p "$home_dir" "$bin_dir"
 rm -rf "$dest"
 cp -R "$src" "$dest"
 rm -f "$dest/install.sh"
+# Resolve the builder's kit paths so a separately launched subagent can follow them.
+sed -i "s|{{KIT}}|$dest|g" "$dest/agents/builder.md"
+
+# pi-subagents discovers agent definitions from Pi's agents directory.
+pi_agent_dir="${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}"
+pi_agents="$pi_agent_dir/agents"
+pi_builder="$pi_agents/flucastr-builder.md"
+mkdir -p "$pi_agents"
+expected="$(mktemp)"
+sed "s|{{KIT}}|$dest|g" "$dest/agents/flucastr-builder.md" > "$expected"
+if [ -e "$pi_builder" ] || [ -L "$pi_builder" ]; then
+  if [ -f "$pi_builder" ] && cmp -s "$expected" "$pi_builder"; then
+    echo "pi-subagents agent already installed: $pi_builder"
+  else
+    echo "Warning: pi-subagents agent conflict; leaving existing $pi_builder unchanged." >&2
+  fi
+else
+  cp "$expected" "$pi_builder"
+  echo "pi-subagents agent installed: $pi_builder"
+fi
+rm -f "$expected"
 
 for cmd in claude-flucastr codex-flucastr pi-flucastr; do
   ln -sf "$dest/bin/$cmd" "$bin_dir/$cmd"

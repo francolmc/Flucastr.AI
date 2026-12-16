@@ -58,7 +58,12 @@ prompt="$(< "$agent")"
 prompt="${prompt//'{{KIT}}'/$kit}"
 prompt+=$'\n\n'"You run as the $role on $(describe "$model" "$effort")."
 if [ "$role" = "planner" ]; then
-  prompt+=$'\n'"The builder runs on $(describe "$(conf_field "$tool" builder 3)" "$(conf_field "$tool" builder 4)"). Size each handoff for that model."
+  builder_model="$(conf_field "$tool" builder 3)"
+  builder_effort="$(conf_field "$tool" builder 4)"
+  prompt+=$'\n'"The builder runs on $(describe "$builder_model" "$builder_effort"). Size each handoff for that model."
+  if [ "$tool" = pi ]; then
+    prompt+=$'\n'"For each handoff, invoke pi-subagents with agent name flucastr-builder, model ${builder_model:-the Pi default model}, and thinking level ${builder_effort:-the Pi default}. Start a fresh subagent context: pass only the handoff ID/task, not the backlog or this planner conversation."
+  fi
 fi
 if [ -n "$id" ]; then
   prompt+=$'\n'"Your handoff ID is: $id"
