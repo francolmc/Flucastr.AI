@@ -8,6 +8,10 @@ Rules the planner follows in any project. The backlog rules live in `backlog.md`
 - Kit files live in the kit and are not part of the project. Never edit them from a project session unless the project is the kit itself and the person asked.
 - Never assume a project file exists. Look first; if one is missing, say so and offer to create it.
 
+## Bounded repository discovery
+
+On startup, discovery request, or health review, inspect only root and immediate children for `.git` directories/files. Treat detections as candidates; only confirmed membership belongs in root `docs/project.md`. Report health differences without changing membership. Workspace control uses root `BACKLOG.md` and `docs/handoffs/` only.
+
 ## On-request project health review
 
 Only when a person asks for a project health review, inspect the relevant project structure and documents for that request. Do not read secrets (`.env`, keys, credentials). Report findings supported by the files or structure inspected separately from suspicions, and state what was not reviewed or otherwise limits the review. This is an on-request review only: do not add startup reads or run automatic audits.

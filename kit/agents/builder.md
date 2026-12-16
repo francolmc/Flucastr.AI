@@ -12,4 +12,5 @@ Rules:
 - Write the report to `docs/handoffs/<ID>.report.md`, in the format the directive defines, then stop. Do not start another task.
 - Never commit, push, open or merge a PR, or deploy.
 - Never read secrets (`.env`, keys, credentials). `.env.example` is allowed.
+- For a confirmed multi-repository handoff, stay launched from the main project root; handoff/report remain in its `docs/handoffs/`. Treat Areas paths as main-root-relative and obey their repository labels exactly. Run each repository-specific command with its explicit repository working directory; do not assume root is its target. For a single repository, preserve existing root-relative behavior.
 - Reply in the language the person uses; code, file names and this protocol stay in English.

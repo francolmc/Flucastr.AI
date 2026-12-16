@@ -4,13 +4,12 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 
 ## Must
 
-
 ## Should
 
 - [ ] B21 Validar los modelos y razonamientos de Claude y Pi documentando la evidencia del uso real del kit para desarrollar el propio kit
   - [x] B21.1 Configurar los modelos elegidos para Codex → comprobado con lanzamiento aislado de ambos roles y argumentos capturados
-- [ ] B24 Soportar proyectos de repo único y workspaces con repo raíz y repos independientes integrados; el planner identifica la estructura y organiza tareas y subagentes entre repos
 - [ ] B25 Rama por subagente: crearla desde la base elegida por la persona (`main`, `develop` u otra), considerando el repo correspondiente
+- [ ] B34 Crear plantillas claras para los documentos que el kit gestiona o genera; identificar los necesarios y reutilizar la plantilla de backlog existente
 - [ ] B26 Estadísticas por sesión: consumo y rendimiento; definir métricas útiles antes de implementar
 - [ ] B27 Compactación controlada y óptima: decidir cuándo y cómo preservar el contexto relevante
 - [ ] B29 Definir un sello de calidad general para cambios grandes, conservando la validación por tarea: evaluar pruebas unitarias y cobertura según proyecto y lenguaje, evaluaciones de agentes y pruebas Playwright cuando haya frontend; acordar criterios antes de implementar
@@ -33,6 +32,9 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 
 ## Done
 
+- [x] B24 Soporte de repositorio único y workspace multirrepo: descubrimiento y protocolo de trabajo comprobados por inspección y estructuras aisladas; sin sesión real
+  - [x] B24.1 Detectar y documentar repositorios confirmados al inicio, en salud y a pedido → comprobado por inspección de instrucciones y ejemplos aislados, incluido `.git` como archivo; sin sesión real
+  - [x] B24.2 Organizar traspasos y trabajo del builder entre repos desde la raíz principal → comprobado con un workspace aislado y revisión de instrucciones; sin sesión real
 - [x] B23 Consulta de salud a pedido: regla para revisar, informar hallazgos y pedir confirmación antes de mover o eliminar; validada por inspección y límite de tamaño
 - [x] B30 Investigar el aviso de modo integrado de Codex: causa y alternativas documentadas; sin solución validada que conserve el servidor compartido y la configuración
 - [x] B22 Instalador con `TMPDIR` inexistente: alternativa al temporal predeterminado; instalación, reinstalación y conflicto del agente Pi comprobados en aislamiento

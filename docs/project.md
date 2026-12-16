@@ -22,6 +22,8 @@ Lo mínimo que sirva. El **planner** es el Flucastr principal: maneja el proyect
   - *Del kit* (lo que hace que funcione: agentes, directivas, plantillas, comandos): todo dentro de `kit/`. Es lo que se instala en otro lugar y se usa en cualquier proyecto.
   - *Del proyecto* (el control de un proyecto concreto): `BACKLOG.md`, `AGENTS.md` y `docs/` en la raíz. En este repo describen el desarrollo del propio kit.
   - Nada en `kit/` puede suponer que `BACKLOG.md` o `docs/` existen en el repo donde está; solo conoce el proyecto donde se lanza.
+  - En un workspace con varios repositorios hay un único backlog y una única carpeta `docs/handoffs/`, en la raíz principal. El planner detecta repositorios en la raíz principal y sus directorios hijos inmediatos, al inicio, en consultas de salud y cuando la persona lo pide; en salud contrasta lo encontrado con lo documentado. Muestra lo detectado y, solo tras confirmación, registra en `docs/project.md` cuáles integran el proyecto y su función. La búsqueda no sigue enlaces simbólicos ni explora dependencias o temporales, y no lee secretos (B24).
+  - Para trabajo entre repositorios, el builder se lanza desde la raíz principal. El traspaso identifica los repos y las rutas autorizadas relativas a esa raíz; los comandos específicos se ejecutan explícitamente en el repo correspondiente. Las ramas y el paralelismo se tratan aparte (B24.2, B25 y B14).
 - **Idioma:**
   - Nombres de archivos y carpetas: siempre en inglés (`backlog`, `project`, `directives`).
   - Lógica del kit (agentes, directivas, scripts, código): en inglés.

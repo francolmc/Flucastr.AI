@@ -20,6 +20,8 @@ Sections, in this order. Keep it under 3 KB.
   - Each scenario must be checkable by running something or reading a file; a scenario that cannot be checked is rewritten.
 - **Notes:** constraints, risks and anything the builder must not decide alone.
 
+For a single-repository project, keep Areas paths relative to the main project root; this is the repository root and the existing layout needs no repository labels. For a confirmed multi-repository workspace, keep the handoff and report in the main root's `docs/handoffs/`. In Areas, label every authorized path with its repository name and repository root relative to the main root (`.` for the root repository); write every path relative to the main root and exclude all unauthorized paths. In scenarios, write repository-specific commands with an explicit working directory (for example, `cd child-repo && npm test`), never as if the main root were that repository. The builder stays launched from the main root and targets repositories only as specified by the handoff.
+
 The handoff exists only after the person confirmed the planner's understanding of the problem (see `planner.md`).
 
 ## Report (builder → planner)
