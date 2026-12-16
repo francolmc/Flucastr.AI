@@ -7,7 +7,7 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 
 ## Should
 
-- [ ] B30 Investigar cómo evitar el warning de modo integrado de Codex sin perder instrucciones, configuración ni protecciones
+- [ ] B31 Evaluar una configuración de Codex compatible con el servidor compartido que conserve instrucciones, modelo, razonamiento y hook de protección
 - [ ] B21 Modelos y razonamiento en `kit/models.conf`: Claude, Pi y Codex configurados; falta validar los modelos elegidos en uso real
   - [x] B21.1 Configurar los modelos elegidos para Codex → comprobado con lanzamiento aislado de ambos roles y argumentos capturados
 - [ ] B14 El planner gestiona más de un builder (se empieza con uno; decidir si hacen falta dos)
@@ -30,6 +30,7 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 
 ## Done
 
+- [x] B30 Investigar el aviso de modo integrado de Codex: causa y alternativas documentadas; sin solución validada que conserve el servidor compartido y la configuración
 - [x] B22 Instalador con `TMPDIR` inexistente: alternativa al temporal predeterminado; instalación, reinstalación y conflicto del agente Pi comprobados en aislamiento
 - [x] B20 Primera instalación real: la persona comprobó `claude-flucastr` y `pi-flucastr` desde otra carpeta y el reemplazo de `models.conf` al reinstalar
 - [x] B12 Builder mínimo: integrado con `pi-subagents` y probado como subagente Pi con `gpt-6-luna high`, contexto nuevo y traspaso real; comprobó una reinstalación aislada

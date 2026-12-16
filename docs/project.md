@@ -61,6 +61,7 @@ Los topes de tamaño, el archivado de *Done* y la declaración de modelos están
 - Claude Code: `--agent`, `--agents`, `--append-system-prompt`, `--model`.
 - Pi: `--append-system-prompt` (texto o archivo), `--system-prompt`, `--model`, `--skill`, `--tools`, `--thinking`; sin flag de agente; los subagentes van por extensiones (ya está `pi-agent-mode`).
 - Codex: sin flag de agente ni de prompt; se configura con `-c clave=valor`, perfiles y `AGENTS.md`.
+- **Aviso de Codex (B30):** en Codex CLI 0.178.0, los `-c` de Flucastr para instrucciones, razonamiento y hook requieren servidor integrado; el aviso indica que no se usa el servidor compartido. El código de Codex admite solo ciertos ajustes `-c` para este último y también excluye `--profile`. `--no-daemon` mantiene el servidor integrado y es incompatible con `--remote` y `codex agents`; no se comprobó que elimine el aviso. Mover ajustes a archivos podría permitir el servidor compartido, pero no se ha demostrado que preserve la configuración por rol, la configuración existente y el hook. Investigación por lectura del lanzador y del código de Codex, sin prueba de sesión real. Fuentes: https://github.com/openai/codex/blob/rust-v0.178.0/codex-rs/tui/src/daemon_startup.rs y https://learn.chatgpt.com/docs/cli/reference.
 - Lo común y suficiente para el mínimo: lanzar la herramienta con el texto del planner añadido al prompt y un modelo elegido. El builder como subagente cambia por herramienta y se deja para después.
 
 ## Instalación y uso
