@@ -7,8 +7,8 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 
 ## Should
 
-- [ ] B13 Skills del kit: capacidades reutilizables que usan los agentes; pospuesto hasta identificar una necesidad concreta
 - [ ] B16 Hooks que hagan cumplir lo esencial de la directiva del planner aunque el agente lo olvide (bloquear commit/push y lectura de secretos); se decide la forma ahora que existe el lanzador
+- [ ] B13 Skills del kit: capacidades reutilizables que usan los agentes; pospuesto hasta identificar una necesidad concreta
 - [ ] B14 El planner gestiona más de un builder (se empieza con uno; decidir si hacen falta dos)
 - [ ] B21 Modelos y razonamiento en `kit/models.conf`: configuración actual de Claude y Pi confirmada por la persona; Codex usa los valores por defecto. Falta validar los modelos elegidos en uso real y decidir los de Codex
 - [ ] B22 Revisar el fallo del instalador cuando `TMPDIR` apunta a una carpeta inexistente
