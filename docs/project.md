@@ -4,6 +4,10 @@
 
 Un harness que se lanza desde la terminal y abre una herramienta de agentes (Claude Code, Codex o Pi) ya configurada con los agentes del proyecto.
 
+## Repositorio del proyecto
+
+- `Flucastr.AI` (`.`): repositorio del kit y del control del proyecto; confirmado por la persona.
+
 ## Espíritu
 
 Lo mínimo que sirva. El **planner** es el Flucastr principal: maneja el proyecto y mantiene el **backlog**, que es la herramienta y el documento vivo central por ahora.
