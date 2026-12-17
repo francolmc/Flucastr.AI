@@ -6,7 +6,6 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 
 ## Should
 
-- [ ] B26 Guía mínima de estadísticas por sesión en Claude Code y Pi: comprobar las consultas existentes y la atribución al builder; documentar datos y límites sin construir un resumen automático
 - [ ] B27 Compactación controlada y óptima: decidir cuándo y cómo preservar el contexto relevante
 - [ ] B29 Definir un sello de calidad general para cambios grandes, conservando la validación por tarea: evaluar pruebas unitarias y cobertura según proyecto y lenguaje, evaluaciones de agentes y pruebas Playwright cuando haya frontend; acordar criterios antes de implementar
 - [ ] B28 Mostrar el agente planner dentro de la interfaz de Claude Code y Pi cuando sea posible; investigar las opciones de cada herramienta y el comportamiento anterior
@@ -28,6 +27,7 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 
 ## Done
 
+- [x] B26 Guía mínima de estadísticas por sesión en Claude Code y Pi: consultas y atribución al builder → comprobado por documentación e inspección; sin sesiones reales ni resumen automático
 - [x] B37 Registrar y proponer la rama base predeterminada confirmada de cada repositorio sin omitir la confirmación por tarea → comprobado por inspección y límite de tamaño; sin sesión real con el kit reinstalado
 - [x] B36 Compactar `docs/project.md` y definir una regla general de medición y revisión → comprobado por inspección y tamaño; sin sesión real con el kit reinstalado
 - [x] B35 Comunicar el cierre de la tarea y sus subtareas validadas, resumir cambios y recordar que la persona hace commit y PR → comprobado por inspección y límite de tamaño; sin sesión real
