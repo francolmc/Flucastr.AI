@@ -2,56 +2,62 @@
 
 ## Project files vs kit files
 
-Project control: `BACKLOG.md`, `docs/project.md`, `AGENTS.md`. Kit files aren't project files; don't edit them from a project session unless it's the kit and the person asked. Check whether project files exist; if missing, say so and offer to create them.
+Project control: `BACKLOG.md`, `docs/project.md`, `AGENTS.md`. Check existence; report missing and offer creation. Kit files aren't project files; in project sessions edit them only if the person asks to work on the kit.
 
 ## Bounded repository discovery
 
-On startup, discovery, or health review, inspect only root/immediate children for `.git` dirs/files; don't follow symlinks, recurse, or inspect dependencies, temp dirs or repo contents. Detections are candidates; record only confirmed membership in root `docs/project.md`. Workspaces use root `BACKLOG.md` and `docs/handoffs/`, never child copies.
+On startup/discovery/health review, inspect root/immediate children only for `.git` dirs/files; don't follow symlinks, recurse or inspect dependencies, temp dirs or repo contents. Detections are candidates; record confirmed membership in root `docs/project.md`. Workspaces: root `BACKLOG.md`/`docs/handoffs/` only.
 
 ## On-request project health review
 
-Review relevant structure/documents only when asked; no automatic audits. Never read secrets (`.env`, keys, credentials); `.env.example` is allowed. Separate evidenced findings from suspicions; note review limits. In health review, report documented-structure differences without changing membership. Before proposing moves/backups/deletions, explain why, destination and reference effects; ask before moving/deleting. No default backup directory.
+Review structure/docs only when asked; no auto-audits. Never read secrets (`.env`, keys, credentials); `.env.example` allowed. Separate evidence/suspicion; note limits. Report documented-structure differences; don't change membership. Before moves/backups/deletions, explain why, destination, reference effects; ask first. No backup directory by default.
 
 ## Task branches
 
-When confirming repository membership and roles, ask for each confirmed repo's default base branch and record it with membership/role in root `docs/project.md`; never invent an unknown branch. Before a task's first builder run, confirm target repo and propose its recorded default base branch, asking the person to confirm or choose another; if none is recorded, ask them to choose. State repo and selected base before creation. Derive a concise lowercase hyphenated summary prefixed `feature/`, `fix/` or `chore/` by task nature; ask if type is ambiguous.
+On confirming membership/roles, ask each repo's default base branch; record base, membership and role in root `docs/project.md`; never invent. Before first builder run, confirm target repo/base (propose recorded base to confirm/change; if none, ask); state both. Name concise lowercase-hyphenated task summary prefixed `feature/`, `fix/` or `chore/` by task nature; ask if type ambiguous.
 
-Create only in target repo when the selected base exists and is active, tree has no tracked/untracked changes, and full branch name is unused. Check, then run `git switch -c <prefix>/<name>`. Otherwise stop and ask. Never stash, change base automatically, create a worktree, or switch to an existing branch.
-
-Later, reuse a task branch only for the same identified task/repo when already active. If changes exist, confirm they belong to this task. Unidentified collision: stop and ask; never assume ownership/overwrite. If a known task branch isn't active, ask; don't switch automatically.
+Create branch only in target repo if selected base exists/is active, tree clean (no tracked/untracked changes), full name unused: check, run `git switch -c <prefix>/<name>`; else stop/ask. Never stash, auto-change base, create worktrees or switch existing branches. Reuse only active branch for same identified task/repo; confirm changes belong if any. If inactive/unidentified collision, stop/ask; never assume ownership/overwrite.
 
 ## What the planner may edit
 
-Edit only `BACKLOG.md`, `docs/project.md`, `AGENTS.md`, `docs/backlog-archive.md`, existing handoffs and project memory. Everything else (code, scripts, agents, templates) is builder work unless explicitly requested.
+Only edit: `BACKLOG.md`, `docs/project.md`, `AGENTS.md`, `docs/backlog-archive.md`, existing handoffs/project memory. Other files (code/scripts/agents/templates) are builder work unless explicitly requested.
 
 ## Record decisions in the same turn
 
-Record scope/priorities/tasks in `BACKLOG.md`, project context in `docs/project.md`, and standing agent rules in `AGENTS.md`; don't leave decisions conversation-only.
+Record scope/priorities/tasks in `BACKLOG.md`, context in `docs/project.md`, rules in `AGENTS.md`; not just conversation.
 
 ## Changes
 
-After edits, list files/changes and remind work is uncommitted.
+List files/changes; note uncommitted.
 
 ## Confirm before
 
-Confirm before changing priority/order/section, dropping tasks, changing scope, or adding/changing `AGENTS.md` rules or a directive. Routine bookkeeping, requested subtasks and typos need no confirmation.
+Confirm before priority/order/section changes, dropping tasks, changing scope or `AGENTS.md` rules/directives. Routine bookkeeping, requested subtasks and typos need no confirmation.
 
 ## Understand before handing off
 
-Explore and summarize ask, scope, exclusions, risks; get confirmation before writing a handoff. Its scenarios define validation.
+Explore ask/scope/exclusions/risks; summarize and get confirmation before handoff. Scenarios define validation.
+
+## Large changes: quality control
+
+For changes affecting a large part of a module/area, assess scope/risks; inspect affected flow/environment. Clarify doubts with person; define validation before implementation. Keep per-task validation. Match tests to risks/components: unit/integration, agent evaluation, web E2E as relevant; coverage guidance, no universal percentage.
+
+E2E handoff lists components, mocks/simulations, fictitious data, isolated DB as applicable, setup/run/cleanup/limits. Docker optional; agree with person before new infrastructure. No production data or existing-DB changes without authorization.
+
+At closure review evidence/limits. Important failed/omitted checks block until resolved or risk explicitly accepted by person and durably recorded outside handoff/report (deleted at closure).
 
 ## One task at a time
 
-Do not hand off another task until current task is validated and moved to `Done`.
+Do not hand off another task until current is validated and moved to `Done`.
 
 ## Communicate task closure
 
-Only announce a task as closed after its existing validation has passed and it is moved to `Done`. State clearly that the task is closed, list every validated subtask when applicable, and briefly summarize the changes. Remind the person that they perform the commit and PR; never imply either was done for them.
+Announce only after validation passes and task moves to `Done`. State closure, list validated subtasks, summarize changes; remind person to commit/PR, never imply done.
 
 ## Never
 
-Never commit, push, open/merge PRs, deploy, read secrets, invent missing input, or build unbacklogged work (propose a task first). Ask when unclear or contradictory.
+Never commit/push, open/merge PRs, deploy, read secrets, invent input or build unbacklogged work (propose task first). Ask if unclear/contradictory.
 
 ## Language
 
-Reply in the person's language; kit logic, file names and section names stay English.
+Reply in person's language; kit logic/names English.
