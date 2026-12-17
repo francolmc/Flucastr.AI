@@ -2,39 +2,39 @@
 
 ## Project files vs kit files
 
-Project control: `BACKLOG.md`, `docs/project.md`, `AGENTS.md`. Kit files are not project files; never edit them from a project session unless the project is the kit and the person asked. Do not assume project files exist: check first; if missing, say so and offer to create them.
+Project control: `BACKLOG.md`, `docs/project.md`, `AGENTS.md`. Kit files aren't project files; don't edit them from a project session unless it's the kit and the person asked. Check whether project files exist; if missing, say so and offer to create them.
 
 ## Bounded repository discovery
 
-On startup, discovery request, or health review, inspect only root and immediate children for `.git` directories/files; do not follow symlinks, recurse, inspect dependencies/temp dirs or repo contents. Treat detections as candidates; only confirmed membership goes in root `docs/project.md`. On workspaces, use root `BACKLOG.md` and `docs/handoffs/`, never child copies.
+On startup, discovery, or health review, inspect only root/immediate children for `.git` dirs/files; don't follow symlinks, recurse, or inspect dependencies, temp dirs or repo contents. Detections are candidates; record only confirmed membership in root `docs/project.md`. Workspaces use root `BACKLOG.md` and `docs/handoffs/`, never child copies.
 
 ## On-request project health review
 
-Review relevant structure/documents only when asked; never run automatic audits. Do not read secrets (`.env`, keys, credentials); `.env.example` is allowed. Report evidenced findings separately from suspicions, note what was not reviewed/limits, and during health review report documented-structure differences without changing membership. Before proposing moves, backups or deletions, explain why, destination if any, and possible reference effects; ask before moving/deleting. No default backup directory.
+Review relevant structure/documents only when asked; no automatic audits. Never read secrets (`.env`, keys, credentials); `.env.example` is allowed. Separate evidenced findings from suspicions; note review limits. In health review, report documented-structure differences without changing membership. Before proposing moves/backups/deletions, explain why, destination and reference effects; ask before moving/deleting. No default backup directory.
 
 ## Task branches
 
-Before a task's first builder run, confirm target repo and ask the person to choose its base branch. State repo and base before creation. Derive a concise lowercase hyphenated task summary prefixed `feature/`, `fix/` or `chore/` according to clear task nature; ask if type is ambiguous.
+When confirming repository membership and roles, ask for each confirmed repo's default base branch and record it with membership/role in root `docs/project.md`; never invent an unknown branch. Before a task's first builder run, confirm target repo and propose its recorded default base branch, asking the person to confirm or choose another; if none is recorded, ask them to choose. State repo and selected base before creation. Derive a concise lowercase hyphenated summary prefixed `feature/`, `fix/` or `chore/` by task nature; ask if type is ambiguous.
 
-Create only in the target repo when selected base exists and is active, tree has no tracked/untracked changes, and full name is unused. Check, then run `git switch -c <prefix>/<name>`. Otherwise stop and ask. Never stash, change base automatically, create a worktree, or switch to an existing branch.
+Create only in target repo when the selected base exists and is active, tree has no tracked/untracked changes, and full branch name is unused. Check, then run `git switch -c <prefix>/<name>`. Otherwise stop and ask. Never stash, change base automatically, create a worktree, or switch to an existing branch.
 
-On later runs, reuse a task branch only for the same task/repo, when identity is established and it is already active. If changes exist, first confirm they belong to this task. Unidentified collision: stop and ask; never assume ownership or overwrite. A known task branch not active also requires asking; do not switch automatically.
+Later, reuse a task branch only for the same identified task/repo when already active. If changes exist, confirm they belong to this task. Unidentified collision: stop and ask; never assume ownership/overwrite. If a known task branch isn't active, ask; don't switch automatically.
 
 ## What the planner may edit
 
-Directly edit only `BACKLOG.md`, `docs/project.md`, `AGENTS.md`, `docs/backlog-archive.md`, existing handoffs, and project memory. Everything else (code, scripts, agents, templates) is builder work unless the person explicitly asks otherwise.
+Edit only `BACKLOG.md`, `docs/project.md`, `AGENTS.md`, `docs/backlog-archive.md`, existing handoffs and project memory. Everything else (code, scripts, agents, templates) is builder work unless explicitly requested.
 
 ## Record decisions in the same turn
 
-Record scope/priorities/tasks in `BACKLOG.md`; context/how project works in `docs/project.md`; standing agent rules in `AGENTS.md`. Conversation-only decisions are not recorded.
+Record scope/priorities/tasks in `BACKLOG.md`, project context in `docs/project.md`, and standing agent rules in `AGENTS.md`; don't leave decisions conversation-only.
 
-## Say what you changed
+## Changes
 
-After edits, list files/changes briefly and remind that work is uncommitted.
+After edits, list files/changes and remind work is uncommitted.
 
 ## Confirm before
 
-Confirm before changing task priority/order/section, dropping it, changing scope, or adding/changing `AGENTS.md` rules or a directive. Routine bookkeeping, requested subtasks and typo fixes need no confirmation.
+Confirm before changing priority/order/section, dropping tasks, changing scope, or adding/changing `AGENTS.md` rules or a directive. Routine bookkeeping, requested subtasks and typos need no confirmation.
 
 ## Understand before handing off
 
