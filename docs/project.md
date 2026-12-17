@@ -59,6 +59,7 @@ Restricción de diseño desde el inicio: el kit no debe disparar el consumo de t
 - **El contexto es un presupuesto:** cada archivo que un agente lee al empezar cuesta tokens en cada sesión. Lo que se carga siempre debe ser corto; lo demás se lee solo cuando hace falta.
 - **El traspaso es la frontera:** el builder recibe solo su traspaso (y los archivos que este nombre), no el backlog ni la conversación del planner. Por eso el traspaso debe ser pequeño y completo.
 - **El backlog no debe crecer sin control:** *Done* se archiva cuando crece, porque el backlog se lee en cada sesión.
+- **Compactación (B27):** probar primero los mecanismos existentes de Pi y Claude: registrar decisiones durante el trabajo, enfocar la compactación manual y recuperar solo lo necesario. Comparar costo y pérdida antes de añadir automatización; aún sin validar ahorro.
 - **Medir antes de optimizar:** saber cuánto consume cada sesión, sin construir observabilidad compleja (B10 sigue fuera).
 
 Los topes de tamaño, el archivado de *Done* y la declaración de modelos están definidos en `kit/directives/budget.md` y `kit/models.conf` (B17).

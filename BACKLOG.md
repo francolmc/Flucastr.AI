@@ -6,7 +6,7 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 
 ## Should
 
-- [ ] B27 Compactación controlada y óptima: decidir cuándo y cómo preservar el contexto relevante
+- [ ] B27 Investigar para Pi y Claude Code cuándo compactar, qué contexto mínimo preservar y cómo recuperarlo durante y entre sesiones; evaluar costo y pérdida de información antes de acordar una estrategia
 - [ ] B29 Definir un sello de calidad general para cambios grandes, conservando la validación por tarea: evaluar pruebas unitarias y cobertura según proyecto y lenguaje, evaluaciones de agentes y pruebas Playwright cuando haya frontend; acordar criterios antes de implementar
 - [ ] B28 Mostrar el agente planner dentro de la interfaz de Claude Code y Pi cuando sea posible; investigar las opciones de cada herramienta y el comportamiento anterior
 
