@@ -6,7 +6,6 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 
 ## Should
 
-- [ ] B27 Investigar para Pi y Claude Code cuándo compactar, qué contexto mínimo preservar y cómo recuperarlo durante y entre sesiones; evaluar costo y pérdida de información antes de acordar una estrategia
 - [ ] B29 Definir un sello de calidad general para cambios grandes, conservando la validación por tarea: evaluar pruebas unitarias y cobertura según proyecto y lenguaje, evaluaciones de agentes y pruebas Playwright cuando haya frontend; acordar criterios antes de implementar
 - [ ] B28 Mostrar el agente planner dentro de la interfaz de Claude Code y Pi cuando sea posible; investigar las opciones de cada herramienta y el comportamiento anterior
 
@@ -27,6 +26,7 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 
 ## Done
 
+- [x] B27 Acordar estrategia mínima de compactación y recuperación para Pi y Claude Code → comprobado con documentación y una sesión retomada en Pi; costo inmediato medido sin comparación de ahorro, Claude sin prueba real
 - [x] B26 Guía mínima de estadísticas por sesión en Claude Code y Pi: consultas y atribución al builder → comprobado por documentación e inspección; sin sesiones reales ni resumen automático
 - [x] B37 Registrar y proponer la rama base predeterminada confirmada de cada repositorio sin omitir la confirmación por tarea → comprobado por inspección y límite de tamaño; sin sesión real con el kit reinstalado
 - [x] B36 Compactar `docs/project.md` y definir una regla general de medición y revisión → comprobado por inspección y tamaño; sin sesión real con el kit reinstalado
