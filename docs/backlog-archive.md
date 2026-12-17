@@ -2,6 +2,19 @@
 
 ## Done
 
+- [x] B23 Consulta de salud a pedido: regla para revisar, informar hallazgos y pedir confirmación antes de mover o eliminar; validada por inspección y límite de tamaño
+- [x] B30 Investigar el aviso de modo integrado de Codex: causa y alternativas documentadas; sin solución validada que conserve el servidor compartido y la configuración
+- [x] B22 Instalador con `TMPDIR` inexistente: alternativa al temporal predeterminado; instalación, reinstalación y conflicto del agente Pi comprobados en aislamiento
+- [x] B20 Primera instalación real: la persona comprobó `claude-flucastr` y `pi-flucastr` desde otra carpeta y el reemplazo de `models.conf` al reinstalar
+- [x] B12 Builder mínimo: integrado con `pi-subagents` y probado como subagente Pi con `gpt-6-luna high`, contexto nuevo y traspaso real; comprobó una reinstalación aislada
+- [x] B18 Validación por tarea: ciclo real planner → builder → planner comprobado con B12.2, revisando informe y evidencia de la reinstalación aislada
+- [x] B5 El kit se usa sobre sí mismo: el planner gestionó el backlog de este repo con las directivas instaladas, coincidentes con las del repo
+- [x] B19 Memoria del proyecto: directiva integrada al planner; comprobada por inspección de creación, lectura selectiva, límite de 6.000 bytes y consolidación
+- [x] B16.1 Protección del planner de Pi para llamadas directas; comprobada con eventos simulados y lanzador aislado, sin validar despacho real de Pi
+- [x] B16.2 Protección del planner de Claude para llamadas directas; comprobada con eventos JSON y lanzador aislado, sin modelo
+- [x] B16.3 Protección del planner de Codex para Bash directo; comprobada con eventos JSON y lanzador aislado, sin modelo ni validación de despacho real
+- [x] B16 Protecciones acotadas contra errores accidentales para los planners de Pi, Claude y Codex; validadas con pruebas deterministas, no son una barrera de seguridad completa
+
 - [x] B0 Reiniciar el repo desde cero y fijar alcance, comandos y lenguaje
 - [x] B1 Directiva del backlog en `kit/directives/backlog.md`, aprobada por la persona
 - [x] B15 Directiva de conducta del planner en `kit/directives/planner.md`, aprobada por la persona

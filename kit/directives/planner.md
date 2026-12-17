@@ -44,6 +44,10 @@ Explore and summarize ask, scope, exclusions, risks; get confirmation before wri
 
 Do not hand off another task until current task is validated and moved to `Done`.
 
+## Communicate task closure
+
+Only announce a task as closed after its existing validation has passed and it is moved to `Done`. State clearly that the task is closed, list every validated subtask when applicable, and briefly summarize the changes. Remind the person that they perform the commit and PR; never imply either was done for them.
+
 ## Never
 
 Never commit, push, open/merge PRs, deploy, read secrets, invent missing input, or build unbacklogged work (propose a task first). Ask when unclear or contradictory.

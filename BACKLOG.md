@@ -6,7 +6,6 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 
 ## Should
 
-- [ ] B35 Comunicar claramente el cierre de una tarea y todas sus subtareas validadas, resumir los cambios y señalar que la persona realiza el commit y PR
 - [ ] B26 Estadísticas por sesión: consumo y rendimiento; definir métricas útiles antes de implementar
 - [ ] B27 Compactación controlada y óptima: decidir cuándo y cómo preservar el contexto relevante
 - [ ] B29 Definir un sello de calidad general para cambios grandes, conservando la validación por tarea: evaluar pruebas unitarias y cobertura según proyecto y lenguaje, evaluaciones de agentes y pruebas Playwright cuando haya frontend; acordar criterios antes de implementar
@@ -29,6 +28,7 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 
 ## Done
 
+- [x] B35 Comunicar el cierre de la tarea y sus subtareas validadas, resumir cambios y recordar que la persona hace commit y PR → comprobado por inspección y límite de tamaño; sin sesión real
 - [x] B34 Plantillas para traspaso, informe, proyecto e instrucciones; backlog existente reutilizado y memoria y archivo sin plantilla por simplicidad → comprobado por inspección
   - [x] B34.1 Crear plantillas de traspaso e informe → comprobado por inspección contra la directiva de traspaso
   - [x] B34.2 Crear plantillas mínimas de proyecto e instrucciones → comprobado por inspección de contenido genérico y coherencia con las directivas
@@ -39,15 +39,3 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 - [x] B24 Soporte de repositorio único y workspace multirrepo: descubrimiento y protocolo de trabajo comprobados por inspección y estructuras aisladas; sin sesión real
   - [x] B24.1 Detectar y documentar repositorios confirmados al inicio, en salud y a pedido → comprobado por inspección de instrucciones y ejemplos aislados, incluido `.git` como archivo; sin sesión real
   - [x] B24.2 Organizar traspasos y trabajo del builder entre repos desde la raíz principal → comprobado con un workspace aislado y revisión de instrucciones; sin sesión real
-- [x] B23 Consulta de salud a pedido: regla para revisar, informar hallazgos y pedir confirmación antes de mover o eliminar; validada por inspección y límite de tamaño
-- [x] B30 Investigar el aviso de modo integrado de Codex: causa y alternativas documentadas; sin solución validada que conserve el servidor compartido y la configuración
-- [x] B22 Instalador con `TMPDIR` inexistente: alternativa al temporal predeterminado; instalación, reinstalación y conflicto del agente Pi comprobados en aislamiento
-- [x] B20 Primera instalación real: la persona comprobó `claude-flucastr` y `pi-flucastr` desde otra carpeta y el reemplazo de `models.conf` al reinstalar
-- [x] B12 Builder mínimo: integrado con `pi-subagents` y probado como subagente Pi con `gpt-6-luna high`, contexto nuevo y traspaso real; comprobó una reinstalación aislada
-- [x] B18 Validación por tarea: ciclo real planner → builder → planner comprobado con B12.2, revisando informe y evidencia de la reinstalación aislada
-- [x] B5 El kit se usa sobre sí mismo: el planner gestionó el backlog de este repo con las directivas instaladas, coincidentes con las del repo
-- [x] B19 Memoria del proyecto: directiva integrada al planner; comprobada por inspección de creación, lectura selectiva, límite de 6.000 bytes y consolidación
-- [x] B16.1 Protección del planner de Pi para llamadas directas; comprobada con eventos simulados y lanzador aislado, sin validar despacho real de Pi
-- [x] B16.2 Protección del planner de Claude para llamadas directas; comprobada con eventos JSON y lanzador aislado, sin modelo
-- [x] B16.3 Protección del planner de Codex para Bash directo; comprobada con eventos JSON y lanzador aislado, sin modelo ni validación de despacho real
-- [x] B16 Protecciones acotadas contra errores accidentales para los planners de Pi, Claude y Codex; validadas con pruebas deterministas, no son una barrera de seguridad completa
