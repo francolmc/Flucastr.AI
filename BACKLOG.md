@@ -6,7 +6,7 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 
 ## Should
 
-- [ ] B34 Crear plantillas claras para los documentos que el kit gestiona o genera; identificar los necesarios y reutilizar la plantilla de backlog existente
+- [ ] B35 Comunicar claramente el cierre de una tarea y todas sus subtareas validadas, resumir los cambios y señalar que la persona realiza el commit y PR
 - [ ] B26 Estadísticas por sesión: consumo y rendimiento; definir métricas útiles antes de implementar
 - [ ] B27 Compactación controlada y óptima: decidir cuándo y cómo preservar el contexto relevante
 - [ ] B29 Definir un sello de calidad general para cambios grandes, conservando la validación por tarea: evaluar pruebas unitarias y cobertura según proyecto y lenguaje, evaluaciones de agentes y pruebas Playwright cuando haya frontend; acordar criterios antes de implementar
@@ -29,6 +29,9 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 
 ## Done
 
+- [x] B34 Plantillas para traspaso, informe, proyecto e instrucciones; backlog existente reutilizado y memoria y archivo sin plantilla por simplicidad → comprobado por inspección
+  - [x] B34.1 Crear plantillas de traspaso e informe → comprobado por inspección contra la directiva de traspaso
+  - [x] B34.2 Crear plantillas mínimas de proyecto e instrucciones → comprobado por inspección de contenido genérico y coherencia con las directivas
 - [x] B21 Modelos y razonamientos de Claude y Pi validados según confirmación de la persona; sin detalle adicional de la evidencia en el backlog
   - [x] B21.1 Configurar los modelos elegidos para Codex → comprobado con lanzamiento aislado de ambos roles y argumentos capturados
 - [x] B25 Rama por tarea y repositorio: protocolo de creación y reutilización comprobado por inspección y repositorios aislados; sin sesión real
