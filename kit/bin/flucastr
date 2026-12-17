@@ -56,6 +56,26 @@ describe() {
 
 prompt="$(< "$agent")"
 prompt="${prompt//'{{KIT}}'/$kit}"
+
+# A connected stderr alone does not make print/JSON invocations interactive.
+interactive_planner=false
+if [ "$role" = planner ] && [ -t 2 ]; then
+  noninteractive=false
+  mode_value_expected=false
+  for arg in "$@"; do
+    if [ "$mode_value_expected" = true ]; then
+      case "$arg" in
+        json | rpc) noninteractive=true ;;
+      esac
+      mode_value_expected=false
+    fi
+    case "$arg" in
+      -p | --print | --mode=json | --mode=rpc) noninteractive=true ;;
+      --mode) mode_value_expected=true ;;
+    esac
+  done
+  if [ "$noninteractive" = false ]; then interactive_planner=true; fi
+fi
 prompt+=$'\n\n'"You run as the $role on $(describe "$model" "$effort")."
 if [ "$role" = "planner" ]; then
   builder_model="$(conf_field "$tool" builder 3)"
@@ -87,6 +107,9 @@ case "$tool" in
     [ -n "$effort" ] && args+=(--thinking "$effort")
     if [ "$role" = planner ]; then
       args+=(--extension "$kit/extensions/planner-guard.ts")
+      if [ "$interactive_planner" = true ]; then
+        args+=(--extension "$kit/extensions/planner-indicator.ts")
+      fi
     fi
     args+=(--append-system-prompt "$prompt")
     ;;

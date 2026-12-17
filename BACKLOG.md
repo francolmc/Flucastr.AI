@@ -6,7 +6,6 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 
 ## Should
 
-- [ ] B28 Mostrar el agente planner dentro de la interfaz de Claude Code y Pi cuando sea posible; investigar las opciones de cada herramienta y el comportamiento anterior
 
 ## Could
 
@@ -24,6 +23,9 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 - [ ] B33 Investigar la baja productividad de Codex — cancelada por decisión de la persona
 
 ## Done
+
+- [x] B28 Mostrar el planner dentro de la interfaz cuando sea posible: indicador en Pi; en Claude se conserva la configuración y queda sin indicador persistente por falta de un método aditivo seguro comprobado → pruebas deterministas; sin sesión visual real
+  - [x] B28.1 Mostrar el planner en Pi y, cuando respete la configuración existente, en Claude Code → comprobado con pruebas deterministas y límites explícitos
 
 - [x] B29 Control de calidad proporcional para cambios grandes, con selección de pruebas y entorno según riesgos y aceptación explícita de riesgos pendientes → comprobado por inspección y tamaño de directiva; sin sesión real ni pruebas E2E de aplicaciones
 - [x] B27 Acordar estrategia mínima de compactación y recuperación para Pi y Claude Code → comprobado con documentación y una sesión retomada en Pi; costo inmediato medido sin comparación de ahorro, Claude sin prueba real
