@@ -6,7 +6,6 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 
 ## Should
 
-- [ ] B36 Compactar `docs/project.md` conservando el contexto vigente y definir en el kit una regla general de medición y control de crecimiento, sin carga automática al iniciar
 - [ ] B37 Registrar la rama base predeterminada confirmada de cada repositorio del proyecto, único o en workspace, y proponerla al crear ramas de tarea sin omitir la confirmación
 - [ ] B26 Estadísticas por sesión: consumo y rendimiento; definir métricas útiles antes de implementar
 - [ ] B27 Compactación controlada y óptima: decidir cuándo y cómo preservar el contexto relevante
@@ -30,6 +29,7 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 
 ## Done
 
+- [x] B36 Compactar `docs/project.md` y definir una regla general de medición y revisión → comprobado por inspección y tamaño; sin sesión real con el kit reinstalado
 - [x] B35 Comunicar el cierre de la tarea y sus subtareas validadas, resumir cambios y recordar que la persona hace commit y PR → comprobado por inspección y límite de tamaño; sin sesión real
 - [x] B34 Plantillas para traspaso, informe, proyecto e instrucciones; backlog existente reutilizado y memoria y archivo sin plantilla por simplicidad → comprobado por inspección
   - [x] B34.1 Crear plantillas de traspaso e informe → comprobado por inspección contra la directiva de traspaso
