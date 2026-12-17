@@ -6,7 +6,7 @@ Un harness que se lanza desde la terminal y abre una herramienta de agentes (Cla
 
 ## Repositorio del proyecto
 
-- `Flucastr.AI` (`.`): repositorio del kit y del control del proyecto; confirmado por la persona.
+- `Flucastr.AI` (`.`): repositorio del kit y del control del proyecto; rama base predeterminada `main`, confirmada por la persona.
 
 ## Espíritu
 
