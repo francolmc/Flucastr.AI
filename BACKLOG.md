@@ -6,11 +6,15 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 
 ## Should
 
+- [ ] B42 Evaluar y comprobar cuándo consultar y registrar memoria, sin duplicar el contexto del proyecto
+- [ ] B38 Validar Flucastr en una tarea pequeña de otro proyecto y registrar fricciones y límites
+- [ ] B39 Evaluar si los documentos existentes permiten recuperar requisitos y decisiones tras cerrar tareas
+- [ ] B40 Revisar límites de seguridad y confirmación del planner y builder e identificar riesgos concretos
 
 ## Could
 
+- [ ] B41 Evaluar con un caso real si el flujo de diagnóstico y corrección de bugs necesita una adaptación mínima
 - [ ] B14 El planner gestiona más de un builder para tareas en paralelo; pospuesto hasta identificar una necesidad concreta
-- [ ] B13 Skills del kit: capacidades reutilizables que usan los agentes; pospuesto hasta identificar una necesidad concreta
 - [ ] B9 Mejorar el builder: reintentos automáticos ante fallo
 
 ## Won't
@@ -24,6 +28,7 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 
 ## Done
 
+- [x] B13 Evaluar necesidades de skills y scripts reutilizables → revisión de roles, directivas e instalación y lanzamiento existentes; sin fricción concreta identificada, no se propone crear ninguno por ahora
 - [x] B28 Mostrar el planner dentro de la interfaz cuando sea posible: indicador en Pi; en Claude se conserva la configuración y queda sin indicador persistente por falta de un método aditivo seguro comprobado → pruebas deterministas; sin sesión visual real
   - [x] B28.1 Mostrar el planner en Pi y, cuando respete la configuración existente, en Claude Code → comprobado con pruebas deterministas y límites explícitos
 

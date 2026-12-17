@@ -17,21 +17,14 @@ Lo mínimo que sirva. El **planner** es el Flucastr principal: maneja el proyect
 - **Detalle según cercanía:** lo más próximo o importante se descompone en unidades mínimas (que se puedan hacer y comprobar de una vez); lo lejano queda grueso y se descompone cuando se acerca.
 - **Documento vivo:** el planner lo actualiza al avanzar; refleja el estado real, no una promesa.
 
-- **Formato del backlog:** `BACKLOG.md` en la raíz, secciones Must / Should / Could / Won't / Done (en ese orden), y el orden dentro de cada sección es la prioridad.
-- **Autodesarrollo:** el kit debe ser lo mínimo para usarse a sí mismo y a otros proyectos. Por eso la gestión del backlog vive en el kit como directiva (`kit/directives/backlog.md`); el `AGENTS.md` de cada proyecto solo apunta a ella.
-- **Descubrimiento:** el planner busca `BACKLOG.md` en la raíz. Si no existe, lo dice y ofrece crearlo desde una plantilla; solo lo crea si la persona acepta.
-- **Reglas aparte del agente:** el agente planner es corto y lee la directiva del backlog.
-- **Orden de construcción:** directiva → plantilla → agente → script.
+- **Autodesarrollo:** el kit debe ser lo mínimo para usarse a sí mismo y a otros proyectos. La gestión del backlog vive en `kit/directives/backlog.md`; el `AGENTS.md` de cada proyecto apunta a ella. El orden de construcción es directiva → plantilla → agente → script.
 - **Kit vs proyecto:** hay dos clases de archivos que no se mezclan.
   - *Del kit* (lo que hace que funcione: agentes, directivas, plantillas, comandos): todo dentro de `kit/`. Es lo que se instala en otro lugar y se usa en cualquier proyecto.
   - *Del proyecto* (el control de un proyecto concreto): `BACKLOG.md`, `AGENTS.md` y `docs/` en la raíz. En este repo describen el desarrollo del propio kit.
   - Nada en `kit/` puede suponer que `BACKLOG.md` o `docs/` existen en el repo donde está; solo conoce el proyecto donde se lanza.
   - En un workspace hay un único backlog y `docs/handoffs/` en la raíz principal. El descubrimiento acotado muestra candidatos y registra miembros y funciones solo tras confirmación; en salud contrasta la estructura documentada (B24). El builder se lanza desde la raíz principal, con repositorios y rutas autorizadas identificados en el traspaso.
   - Se usa una rama por tarea y repositorio, sin worktrees por ahora. La persona elige repo y base, mantiene activa la base y realiza commit y merge. El protocolo de creación y reutilización segura está en `kit/directives/planner.md` (B25); el paralelismo queda para B14.
-- **Idioma:**
-  - Nombres de archivos y carpetas: siempre en inglés (`backlog`, `project`, `directives`).
-  - Lógica del kit (agentes, directivas, scripts, código): en inglés.
-  - Contenido pensado para que lo lea la persona (backlog, `docs/`): en el idioma de la persona usuaria, sea español, inglés u otro. Este repo usa español.
+- **Idioma:** nombres de archivos y lógica del kit en inglés; contenido para la persona en su idioma. Este repo usa español.
 
 ## Agentes del kit
 
@@ -44,7 +37,7 @@ Dos agentes, cada uno con un rol muy acotado; se apoyan en skills (por definir).
 - **Cuántos builders:** se empieza con uno; el planner podría gestionar dos o más (B14).
 - **Traspasos como archivos:** el planner y el builder se pasan trabajo mediante documentos, no conversación. El builder corre como especialista aparte y devuelve un informe corto; así el contexto del planner no se ensucia (B11).
 - **Validación por tarea (Polya):** entender → ejecutar → validar esa solución concreta, no el sistema completo. Los escenarios del traspaso son la comprobación; el builder entrega evidencia y el planner confirma solo esa tarea (B18). Para todas las integraciones se priorizan pruebas deterministas sin modelo ni credenciales de la lógica y su conexión con la herramienta; las pruebas reales se reservan para una razón concreta y se explicitan los límites. Los problemas que aparezcan en el uso diario se corrigen. Se avanza de a una: no se empieza la siguiente tarea hasta validar la anterior.
-- **Calidad de cambios grandes (B29):** cuando una funcionalidad o modificación afecta a gran parte de un módulo o sector, revisar obligatoriamente riesgos y validaciones antes del cierre, además de la validación por tarea. Adaptar las comprobaciones: unitarias o integración, Playwright para flujos web y evaluaciones de agentes cuando correspondan; cobertura como señal, sin porcentaje universal. Registrar evidencia, límites y riesgos de comprobaciones omitidas. El planner identifica el recorrido y el entorno existente y elige los componentes y pruebas según el riesgo: E2E con los componentes necesarios y datos ficticios aislados; declarar servicios simulados. Docker es opcional; acordar infraestructura nueva y no usar datos de producción ni modificar bases existentes sin autorización. El traspaso define preparación, ejecución, limpieza y límites. Implementación por definir.
+- **Calidad de cambios grandes (B29):** el planner revisa recorrido, entorno, riesgos y validaciones proporcionales antes del cierre, según `kit/directives/planner.md`. La cobertura es una señal, sin porcentaje universal; Playwright y las evaluaciones de agentes se usan cuando corresponden. El traspaso define preparación, ejecución, limpieza y límites.
 - **Consulta de salud (B23):** a pedido, el planner revisa estructura y documentos relevantes, distingue hallazgos de sospechas y declara límites. Antes de mover o eliminar pide confirmación; no crea una carpeta de respaldo por defecto.
 - **Protecciones (B16):** los planners de Pi, Claude y Codex tienen protecciones para casos directos, comprobadas con pruebas deterministas, sin validar el despacho real de los hooks. Son defensas contra errores accidentales, no una barrera completa de seguridad; no se modifica la configuración global. Claude y Codex requieren Node.js; Codex puede omitir el hook hasta que la persona lo revise y confíe en él. La protección de Codex cubre Bash directo, no otras herramientas de lectura.
 - **Memoria (B19):** `docs/memory.md` se crea solo cuando hace falta y guarda aprendizajes y decisiones útiles, no duplicados del contexto central o backlog. La mantiene el planner, con entradas breves, fechadas y por tema; el builder recibe solo lo relevante. La directiva `kit/directives/memory.md` se consulta bajo demanda y establece el límite de 6.000 bytes y su consolidación con revisión de la persona.
@@ -57,9 +50,7 @@ Restricción de diseño desde el inicio: el kit no debe disparar el consumo de t
 
 - **Modelo por rol:** el planner explora y decide; el builder ejecuta traspasos acotados con un modelo más barato. `kit/models.conf` es la fuente de modelos y esfuerzo. En Codex los argumentos se comprobaron en aislamiento, pero falta reinstalar y validar en uso real. Las observaciones de uso real de cada herramienta y rol se registran con sus límites; Pi no demuestra el comportamiento de Claude (B21).
 - **Evidencia de uso real (B21):** en B23, el planner de Pi encargó al builder `gpt-6-luna high` una regla acotada; el builder entregó el cambio y evidencia que el planner validó por inspección. Es una observación de una tarea, no una evaluación de rendimiento sostenido ni de Claude.
-- **El contexto es un presupuesto:** cada archivo que un agente lee al empezar cuesta tokens en cada sesión. Lo que se carga siempre debe ser corto; lo demás se lee solo cuando hace falta.
-- **El traspaso es la frontera:** el builder recibe solo su traspaso (y los archivos que este nombre), no el backlog ni la conversación del planner. Por eso el traspaso debe ser pequeño y completo.
-- **El backlog no debe crecer sin control:** *Done* se archiva cuando crece, porque el backlog se lee en cada sesión.
+- **Presupuesto de contexto:** lo cargado al inicio debe ser corto; el resto se lee bajo demanda. El builder recibe solo su traspaso y los archivos que este nombre, no el backlog ni la conversación. *Done* se archiva para mantener pequeño el backlog.
 - **Compactación (B27):** probar primero los mecanismos existentes de Pi y Claude: registrar decisiones durante el trabajo, enfocar la compactación manual y recuperar solo lo necesario. Comparar costo y pérdida antes de añadir automatización; aún sin validar ahorro.
 - **Medir antes de optimizar:** saber cuánto consume cada sesión, sin construir observabilidad compleja (B10 sigue fuera).
 
