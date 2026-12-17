@@ -6,7 +6,7 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 
 ## Should
 
-- [ ] B26 Estadísticas por sesión: consumo y rendimiento; definir métricas útiles antes de implementar
+- [ ] B26 Estadísticas por sesión: investigar para Claude Code y Pi herramienta, modelo, duración, tokens y costo informado por rol; acordar una propuesta mínima antes de implementar, sin estimar costos no disponibles
 - [ ] B27 Compactación controlada y óptima: decidir cuándo y cómo preservar el contexto relevante
 - [ ] B29 Definir un sello de calidad general para cambios grandes, conservando la validación por tarea: evaluar pruebas unitarias y cobertura según proyecto y lenguaje, evaluaciones de agentes y pruebas Playwright cuando haya frontend; acordar criterios antes de implementar
 - [ ] B28 Mostrar el agente planner dentro de la interfaz de Claude Code y Pi cuando sea posible; investigar las opciones de cada herramienta y el comportamiento anterior
