@@ -34,3 +34,5 @@ The builder receives only its handoff and the files the handoff names. It does n
 ## Measure before optimizing
 
 Before adding a file to the always-loaded set, check its size against the table. Do not build usage tracking yet; that is out of the minimum.
+
+When the planner reviews or edits `docs/project.md`, measure its size in bytes (`wc -c`). If it exceeds 12,000 bytes, propose compacting it while preserving current context and decisions. This is a review threshold, not a requirement to delete content. If the value of information is unclear, or current context cannot be reduced without significant loss, ask the person before removing it or deciding how to proceed. Do not read or measure `docs/project.md` automatically at session start; it remains on-demand and should only be consulted when the task needs it.
