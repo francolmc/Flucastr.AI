@@ -6,7 +6,7 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 
 ## Should
 
-- [ ] B36 Medir y compactar `docs/project.md`, conservando el contexto vigente y definiendo cómo controlar su crecimiento
+- [ ] B36 Compactar `docs/project.md` conservando el contexto vigente y definir en el kit una regla general de medición y control de crecimiento, sin carga automática al iniciar
 - [ ] B37 Registrar la rama base predeterminada confirmada de cada repositorio del proyecto, único o en workspace, y proponerla al crear ramas de tarea sin omitir la confirmación
 - [ ] B26 Estadísticas por sesión: consumo y rendimiento; definir métricas útiles antes de implementar
 - [ ] B27 Compactación controlada y óptima: decidir cuándo y cómo preservar el contexto relevante
