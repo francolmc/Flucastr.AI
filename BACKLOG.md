@@ -4,13 +4,12 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 
 ## Must
 
-- [ ] B43 Mejorar la revisión de salud y migración de proyectos existentes para detectar instrucciones en conflicto, conservar información útil y proponer una limpieza segura
-
 ## Should
 
 - [ ] B38 Validar Flucastr en una tarea pequeña de otro proyecto y registrar fricciones y límites
 - [ ] B39 Evaluar si los documentos existentes permiten recuperar requisitos y decisiones tras cerrar tareas
 - [ ] B40 Revisar límites de seguridad y confirmación del planner y builder e identificar riesgos concretos
+- [ ] B44 Evitar traspasos que superen el límite de tamaño: revisar cómo comprobarlo antes de entregarlos al builder y definir una protección mínima
 
 ## Could
 
@@ -29,6 +28,7 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 
 ## Done
 
+- [x] B43 Mejorar la revisión de salud y migración de proyectos existentes, incluidos `AGENTS.md` y planes parciales → comprobado por inspección y pruebas de instrucciones; sin sesión real ni migración aplicada
 - [x] B42 Indicar cuándo evaluar la consulta y el registro de memoria → comprobado por inspección y tamaño de directiva; sin sesión real con el kit reinstalado
 - [x] B13 Evaluar necesidades de skills y scripts reutilizables → revisión de roles, directivas e instalación y lanzamiento existentes; sin fricción concreta identificada, no se propone crear ninguno por ahora
 - [x] B28 Mostrar el planner dentro de la interfaz cuando sea posible: indicador en Pi; en Claude se conserva la configuración y queda sin indicador persistente por falta de un método aditivo seguro comprobado → pruebas deterministas; sin sesión visual real

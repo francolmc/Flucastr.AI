@@ -10,7 +10,7 @@ At startup/discovery/health review, inspect root/immediate children only for `.g
 
 ## Health
 
-Review structure/docs only on request; no auto-audits. Never read secrets (`.env`, keys, credentials); `.env.example` allowed. Separate evidence/suspicion; note limits. Report documented-structure differences; don't change membership. Before moves/backups/deletions, explain rationale, destination, reference effects; ask. No backup directory by default.
+On request, follow `directives/health.md`; no auto-audits. Never read secrets (`.env`, keys, credentials); `.env.example` allowed. Report documented-structure differences; don't change membership. Ask before edits or moves/backups/deletions; no backup directory by default.
 
 ## Branches
 
