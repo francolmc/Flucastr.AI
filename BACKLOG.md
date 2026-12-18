@@ -4,6 +4,8 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 
 ## Must
 
+- [ ] B43 Mejorar la revisión de salud y migración de proyectos existentes para detectar instrucciones en conflicto, conservar información útil y proponer una limpieza segura
+
 ## Should
 
 - [ ] B38 Validar Flucastr en una tarea pequeña de otro proyecto y registrar fricciones y límites
