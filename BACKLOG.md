@@ -9,6 +9,7 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 - [ ] B38 Validar Flucastr en una tarea pequeña de otro proyecto y registrar fricciones y límites
 - [ ] B39 Evaluar si los documentos existentes permiten recuperar requisitos y decisiones tras cerrar tareas
 - [ ] B40 Revisar límites de seguridad y confirmación del planner y builder e identificar riesgos concretos
+- [ ] B46 Incorporar autonomía YOLO limitada a una tarea y sus subtareas, con exploración acotada, paradas de seguridad y caducidad explícita
 - [ ] B44 Evitar traspasos que superen el límite de tamaño: revisar cómo comprobarlo antes de entregarlos al builder y definir una protección mínima
 
 ## Could
