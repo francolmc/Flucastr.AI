@@ -6,6 +6,7 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 
 ## Should
 
+- [ ] B45 Definir y comprobar la ejecución de cambios aprobados y la continuación en backlog tras una revisión de salud y migración, para un repositorio o un workspace multirrepositorio
 - [ ] B38 Validar Flucastr en una tarea pequeña de otro proyecto y registrar fricciones y límites
 - [ ] B39 Evaluar si los documentos existentes permiten recuperar requisitos y decisiones tras cerrar tareas
 - [ ] B40 Revisar límites de seguridad y confirmación del planner y builder e identificar riesgos concretos
