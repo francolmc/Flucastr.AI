@@ -29,6 +29,21 @@ for (const phrase of [
   'do not create backups by default',
 ]) assert.ok(health.includes(phrase), `migration guidance lacks: ${phrase}`);
 
+// Approved continuation proceeds only within scope, records agreed tasks, and
+// preserves repository boundaries and approval requirements.
+for (const phrase of [
+  'After the person approves concrete migration changes and continuation tasks',
+  "apply the approved changes directly when they are within the planner's permissions",
+  'do not ask again for approval for each edit already authorized',
+  'Record the first agreed continuation tasks in the root backlog',
+  'report what was applied and what remains pending',
+  'Do not treat approval of a proposal as approval for unspecified changes',
+  'For a single repository, follow its root-relative locations and rules',
+  'In a confirmed workspace, honor each repository\'s location and rules and use one root backlog',
+  'Changes outside the planner\'s permissions follow the builder handoff workflow',
+  'Do not silently alter repository membership, permissions, or approvals required for other changes',
+]) assert.ok(health.includes(phrase), `approved continuation guidance lacks: ${phrase}`);
+
 // Discovery/privacy/history boundaries and on-demand loading remain explicit.
 for (const phrase of [
   'root and immediate children only, no symlinks or recursion',
@@ -39,6 +54,9 @@ for (const phrase of [
 ]) assert.ok(health.includes(phrase), `health boundary lacks: ${phrase}`);
 assert.match(planner, /On request, follow `directives\/health\.md`/);
 assert.match(agent, /On a requested health review or migration, also read .*directives\/health\.md/);
+
+// Health guidance remains within its explicit 4000-byte task limit.
+assert.ok(statSync(resolve(root, 'kit/directives/health.md')).size <= 4_000, 'kit/directives/health.md exceeds 4000 bytes');
 
 // Always-loaded files remain under their documented caps.
 for (const [path, cap] of [
