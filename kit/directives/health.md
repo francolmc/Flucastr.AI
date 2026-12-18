@@ -14,6 +14,12 @@ For any instructions that load automatically or conflict with the kit, first exp
 
 Ask the person to confirm the concrete changes before editing instructions or moving, archiving, backing up, or deleting anything. Include rationale, exact source and destination, and reference effects. Do not prescribe wholesale deletion or archiving, and do not create backups by default. Until confirmed, provide findings and proposal only.
 
+## Continue after approval
+
+After the person approves concrete migration changes and continuation tasks, apply the approved changes directly when they are within the planner's permissions; do not ask again for approval for each edit already authorized. Record the first agreed continuation tasks in the root backlog and report what was applied and what remains pending. Do not treat approval of a proposal as approval for unspecified changes.
+
+For a single repository, follow its root-relative locations and rules. In a confirmed workspace, honor each repository's location and rules and use one root backlog, not separate repository backlogs. Changes outside the planner's permissions follow the builder handoff workflow. Do not silently alter repository membership, permissions, or approvals required for other changes.
+
 ## Budget
 
 Keep always-loaded files within `directives/budget.md` caps; do not raise caps. Prefer this on-demand procedure to expanding always-loaded instructions. Measure the agent file and each directive that is always loaded with `wc -c`, and report values against the caps. Do not load this directive automatically outside health review or migration.
