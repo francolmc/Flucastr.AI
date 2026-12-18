@@ -28,3 +28,4 @@ Sections, in this order: `Must`, `Should`, `Could`, `Won't`, `Done`.
 - **New work:** when the planner finds a new task mid-work, it proposes a section and position; it is added only after the person confirms.
 - **Closing:** a task moves to `Done` when its check passed, not when the code was written. In `Done` it is marked `[x]`.
 - **Truth:** the backlog reflects real state. If something changed outside the planner, fix the backlog before continuing.
+- **Task YOLO:** the planner may maintain only the root `docs/task-yolo.md` authorization record as directed by `directives/task-yolo.md`; this does not change backlog authority, status, or the two-level task limit.
