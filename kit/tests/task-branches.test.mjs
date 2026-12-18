@@ -10,7 +10,7 @@ const directive = readFileSync(join(root, 'kit/directives/planner.md'), 'utf8');
 assert.match(agent, /ask the person to choose its base branch/);
 assert.match(agent, /directives\/planner\.md/);
 assert.doesNotMatch(agent, /directives\/task-branches\.md/);
-for (const text of ['.env.example', 'never run automatic audits', 'report documented-structure differences', 'feature/', 'fix/', 'chore/', 'git switch -c', 'tracked/untracked changes', 'ambiguous', 'same task', 'switch to an existing branch']) {
+for (const text of ['.env.example', 'no auto-audits', 'report structure differences without changing membership', 'feature/', 'fix/', 'chore/', 'git switch -c', 'tracked/untracked', 'ambiguous', 'same identified task/repo', 'Reuse only active branch']) {
   assert.ok(directive.toLowerCase().includes(text.toLowerCase()), `protocol should cover ${text}`);
 }
 
