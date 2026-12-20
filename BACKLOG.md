@@ -6,8 +6,10 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 
 ## Should
 
+- [ ] B48 Mejorar la revisión de salud y preparación de proyectos para dejar claro qué falta resolver antes de trabajar con el kit, a partir de fricciones reales
+- [ ] B49 Mejorar la captura de ideas y contexto: identificar trabajos conversados, proponer tareas separadas y conservar decisiones y detalles para retomarlas
 - [ ] B38 Validar Flucastr en una tarea pequeña de otro proyecto y registrar fricciones y límites
-- [ ] B47 Diseñar y validar autonomía supervisada del planner y builder, configuración por proyecto, modos temporales y resumen de sesión, eligiendo el mínimo necesario
+- [ ] B47 Diseñar y validar autonomía supervisada del planner y builder, modos temporales y resumen de sesión; explorar un archivo de configuración por proyecto para preferencias de trabajo, incluido YOLO, con opciones, formato y relación con el YOLO actual por definir
 - [ ] B40 Revisar límites de seguridad y confirmación del planner y builder e identificar riesgos concretos
 - [ ] B44 Evitar traspasos que superen el límite de tamaño: revisar cómo comprobarlo antes de entregarlos al builder y definir una protección mínima
 
