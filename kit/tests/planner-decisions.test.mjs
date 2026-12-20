@@ -5,6 +5,7 @@ import { resolve } from 'node:path';
 const root = resolve(new URL('../..', import.meta.url).pathname);
 const agent = readFileSync(resolve(root, 'kit/agents/planner.md'), 'utf8');
 const directive = readFileSync(resolve(root, 'kit/directives/planner.md'), 'utf8');
+const backlog = readFileSync(resolve(root, 'kit/directives/backlog.md'), 'utf8');
 
 // Textual contract: decisions are selectively retrieved and scoped, never blanket approval.
 assert.match(agent, /relevant authoritative project records and task files/i);
@@ -14,7 +15,7 @@ assert.match(agent, /absent, conflicting, outdated, ambiguous/i);
 assert.match(directive, /relevant authoritative records\/task files/i);
 assert.match(directive, /decision, scope and context match/i);
 assert.match(directive, /same-scope approval/i);
-assert.match(directive, /absent, conflicting, outdated, ambiguous/i);
+assert.match(directive, /absent\/conflicting\/outdated\/ambiguous\/out-of-scope decisions/i);
 for (const phrase of [
   'safety', 'scope/priority', 'repo/base before first builder', 'handoff',
 ]) assert.ok(directive.includes(phrase), `mandatory approval must remain: ${phrase}`);
@@ -33,8 +34,8 @@ for (const [text, phrases] of [
 ]) for (const phrase of phrases) assert.ok(text.includes(phrase), `record/approval guidance must include: ${phrase}`);
 
 // YOLO permits routine in-scope exploration without per-action approval, within its guards.
-assert.match(directive, /YOLO waives repeated confirmation only for routine in-scope exploration\/decisions/);
-assert.match(directive, /never authorizes planner\/project-control rule changes, otherwise-confirmed edits or work outside delegated Areas/);
+assert.match(directive, /YOLO waives repeat confirmation only for routine in-scope exploration\/decisions/);
+assert.match(directive, /never authorizes planner rule changes, confirmed edits or work outside delegated Areas/);
 assert.match(directive, /never overrides safety, mandatory approval, validation or builder\/branch rules/);
 
 // Protections lost during compaction remain explicit and aligned between both instructions.
@@ -42,8 +43,13 @@ for (const [text, phrases] of [
   [agent, ['fictitious data', 'preparation, execution and cleanup', 'After every change, list changed files']],
   [directive, ['fictitious data', 'preparation, execution and cleanup', 'List changed files/uncommitted state']],
 ]) for (const phrase of phrases) assert.ok(text.includes(phrase), `restored protection missing: ${phrase}`);
-assert.match(directive, /Planner logic and kit names\/instructions are in English/);
-assert.match(directive, /Exempt only explicitly requested subtasks; don't infer approval for new ones/i);
+assert.match(directive, /Planner logic and kit instructions are in English/);
+assert.match(directive, /Only requested subtasks exempt; don't infer approval/i);
+assert.match(directive, /plausible repairs\/features/i);
+assert.match(directive, /ask which tasks, scope, section\/position to approve/i);
+assert.match(directive, /Don't turn comments into tasks/i);
+assert.match(backlog, /ask which tasks, scope, section and position to approve/i);
+assert.match(backlog, /Do not treat each comment as a task/i);
 assert.match(agent, /only subtasks explicitly requested by the person are exempt from confirmation/i);
 
 // Deterministic discovery model: exact documented identity/role is reusable; all drift asks.

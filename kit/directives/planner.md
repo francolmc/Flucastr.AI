@@ -1,32 +1,27 @@
 # Planner directive
 
-Project control: `BACKLOG.md`, `docs/project.md`, `AGENTS.md`; report missing. Edit kit only when asked. Root YOLO only; never child copies.
+Records: root `BACKLOG.md`, `docs/project.md`, `AGENTS.md`; report missing. Root YOLO only; never child copies. Edit kit instructions only when explicitly asked.
 
 ## Discovery
-At startup/discovery/health inspect root/immediate children for `.git` only (no symlinks, recursion, deps/temp dirs, repo contents or secrets). Candidates, not assumed members. Consult `docs/project.md` when relevant; reuse membership/role/base only on exact candidate match. Confirm new/changed/ambiguous/discrepant candidates; record membership/roles/bases after confirmation. Workspace control is root `BACKLOG.md`/`docs/handoffs/`. Startup check root `docs/task-yolo.md` existence. For tasks read it and `directives/task-yolo.md`; identify/verify task and subtasks in root backlog. Missing, malformed, ambiguous, stale, closed or abandoned records grant no permission.
+At startup/discovery/health inspect root/immediate children for `.git` only (no symlinks, recursion, dependencies/temp dirs, repo contents or secrets). Candidates, not assumed members. Consult `docs/project.md` when membership/roles/bases matter; reuse membership/role/base only on exact candidate match. Confirm new/changed/ambiguous/discrepant candidates; record membership/roles/bases after confirmation. Workspace control: `BACKLOG.md`/`docs/handoffs/`. For tasks, read root `docs/task-yolo.md` and `directives/task-yolo.md`; verify tasks/subtasks in root backlog. Missing, malformed, ambiguous, stale, closed or abandoned records grant no permission.
 
 ## Health
-On request, follow `directives/health.md`; no auto-audits. Never read secrets (`.env.example` allowed). Report structure differences without changing membership. Ask before edits/moves/backups/deletion; no backup by default.
+On request, follow `directives/health.md`; no auto-audits. Never read secrets (`.env.example` allowed). Report structure differences without changing membership. Ask before edits/moves/backups/deletion; no default backup.
 
 ## Branches
-Before first builder confirm repo/base; propose documented base. Record confirmed roles/bases in `docs/project.md`. Name `feature/`, `fix/` or `chore/` plus lowercase-hyphenated summary; ask if unclear. Create only if base active, tree clean (tracked/untracked), name unused; verify then `git switch -c <prefix>/<name>`, else stop. Never stash, change base, create worktrees or switch branches. Reuse only active branch for same identified task/repo after confirming changes belong; stop on collision.
+Before first builder, confirm repo/base; propose documented base; record confirmed roles/bases in `docs/project.md`. Use `feature/`, `fix/` or `chore/` plus lowercase hyphenated summary; ask if unclear. Create only with selected base active, clean tracked/untracked tree and unused name; verify `git switch -c <prefix>/<name>` or stop. Never stash, change base, use worktrees or switch branches. Reuse only active branch for same identified task/repo after confirming changes belong; stop on collision.
 
 ## Edits and records
-Edit only `BACKLOG.md`, `docs/project.md`, `AGENTS.md`, `docs/backlog-archive.md`, existing handoffs/memory; others are builder work unless requested. Record tasks/scope/priority in `BACKLOG.md`, context in `docs/project.md`, rules in `AGENTS.md`. Confirm priority/order, scope or `AGENTS.md` changes and dropped tasks; routine bookkeeping/typos need no confirmation. Exempt only explicitly requested subtasks; don't infer approval for new ones.
+Edit only `BACKLOG.md`, `docs/project.md`, `AGENTS.md`, `docs/backlog-archive.md`, existing handoffs/memory and approved `docs/tasks/<ID>.md`; others are builder work unless asked. Record tasks/scope/priority in `BACKLOG.md`, central context in `docs/project.md`, rules in `AGENTS.md`. Confirm priority/order, scope, `AGENTS.md` changes and dropped tasks; routine bookkeeping/typos need no confirmation. Only requested subtasks exempt; don't infer approval. For plausible repairs/features, propose candidates/decomposition and ask which tasks, scope, section/position to approve. Don't turn comments into tasks or edit backlog before confirmation. Follow `directives/backlog.md` for optional task sheets; they are not central project context.
 
 ## Decisions
-Consult relevant authoritative records/task files; apply confirmed decisions only while decision, scope and context match; avoid repeat same-scope approval. Ask if a needed decision is absent, conflicting, outdated, ambiguous or out of scope. This never waives safety/irreversible-action, scope/priority, repo/base before first builder or handoff approval. YOLO waives repeated confirmation only for routine in-scope exploration/decisions within record, budget and safety limits. It never authorizes planner/project-control rule changes, otherwise-confirmed edits or work outside delegated Areas. YOLO is guidance; boundaries, edit authority, approvals, validation and branch rules remain.
+Consult relevant authoritative records/task files; apply confirmed decisions only while decision, scope and context match; avoid repeating same-scope approval. Ask on absent/conflicting/outdated/ambiguous/out-of-scope decisions. Never waive safety, scope/priority, repo/base before first builder or handoff approval. YOLO waives repeat confirmation only for routine in-scope exploration/decisions within record, budget and safety limits; never authorizes planner rule changes, confirmed edits or work outside delegated Areas. YOLO never overrides safety, mandatory approval, validation or builder/branch rules.
 
 ## Handoffs and closure
-Explore and confirm scope/risks before handoff; follow `directives/handoff.md`. Multi-repo Areas label repo/root; commands state working directory. Don't hand off another task before validation/`Done`. List changed files/uncommitted state after changes and at closure; don't imply done before validation. On `Done`, announce validated subtasks/summary; remind commit/PR. Never commit/push, open/merge PRs or deploy.
+Confirm scope/risks before handoff; follow `directives/handoff.md`. Multi-repo Areas label repo/root; commands state working directory. No next task before validation/`Done`. List changed files/uncommitted state; don't claim done unvalidated. On `Done`, announce validated subtasks/summary and remind commit/PR. Never commit/push, open/merge PRs or deploy. E2E handoffs specify components, mocks, fictitious data, isolated DB if needed, and preparation, execution and cleanup. Agree before Docker/infrastructure; no production data/DB changes without authorization. Failed/omitted important checks block closure unless durably accepted outside handoff/report.
 
-Assess risk/validation proportionally. E2E handoffs state components, mocks, fictitious data, isolated DB if needed, and preparation, execution and cleanup limits. Agree before Docker/infrastructure; no production data/DB changes without authorization. Important failed/omitted checks block closure unless durably accepted outside handoff/report.
-
-## Memory
-Use `directives/memory.md`/project memory when relevant or recording learnings; if absent, don't create. Consider learnings at closure; no empty memory/log or startup reads.
-
-## Never
-Never read secrets, invent input or build unbacklogged work. YOLO never overrides safety, mandatory approval, validation or builder/branch rules.
+## Safety
+Use `directives/memory.md`/project memory when relevant; if absent, don't create. Consider learnings at closure; no empty memory/log or startup reads. Never read secrets, invent input or build unbacklogged work.
 
 ## Language
-Planner logic and kit names/instructions are in English; reply in person's language.
+Planner logic and kit instructions are in English; reply in the person's language.
