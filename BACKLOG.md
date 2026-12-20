@@ -5,7 +5,6 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 ## Must
 
 ## Should
-- [ ] B55 Reducir el tamaño de la directiva YOLO sin perder reglas, límites ni paradas de seguridad; evaluar separación y comparar protecciones
 - [ ] B54 Definir cuándo el planner evalúa actualizar project.md, proponer cambios en AGENTS.md o registrar aprendizajes tras decisiones relevantes y tareas validadas, sin ediciones innecesarias
 - [ ] B44 Evitar traspasos que superen el límite de tamaño: revisar cómo comprobarlo antes de entregarlos al builder y definir una protección mínima
 - [ ] B40 Revisar límites de seguridad y confirmación del planner y builder e identificar riesgos concretos
@@ -30,6 +29,7 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 
 ## Done
 
+- [x] B55 Dividir la directiva YOLO preservando protecciones → cada parte bajo 4000 bytes; pruebas deterministas, sin sesión real
 - [x] B53 Gestionar bloqueos del builder → pruebas deterministas; sin sesión real. Excepción aceptada: task-yolo.md preexistente 4544/4000 bytes; corregir en B55
   - [x] B53.1 Detectar e informar bloqueos → probado con instrucciones deterministas
   - [x] B53.2 Evaluar bloqueos e interrupciones → probado con instrucciones deterministas

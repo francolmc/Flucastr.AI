@@ -5,6 +5,8 @@ import { resolve } from 'node:path';
 const root = resolve(new URL('../..', import.meta.url).pathname);
 const read = (path) => readFileSync(resolve(root, path), 'utf8');
 const directive = read('kit/directives/task-yolo.md');
+const operations = read('kit/directives/task-yolo-operations.md');
+const yoloGuidance = `${directive}\n${operations}`;
 const planner = read('kit/directives/planner.md');
 const agent = read('kit/agents/planner.md');
 const backlog = read('kit/directives/backlog.md');
@@ -15,23 +17,36 @@ for (const phrase of [
   'existing open top-level task',
   'agreement on a positive integer exploration budget',
   'Missing, malformed, ambiguous, unreadable, closed, abandoned, or otherwise stale records grant no YOLO permissions',
-  'another task',
+  'A different task receives normal permissions',
   'As soon as any task work is discussed, read the record and this directive before deciding applicability',
-  'parse the record first to identify the authorized task',
-  'read the record and this directive before deciding applicability',
+  'parse the record first to identify its authorized task',
   'only routine exploratory confirmations',
   'workspace/repository boundaries',
-  'For the recorded task and its existing direct subtasks (backlog has only two levels), remind the person that YOLO is active and can be disabled',
-  'Do not create subtasks recursively',
-  'Before each such action',
+  'directives/task-yolo-operations.md',
+]) assert.ok(yoloGuidance.includes(phrase), `task YOLO guidance lacks: ${phrase}`);
+for (const phrase of [
+  'For the recorded task and its existing direct subtasks',
+  'remind the person that YOLO is active and can be disabled',
+  'No recursive subtasks',
+  'Before each action',
   'persist the record before acting',
-  'pause exploration and ask the person',
+  'pause exploration',
   'keep the record active',
+  'When the person disables YOLO, or the task is closed or abandoned',
   'write the same record with `state: inactive`',
+  'preserving task and counters',
+  'report the change',
   'YOLO is behavioral guidance, not a security enforcement mechanism',
   'Never use YOLO for secrets, commit, push, PR, merge, deploy',
   'Task validation and builder/branch rules remain mandatory',
-]) assert.ok(directive.includes(phrase), `task YOLO guidance lacks: ${phrase}`);
+]) assert.ok(yoloGuidance.includes(phrase), `task YOLO guidance lacks: ${phrase}`);
+const recordRead = directive.indexOf('read the record and this directive before deciding applicability');
+const parseFirst = directive.indexOf('parse the record first to identify its authorized task');
+const verifyTask = directive.indexOf('then verify that task and any discussed direct subtask');
+assert.ok(recordRead >= 0 && parseFirst > recordRead && verifyTask > parseFirst, 'task discussion must read, parse, then verify');
+assert.ok(directive.indexOf('For activation or any use of YOLO, read') > verifyTask, 'routine applicability precedes complementary-guide requirement');
+assert.ok(directive.includes('not required at routine startup or merely to decide applicability'));
+assert.ok(read('kit/install.sh').includes('cp -R "$src" "$dest"'), 'installation copies the new directive with the kit');
 assert.ok(planner.includes('docs/task-yolo.md') && planner.includes('directives/task-yolo.md'));
 assert.ok(planner.includes('never child copies'));
 assert.ok(agent.includes('docs/task-yolo.md') && agent.includes('directives/task-yolo.md'));
@@ -75,6 +90,11 @@ assert.equal(authorize(record().replace('used: 1', 'used: 4'), 'B46', statuses),
 const exhausted = authorize(record('active', 'B46', 3, 3), 'B46', statuses);
 assert.equal(exhausted.state, 'active', 'budget exhaustion pauses exploration but does not revoke YOLO');
 assert.equal(exhausted.used, exhausted.budget);
+
+// Each split directive remains under the 4,000-byte cap.
+for (const path of ['kit/directives/task-yolo.md', 'kit/directives/task-yolo-operations.md']) {
+  assert.ok(statSync(resolve(root, path)).size <= 4_000, `${path} exceeds 4000 bytes`);
+}
 
 // Always-loaded guidance remains under the established byte caps.
 for (const [path, cap] of [
