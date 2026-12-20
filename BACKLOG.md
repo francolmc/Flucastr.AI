@@ -5,7 +5,6 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 ## Must
 
 ## Should
-- [ ] B49 Mejorar la captura de ideas y contexto: identificar trabajos conversados, proponer tareas separadas y conservar decisiones y detalles para retomarlas
 - [ ] B38 Validar Flucastr en una tarea pequeña de otro proyecto y registrar fricciones y límites
 - [ ] B47 Diseñar y validar autonomía supervisada del planner y builder, modos temporales y resumen de sesión; explorar un archivo de configuración por proyecto para preferencias de trabajo, incluido YOLO, con opciones, formato y relación con el YOLO actual por definir
 - [ ] B40 Revisar límites de seguridad y confirmación del planner y builder e identificar riesgos concretos
@@ -28,6 +27,9 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 
 ## Done
 
+- [x] B49 Mejorar la captura de ideas y contexto con tareas propuestas y fichas bajo demanda → comprobado con pruebas deterministas de instrucciones; sin sesión real
+  - [x] B49.1 Detectar trabajos conversados, proponer tareas y preservar contexto en fichas → comprobado con pruebas deterministas de instrucciones
+  - [x] B49.2 Consultar fichas al retomar y proponer preservación y archivo con aprobación al cerrar → comprobado con pruebas deterministas de instrucciones
 - [x] B48 Mejorar salud y preparación de proyectos, con migración aprobada y exploración posterior del material histórico → comprobado por inspección y pruebas deterministas; sin migración ni sesión real
   - [x] B48.1 Proponer preparación y migración preservando información y aprobaciones → comprobado con pruebas de instrucciones para proyectos nuevos y existentes
   - [x] B48.2 Proponer exploración histórica y tratar posibles conflictos de memoria → comprobado con pruebas de instrucciones para memory.md y memoria.md
