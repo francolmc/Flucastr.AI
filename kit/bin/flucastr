@@ -107,6 +107,7 @@ case "$tool" in
     [ -n "$effort" ] && args+=(--thinking "$effort")
     if [ "$role" = planner ]; then
       args+=(--extension "$kit/extensions/planner-guard.ts")
+      args+=(--extension "$kit/extensions/usage-pi.ts")
       if [ "$interactive_planner" = true ]; then
         args+=(--extension "$kit/extensions/planner-indicator.ts")
       fi
