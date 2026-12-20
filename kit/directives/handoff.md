@@ -26,12 +26,14 @@ The handoff exists only after the person confirmed the planner's understanding o
 
 ## Report (builder → planner)
 
-Keep it under 2 KB.
+Under 2 KB. State **Status:** completed, blocked or interrupted; never call pending validation passed.
 
-- **Done:** what was built, briefly.
-- **Files:** every file created, changed or deleted.
-- **Evidence:** for each scenario, the command or observation and its result: pass or fail.
-- **Deviations:** anything that differs from the handoff, and why. If none, say "none".
+- **Done:** work or blocker. **Files:** every change, or none.
+- **Attempts:** blocked step, count, exact commands/observations and results; stop after two same-step failures absent new information. No automatic retries.
+- **Evidence:** each scenario's command/observation and **pass**, **fail** or **not run** with reason. Never reword failures.
+- **Deviations:** differences and why, or "none".
+
+Security, scope or authorization doubt: stop immediately; do not guess or widen permissions. If interrupted and able, distinguish completed/pending work and why. No report required if unable to write one.
 
 ## Rules
 

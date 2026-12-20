@@ -5,11 +5,11 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 ## Must
 
 ## Should
-- [ ] B53 Mejorar la gestión de bloqueos del builder por fallos, tiempo o capacidad: detener, informar y decidir cómo continuar sin sacrificar seguridad ni calidad
+- [ ] B55 Reducir el tamaño de la directiva YOLO sin perder reglas, límites ni paradas de seguridad; evaluar separación y comparar protecciones
 - [ ] B54 Definir cuándo el planner evalúa actualizar project.md, proponer cambios en AGENTS.md o registrar aprendizajes tras decisiones relevantes y tareas validadas, sin ediciones innecesarias
 - [ ] B44 Evitar traspasos que superen el límite de tamaño: revisar cómo comprobarlo antes de entregarlos al builder y definir una protección mínima
 - [ ] B40 Revisar límites de seguridad y confirmación del planner y builder e identificar riesgos concretos
-- [ ] B47 Diseñar y validar autonomía supervisada del planner y builder, modos temporales y resumen de sesión; explorar un archivo de configuración por proyecto para preferencias de trabajo, incluido YOLO, con opciones, formato y relación con el YOLO actual por definir
+- [ ] B47 Diseñar y validar autonomía supervisada, modos temporales y resumen de sesión; explorar configuración por proyecto para planner, builder y YOLO, con opciones, formato y relación con YOLO actual por definir
 - [ ] B51 Registrar por proyecto consumo y costo por sesión y tarea en JSON para consulta del planner; evaluar resumen diario y distinguir datos reales, estimados o ausentes
 - [ ] B52 Buscar y evaluar un skill UI/UX popular y actualizado para web y móvil, preferentemente general, y definir cómo incorporarlo al planner con revisión de fuente y seguridad
 
@@ -30,6 +30,9 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 
 ## Done
 
+- [x] B53 Gestionar bloqueos del builder → pruebas deterministas; sin sesión real. Excepción aceptada: task-yolo.md preexistente 4544/4000 bytes; corregir en B55
+  - [x] B53.1 Detectar e informar bloqueos → probado con instrucciones deterministas
+  - [x] B53.2 Evaluar bloqueos e interrupciones → probado con instrucciones deterministas
 - [x] B38 Validar Flucastr en otro proyecto → persona reporta tareas completadas en Byteria, como pruebas locales y formulario; fricciones: salud y captura de contexto; sin inspección independiente
 - [x] B50 Diseñar y probar un registro local y acotado de eventos de desarrollo → comprobado con pruebas deterministas; sin sesión Pi real ni activación, límite de rutas en docs/project.md
   - [x] B50.1 Diseñar el experimento local de eventos → comprobado con propuesta revisada y aprobada
