@@ -2,6 +2,27 @@
 
 ## Done
 
+- [x] B53 Gestionar bloqueos del builder → pruebas deterministas; sin sesión real. Excepción aceptada: task-yolo.md preexistente 4544/4000 bytes; corregir en B55
+  - [x] B53.1 Detectar e informar bloqueos → probado con instrucciones deterministas
+  - [x] B53.2 Evaluar bloqueos e interrupciones → probado con instrucciones deterministas
+- [x] B38 Validar Flucastr en otro proyecto → persona reporta tareas completadas en Byteria, como pruebas locales y formulario; fricciones: salud y captura de contexto; sin inspección independiente
+- [x] B50 Diseñar y probar un registro local y acotado de eventos de desarrollo → comprobado con pruebas deterministas; sin sesión Pi real ni activación, límite de rutas en docs/project.md
+  - [x] B50.1 Diseñar experimento local → propuesta revisada y aprobada
+  - [x] B50.2 Almacenamiento privado y limitado → archivos temporales y eventos ficticios
+  - [x] B50.3 Activación explícita y anotaciones Pi → pruebas deterministas y Pi simulado
+- [x] B49 Mejorar la captura de ideas y contexto con tareas propuestas y fichas bajo demanda → comprobado con pruebas deterministas de instrucciones; sin sesión real
+  - [x] B49.1 Detectar trabajos y preservar contexto en fichas → pruebas deterministas de instrucciones
+  - [x] B49.2 Consultar fichas y proponer preservación y archivo aprobado al cerrar → pruebas deterministas de instrucciones
+- [x] B48 Mejorar salud y preparación de proyectos, con migración aprobada y exploración posterior del material histórico → comprobado por inspección y pruebas deterministas; sin migración ni sesión real
+  - [x] B48.1 Proponer preparación y migración preservando información y aprobaciones → comprobado con pruebas de instrucciones para proyectos nuevos y existentes
+  - [x] B48.2 Proponer exploración histórica y tratar posibles conflictos de memoria → comprobado con pruebas de instrucciones para memory.md y memoria.md
+- [x] B39 Recuperar y aplicar decisiones confirmadas sin repetir preguntas rutinarias → comprobado por inspección y pruebas deterministas; sin sesión real del kit actualizado ni diagnóstico de la sesión YOLO relatada
+- [x] B46 Incorporar autonomía YOLO limitada a una tarea y sus subtareas, con exploración acotada, paradas de seguridad y caducidad explícita → comprobado por inspección y pruebas deterministas; sin sesión real ni activación del modo
+- [x] B45 Continuar la salud y migración con cambios y tareas aprobados, para un repositorio o workspace → comprobado por inspección y prueba determinista de instrucciones y tamaño; sin migración ni sesión real
+- [x] B43 Mejorar la revisión de salud y migración de proyectos existentes, incluidos `AGENTS.md` y planes parciales → comprobado por inspección y pruebas de instrucciones; sin sesión real ni migración aplicada
+- [x] B42 Indicar cuándo evaluar la consulta y el registro de memoria → comprobado por inspección y tamaño de directiva; sin sesión real con el kit reinstalado
+- [x] B13 Evaluar necesidades de skills y scripts reutilizables → revisión de roles, directivas e instalación y lanzamiento existentes; sin fricción concreta identificada, no se propone crear ninguno por ahora
+
 - [x] B28 Mostrar el planner dentro de la interfaz cuando sea posible: indicador en Pi; en Claude se conserva la configuración y queda sin indicador persistente por falta de un método aditivo seguro comprobado → pruebas deterministas; sin sesión visual real
   - [x] B28.1 Mostrar el planner en Pi y, cuando respete la configuración existente, en Claude Code → comprobado con pruebas deterministas y límites explícitos
 
