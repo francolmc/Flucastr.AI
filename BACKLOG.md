@@ -8,7 +8,7 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 - [ ] B56 Incorporar el registro de consumo y costo de sesiones y builders de Claude, distinguiendo datos reales, estimados y ausentes
 - [ ] B57 Evaluar la disponibilidad de datos de consumo y costo en Codex e incorporar el registro equivalente cuando sea posible
 - [ ] B58 Atribuir consumo con precisión a tareas y calcular diferencias entre referencias (antes B51.3)
-- [ ] B52 Buscar y evaluar un skill UI/UX popular y actualizado para web y móvil, preferentemente general, y definir cómo incorporarlo al planner con revisión de fuente y seguridad
+- [ ] B52 Mejorar el enfoque del planner para crear buenas experiencias y diseños multiplataforma; evaluar skills, fuente y seguridad con Don Financio como caso de prueba y definir una integración mínima
 
 ## Could
 
