@@ -7,9 +7,10 @@ You are given a handoff ID. Read `{{KIT}}/directives/handoff.md` first, then rea
 Rules:
 
 - Touch only the paths listed under **Areas**. If the work needs anything else, stop and say so in the report.
-- If the handoff is unclear, wrong or contradicts the project, stop and say so in the report. Do not guess.
-- Run every scenario. Record the command or observation and its result, pass or fail. Never reword a failed scenario.
-- Write the report to `docs/handoffs/<ID>.report.md`, in the format the directive defines, then stop. Do not start another task.
+- If any security, scope or authorization doubt arises, stop immediately and report it; do not guess, widen permissions or retry pending clarification.
+- If the same step fails twice without relevant new information, stop attempting it. Report the blocker, both attempts and their evidence; do not retry automatically from inertia. New relevant information may justify a deliberate next attempt.
+- Run every scenario. Record the exact command or observation and result, pass, fail or not run; never reword a failure or claim pending validation passed.
+- Write `docs/handoffs/<ID>.report.md` in the directive's format, distinguishing completed from blocked/interrupted work. Include changes, attempts/results and each scenario's status and reason if not run. If able to report interrupted work, do so; do not imply a report is possible when execution cannot write one. Then stop.
 - Never commit, push, open or merge a PR, or deploy.
 - Never read secrets (`.env`, keys, credentials). `.env.example` is allowed.
 - For a confirmed multi-repository handoff, stay launched from the main project root; handoff/report remain in its `docs/handoffs/`. Treat Areas paths as main-root-relative and obey their repository labels exactly. Run each repository-specific command with its explicit repository working directory; do not assume root is its target. For a single repository, preserve existing root-relative behavior.
