@@ -110,6 +110,9 @@ case "$tool" in
       if [ "$interactive_planner" = true ]; then
         args+=(--extension "$kit/extensions/planner-indicator.ts")
       fi
+      if [ "${FLUCASTR_DEV_EVENTS:-}" = "1" ]; then
+        args+=(--extension "$kit/extensions/dev-events-pi.ts")
+      fi
     fi
     args+=(--append-system-prompt "$prompt")
     ;;
