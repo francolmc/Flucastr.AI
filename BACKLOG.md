@@ -5,7 +5,9 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 ## Must
 
 ## Should
-- [ ] B51 Registrar por proyecto consumo y costo por sesión y tarea en JSON para consulta del planner; evaluar resumen diario y distinguir datos reales, estimados o ausentes
+- [ ] B51 Registrar por proyecto consumo y costo de Pi y sus builders por sesión y tarea en JSON para consulta del planner; evaluar resumen diario y distinguir datos reales, estimados o ausentes
+- [ ] B56 Incorporar el registro de consumo y costo de sesiones y builders de Claude, distinguiendo datos reales, estimados y ausentes
+- [ ] B57 Evaluar la disponibilidad de datos de consumo y costo en Codex e incorporar el registro equivalente cuando sea posible
 - [ ] B52 Buscar y evaluar un skill UI/UX popular y actualizado para web y móvil, preferentemente general, y definir cómo incorporarlo al planner con revisión de fuente y seguridad
 
 ## Could
