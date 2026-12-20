@@ -5,7 +5,6 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 ## Must
 
 ## Should
-- [ ] B40 Revisar límites de seguridad y confirmación del planner y builder e identificar riesgos concretos
 - [ ] B47 Diseñar y validar autonomía supervisada, modos temporales y resumen de sesión; explorar configuración por proyecto para planner, builder y YOLO, con opciones, formato y relación con YOLO actual por definir
 - [ ] B51 Registrar por proyecto consumo y costo por sesión y tarea en JSON para consulta del planner; evaluar resumen diario y distinguir datos reales, estimados o ausentes
 - [ ] B52 Buscar y evaluar un skill UI/UX popular y actualizado para web y móvil, preferentemente general, y definir cómo incorporarlo al planner con revisión de fuente y seguridad
@@ -27,6 +26,7 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 
 ## Done
 
+- [x] B40 Revisar límites de seguridad y confirmación → inspección y pruebas deterministas; sin sesión real ni aislamiento demostrado; riesgos en docs/project.md
 - [x] B44 Medir handoffs antes de delegar → pruebas deterministas de bytes; pauta no automática, sin sesión real; contexto actualizado
 - [x] B54 Evaluar actualizaciones de contexto y aprendizajes → pruebas deterministas; sin sesión real; contexto actualizado en docs/project.md
 - [x] B55 Dividir la directiva YOLO preservando protecciones → cada parte bajo 4000 bytes; pruebas deterministas, sin sesión real
