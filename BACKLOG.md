@@ -4,9 +4,11 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 
 ## Must
 
-## Should
-
 - [ ] B48 Mejorar la revisión de salud y preparación de proyectos para dejar claro qué falta resolver antes de trabajar con el kit, a partir de fricciones reales
+  - [ ] B48.1 Definir estructura mínima y mejorar salud para proponer limpieza, preservar información y preparar AGENTS.md y backlog inicial con aprobación → comprobado con casos de proyecto nuevo y existente
+  - [ ] B48.2 Incorporar exploración posterior de archivos históricos para recuperar contexto y proponer documentos y pendientes, consultando lo ambiguo → comprobado con un caso de memory.md y memoria.md
+
+## Should
 - [ ] B49 Mejorar la captura de ideas y contexto: identificar trabajos conversados, proponer tareas separadas y conservar decisiones y detalles para retomarlas
 - [ ] B38 Validar Flucastr en una tarea pequeña de otro proyecto y registrar fricciones y límites
 - [ ] B47 Diseñar y validar autonomía supervisada del planner y builder, modos temporales y resumen de sesión; explorar un archivo de configuración por proyecto para preferencias de trabajo, incluido YOLO, con opciones, formato y relación con el YOLO actual por definir
