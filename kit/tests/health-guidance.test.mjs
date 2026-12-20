@@ -20,24 +20,50 @@ for (const phrase of [
   'conflicts, duplicates, useful rules, recorded decisions, open/pending work',
 ]) assert.ok(health.includes(phrase), `health review lacks: ${phrase}`);
 
-// Migration must preserve information, account for references/repo rules, and await approval.
+// Historical exploration is bounded, separately agreed, and never elevates history
+// into current authority or silently resolves duplicate/conflicting memory sources.
 for (const phrase of [
-  'propose an information-preserving destination',
-  'every affected reference',
-  "Ask the person to confirm the concrete changes before editing instructions",
-  'Do not prescribe wholesale deletion or archiving',
-  'do not create backups by default',
+  'propose a bounded follow-up in the root backlog',
+  'record only after scope and priority are agreed',
+  'Explore pertinent sources',
+  'separate history from current instructions',
+  'identify decisions and unresolved work',
+  'propose document/task destinations',
+  'Ask the person about ambiguities',
+  '`memory.md` and `memoria.md` as possible duplicates or conflicts',
+  'not precedence',
+  'ask before consolidating or moving contents',
+  'Kit memory is optional; do not create it empty',
+]) assert.ok(health.includes(phrase), `historical exploration guidance lacks: ${phrase}`);
+
+// Missing foundations are proposed, not silently created; existing rules and
+// useful material receive specific, approval-gated, information-preserving treatment.
+for (const phrase of [
+  'Check whether root `AGENTS.md` and `BACKLOG.md` exist',
+  'propose preparing both',
+  'offer to create a missing backlog from the template and wait for acceptance',
+  'Preserve existing rules before editing instructions',
+  'map every useful rule, decision, and pending item to exact destinations and affected references',
+  'Distinguish current from historical',
+  'Suggest `docs/archive/` only for relevant history, never in bulk',
+  'Do not silently reconcile conflicts, assert unverified facts, or create/replace existing documents',
+  'Before editing instructions or moving, archiving, backing up, or deleting, ask confirmation of concrete changes',
+  'with rationale, exact source/destination, and reference effects',
+  'No wholesale deletion/archiving or default backups',
+  'Until confirmed, provide findings and proposal only',
 ]) assert.ok(health.includes(phrase), `migration guidance lacks: ${phrase}`);
 
 // Approved continuation proceeds only within scope, records agreed tasks, and
 // preserves repository boundaries and approval requirements.
 for (const phrase of [
-  'After the person approves concrete migration changes and continuation tasks',
-  "apply the approved changes directly when they are within the planner's permissions",
-  'do not ask again for approval for each edit already authorized',
-  'Record the first agreed continuation tasks in the root backlog',
-  'report what was applied and what remains pending',
-  'Do not treat approval of a proposal as approval for unspecified changes',
+  'After approval of concrete migration changes and continuation tasks',
+  'apply approved changes within planner permissions',
+  'do not ask again for already authorized edits',
+  'Distinguish current from historical material',
+  'record agreed continuation tasks in the root backlog',
+  'Never silently create or replace existing documents',
+  'Report what was applied and remains pending',
+  'Approval does not cover unspecified changes',
   'For a single repository, follow its root-relative locations and rules',
   'In a confirmed workspace, honor each repository\'s location and rules and use one root backlog',
   'Changes outside the planner\'s permissions follow the builder handoff workflow',
@@ -47,7 +73,7 @@ for (const phrase of [
 // Discovery/privacy/history boundaries and on-demand loading remain explicit.
 for (const phrase of [
   'root and immediate children only, no symlinks or recursion',
-  'do not change membership',
+  'do not change it',
   'Exclude secrets and credentials',
   'personal data, dependencies, generated/temporary data',
   'label it historical, not current instruction',
