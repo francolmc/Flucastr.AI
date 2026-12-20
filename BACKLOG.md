@@ -5,7 +5,6 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 ## Must
 
 ## Should
-- [ ] B38 Validar Flucastr en una tarea pequeña de otro proyecto y registrar fricciones y límites
 - [ ] B53 Mejorar la gestión de bloqueos del builder por fallos, tiempo o capacidad: detener, informar y decidir cómo continuar sin sacrificar seguridad ni calidad
 - [ ] B54 Definir cuándo el planner evalúa actualizar project.md, proponer cambios en AGENTS.md o registrar aprendizajes tras decisiones relevantes y tareas validadas, sin ediciones innecesarias
 - [ ] B44 Evitar traspasos que superen el límite de tamaño: revisar cómo comprobarlo antes de entregarlos al builder y definir una protección mínima
@@ -31,6 +30,7 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 
 ## Done
 
+- [x] B38 Validar Flucastr en otro proyecto → persona reporta tareas completadas en Byteria, como pruebas locales y formulario; fricciones: salud y captura de contexto; sin inspección independiente
 - [x] B50 Diseñar y probar un registro local y acotado de eventos de desarrollo → comprobado con pruebas deterministas; sin sesión Pi real ni activación, límite de rutas en docs/project.md
   - [x] B50.1 Diseñar el experimento local de eventos → comprobado con propuesta revisada y aprobada
   - [x] B50.2 Implementar almacenamiento privado y limitado → comprobado con archivos temporales y eventos ficticios
