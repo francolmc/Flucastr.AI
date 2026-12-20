@@ -6,9 +6,13 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 
 ## Should
 - [ ] B38 Validar Flucastr en una tarea pequeña de otro proyecto y registrar fricciones y límites
-- [ ] B47 Diseñar y validar autonomía supervisada del planner y builder, modos temporales y resumen de sesión; explorar un archivo de configuración por proyecto para preferencias de trabajo, incluido YOLO, con opciones, formato y relación con el YOLO actual por definir
-- [ ] B40 Revisar límites de seguridad y confirmación del planner y builder e identificar riesgos concretos
+- [ ] B53 Mejorar la gestión de bloqueos del builder por fallos, tiempo o capacidad: detener, informar y decidir cómo continuar sin sacrificar seguridad ni calidad
+- [ ] B54 Definir cuándo el planner evalúa actualizar project.md, proponer cambios en AGENTS.md o registrar aprendizajes tras decisiones relevantes y tareas validadas, sin ediciones innecesarias
 - [ ] B44 Evitar traspasos que superen el límite de tamaño: revisar cómo comprobarlo antes de entregarlos al builder y definir una protección mínima
+- [ ] B40 Revisar límites de seguridad y confirmación del planner y builder e identificar riesgos concretos
+- [ ] B47 Diseñar y validar autonomía supervisada del planner y builder, modos temporales y resumen de sesión; explorar un archivo de configuración por proyecto para preferencias de trabajo, incluido YOLO, con opciones, formato y relación con el YOLO actual por definir
+- [ ] B51 Registrar por proyecto consumo y costo por sesión y tarea en JSON para consulta del planner; evaluar resumen diario y distinguir datos reales, estimados o ausentes
+- [ ] B52 Buscar y evaluar un skill UI/UX popular y actualizado para web y móvil, preferentemente general, y definir cómo incorporarlo al planner con revisión de fuente y seguridad
 
 ## Could
 
