@@ -4,8 +4,9 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 
 ## Must
 
-## Should
 - [ ] B50 Diseñar y probar un registro local y acotado de eventos de desarrollo para identificar fricciones y mejoras, evaluando captura manual o automática y protección de datos
+
+## Should
 - [ ] B38 Validar Flucastr en una tarea pequeña de otro proyecto y registrar fricciones y límites
 - [ ] B47 Diseñar y validar autonomía supervisada del planner y builder, modos temporales y resumen de sesión; explorar un archivo de configuración por proyecto para preferencias de trabajo, incluido YOLO, con opciones, formato y relación con el YOLO actual por definir
 - [ ] B40 Revisar límites de seguridad y confirmación del planner y builder e identificar riesgos concretos
