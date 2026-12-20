@@ -4,10 +4,6 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 
 ## Must
 
-- [ ] B48 Mejorar la revisión de salud y preparación de proyectos para dejar claro qué falta resolver antes de trabajar con el kit, a partir de fricciones reales
-  - [ ] B48.1 Definir estructura mínima y mejorar salud para proponer limpieza, preservar información y preparar AGENTS.md y backlog inicial con aprobación → comprobado con casos de proyecto nuevo y existente
-  - [ ] B48.2 Incorporar exploración posterior de archivos históricos para recuperar contexto y proponer documentos y pendientes, consultando lo ambiguo → comprobado con un caso de memory.md y memoria.md
-
 ## Should
 - [ ] B49 Mejorar la captura de ideas y contexto: identificar trabajos conversados, proponer tareas separadas y conservar decisiones y detalles para retomarlas
 - [ ] B38 Validar Flucastr en una tarea pequeña de otro proyecto y registrar fricciones y límites
@@ -32,6 +28,9 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 
 ## Done
 
+- [x] B48 Mejorar salud y preparación de proyectos, con migración aprobada y exploración posterior del material histórico → comprobado por inspección y pruebas deterministas; sin migración ni sesión real
+  - [x] B48.1 Proponer preparación y migración preservando información y aprobaciones → comprobado con pruebas de instrucciones para proyectos nuevos y existentes
+  - [x] B48.2 Proponer exploración histórica y tratar posibles conflictos de memoria → comprobado con pruebas de instrucciones para memory.md y memoria.md
 - [x] B39 Recuperar y aplicar decisiones confirmadas sin repetir preguntas rutinarias → comprobado por inspección y pruebas deterministas; sin sesión real del kit actualizado ni diagnóstico de la sesión YOLO relatada
 - [x] B46 Incorporar autonomía YOLO limitada a una tarea y sus subtareas, con exploración acotada, paradas de seguridad y caducidad explícita → comprobado por inspección y pruebas deterministas; sin sesión real ni activación del modo
 - [x] B45 Continuar la salud y migración con cambios y tareas aprobados, para un repositorio o workspace → comprobado por inspección y prueba determinista de instrucciones y tamaño; sin migración ni sesión real

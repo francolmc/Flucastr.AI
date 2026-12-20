@@ -1,6 +1,6 @@
 # Health review and migration
 
-Use only on explicit request; this is not startup work or an automatic audit. Begin with the planner's bounded Git discovery: root and immediate children only, no symlinks or recursion. Treat detections as candidates; ask which are project repositories and their roles. During health review, compare with documented membership, report differences, and do not change membership. After confirmation, inspect relevant sources within confirmed repositories as needed; this on-demand document review is distinct from bounded Git discovery. Do not read unconfirmed repositories.
+Only on explicit request; never startup/automatic audit. Begin with planner's bounded Git discovery: root and immediate children only, no symlinks or recursion. Treat detections as candidates; ask which are project repositories and roles. Compare membership with documentation, report differences, and do not change it. Then inspect relevant sources within confirmed repositories as needed. Do not read unconfirmed repositories.
 
 ## Review
 
@@ -8,18 +8,20 @@ Inspect relevant instructions (including root and repository-specific `AGENTS.md
 
 Report findings by repository and source, distinguishing verified evidence, inference, uncertainty, and gaps. Classify conflicts, duplicates, useful rules, recorded decisions, open/pending work, and obsolete or superseded material separately. A partial plan remains partial unless its completion is evidenced; preserve unresolved work and references. Do not treat `AGENTS.md` as obsolete by default: it may hold product or security constraints. State scope and what was not inspected.
 
+For relevant history, propose a bounded follow-up in the root backlog; record only after scope and priority are agreed. Explore pertinent sources, separate history from current instructions, identify decisions and unresolved work, and propose document/task destinations. Ask the person about ambiguities; never infer. Treat `memory.md` and `memoria.md` as possible duplicates or conflicts, not precedence; ask before consolidating or moving contents. Kit memory is optional; do not create it empty.
+
 ## Migration proposal
 
-For any instructions that load automatically or conflict with the kit, first explain the conflict and propose an information-preserving destination for every useful rule, decision, and pending item, plus specific instruction adaptations. Account for each repository's distinct rules and every affected reference; keep project-specific rules in the appropriate repository and project control in the root. Do not silently reconcile conflicts or assert unverified facts.
+Check whether root `AGENTS.md` and `BACKLOG.md` exist. If either is missing, propose preparing both; offer to create a missing backlog from the template and wait for acceptance. Preserve existing rules before editing instructions. For existing material, explain conflicts and map every useful rule, decision, and pending item to exact destinations and affected references; keep repository rules local and project control at root. Distinguish current from historical. Suggest `docs/archive/` only for relevant history, never in bulk. Do not silently reconcile conflicts, assert unverified facts, or create/replace existing documents.
 
-Ask the person to confirm the concrete changes before editing instructions or moving, archiving, backing up, or deleting anything. Include rationale, exact source and destination, and reference effects. Do not prescribe wholesale deletion or archiving, and do not create backups by default. Until confirmed, provide findings and proposal only.
+Before editing instructions or moving, archiving, backing up, or deleting, ask confirmation of concrete changes with rationale, exact source/destination, and reference effects. No wholesale deletion/archiving or default backups. Until confirmed, provide findings and proposal only.
 
 ## Continue after approval
 
-After the person approves concrete migration changes and continuation tasks, apply the approved changes directly when they are within the planner's permissions; do not ask again for approval for each edit already authorized. Record the first agreed continuation tasks in the root backlog and report what was applied and what remains pending. Do not treat approval of a proposal as approval for unspecified changes.
+After approval of concrete migration changes and continuation tasks, apply approved changes within planner permissions; do not ask again for already authorized edits. Distinguish current from historical material and record agreed continuation tasks in the root backlog. Never silently create or replace existing documents. Report what was applied and remains pending. Approval does not cover unspecified changes.
 
 For a single repository, follow its root-relative locations and rules. In a confirmed workspace, honor each repository's location and rules and use one root backlog, not separate repository backlogs. Changes outside the planner's permissions follow the builder handoff workflow. Do not silently alter repository membership, permissions, or approvals required for other changes.
 
 ## Budget
 
-Keep always-loaded files within `directives/budget.md` caps; do not raise caps. Prefer this on-demand procedure to expanding always-loaded instructions. Measure the agent file and each directive that is always loaded with `wc -c`, and report values against the caps. Do not load this directive automatically outside health review or migration.
+Keep always-loaded files within `directives/budget.md` caps; do not raise them. Prefer this on-demand procedure. Measure the agent file and each always-loaded directive with `wc -c`; report values against caps. Load this directive only for health review or migration.
