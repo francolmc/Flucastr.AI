@@ -5,7 +5,6 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 ## Must
 
 ## Should
-- [ ] B44 Evitar traspasos que superen el límite de tamaño: revisar cómo comprobarlo antes de entregarlos al builder y definir una protección mínima
 - [ ] B40 Revisar límites de seguridad y confirmación del planner y builder e identificar riesgos concretos
 - [ ] B47 Diseñar y validar autonomía supervisada, modos temporales y resumen de sesión; explorar configuración por proyecto para planner, builder y YOLO, con opciones, formato y relación con YOLO actual por definir
 - [ ] B51 Registrar por proyecto consumo y costo por sesión y tarea en JSON para consulta del planner; evaluar resumen diario y distinguir datos reales, estimados o ausentes
@@ -28,6 +27,7 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 
 ## Done
 
+- [x] B44 Medir handoffs antes de delegar → pruebas deterministas de bytes; pauta no automática, sin sesión real; contexto actualizado
 - [x] B54 Evaluar actualizaciones de contexto y aprendizajes → pruebas deterministas; sin sesión real; contexto actualizado en docs/project.md
 - [x] B55 Dividir la directiva YOLO preservando protecciones → cada parte bajo 4000 bytes; pruebas deterministas, sin sesión real
 - [x] B53 Gestionar bloqueos del builder → pruebas deterministas; sin sesión real. Excepción aceptada: task-yolo.md preexistente 4544/4000 bytes; corregir en B55

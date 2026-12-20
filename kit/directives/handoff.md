@@ -22,7 +22,7 @@ Sections, in this order. Keep it under 3 KB.
 
 For a single-repository project, keep Areas paths relative to the main project root; this is the repository root and the existing layout needs no repository labels. For a confirmed multi-repository workspace, keep the handoff and report in the main root's `docs/handoffs/`. In Areas, label every authorized path with its repository name and repository root relative to the main root (`.` for the root repository); write every path relative to the main root and exclude all unauthorized paths. In scenarios, write repository-specific commands with an explicit working directory (for example, `cd child-repo && npm test`), never as if the main root were that repository. The builder stays launched from the main root and targets repositories only as specified by the handoff.
 
-The handoff exists only after the person confirmed the planner's understanding of the problem (see `planner.md`).
+The handoff exists only after the person confirms the planner's understanding (see `planner.md`). Immediately before delegating, measure handoff bytes; after any edit, measure again immediately before delegation. If measurement fails or size is at least 3,000 decimal bytes, do not delegate. Count bytes, not characters. Reduce without losing requirements, approval or scope, or propose a split; never truncate automatically. This is guidance, not an automatic barrier.
 
 ## Report (builder → planner)
 
@@ -37,6 +37,6 @@ Security, scope or authorization doubt: stop immediately; do not guess or widen 
 
 ## Rules
 
-- The builder does what the handoff says and nothing more. If the handoff is unclear or wrong, the builder stops and says so in the report instead of guessing.
+- Do only what the handoff asks, nothing more. If unclear or wrong, stop and report; do not guess.
 - A scenario that fails is reported as failed, never reworded.
 - The planner validates one task at a time: it reads the report, checks the evidence against the scenarios, and only then moves the task to `Done`.
