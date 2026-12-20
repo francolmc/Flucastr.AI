@@ -5,7 +5,6 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 ## Must
 
 ## Should
-- [ ] B50 Diseñar y probar un registro local y acotado de eventos de desarrollo para identificar fricciones y mejoras, evaluando captura manual o automática y protección de datos
 - [ ] B38 Validar Flucastr en una tarea pequeña de otro proyecto y registrar fricciones y límites
 - [ ] B47 Diseñar y validar autonomía supervisada del planner y builder, modos temporales y resumen de sesión; explorar un archivo de configuración por proyecto para preferencias de trabajo, incluido YOLO, con opciones, formato y relación con el YOLO actual por definir
 - [ ] B40 Revisar límites de seguridad y confirmación del planner y builder e identificar riesgos concretos
@@ -28,6 +27,10 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 
 ## Done
 
+- [x] B50 Diseñar y probar un registro local y acotado de eventos de desarrollo → comprobado con pruebas deterministas; sin sesión Pi real ni activación, límite de rutas en docs/project.md
+  - [x] B50.1 Diseñar el experimento local de eventos → comprobado con propuesta revisada y aprobada
+  - [x] B50.2 Implementar almacenamiento privado y limitado → comprobado con archivos temporales y eventos ficticios
+  - [x] B50.3 Integrar activación explícita y anotaciones en Pi → comprobado con pruebas deterministas y Pi simulado
 - [x] B49 Mejorar la captura de ideas y contexto con tareas propuestas y fichas bajo demanda → comprobado con pruebas deterministas de instrucciones; sin sesión real
   - [x] B49.1 Detectar trabajos conversados, proponer tareas y preservar contexto en fichas → comprobado con pruebas deterministas de instrucciones
   - [x] B49.2 Consultar fichas al retomar y proponer preservación y archivo con aprobación al cerrar → comprobado con pruebas deterministas de instrucciones
