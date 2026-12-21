@@ -8,7 +8,6 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 - [ ] B56 Incorporar el registro de consumo y costo de sesiones y builders de Claude, distinguiendo datos reales, estimados y ausentes
 - [ ] B57 Evaluar la disponibilidad de datos de consumo y costo en Codex e incorporar el registro equivalente cuando sea posible
 - [ ] B58 Atribuir consumo con precisión a tareas y calcular diferencias entre referencias (antes B51.3)
-- [ ] B52 Mejorar el enfoque del planner para crear buenas experiencias y diseños multiplataforma; evaluar skills, fuente y seguridad con Don Financio como caso de prueba y definir una integración mínima
 
 ## Could
 
@@ -28,6 +27,9 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 
 ## Done
 
+- [x] B52 Incorporar guías de diseño de producto y visual bajo demanda → fuentes fijadas y 40 pruebas deterministas; sin sesión real ni mejora demostrada, CLI y escritorio nativo no verificados; contexto en docs/project.md
+  - [x] B52.1 Evaluar fuentes y seguridad → comparación documental con casos ficticios; revisión parcial, sin auditoría completa
+  - [x] B52.2 Integrar referencias y licencias → instalación y lanzamientos ficticios de Claude, Codex y Pi verificados
 - [x] B51 Registrar uso Pi y builders identificables en JSON local → 18 pruebas ficticias y sesión real controlada con lanzador RPC tras el refactor; cobertura incompleta, instalación e interacción no verificadas; contexto en docs/tasks/B51.md
   - [x] B51.1 Definir formato JSON y calcular diferencias entre referencias → comprobado con datos ficticios; sin integración con Pi
   - [x] B51.2 Guardar y consultar instantáneas privadas separadas por proyecto → comprobado con datos ficticios; sin integración con Pi

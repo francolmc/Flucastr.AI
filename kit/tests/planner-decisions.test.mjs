@@ -10,7 +10,8 @@ const backlog = readFileSync(resolve(root, 'kit/directives/backlog.md'), 'utf8')
 // Textual contract: decisions are selectively retrieved and scoped, never blanket approval.
 assert.match(agent, /relevant authoritative project records and task files/i);
 assert.match(agent, /decision, scope and context match/i);
-assert.match(agent, /without repeating approval only while decision, scope and context match/i);
+assert.match(agent, /repeat confirmed decisions without repeating approval only while decision, scope and context match/i);
+assert.doesNotMatch(agent, /repeat confirmed decisions without approval only when decision, scope and context match/i);
 assert.match(agent, /absent, conflicting, outdated, ambiguous/i);
 assert.match(directive, /relevant authoritative records\/task files/i);
 assert.match(directive, /decision, scope and context match/i);
@@ -50,7 +51,8 @@ assert.match(directive, /ask which tasks, scope, section\/position to approve/i)
 assert.match(directive, /Don't turn comments into tasks/i);
 assert.match(backlog, /ask which tasks, scope, section and position to approve/i);
 assert.match(backlog, /Do not treat each comment as a task/i);
-assert.match(agent, /only subtasks explicitly requested by the person are exempt from confirmation/i);
+assert.match(agent, /only subtasks explicitly requested by the person are exempt(?: from confirmation)?/i);
+assert.doesNotMatch(agent, /repeat all confirmed decisions without approval/i);
 
 // Deterministic discovery model: exact documented identity/role is reusable; all drift asks.
 const recorded = { path: 'child', name: 'service', role: 'API' };
