@@ -9,7 +9,8 @@ const agent = readFileSync(agentPath, 'utf8');
 // Routine reversible choices can be resolved, while protected decisions still wait for approval.
 assert.match(agent, /Resolve routine reversible in-scope choices with no special risk; report them\./);
 assert.match(agent, /For required approvals, recommend briefly if supported and wait\./);
-assert.match(agent, /Ask on uncertainty or protected decisions\./);
+assert.match(agent, /Ask on uncertainty or protected decisions\./i);
+assert.doesNotMatch(agent, /Routine reversible choices require approval/i);
 assert.match(agent, /Preserve authority, scope and existing approvals/);
 assert.match(agent, /never use a proposed rule to weaken safety, scope, YOLO, backlog, memory or handoff protections/);
 assert.match(agent, /This never waives mandatory safety, scope\/priority, repository\/base before first builder, or handoff approval/);
