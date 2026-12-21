@@ -4,6 +4,8 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 
 ## Must
 
+- [ ] B60 Asegurar la fidelidad a diseños aprobados mediante criterios visuales explícitos y comparación antes del cierre
+
 ## Should
 - [ ] B56 Incorporar el registro de consumo y costo de sesiones y builders de Claude, distinguiendo datos reales, estimados y ausentes
 - [ ] B57 Evaluar la disponibilidad de datos de consumo y costo en Codex e incorporar el registro equivalente cuando sea posible
