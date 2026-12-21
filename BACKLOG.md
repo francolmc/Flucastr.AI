@@ -4,7 +4,6 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 
 ## Must
 
-- [ ] B63 Resolver el destino de los cambios y evidencias de B61
 - [ ] B64 Aislar las pruebas de instalación del entorno real
 - [ ] B65 Corregir rutas especiales en instalador y lanzadores
 - [ ] B66 Preservar el kit previo si falla la reinstalación
@@ -47,6 +46,7 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 
 ## Done
 
+- [x] B63 Preservar B61 → WIP 469530b; detalle en docs/tasks/B63.md
 - [x] B62 Auditar el proceso → diagnóstico y límites en docs/tasks/B62.md; sistema sin validar
 - [x] B60 Asegurar la transferencia al builder de verificaciones para diseños aprobados → 26 pruebas deterministas; sin sesión real ni fidelidad visual demostrada; contexto en docs/project.md
 - [x] B52 Incorporar guías de diseño de producto y visual bajo demanda → fuentes fijadas y 40 pruebas deterministas; sin sesión real ni mejora demostrada, CLI y escritorio nativo no verificados; contexto en docs/project.md
