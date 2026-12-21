@@ -62,30 +62,86 @@ try {
 
   const planner = readFileSync(join(installedKit, 'agents/planner.md'), 'utf8');
   assert.ok(Buffer.byteLength(planner) <= 6000, 'planner must stay within 6 KB');
+  assert.match(planner, /Rules bind; read them before doing anything else:\n\n1\./, 'mandatory directives must precede all other planner actions');
+  assert.match(planner, /On a requested health review or migration, also read `\{\{KIT\}\}\/directives\/health\.md`\./, 'health directive remains conditional');
+  for (const roleRequirement of [
+    'You own the backlog:', 'keep it ordered, current and clean, split into minimal units',
+    'explore and understand every problem before builder handoff',
+  ]) assert.ok(planner.includes(roleRequirement), `planner role requirement missing: ${roleRequirement}`);
+  for (const discoveryRequirement of [
+    'Identify the project root as the directory from which the planner was launched.',
+    'Discover repositories by inspecting only that root and its immediate children for `.git` entries',
+    'don\'t follow symlinks, recurse, inspect dependencies/temp dirs or repo contents, or read secrets',
+  ]) assert.ok(planner.includes(discoveryRequirement), `bounded repository discovery requirement missing: ${discoveryRequirement}`);
   for (const safeguard of ['the person must still confirm', 'before creation', 'YOLO never waives builder/branch requirements or repository/workspace boundaries', 'For required approvals', 'Ask on uncertainty or protected decisions']) {
     assert.ok(planner.includes(safeguard), `planner safeguard missing: ${safeguard}`);
   }
-  assert.match(planner, /skills\/design-reference\.md` for reproduction and validation/);
-  assert.match(planner, /exact reference\/version, screens\/states, complete visual\/content criteria and checks/);
-  assert.match(planner, /inspect reference and result independently/);
+  assert.match(planner, /skills\/design-reference\.md`/);
+  // These assertions target the installed planner's handoff instructions, not just the guide.
+  for (const requirement of [
+    'In the handoff, identify its exact accessible location/version, screens/states',
+    'visual and content criteria, equivalent comparison conditions and relevant sizes (mobile/desktop if applicable)',
+    'Explicitly instruct the builder to compare reference and implementation visually',
+    'check every criterion and content',
+    'give identifiable evidence for both, with screen/state/version/viewport',
+    'evidence-backed per-criterion table: match, difference only with the person\'s explicit approval identified, or pending',
+    'report what\'s missing and mark fidelity unverified if reference, tools, or comparison are unavailable',
+    'keep pertinent functional/accessibility checks', 'Builder cannot approve changes.',
+    'Independently inspect both', 'don\'t close unresolved/unapproved differences',
+  ]) assert.ok(planner.includes(requirement), `installed planner handoff instruction missing: ${requirement}`);
   assert.match(planner, /select relevant originals/);
 
   for (const requirement of [
     'For implementation of an existing approved design, consult this guide too.',
     'identity/version, relevant screens and states',
+    'self-contained enough to reproduce and check the approved result',
+    'The handoff itself must explicitly instruct the builder to compare the reference and implementation visually',
+    'check every criterion and all content',
+    'provide identifiable evidence for both versions',
+    'evidence-backed table as a match, a difference with the person\'s explicit approval identified, or pending',
+    'reporting missing reference/tools/comparison and marking fidelity unverified',
+    'retaining pertinent functional and accessibility checks',
     'observable acceptance criteria',
+    'independently of the builder\'s report',
     'inspect the approved reference and implementation yourself',
+    'the builder cannot approve them',
     'Do not propose closure with unresolved or unapproved discrepancies.',
     'explicit approval from the person',
     'request a decision; do not quietly lower the standard.',
     'equivalent conditions and at relevant sizes',
     'including mobile and desktop when applicable',
+    'exact screen/state, version, and viewport/conditions',
+    'the person\'s explicit approval identified',
+    'The builder reports differences and cannot approve them.',
     'composition, shapes, proportions, colors, typography, icons, spacing, and all text/content',
     'Do not substitute functional or pertinent accessibility checks',
     'identifiable evidence',
-    'match, intentional difference (with the explicit approval), or unresolved/pending',
+    'table covering every criterion as: match',
+    'intentional difference (with the person\'s explicit approval identified), or unresolved/pending',
     'mark fidelity unverified',
   ]) assert.ok(guide.includes(requirement), `installed guide requirement missing: ${requirement}`);
+
+  // Fictitious examples only: these check detection of transfer-content omissions,
+  // not generation by, execution of, or real behavior from any agent.
+  const transferRequirements = [
+    'reference/version: approved-home-v3 at /mock/reference.png',
+    'screens/states: home, empty and loaded',
+    'criteria: heading, colors, typography, spacing and complete copy',
+    'compare visually in equivalent browser, data and viewport conditions at mobile and desktop',
+    'check every visual and content criterion',
+    'evidence: identifiable reference and implementation captures with screen/state/version/viewport',
+    'table: each criterion is match, difference with explicit person approval identified, or pending; cite evidence',
+    'if reference, tools or comparison are unavailable, state what is missing and mark fidelity unverified',
+    'perform pertinent functional and accessibility checks',
+    'builder must not approve design changes',
+  ];
+  const checkTransfer = (transfer) => transferRequirements.every((item) => transfer.includes(item));
+  const completeTransfer = transferRequirements.join('\n');
+  assert.equal(checkTransfer(completeTransfer), true, 'complete fictitious transfer must contain every handoff obligation');
+  for (const missing of transferRequirements) {
+    const incompleteTransfer = transferRequirements.filter((item) => item !== missing).join('\n');
+    assert.equal(checkTransfer(incompleteTransfer), false, `fictitious transfer omitting ${missing} must be rejected`);
+  }
 
   // Fictitious planner launches must locate the installed index, not inline it by default.
   for (const tool of ['claude', 'codex', 'pi']) {
