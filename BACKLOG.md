@@ -1,16 +1,21 @@
 # Backlog
 
-Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Orden de construcción acordado: directiva → plantilla → agentes → traspaso → comando → instalación. El objetivo inmediato es el mínimo instalable para seguir trabajando con el propio kit: todo `Must` es ese mínimo, en ese orden.
+Reglas: `kit/directives/backlog.md`. Mapa y alcance acordado: `docs/workflow.md`.
 
 ## Must
 
+- [ ] B71 Definir contrato común del flujo
 - [ ] B64 Aislar las pruebas de instalación del entorno real
+- [ ] B72 Transmitir contexto del planner al builder
+- [ ] B73 Revisar y considerar lo existente en el builder
+- [ ] B68 Definir el cierre y la evidencia de handoffs interrumpidos
 - [ ] B65 Corregir rutas especiales en instalador y lanzadores
 - [ ] B66 Preservar el kit previo si falla la reinstalación
-- [ ] B70 Compatibilizar instalación nueva y consumo sin perder privacidad
 - [ ] B67 Definir e implementar el manejo de comandos preexistentes al instalar
-- [ ] B68 Definir el cierre y la evidencia de handoffs interrumpidos
+- [ ] B74 Gestionar el agente Pi sin sobrescribir ajenos
+- [ ] B75 Comprobar conexiones del flujo con datos ficticios
 - [ ] B69 Evaluar continuidad entre sesiones nuevas de planner y builders
+- [ ] B70 Compatibilizar instalación nueva y consumo sin perder privacidad
 
 ## Should
 - [ ] B56 Incorporar el registro de consumo y costo de sesiones y builders de Claude, distinguiendo datos reales, estimados y ausentes
@@ -48,11 +53,11 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 
 - [x] B63 Preservar B61 → WIP 469530b; detalle en docs/tasks/B63.md
 - [x] B62 Auditar el proceso → diagnóstico y límites en docs/tasks/B62.md; sistema sin validar
-- [x] B60 Asegurar la transferencia al builder de verificaciones para diseños aprobados → 26 pruebas deterministas; sin sesión real ni fidelidad visual demostrada; contexto en docs/project.md
+- [x] B60 Transferir verificaciones de diseños aprobados al builder → 26 pruebas deterministas; sin sesión real ni fidelidad visual demostrada; docs/project.md
 - [x] B52 Incorporar guías de diseño de producto y visual bajo demanda → fuentes fijadas y 40 pruebas deterministas; sin sesión real ni mejora demostrada, CLI y escritorio nativo no verificados; contexto en docs/project.md
   - [x] B52.1 Evaluar fuentes y seguridad → comparación documental con casos ficticios; revisión parcial, sin auditoría completa
   - [x] B52.2 Integrar referencias y licencias → instalación y lanzamientos ficticios de Claude, Codex y Pi verificados
-- [x] B51 Registrar uso Pi y builders identificables en JSON local → 18 pruebas ficticias y sesión real controlada con lanzador RPC tras el refactor; cobertura incompleta, instalación e interacción no verificadas; contexto en docs/tasks/B51.md
+- [x] B51 Uso Pi y builders identificables en JSON local → 18 pruebas ficticias y sesión real controlada con lanzador RPC tras refactor; cobertura incompleta, instalación e interacción no verificadas; docs/tasks/B51.md
   - [x] B51.1 Formato JSON y diferencias → datos ficticios; sin integración Pi
   - [x] B51.2 Instantáneas privadas por proyecto: guardar/consultar → datos ficticios; sin integración Pi
   - [x] B51.7 Algoritmos Pi/ccusage → fuentes y fixtures aislados v20.1.3; builders sin validación real en esta evaluación
