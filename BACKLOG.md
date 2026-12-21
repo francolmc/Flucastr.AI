@@ -4,6 +4,7 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 
 ## Must
 
+- [ ] B61 Diseñar, implementar y comprobar controles de continuidad del contexto entre planner y builders durante todo el trabajo
 
 ## Should
 - [ ] B56 Incorporar el registro de consumo y costo de sesiones y builders de Claude, distinguiendo datos reales, estimados y ausentes
