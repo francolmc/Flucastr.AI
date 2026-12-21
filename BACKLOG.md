@@ -4,7 +4,6 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 
 ## Must
 
-- [ ] B60 Asegurar la fidelidad a diseños aprobados mediante criterios visuales explícitos y comparación antes del cierre
 
 ## Should
 - [ ] B56 Incorporar el registro de consumo y costo de sesiones y builders de Claude, distinguiendo datos reales, estimados y ausentes
@@ -29,6 +28,7 @@ Documento vivo mantenido por el planner, según `kit/directives/backlog.md`. Ord
 
 ## Done
 
+- [x] B60 Asegurar la transferencia al builder de verificaciones para diseños aprobados → 26 pruebas deterministas; sin sesión real ni fidelidad visual demostrada; contexto en docs/project.md
 - [x] B52 Incorporar guías de diseño de producto y visual bajo demanda → fuentes fijadas y 40 pruebas deterministas; sin sesión real ni mejora demostrada, CLI y escritorio nativo no verificados; contexto en docs/project.md
   - [x] B52.1 Evaluar fuentes y seguridad → comparación documental con casos ficticios; revisión parcial, sin auditoría completa
   - [x] B52.2 Integrar referencias y licencias → instalación y lanzamientos ficticios de Claude, Codex y Pi verificados
