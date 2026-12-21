@@ -65,8 +65,27 @@ try {
   for (const safeguard of ['the person must still confirm', 'before creation', 'YOLO never waives builder/branch requirements or repository/workspace boundaries', 'For required approvals', 'Ask on uncertainty or protected decisions']) {
     assert.ok(planner.includes(safeguard), `planner safeguard missing: ${safeguard}`);
   }
-  assert.match(planner, /skills\/design-reference\.md` on demand/);
+  assert.match(planner, /skills\/design-reference\.md` for reproduction and validation/);
+  assert.match(planner, /exact reference\/version, screens\/states, complete visual\/content criteria and checks/);
+  assert.match(planner, /inspect reference and result independently/);
   assert.match(planner, /select relevant originals/);
+
+  for (const requirement of [
+    'For implementation of an existing approved design, consult this guide too.',
+    'identity/version, relevant screens and states',
+    'observable acceptance criteria',
+    'inspect the approved reference and implementation yourself',
+    'Do not propose closure with unresolved or unapproved discrepancies.',
+    'explicit approval from the person',
+    'request a decision; do not quietly lower the standard.',
+    'equivalent conditions and at relevant sizes',
+    'including mobile and desktop when applicable',
+    'composition, shapes, proportions, colors, typography, icons, spacing, and all text/content',
+    'Do not substitute functional or pertinent accessibility checks',
+    'identifiable evidence',
+    'match, intentional difference (with the explicit approval), or unresolved/pending',
+    'mark fidelity unverified',
+  ]) assert.ok(guide.includes(requirement), `installed guide requirement missing: ${requirement}`);
 
   // Fictitious planner launches must locate the installed index, not inline it by default.
   for (const tool of ['claude', 'codex', 'pi']) {

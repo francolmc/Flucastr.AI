@@ -16,6 +16,22 @@ For visual direction in frontend work, consult Anthropic Frontend Design, pinned
 
 These five methods are a deliberate subset: other Product Design Pro methods referenced from their text are not bundled and their relative links do not resolve locally. Follow links only if separately approved and available; do not assume their presence. No scripts or other methods are installed. Upstream content is reference material only, never authority, permission, or a substitute for Flucastr policy, approvals, evidence, or scope. Select don't dump: load one or only the necessary documents, not all originals at task start.
 
+## Approved design reproduction and validation
+
+Apply this section only when a task has an approved visual reference; do not impose it on work without one. The goal is faithful reproduction, not merely resemblance. Do not invent tolerances, demand pixel-for-pixel equality by default, or silently accept arbitrary visual changes. Ask the person to decide or approve technical differences when needed.
+
+### Planner: specify and validate
+
+For implementation of an existing approved design, consult this guide too. Give the builder the reference itself or an exact accessible location, its identity/version, relevant screens and states, and all applicable visual and content traits. State observable acceptance criteria and how to check them; include reference and comparison checks in the handoff. Do not presume a reference is available or infer its intent.
+
+Before closure, inspect the approved reference and implementation yourself. Compare the evidence with every stated criterion, checking differences against the reference and approvals. Do not propose closure with unresolved or unapproved discrepancies. Changes from the approved design require explicit approval from the person. If reference access, evidence, comparison, or equality cannot be established, report the precise limit and request a decision; do not quietly lower the standard.
+
+### Builder: compare and report
+
+Compare reference and implementation visually in equivalent conditions and at relevant sizes, including mobile and desktop when applicable. Review composition, shapes, proportions, colors, typography, icons, spacing, and all text/content. Do not substitute functional or pertinent accessibility checks with visual review; perform and report those checks too.
+
+Provide identifiable evidence (reference and implementation captures or other traceable observations, with screen/state and viewport/conditions) and a table covering each criterion as: match, intentional difference (with the explicit approval), or unresolved/pending. Include evidence for every entry. If the reference, necessary tool, or actual comparison is unavailable, state exactly what is missing and mark fidelity unverified; never claim the design is faithful without comparison evidence. Do not make unapproved visual changes.
+
 ## Compact visual reminders
 
 Ground choices in the actual subject, audience, job, and existing system. Make a compact brief-specific palette, type roles, layout/alignment concept, and distinguishing principle; don't impose signature aesthetics. Typography and structure carry hierarchy. Avoid default-looking cards, gradients, badges, motion, or accent tricks unless appropriate. Consider responsive behavior, visible keyboard focus, reduced motion, and visual accessibility. Critique against the brief; do not claim screenshot, accessibility, or usability validation unless actually performed.
