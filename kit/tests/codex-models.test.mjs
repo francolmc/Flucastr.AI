@@ -27,7 +27,9 @@ try {
   const installedHome = join(temp, 'flucastr-home');
   const installedBin = join(temp, 'installed-bin');
   const piAgentDir = join(temp, 'pi-agent');
+  const installTmp = join(temp, 'tmp');
   mkdirSync(home);
+  mkdirSync(installTmp);
   const env = {
     ...process.env,
     PATH: `${fakeBin}:${process.env.PATH}`,
@@ -35,6 +37,7 @@ try {
     PI_CODING_AGENT_DIR: piAgentDir,
     FLUCASTR_HOME: installedHome,
     FLUCASTR_BIN: installedBin,
+    TMPDIR: installTmp,
     CAPTURE_ARGS: capture,
   };
   const install = run(join(sourceKit, 'install.sh'), [], { env });

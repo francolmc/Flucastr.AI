@@ -69,9 +69,11 @@ try {
   const home = join(temp, 'home');
   const piDir = join(temp, 'pi-agent');
   const bin = join(temp, 'bin');
+  const installTmp = join(temp, 'tmp');
   mkdirSync(home);
+  mkdirSync(installTmp);
   result = run(join(kit, 'install.sh'), [], {
-    env: { ...process.env, HOME: home, FLUCASTR_HOME: join(temp, 'flucastr-home'), FLUCASTR_BIN: bin, PI_CODING_AGENT_DIR: piDir },
+    env: { ...process.env, HOME: home, FLUCASTR_HOME: join(temp, 'flucastr-home'), FLUCASTR_BIN: bin, PI_CODING_AGENT_DIR: piDir, TMPDIR: installTmp },
   });
   assert.equal(result.status, 0, result.stderr);
   const installed = join(temp, 'flucastr-home/kit');

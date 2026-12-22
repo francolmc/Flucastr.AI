@@ -24,8 +24,11 @@ try {
   const home = join(temp, 'home');
   const installedHome = join(temp, 'flucastr home');
   const bin = join(temp, 'installed bin');
+  const piAgentDir = join(temp, 'pi-agent');
+  const installTmp = join(temp, 'tmp');
   mkdirSync(home);
-  const install = run(join(sourceKit, 'install.sh'), [], { env: { ...env, HOME: home, FLUCASTR_HOME: installedHome, FLUCASTR_BIN: bin } });
+  mkdirSync(installTmp);
+  const install = run(join(sourceKit, 'install.sh'), [], { env: { ...env, HOME: home, FLUCASTR_HOME: installedHome, FLUCASTR_BIN: bin, PI_CODING_AGENT_DIR: piAgentDir, TMPDIR: installTmp } });
   assert.equal(install.status, 0, install.stderr);
   const installedKit = join(installedHome, 'kit');
   const installedHook = join(installedKit, 'hooks/claude-planner-guard.mjs');
