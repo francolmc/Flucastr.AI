@@ -34,7 +34,7 @@ for (const text of [agent, directive]) {
 // Reports distinguish outcomes and preserve honest scenario evidence.
 for (const phrase of ['completed', 'blocked', 'interrupted', 'pass, fail or not run', 'pending validation', 'reason if not run'])
   assert.ok(agent.includes(phrase) || directive.includes(phrase), `protocol lacks: ${phrase}`);
-for (const phrase of ['**Status:** completed, blocked or interrupted', '**Attempts:**', '**Evidence:**', 'with reason', 'Never reword failures'])
+for (const phrase of ['**Status:** completed, blocked or interrupted', '**Attempts:**', 'Never reword failures', 'does not validate a report without it'])
   assert.ok(directive.includes(phrase), `report format lacks: ${phrase}`);
 
 // Completion keeps original safety/validation obligations intact.
@@ -42,18 +42,18 @@ for (const phrase of [
   'Run every scenario', 'never reword a failure', 'Touch only the paths listed under **Areas**',
   'Never commit, push, open or merge a PR, or deploy', 'Never read secrets',
 ]) assert.ok(agent.includes(phrase), `builder baseline safeguard missing: ${phrase}`);
-assert.match(directive, /Under 2,000 decimal bytes/);
+assert.match(directive, /Under 2,500 decimal bytes/);
 
 // Report size is measured by the builder before finishing and by the planner before validating.
 for (const phrase of [
-  'Under 2,000 decimal bytes',
+  'Under 2,500 decimal bytes',
   'wc -c',
   'The builder measures its report with `wc -c` before finishing',
   'The planner measures the report with `wc -c` before validating it',
   'without truncating, rewriting or validating silently',
   'asks the person',
 ]) assert.ok(directive.includes(phrase), `report size guidance lacks: ${phrase}`);
-for (const phrase of ['Keep the report under 2,000 decimal bytes', 'measure it with `wc -c` before finishing'])
+for (const phrase of ['Keep the report under 2,500 decimal bytes', 'measure it with `wc -c` before finishing', 'Existing section'])
   assert.ok(agent.includes(phrase), `builder report size guidance lacks: ${phrase}`);
 
 // Report template matches the directive's report format and stays small.
@@ -62,6 +62,9 @@ for (const phrase of [
   '**Status:** completed | blocked | interrupted',
   '## Done',
   '## Files',
+  '## Existing',
+  'Read:',
+  'Reused or preserved:',
   '## Attempts',
   '## Evidence',
   'pass | fail | not run',
@@ -76,6 +79,6 @@ assert.ok(agent.includes('never secrets, the backlog or other handoffs'), 'build
 assert.ok(read('kit/agents/flucastr-builder.md').includes('any repository files you need'), 'builder wrapper lacks repository read boundary');
 assert.ok(directive.includes('writes only in Areas'), 'handoff directive lacks write boundary');
 
-assert.ok(statSync(resolve(root, agentPath)).size <= 2_200, `${agentPath} exceeds 2200 bytes`);
+assert.ok(statSync(resolve(root, agentPath)).size <= 2_400, `${agentPath} exceeds 2400 bytes`);
 assert.ok(statSync(resolve(root, directivePath)).size <= 4_000, `${directivePath} exceeds 4000 bytes`);
 console.log('builder blocker guidance, safety, report and size checks passed');

@@ -8,6 +8,10 @@
 ## Files
 - `<path>` — <created, changed, or deleted; or "none">
 
+## Existing
+- Read: <existing code, designs or docs checked, by path>
+- Reused or preserved: <what, and why; or "none" and why>
+
 ## Attempts
 - <Blocked step, count, exact commands or observations and results; or "none">
 
