@@ -6,7 +6,7 @@ Mapa de trabajo para mantener la visión general del diseño. Los diagramas son 
 
 ## Dónde estamos (leer primero)
 
-*Última actualización: 2026-12-22, tras validar B76 (sin commit aún).* Este proyecto desarrolla el kit **usando** el kit, así que conviene saber en cada sesión qué parte del flujo estamos tocando y si es algo que existe, que mejoramos o que es nuevo. Es un mapa de estado, no instrucciones; las prioridades vigentes están en `BACKLOG.md`.
+*Última actualización: 2026-12-22, tras cerrar B76 (commit `b7d8024`) y reinstalar.* Este proyecto desarrolla el kit **usando** el kit, así que conviene saber en cada sesión qué parte del flujo estamos tocando y si es algo que existe, que mejoramos o que es nuevo. Es un mapa de estado, no instrucciones; las prioridades vigentes están en `BACKLOG.md`.
 
 ### El kit se desarrolla con el kit
 
@@ -17,7 +17,7 @@ flowchart LR
     Agents -->|"handoffs y cambios"| Repo
 ```
 
-- Las reglas que obedecen el planner y el builder **de hoy** son las del kit **instalado**, no las que estamos escribiendo. Un cambio en `kit/` no rige para nosotros hasta reinstalar. Tras fusionar el PR #255 y reinstalar (22-12-2026) coinciden agentes y directivas del repo y del kit instalado, salvo la sustitución de `{{KIT}}`; no se comprobó nada posterior.
+- Las reglas que obedecen el planner y el builder **de hoy** son las del kit **instalado**, no las que estamos escribiendo. Un cambio en `kit/` no rige para nosotros hasta reinstalar. Tras fusionar el PR #255, cerrar B76 y reinstalar (22-12-2026) coinciden agentes y directivas del repo y del kit instalado, salvo la sustitución de `{{KIT}}`; no se comprobó nada posterior.
 - Por eso el builder que implemente B72, B73 o B77 trabajará con las reglas anteriores. B66 (conservar el kit previo si falla la reinstalación) protege justo ese paso.
 
 ### Estado de cada etapa del flujo
@@ -246,7 +246,7 @@ Orden confirmado por la persona tras la auditoría B77; los estados vigentes est
 | --- | --- | --- |
 | — | **B71 — Contrato común** | Mapas 1–4: diseño validado documentalmente. No acredita implementación. |
 | 1 | **B64 — Aislamiento de pruebas** | Etapa 9. **Cerrada y fusionada** (PR #255, 22-12-2026): los tests de instalación usan variables Pi y `TMPDIR` propias; validada en este entorno con destinos ficticios. B64.2–B64.5 en `Won't`; evidencia y límites en `docs/tasks/B64.md`. |
-| 2 | **B76 — Plantilla y medición de informes** | **Validada** el 22-12-2026 (sin commit aún). Etapa 5: estado, intentos y `pass`/`fail`/`not run`; medir el informe antes de validar (menos de 2.000 bytes). Preservar protecciones; si no cabe sin pérdida, detenerse y consultar. |
+| 2 | **B76 — Plantilla y medición de informes** | **Cerrada** el 22-12-2026 (commit `b7d8024`, reinstalada; handoff e informe eliminados, siguen en el historial). Etapa 5: estado, intentos y `pass`/`fail`/`not run`; medir el informe antes de validar (menos de 2.000 bytes). Preservar protecciones; si no cabe sin pérdida, detenerse y consultar. |
 | 3 | **B77 — Validación con git** | Etapa 6: archivos cambiados dentro de Areas, archivos a preservar intactos y comprobación de vecinos. Independiente del modelo y del arnés; no es un sandbox. |
 | 4 | **B78 — Guard técnico del builder** | Etapa 4: bloquear escrituras del builder fuera de Areas con un mecanismo por arnés (hoy solo existen guards del planner). Primero estudiar qué permite cada herramienta; sin viabilidad comprobada no se promete equivalencia. No es un sandbox. |
 | 5 | **B72 — Frontera de lectura del builder** | Etapas 3–4: el builder lee el repo (sin secretos) y escribe solo en Areas; el handoff lleva intención, decisiones y aceptación. Incluye dónde viven los diseños del planner. Sin debilitar protecciones. |
