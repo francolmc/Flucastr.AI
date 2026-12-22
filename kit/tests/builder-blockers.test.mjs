@@ -6,6 +6,7 @@ const root = resolve(new URL('../..', import.meta.url).pathname);
 const read = (path) => readFileSync(resolve(root, path), 'utf8');
 const agentPath = 'kit/agents/builder.md';
 const directivePath = 'kit/directives/handoff.md';
+const templatePath = 'kit/templates/report.md';
 const agent = read(agentPath);
 const directive = read(directivePath);
 
@@ -41,7 +42,34 @@ for (const phrase of [
   'Run every scenario', 'never reword a failure', 'Touch only the paths listed under **Areas**',
   'Never commit, push, open or merge a PR, or deploy', 'Never read secrets',
 ]) assert.ok(agent.includes(phrase), `builder baseline safeguard missing: ${phrase}`);
-assert.match(directive, /Under 2 KB/);
+assert.match(directive, /Under 2,000 decimal bytes/);
+
+// Report size is measured by the builder before finishing and by the planner before validating.
+for (const phrase of [
+  'Under 2,000 decimal bytes',
+  'wc -c',
+  'The builder measures its report with `wc -c` before finishing',
+  'The planner measures the report with `wc -c` before validating it',
+  'without truncating, rewriting or validating silently',
+  'asks the person',
+]) assert.ok(directive.includes(phrase), `report size guidance lacks: ${phrase}`);
+for (const phrase of ['Keep the report under 2,000 decimal bytes', 'measure it with `wc -c` before finishing'])
+  assert.ok(agent.includes(phrase), `builder report size guidance lacks: ${phrase}`);
+
+// Report template matches the directive's report format and stays small.
+const template = read(templatePath);
+for (const phrase of [
+  '**Status:** completed | blocked | interrupted',
+  '## Done',
+  '## Files',
+  '## Attempts',
+  '## Evidence',
+  'pass | fail | not run',
+  'reason if not run',
+  '## Deviations',
+]) assert.ok(template.includes(phrase), `report template lacks: ${phrase}`);
+assert.ok(Buffer.byteLength(template, 'utf8') < 800, 'report template exceeds 800 bytes');
+
 assert.ok(statSync(resolve(root, agentPath)).size <= 2_200, `${agentPath} exceeds 2200 bytes`);
-assert.ok(statSync(resolve(root, directivePath)).size <= 3_500, `${directivePath} exceeds 3500 bytes`);
+assert.ok(statSync(resolve(root, directivePath)).size <= 3_800, `${directivePath} exceeds 3800 bytes`);
 console.log('builder blocker guidance, safety, report and size checks passed');

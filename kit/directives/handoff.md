@@ -26,7 +26,7 @@ The handoff exists only after the person confirms the planner's understanding (s
 
 ## Report (builder → planner)
 
-Under 2 KB. State **Status:** completed, blocked or interrupted; never call pending validation passed.
+Under 2,000 decimal bytes. State **Status:** completed, blocked or interrupted; never call pending validation passed. The builder measures its report with `wc -c` before finishing and keeps it under 2,000 bytes. The planner measures the report with `wc -c` before validating it; at 2,000 bytes or more, it records the excess as a deviation without truncating, rewriting or validating silently, and asks the person.
 
 - **Done:** work or blocker. **Files:** every change, or none.
 - **Attempts:** blocked step, count, exact commands/observations and results; stop after two same-step failures absent new information. No automatic retries.
