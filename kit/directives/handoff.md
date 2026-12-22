@@ -26,12 +26,10 @@ The handoff exists only after the person confirms the planner's understanding (s
 
 ## Report (builder → planner)
 
-Under 2,000 decimal bytes. State **Status:** completed, blocked or interrupted; never call pending validation passed. The builder measures its report with `wc -c` before finishing and keeps it under 2,000 bytes. The planner measures the report with `wc -c` before validating it; at 2,000 bytes or more, it records the excess as a deviation without truncating, rewriting or validating silently, and asks the person.
+Fields and order: `templates/report.md`. Under 2,500 decimal bytes. State **Status:** completed, blocked or interrupted; never call pending validation passed. The builder measures its report with `wc -c` before finishing and keeps it under 2,500 bytes. The planner measures the report with `wc -c` before validating it; at 2,500 bytes or more, it records the excess as a deviation without truncating, rewriting or validating silently, and asks the person.
 
-- **Done:** work or blocker. **Files:** every change, or none.
-- **Attempts:** blocked step, count, exact commands/observations and results; stop after two same-step failures absent new information. No automatic retries.
-- **Evidence:** each scenario's command/observation and **pass**, **fail** or **not run** with reason. Never reword failures.
-- **Deviations:** differences and why, or "none".
+- Fill every field. **Existing** (what was read, reused and preserved, or why nothing applied) is required: the planner does not validate a report without it.
+- **Attempts:** blocked step, count, exact commands/observations and results; stop after two same-step failures absent new information. No automatic retries. Never reword failures.
 
 Security, scope or authorization doubt: stop immediately; do not guess or widen permissions. If interrupted and able, distinguish completed/pending work and why. No report required if unable to write one.
 

@@ -2,6 +2,28 @@
 
 ## Done
 
+- [x] B71 Contrato común → diseño validado; brechas: docs/tasks/B71.md
+- [x] B63 Preservar B61 → WIP 469530b; docs/tasks/B63.md
+- [x] B62 Auditar el proceso → diagnóstico en docs/tasks/B62.md; sistema sin validar
+- [x] B60 Transferir verificaciones de diseños aprobados al builder → 26 pruebas deterministas; sin sesión real ni fidelidad visual demostrada; docs/project.md
+- [x] B52 Guías de diseño de producto y visual bajo demanda → fuentes fijadas y 40 pruebas deterministas; sin sesión real ni mejora demostrada, CLI y escritorio nativo no verificados; contexto en docs/project.md
+  - [x] B52.1 Fuentes y seguridad → comparación documental con casos ficticios; revisión parcial
+  - [x] B52.2 Referencias y licencias → instalación y lanzamientos ficticios de Claude, Codex y Pi verificados
+- [x] B51 Uso Pi y builders identificables en JSON local → 18 pruebas ficticias y sesión RPC real controlada tras refactor; cobertura incompleta, instalación e interacción no verificadas; docs/tasks/B51.md
+  - [x] B51.1 Formato JSON y diferencias → datos ficticios; sin integración Pi
+  - [x] B51.2 Instantáneas privadas por proyecto: guardar/consultar → datos ficticios; sin integración Pi
+  - [x] B51.7 Algoritmos Pi/ccusage → fuentes y fixtures aislados v20.1.3; builders sin validación real
+  - [x] B51.5 Métricas Pi a pedido → 14 pruebas ficticias; integración real: B51.6 y B51.8
+  - [x] B51.6 Builders directos sin duplicar; JSON v2 compatible con v1 → 17 pruebas ficticias y sesión real controlada; cobertura incompleta
+  - [x] B51.8 Costos estimados con evidencia suficiente → 17 pruebas ficticias y save/list real controlado
+  - [x] B51.9 Compartir cálculo sin alterar conducta → 18 pruebas ficticias y save/list real controlado previo
+- [x] B47 Autonomía supervisada y resumen a pedido → pruebas deterministas; sesión real sin herramientas solo B47.1. YOLO existente sin nueva sesión; configuración por proyecto postergada hasta necesitarla
+  - [x] B47.1 Reducir preguntas rutinarias → pruebas y sesión real sin herramientas
+  - [x] B47.2 Resumir sesión a pedido o cierre explícito → pruebas textuales; sin sesión real
+- [x] B40 Límites de seguridad y confirmación → inspección y pruebas deterministas; sin sesión real ni aislamiento demostrado; riesgos en docs/project.md
+- [x] B44 Medir handoffs antes de delegar → pruebas deterministas de bytes; pauta no automática, sin sesión real; contexto actualizado
+- [x] B54 Evaluar actualizaciones de contexto → pruebas deterministas; sin sesión real; contexto actualizado en docs/project.md
+- [x] B55 Dividir la directiva YOLO preservando protecciones → cada parte bajo 4000 bytes; pruebas deterministas, sin sesión real
 - [x] B53 Gestionar bloqueos del builder → pruebas deterministas; sin sesión real. Excepción aceptada: task-yolo.md preexistente 4544/4000 bytes; corregir en B55
   - [x] B53.1 Detectar e informar bloqueos → probado con instrucciones deterministas
   - [x] B53.2 Evaluar bloqueos e interrupciones → probado con instrucciones deterministas
