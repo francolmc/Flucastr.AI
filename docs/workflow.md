@@ -6,7 +6,7 @@ Mapa de trabajo para mantener la visión general del diseño. Los diagramas son 
 
 ## Dónde estamos (leer primero)
 
-*Última actualización: 2026-12-22, tras validar la Fase 0 de B69 (sin commit aún). B75 cerró en `f79d513`; su test llega al kit instalado solo al reinstalar, sin efecto funcional.* Este proyecto desarrolla el kit **usando** el kit, así que conviene saber en cada sesión qué parte del flujo estamos tocando y si es algo que existe, que mejoramos o que es nuevo. Es un mapa de estado, no instrucciones; las prioridades vigentes están en `BACKLOG.md`.
+*Última actualización: 2026-12-22, tras cerrar la Fase 0 de B69 (commit `3304856`; handoffs eliminados, siguen en el historial). B75 cerró en `f79d513`; su test llega al kit instalado solo al reinstalar, sin efecto funcional.* Este proyecto desarrolla el kit **usando** el kit, así que conviene saber en cada sesión qué parte del flujo estamos tocando y si es algo que existe, que mejoramos o que es nuevo. Es un mapa de estado, no instrucciones; las prioridades vigentes están en `BACKLOG.md`.
 
 ### El kit se desarrolla con el kit
 
@@ -253,7 +253,7 @@ Orden confirmado por la persona tras la auditoría B77; los estados vigentes est
 | 6 | **B73 — Revisar lo existente** | **Cerrada** el 22-12-2026 (commit `51d9418`, reinstalada; handoff e informe eliminados, siguen en el historial). Etapas 4–5: el informe declara qué miró, reutilizó o preservó y por qué; el planner no valida sin ese campo. No forzar la reutilización. |
 | 7 | **B75 — Recorrido determinista** | **Cerrada** el 22-12-2026 (commit `f79d513`; handoff e informe eliminados, siguen en el historial). Etapa 10: conexiones con datos y herramientas ficticios, por arnés (arranque del builder, modelo, guard), con el caso del header existente preservado. Declarar qué es simulado. |
 | 8 | **B68 — Interrupción y evidencia** | Etapa 8: destino de handoffs e informes interrumpidos; tras 2 handoffs sin validar de una tarea, replantear antes del tercero. No borrar evidencia automáticamente. |
-| 9 | **B69 — Comparación entre arneses y modelos** | Etapa 10: comparación mínima y controlada con el mismo proyecto ficticio, handoff y verificador, por cada builder configurado. **Fase 0 validada** el 22-12-2026 (sin sesiones reales; sin commit aún). Toda sesión real necesita plan y aprobación específicos. |
+| 9 | **B69 — Comparación entre arneses y modelos** | Etapa 10: comparación mínima y controlada con el mismo proyecto ficticio, handoff y verificador, por cada builder configurado. **Fase 0 cerrada** el 22-12-2026 (commit `3304856`; sin sesiones reales). Toda sesión real necesita plan y aprobación específicos. |
 | 10 | **B66 — Reinstalación fallida** | Etapa 9: conservar el kit anterior ante fallo; importa porque reinstalamos tras cada cambio del flujo. |
 | 11 | **B65 — Rutas especiales** | Etapa 9: sustituciones de rutas en instalador y lanzadores. |
 | 12 | **B67 — Comandos existentes** | Etapa 9: no reemplazar silenciosamente comandos ajenos al instalar. |
