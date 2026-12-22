@@ -6,7 +6,7 @@ Mapa de trabajo para mantener la visión general del diseño. Los diagramas son 
 
 ## Dónde estamos (leer primero)
 
-*Última actualización: 2026-12-22, tras cerrar B77 (commit `6f1396a`) y reinstalar.* Este proyecto desarrolla el kit **usando** el kit, así que conviene saber en cada sesión qué parte del flujo estamos tocando y si es algo que existe, que mejoramos o que es nuevo. Es un mapa de estado, no instrucciones; las prioridades vigentes están en `BACKLOG.md`.
+*Última actualización: 2026-12-22, tras cerrar B72 (commit `7c392fe`) y reinstalar.* Este proyecto desarrolla el kit **usando** el kit, así que conviene saber en cada sesión qué parte del flujo estamos tocando y si es algo que existe, que mejoramos o que es nuevo. Es un mapa de estado, no instrucciones; las prioridades vigentes están en `BACKLOG.md`.
 
 ### El kit se desarrolla con el kit
 
@@ -51,8 +51,8 @@ Verde: existe y se mantiene. Amarillo: existe y lo estamos mejorando. Azul: nuev
 | --- | --- | --- | --- |
 | 1 Entender y acordar | existe | — | Instrucciones y pruebas textuales; no demuestran que un modelo las cumpla. |
 | 2 Repo, base y rama | existe | — | Pruebas con Git ficticio. |
-| 3 Handoff | mejora | B72 | Hoy: objetivo, áreas, escenarios y notas, con tope de 3 KB; sin sección de lo existente. |
-| 4 Builder ejecuta | mejora | B72, B73 | Hoy no revisa lo existente y no puede leer documentos del proyecto. |
+| 3 Handoff | mejora | B72 (cerrada) | Areas = lo único que se escribe; lo existente a respetar va en Notes. Tope del handoff 3 KB; la directiva, 4 KB (sin margen). |
+| 4 Builder ejecuta | mejora | B72 (hecha), B73 | Lee el repo salvo secretos, backlog y otros handoffs. Falta B73: declarar en el informe qué miró y preservó. |
 | 5 Informe | mejora | B73 (B76 cerrada) | Plantilla alineada con la directiva y límite de 2.000 bytes medido por builder y planner. Falta el campo «qué revisó». |
 | 6 Validación del planner | mejora | B77 (cerrada) | `flucastr-scope` comprueba por git que los cambios caen en Areas; el planner debe ejecutarlo antes y después del builder. No revisa vecinos ni el contenido dentro de Areas. |
 | 7 Cierre y contexto | existe | — | El destino de lo interrumpido está en la etapa 8. |
@@ -249,7 +249,7 @@ Orden confirmado por la persona tras la auditoría B77; los estados vigentes est
 | 2 | **B76 — Plantilla y medición de informes** | **Cerrada** el 22-12-2026 (commit `b7d8024`, reinstalada; handoff e informe eliminados, siguen en el historial). Etapa 5: estado, intentos y `pass`/`fail`/`not run`; medir el informe antes de validar (menos de 2.000 bytes). Preservar protecciones; si no cabe sin pérdida, detenerse y consultar. |
 | 3 | **B77 — Validación con git** | **Cerrada** el 22-12-2026 (commit `6f1396a`, reinstalada; handoff e informe eliminados, siguen en el historial). Etapa 6: archivos cambiados dentro de Areas, archivos a preservar intactos y comprobación de vecinos. Independiente del modelo y del arnés; no es un sandbox. |
 | 4 | **B78 — Guard técnico del builder** | Etapa 4: bloquear escrituras del builder fuera de Areas con un mecanismo por arnés (hoy solo existen guards del planner). Primero estudiar qué permite cada herramienta; sin viabilidad comprobada no se promete equivalencia. No es un sandbox. |
-| 5 | **B72 — Frontera de lectura del builder** | Etapas 3–4: el builder lee el repo (sin secretos) y escribe solo en Areas; el handoff lleva intención, decisiones y aceptación. Incluye dónde viven los diseños del planner. Sin debilitar protecciones. |
+| 5 | **B72 — Frontera de lectura del builder** | **Cerrada** el 22-12-2026 (commit `7c392fe`, reinstalada; handoff e informe eliminados, siguen en el historial). Etapas 3–4: el builder lee el repo (sin secretos) y escribe solo en Areas; el handoff lleva intención, decisiones y aceptación. Incluye dónde viven los diseños del planner. Sin debilitar protecciones. |
 | 6 | **B73 — Revisar lo existente** | Etapas 4–5: el informe declara qué miró, reutilizó o preservó y por qué; el planner no valida sin ese campo. No forzar la reutilización. |
 | 7 | **B75 — Recorrido determinista** | Etapa 10: conexiones con datos y herramientas ficticios, por arnés (arranque del builder, modelo, guard), con el caso del header existente preservado. Declarar qué es simulado. |
 | 8 | **B68 — Interrupción y evidencia** | Etapa 8: destino de handoffs e informes interrumpidos; tras 2 handoffs sin validar de una tarea, replantear antes del tercero. No borrar evidencia automáticamente. |

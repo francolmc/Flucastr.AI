@@ -70,6 +70,12 @@ for (const phrase of [
 ]) assert.ok(template.includes(phrase), `report template lacks: ${phrase}`);
 assert.ok(Buffer.byteLength(template, 'utf8') < 800, 'report template exceeds 800 bytes');
 
+// Read boundary: the builder reads the repository but writes only in Areas and never reads secrets, the backlog or other handoffs.
+assert.ok(agent.includes('to see what already exists'), 'builder guidance lacks repository read boundary');
+assert.ok(agent.includes('never secrets, the backlog or other handoffs'), 'builder guidance lacks exclusions');
+assert.ok(read('kit/agents/flucastr-builder.md').includes('any repository files you need'), 'builder wrapper lacks repository read boundary');
+assert.ok(directive.includes('writes only in Areas'), 'handoff directive lacks write boundary');
+
 assert.ok(statSync(resolve(root, agentPath)).size <= 2_200, `${agentPath} exceeds 2200 bytes`);
-assert.ok(statSync(resolve(root, directivePath)).size <= 3_900, `${directivePath} exceeds 3900 bytes`);
+assert.ok(statSync(resolve(root, directivePath)).size <= 4_000, `${directivePath} exceeds 4000 bytes`);
 console.log('builder blocker guidance, safety, report and size checks passed');

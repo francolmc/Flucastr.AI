@@ -5,7 +5,6 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 ## Must
 
 - [ ] B78 Guard técnico del builder: bloquear escrituras fuera de Areas
-- [ ] B72 Frontera de lectura del builder: lee el repo, escribe solo en Areas; handoff = intención y aceptación
 - [ ] B73 Revisar lo existente antes de escribir: el informe declara qué miró, reutilizó o preservó
 - [ ] B75 Comprobar conexiones del flujo con datos ficticios por arnés; caso del header
 - [ ] B68 Cierre y evidencia de handoffs interrumpidos; tras 2 sin validar, replantear
@@ -51,6 +50,7 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Done
 
+- [x] B72 Frontera de lectura del builder: lee el repo, escribe solo en Areas → docs/tasks/B77.md
 - [x] B77 Alcance con git (`flucastr-scope`) → 4 tests y pruebas propias; límites: docs/tasks/B77.md
 - [x] B76 Plantilla y medición de informes → informe <2.000 B con wc -c; 3 tests; sin sesión real
 - [x] B64 Aislar pruebas de instalación (incl. B64.1) → 6 tests pasan con destinos ficticios; solo aquí; docs/tasks/B64.md
