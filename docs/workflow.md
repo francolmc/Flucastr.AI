@@ -6,7 +6,7 @@ Mapa de trabajo para mantener la visión general del diseño. Los diagramas son 
 
 ## Dónde estamos (leer primero)
 
-*Última actualización: 2026-12-22, tras cerrar B75 (commit `f79d513`; el test no requiere reinstalar).* Este proyecto desarrolla el kit **usando** el kit, así que conviene saber en cada sesión qué parte del flujo estamos tocando y si es algo que existe, que mejoramos o que es nuevo. Es un mapa de estado, no instrucciones; las prioridades vigentes están en `BACKLOG.md`.
+*Última actualización: 2026-12-22, tras cerrar la Fase 0 de B69 (commit `3304856`; handoffs eliminados, siguen en el historial). B75 cerró en `f79d513`; su test llega al kit instalado solo al reinstalar, sin efecto funcional.* Este proyecto desarrolla el kit **usando** el kit, así que conviene saber en cada sesión qué parte del flujo estamos tocando y si es algo que existe, que mejoramos o que es nuevo. Es un mapa de estado, no instrucciones; las prioridades vigentes están en `BACKLOG.md`.
 
 ### El kit se desarrolla con el kit
 
@@ -58,7 +58,7 @@ Verde: existe y se mantiene. Amarillo: existe y lo estamos mejorando. Azul: nuev
 | 7 Cierre y contexto | existe | — | El destino de lo interrumpido está en la etapa 8. |
 | 8 Bloqueo e interrupción | mejora | B68 | Falta el destino de handoffs e informes interrumpidos y un límite a los seguimientos. |
 | 9 Instalación y lanzadores | mejora | B66, B65, B67, B74, B70 (B64 cerrada) | Fallos reproducidos con destinos ficticios (B62); no tocan la causa del problema del flujo. |
-| 10 Comprobar el flujo | nuevo | B75 (cerrada), B69 | `flow-walkthrough` recorre el lanzador real con herramientas falsas en los tres arneses y el caso del header; falta B69, con sesiones reales y solo con tu aprobación. |
+| 10 Comprobar el flujo | nuevo | B75 (cerrada), B69 (Fase 0 hecha) | `flow-walkthrough` recorre el lanzador real con herramientas falsas en los tres arneses y el caso del header. B69 tiene proyecto ficticio, T1, verificador y autoprueba en `docs/tasks/B69/`; faltan las sesiones reales (fases 1–2), solo con tu aprobación. |
 | Guard técnico del builder | nuevo | B78 | «Escribir solo en Areas» es hoy una instrucción en los tres arneses; B77 lo detecta al validar y B78 lo evitaría. Sin diseño ni viabilidad comprobada en Claude y Codex. |
 
 Fuera del flujo: consumo (B56–B58), paralelismo (B14), evaluar el flujo de bugs (B41) y verificación integral (B10, `Won't`).
@@ -253,7 +253,7 @@ Orden confirmado por la persona tras la auditoría B77; los estados vigentes est
 | 6 | **B73 — Revisar lo existente** | **Cerrada** el 22-12-2026 (commit `51d9418`, reinstalada; handoff e informe eliminados, siguen en el historial). Etapas 4–5: el informe declara qué miró, reutilizó o preservó y por qué; el planner no valida sin ese campo. No forzar la reutilización. |
 | 7 | **B75 — Recorrido determinista** | **Cerrada** el 22-12-2026 (commit `f79d513`; handoff e informe eliminados, siguen en el historial). Etapa 10: conexiones con datos y herramientas ficticios, por arnés (arranque del builder, modelo, guard), con el caso del header existente preservado. Declarar qué es simulado. |
 | 8 | **B68 — Interrupción y evidencia** | Etapa 8: destino de handoffs e informes interrumpidos; tras 2 handoffs sin validar de una tarea, replantear antes del tercero. No borrar evidencia automáticamente. |
-| 9 | **B69 — Comparación entre arneses y modelos** | Etapa 10: comparación mínima y controlada con el mismo proyecto ficticio, handoff y verificador, por cada builder configurado. Toda sesión real necesita plan y aprobación específicos. |
+| 9 | **B69 — Comparación entre arneses y modelos** | Etapa 10: comparación mínima y controlada con el mismo proyecto ficticio, handoff y verificador, por cada builder configurado. **Fase 0 cerrada** el 22-12-2026 (commit `3304856`; sin sesiones reales). Toda sesión real necesita plan y aprobación específicos. |
 | 10 | **B66 — Reinstalación fallida** | Etapa 9: conservar el kit anterior ante fallo; importa porque reinstalamos tras cada cambio del flujo. |
 | 11 | **B65 — Rutas especiales** | Etapa 9: sustituciones de rutas en instalador y lanzadores. |
 | 12 | **B67 — Comandos existentes** | Etapa 9: no reemplazar silenciosamente comandos ajenos al instalar. |
