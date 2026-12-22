@@ -1,0 +1,114 @@
+#!/usr/bin/env bash
+# Check that what a builder changed stays inside its handoff's Areas.
+#
+# Usage:
+#   flucastr-scope before <ID>   record the state of every file in the repository
+#   flucastr-scope after <ID>    compare with that record; fail on changes outside Areas
+#
+# Exit codes: 0 within scope, 1 change outside Areas, 2 not verified (never a pass).
+# Limits: one repository only; files ignored by git and transient writes are not seen;
+# a file rewritten with identical content is not a change; Areas must list plain paths.
+
+fail() { echo "flucastr-scope: not verified: $*" >&2; exit 2; }
+
+[ $# -eq 2 ] || fail "usage: flucastr-scope before|after <ID>"
+mode=$1
+id=$2
+case "$mode" in before|after) ;; *) fail "usage: flucastr-scope before|after <ID>" ;; esac
+[[ $id =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || fail "invalid handoff ID: $id"
+
+top=$(git rev-parse --show-toplevel 2>/dev/null) || fail "not a git repository"
+cd "$top" || fail "cannot enter $top"
+snapdir=$(git rev-parse --git-path flucastr-scope) || fail "cannot locate the git directory"
+snap="$snapdir/$id"
+
+# State of one path: content hash, link target hash, or "absent".
+state_of() {
+  if [ -f "$1" ] && [ ! -L "$1" ]; then
+    git hash-object --no-filters -- "$1"
+  elif [ -L "$1" ]; then
+    printf '%s' "$(readlink -- "$1")" | git hash-object --stdin
+  else
+    echo absent
+  fi
+}
+
+if [ "$mode" = before ]; then
+  mkdir -p "$snapdir" || fail "cannot create $snapdir"
+  tmp="$snap.tmp.$$"
+  : > "$tmp" || fail "cannot write the snapshot"
+  count=0
+  while IFS= read -r -d '' p; do
+    st=$(state_of "$p") || fail "cannot read $p"
+    printf '%s\t%s\n' "$st" "$p" >> "$tmp"
+    count=$((count + 1))
+  done < <(git ls-files -z -co --exclude-standard)
+  mv -f "$tmp" "$snap" || fail "cannot save the snapshot"
+  echo "flucastr-scope: recorded $count path(s) for $id"
+  exit 0
+fi
+
+# after: the snapshot, the handoff and its Areas must all be usable.
+[ -f "$snap" ] || fail "no snapshot for $id; run 'flucastr-scope before $id' first"
+handoff="docs/handoffs/$id.md"
+[ -f "$handoff" ] || fail "$handoff not found"
+
+re_path='^- `([^`]+)`[[:space:]]*$'
+areas=()
+in_areas=0
+while IFS= read -r line || [ -n "$line" ]; do
+  case "$line" in
+    '## Areas'*) in_areas=1; continue ;;
+    '#'*) in_areas=0; continue ;;
+  esac
+  [ "$in_areas" = 1 ] || continue
+  case "$line" in '- '*) ;; *) continue ;; esac
+  [[ $line =~ $re_path ]] || fail "Areas line is not a single plain path (labels or several repositories are not supported): $line"
+  a=${BASH_REMATCH[1]}
+  a=${a#./}
+  a=${a%/}
+  case "$a" in ''|/*|*..*) fail "Areas path must be repository-relative: ${BASH_REMATCH[1]}" ;; esac
+  areas+=("$a")
+done < "$handoff"
+[ ${#areas[@]} -gt 0 ] || fail "Areas lists no path in $handoff"
+
+report="docs/handoffs/$id.report.md"
+allowed() {
+  local p=$1 a
+  [ "$p" = "$report" ] && return 0
+  for a in "${areas[@]}"; do
+    [ "$p" = "$a" ] && return 0
+    case "$p" in "$a"/*) return 0 ;; esac
+  done
+  return 1
+}
+
+declare -A old=()
+while IFS=$'\t' read -r st p; do
+  [ -n "$p" ] && old["$p"]=$st
+done < "$snap"
+
+declare -A seen=()
+changed=()
+consider() {
+  local p=$1 st
+  [ -n "${seen[$p]:-}" ] && return 0
+  seen["$p"]=1
+  st=$(state_of "$p") || fail "cannot read $p"
+  [ "$st" = "${old[$p]:-absent}" ] || changed+=("$p")
+}
+for p in "${!old[@]}"; do consider "$p"; done
+while IFS= read -r -d '' p; do consider "$p"; done < <(git ls-files -z -co --exclude-standard)
+
+violations=()
+for p in "${changed[@]}"; do
+  allowed "$p" || violations+=("$p")
+done
+
+if [ ${#violations[@]} -gt 0 ]; then
+  for p in "${violations[@]}"; do echo "out of scope: $p"; done
+  echo "flucastr-scope: ${#violations[@]} change(s) outside Areas for $id"
+  exit 1
+fi
+echo "flucastr-scope: ${#changed[@]} change(s), all within Areas for $id"
+exit 0

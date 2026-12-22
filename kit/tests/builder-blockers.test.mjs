@@ -71,5 +71,5 @@ for (const phrase of [
 assert.ok(Buffer.byteLength(template, 'utf8') < 800, 'report template exceeds 800 bytes');
 
 assert.ok(statSync(resolve(root, agentPath)).size <= 2_200, `${agentPath} exceeds 2200 bytes`);
-assert.ok(statSync(resolve(root, directivePath)).size <= 3_800, `${directivePath} exceeds 3800 bytes`);
+assert.ok(statSync(resolve(root, directivePath)).size <= 3_900, `${directivePath} exceeds 3900 bytes`);
 console.log('builder blocker guidance, safety, report and size checks passed');

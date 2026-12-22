@@ -4,7 +4,6 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Must
 
-- [ ] B77 Validación con git, independiente del modelo: diff dentro de Areas, preservados intactos
 - [ ] B78 Guard técnico del builder: bloquear escrituras fuera de Areas
 - [ ] B72 Frontera de lectura del builder: lee el repo, escribe solo en Areas; handoff = intención y aceptación
 - [ ] B73 Revisar lo existente antes de escribir: el informe declara qué miró, reutilizó o preservó
@@ -52,6 +51,7 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Done
 
+- [x] B77 Alcance con git (`flucastr-scope`) → 4 tests y pruebas propias; límites: docs/tasks/B77.md
 - [x] B76 Plantilla y medición de informes → informe <2.000 B con wc -c; 3 tests; sin sesión real
 - [x] B64 Aislar pruebas de instalación (incl. B64.1) → 6 tests pasan con destinos ficticios; solo aquí; docs/tasks/B64.md
 - [x] B71 Contrato común → diseño validado; brechas: docs/tasks/B71.md
