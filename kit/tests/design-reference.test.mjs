@@ -29,8 +29,10 @@ try {
   }
   const installedHome = join(temp, 'flucastr-home');
   const bin = join(temp, 'bin');
-  const env = { ...process.env, HOME: join(temp, 'home'), FLUCASTR_HOME: installedHome, FLUCASTR_BIN: bin, PI_CODING_AGENT_DIR: join(temp, 'pi-agent'), PATH: `${fakeBin}:${process.env.PATH}`, CAPTURE_ARGS: capture };
+  const installTmp = join(temp, 'tmp');
+  const env = { ...process.env, HOME: join(temp, 'home'), FLUCASTR_HOME: installedHome, FLUCASTR_BIN: bin, PI_CODING_AGENT_DIR: join(temp, 'pi-agent'), TMPDIR: installTmp, PATH: `${fakeBin}:${process.env.PATH}`, CAPTURE_ARGS: capture };
   mkdirSync(env.HOME);
+  mkdirSync(installTmp);
   let result = run(join(sourceKit, 'install.sh'), [], { env });
   assert.equal(result.status, 0, result.stderr);
   const installedKit = join(installedHome, 'kit');

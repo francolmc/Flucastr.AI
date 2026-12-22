@@ -4,6 +4,67 @@ Mapa de trabajo para mantener la visión general del diseño. Los diagramas son 
 
 **Dirección acordada:** un protocolo común de roles, pasos y resultados, independiente del arnés y del lenguaje de programación del proyecto. Pi, Claude Code y Codex pueden necesitar mecanismos diferentes para conectarse a él. Pi es el primer entorno propuesto para comprobar el recorrido, no una garantía de compatibilidad de los demás.
 
+## Dónde estamos (leer primero)
+
+*Última actualización: 2026-12-22, tras cerrar B64 y registrar B77 y B78.* Este proyecto desarrolla el kit **usando** el kit, así que conviene saber en cada sesión qué parte del flujo estamos tocando y si es algo que existe, que mejoramos o que es nuevo. Es un mapa de estado, no instrucciones; las prioridades vigentes están en `BACKLOG.md`.
+
+### El kit se desarrolla con el kit
+
+```mermaid
+flowchart LR
+    Repo["kit/ en el repo<br/>(lo que editamos)"] -->|"kit/install.sh"| Inst["~/.flucastr/kit<br/>(lo instalado)"]
+    Inst -->|"reglas que siguen"| Agents["Planner y builder<br/>de esta sesión"]
+    Agents -->|"handoffs y cambios"| Repo
+```
+
+- Las reglas que obedecen el planner y el builder **de hoy** son las del kit **instalado**, no las que estamos escribiendo. Un cambio en `kit/` no rige para nosotros hasta reinstalar. Al 22-12-2026 coinciden agentes y directivas (salvo la sustitución de `{{KIT}}`); no se comprobó nada posterior.
+- Por eso el builder que implemente B72, B73 o B77 trabajará con las reglas anteriores. B66 (conservar el kit previo si falla la reinstalación) protege justo ese paso.
+
+### Estado de cada etapa del flujo
+
+```mermaid
+flowchart TD
+    A["1 Entender y acordar"] --> B["2 Repo, base y rama"]
+    B --> C["3 Handoff"]
+    C --> D["4 Builder ejecuta"]
+    D --> E["5 Informe"]
+    E --> F["6 Validación del planner"]
+    F --> G["7 Cierre y contexto"]
+    D -.->|"bloqueo"| H["8 Bloqueo e interrupción"]
+    H --> F
+    K["Guard técnico del builder<br/>(B78)"] -.-> D
+    I["9 Instalación y lanzadores"] -.-> A
+    J["10 Comprobar el flujo completo"] -.-> G
+
+    classDef existe fill:#d8f0d8,stroke:#3a7d3a,color:#000
+    classDef mejora fill:#fff2c2,stroke:#b38600,color:#000
+    classDef nuevo fill:#cfe3ff,stroke:#2a5db0,color:#000
+    classDef hueco fill:#f5d0d0,stroke:#b03a3a,stroke-dasharray:4 3,color:#000
+    class A,B,G existe
+    class C,D,E,F,H,I mejora
+    class J,K nuevo
+```
+
+Verde: existe y se mantiene. Amarillo: existe y lo estamos mejorando. Azul: nuevo. Rojo discontinuo (hoy ninguno): hueco sin tarea.
+
+| Etapa | Estado | Tareas | Evidencia y límite |
+| --- | --- | --- | --- |
+| 1 Entender y acordar | existe | — | Instrucciones y pruebas textuales; no demuestran que un modelo las cumpla. |
+| 2 Repo, base y rama | existe | — | Pruebas con Git ficticio. |
+| 3 Handoff | mejora | B72, B76 | Hoy: objetivo, áreas, escenarios y notas, con tope de 3 KB; sin sección de lo existente. |
+| 4 Builder ejecuta | mejora | B72, B73 | Hoy no revisa lo existente y no puede leer documentos del proyecto. |
+| 5 Informe | mejora | B76, B73 | La plantilla no lleva estado ni intentos; falta el campo «qué revisó». |
+| 6 Validación del planner | mejora | B77 | Hoy contrasta informe y escenarios, por tarea; no revisa el diff ni los vecinos. |
+| 7 Cierre y contexto | existe | — | El destino de lo interrumpido está en la etapa 8. |
+| 8 Bloqueo e interrupción | mejora | B68 | Falta el destino de handoffs e informes interrumpidos y un límite a los seguimientos. |
+| 9 Instalación y lanzadores | mejora | B66, B65, B67, B74, B70 (B64 cerrada) | Fallos reproducidos con destinos ficticios (B62); no tocan la causa del problema del flujo. |
+| 10 Comprobar el flujo | nuevo | B75, B69 | B75 con datos ficticios por arnés; B69 con sesiones reales, solo con tu aprobación. |
+| Guard técnico del builder | nuevo | B78 | «Escribir solo en Areas» es hoy una instrucción en los tres arneses; B77 lo detecta al validar y B78 lo evitaría. Sin diseño ni viabilidad comprobada en Claude y Codex. |
+
+Fuera del flujo: consumo (B56–B58), paralelismo (B14), evaluar el flujo de bugs (B41) y verificación integral (B10, `Won't`).
+
+**Mantenimiento:** al cambiar el estado de una tarea que aparece aquí, o al validar/cerrar una, el planner actualiza la tabla, los colores y la fecha, y avisa que el archivo quedó sin commit. El mapa describe el estado real: si algo no se verificó, se dice.
+
 ## 1. Mapa general
 
 Este diagrama muestra las responsabilidades y conexiones previstas. Los adaptadores son una **separación conceptual**: no afirma que exista un módulo único o una implementación equivalente por herramienta.
@@ -116,6 +177,8 @@ Diseñar comprobaciones diferenciadas: proyecto ficticio con componentes existen
 
 **Estado actual:** el builder ya tiene una frontera de lectura y un informe por archivos, pero el requisito general de revisar lo existente y explicar la reutilización se trabajó en B61 y quedó en el WIP no integrado. En el ejercicio B61.3, el primer builder no reutilizó unas funciones compartidas que el planner había nombrado; un seguimiento autorizado sí las reutilizó. Ese caso muestra que transmitir una referencia no garantiza aplicarla, pero no identifica una causa general. No presentamos el objetivo como implementado.
 
+**Actualización tras la auditoría B77:** la causa principal es la frontera de información: el builder solo ve el handoff y no tiene instrucción de revisar lo existente, mientras que el planner valida por tarea y sin revisar el diff. La dirección acordada (B72, B73, B77) cambia la frontera en vez de añadir contexto al handoff; sigue sin implementarse.
+
 ## 4. Relevo entre planner y builders
 
 Cada builder parte de un **contexto nuevo**: no recuerda la conversación ni el trabajo de un builder anterior. El relevo entre builders se representa aquí **a través del planner y de archivos autorizados**, no como una conversación directa o una memoria compartida automática.
@@ -175,27 +238,29 @@ El intercambio por archivos y la frontera de lectura del builder están en la di
 
 ## 5. Trabajo acordado y relación con los diagramas
 
-Orden confirmado por la persona; los estados y prioridades vigentes se mantienen en `BACKLOG.md`. Esta tabla aclara el alcance, no autoriza implementaciones o sesiones reales adicionales. Las tareas nuevas siguen abiertas y se dividirán en unidades mínimas al prepararlas; no se reactiva B61 ni se integra automáticamente su WIP.
+Orden confirmado por la persona tras la auditoría B77; los estados vigentes están en `BACKLOG.md` y en «Dónde estamos». Esta tabla aclara el alcance, no autoriza implementaciones ni sesiones reales adicionales. No se reactiva B61 ni se integra automáticamente su WIP.
+
+**Criterio de éxito:** mismo umbral de aceptación con Pi, Claude Code y Codex y con los modelos configurados (`terra`, `luna`, Sonnet, Haiku). No se espera el mismo comportamiento: la aceptación debe apoyarse en barreras que no dependan de la obediencia del modelo (git, escenarios ejecutables, campos obligatorios). Detalle y límites: [`docs/tasks/B77.md`](tasks/B77.md).
 
 | Orden | Tarea | Punto del mapa y alcance acordado |
 | --- | --- | --- |
-| — | **B71 — Contrato común** | Mapas 1–4: diseño aprobado y validado documentalmente; responsabilidades, etapas, aprobaciones, contexto y cierre independientes del arnés y del lenguaje. La selección por el planner está confirmada; las brechas de lectura e implementación siguen pendientes. No se presume un almacén nuevo. |
-| 1 | **B64 — Aislamiento de pruebas** | Preparación segura del recorrido: impedir que las pruebas de instalación afecten al entorno real, incluidos los destinos Pi heredados por las pruebas de Claude/Codex. Sin ejecutar modelos reales. |
-| 2 | **B76 — Plantilla y medición de informes** | Mapa 2: alinear la plantilla con estado, intentos y resultados `pass`/`fail`/`not run`; explicitar la medición del informe antes de validar y el límite confirmado de menos de 2.000 bytes. Preservar bloqueos, reintentos, áreas y demás protecciones; si no cabe sin pérdida, detenerse y consultar. Revisar las regresiones de B61 sin incorporar su WIP automáticamente. |
-| 3 | **B72 — Planner → builder** | Mapa 3: transmitir situación inicial, decisiones, contratos y referencias permitidas; distinguir modificación, creación e información desconocida. Mantener presupuestos y restricciones de lectura, sin cargar toda la historia. Abordar las referencias de diseño sin ampliar permisos ni eludir restricciones; si el acceso es dudoso o imposible, detenerse y consultar. Comprobar que el contexto pertinente cruza el relevo. |
-| 4 | **B73 — Uso del contexto por el builder** | Mapa 3: revisión previa de lo existente, consideración de reutilización y justificación de decisiones, sin forzarla. Evidencia de lo revisado, cambios y continuidad; detenerse ante carencias que impidan actuar. Comprobar casos existentes, nuevos y con contexto faltante. No confundir instrucciones o fixtures con conducta real. |
-| 5 | **B68 — Interrupción y evidencia** | Mapas 2 y 4: definir el destino de handoffs e informes interrumpidos y preservar resultados, fallos y pendientes. Acordar movimientos o eliminaciones concretos; no borrar evidencia automáticamente. |
-| 6 | **B65 — Rutas especiales** | Conexión de instalación y lanzadores con los agentes: corregir las sustituciones de rutas y comprobar las referencias resultantes en destinos ficticios. |
-| 7 | **B66 — Reinstalación fallida** | Preparación del entorno: conservar el kit anterior ante fallo, sin suponer backups ni reemplazos adicionales no acordados. |
-| 8 | **B67 — Comandos existentes** | Entrada al mapa 1: definir e implementar el manejo de conflictos de comandos al instalar, sin reemplazar silenciosamente comandos ajenos. |
-| 9 | **B74 — Agente Pi registrado** | Adaptación específica del mapa 1: definir actualización y conflictos del agente registrado sin sobrescribir agentes ajenos. Resolver la diferencia observada mediante una política explícita, no asumir que todo archivo diferente es propio. |
-| 10 | **B75 — Recorrido determinista conectado** | Mapas 1–4: comprobar con datos y herramientas ficticios las conexiones de lanzamiento, handoff, ejecución simulada, informe, revisión y cierre. Separar cobertura común y particularidades de cada arnés; declarar qué pasos son simulados o textuales. No implica validar comportamiento real de modelos. |
-| 11 | **B69 — Continuidad real** | Mapas 3 y 4: preparar una evaluación de recuperación con planner de sesión nueva y builders nuevos. Pi como primer entorno de comprobación; no extrapolar a los demás. Toda sesión real necesita plan y aprobación específicos, con preparación, aislamiento y limpieza definidos. |
-| 12 | **B70 — Instalación y consumo** | Compatibilidad de la instalación con el almacenamiento privado de consumo: corregir el cruce reproducido sin debilitar privacidad ni cambiar permisos existentes por sorpresa. |
+| — | **B71 — Contrato común** | Mapas 1–4: diseño validado documentalmente. No acredita implementación. |
+| 1 | **B64 — Aislamiento de pruebas** | Etapa 9. **Cerrada** el 22-12-2026: los tests de instalación usan variables Pi y `TMPDIR` propias; validada en este entorno con destinos ficticios. B64.2–B64.5 en `Won't`; evidencia y límites en `docs/tasks/B64.md`. |
+| 2 | **B76 — Plantilla y medición de informes** | Etapa 5: estado, intentos y `pass`/`fail`/`not run`; medir el informe antes de validar (menos de 2.000 bytes). Preservar protecciones; si no cabe sin pérdida, detenerse y consultar. |
+| 3 | **B77 — Validación con git** | Etapa 6: archivos cambiados dentro de Areas, archivos a preservar intactos y comprobación de vecinos. Independiente del modelo y del arnés; no es un sandbox. |
+| 4 | **B78 — Guard técnico del builder** | Etapa 4: bloquear escrituras del builder fuera de Areas con un mecanismo por arnés (hoy solo existen guards del planner). Primero estudiar qué permite cada herramienta; sin viabilidad comprobada no se promete equivalencia. No es un sandbox. |
+| 5 | **B72 — Frontera de lectura del builder** | Etapas 3–4: el builder lee el repo (sin secretos) y escribe solo en Areas; el handoff lleva intención, decisiones y aceptación. Incluye dónde viven los diseños del planner. Sin debilitar protecciones. |
+| 6 | **B73 — Revisar lo existente** | Etapas 4–5: el informe declara qué miró, reutilizó o preservó y por qué; el planner no valida sin ese campo. No forzar la reutilización. |
+| 7 | **B75 — Recorrido determinista** | Etapa 10: conexiones con datos y herramientas ficticios, por arnés (arranque del builder, modelo, guard), con el caso del header existente preservado. Declarar qué es simulado. |
+| 8 | **B68 — Interrupción y evidencia** | Etapa 8: destino de handoffs e informes interrumpidos; tras 2 handoffs sin validar de una tarea, replantear antes del tercero. No borrar evidencia automáticamente. |
+| 9 | **B69 — Comparación entre arneses y modelos** | Etapa 10: comparación mínima y controlada con el mismo proyecto ficticio, handoff y verificador, por cada builder configurado. Toda sesión real necesita plan y aprobación específicos. |
+| 10 | **B66 — Reinstalación fallida** | Etapa 9: conservar el kit anterior ante fallo; importa porque reinstalamos tras cada cambio del flujo. |
+| 11 | **B65 — Rutas especiales** | Etapa 9: sustituciones de rutas en instalador y lanzadores. |
+| 12 | **B67 — Comandos existentes** | Etapa 9: no reemplazar silenciosamente comandos ajenos al instalar. |
+| 13 | **B74 — Agente Pi registrado** | Etapa 9: política explícita de actualización y conflictos sin sobrescribir agentes ajenos. |
+| 14 | **B70 — Instalación y consumo** | Etapa 9: compatibilizar la instalación con el almacenamiento privado de consumo sin debilitar privacidad. |
 
-La lógica común debe servir a Pi, Claude Code y Codex. El trabajo específico posterior de consumo de Claude/Codex sigue en B56–B57 (`Should`); el paralelismo de builders sigue pospuesto en B14. B75 no reactiva el sistema general de observabilidad excluido en B10 ni permite ampliar integraciones sin acordar el alcance.
-
-La introducción anterior del backlog describía el orden histórico de construcción: directiva → plantilla → agentes → traspaso → comando → instalación. Se sustituyó para reflejar la prioridad actual de fiabilidad y continuidad; no se borraron tareas ni se cambió su historia.
+La lógica común debe servir a Pi, Claude Code y Codex. El consumo de Claude/Codex sigue en B56–B57 (`Should`); el paralelismo, en B14. B9 (reintentos automáticos) pasó a `Won't` porque contradice las reglas de bloqueo.
 
 ## 6. Evidencia y límites actuales
 
@@ -208,5 +273,6 @@ Referencias de esta primera versión: `main` en `84897e6`, `kit/agents/planner.m
 | Integraciones | Hay lanzadores, mecanismos de protección y pruebas con herramientas ficticias. | B62 no observó un flujo real equivalente al de Pi en Claude/Codex ni el despacho real del guard de Pi o de los hooks de Claude/Codex. |
 | Seguridad y compatibilidad | Hay instrucciones y defensas técnicas acotadas; el diseño busca ser independiente del lenguaje del proyecto. | No son aislamiento técnico completo ni prueba de compatibilidad universal. |
 | Instalación y cierre interrumpido | B62 documenta fallos reproducidos; el backlog conserva las tareas acordadas. | Las correcciones siguen pendientes; este mapa no las implementa ni las valida. |
+| Equivalencia entre arneses y modelos | El diseño apunta a un mismo umbral de aceptación apoyado en barreras independientes del modelo (B77). | No demostrada: el arranque del builder, sus guards y sus modelos difieren; solo Pi tuvo un ejercicio real. B69 la comprobaría. |
 
 La persona revisará el mapa antes de tratarlo como diseño acordado en detalle. Mantenerlo coherente con los registros y corregirlo cuando cambie el flujo; no cambiar reglas o prioridades únicamente por editar un diagrama.
