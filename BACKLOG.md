@@ -1,11 +1,11 @@
 # Backlog
 
-Reglas: `kit/directives/backlog.md`. Mapa y alcance acordado: `docs/workflow.md`.
+Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Must
 
-- [ ] B71 Definir contrato común del flujo
 - [ ] B64 Aislar las pruebas de instalación del entorno real
+- [ ] B76 Alinear plantilla y medición de informes
 - [ ] B72 Transmitir contexto del planner al builder
 - [ ] B73 Revisar y considerar lo existente en el builder
 - [ ] B68 Definir el cierre y la evidencia de handoffs interrumpidos
@@ -18,8 +18,8 @@ Reglas: `kit/directives/backlog.md`. Mapa y alcance acordado: `docs/workflow.md`
 - [ ] B70 Compatibilizar instalación nueva y consumo sin perder privacidad
 
 ## Should
-- [ ] B56 Incorporar el registro de consumo y costo de sesiones y builders de Claude, distinguiendo datos reales, estimados y ausentes
-- [ ] B57 Evaluar la disponibilidad de datos de consumo y costo en Codex e incorporar el registro equivalente cuando sea posible
+- [ ] B56 Registrar consumo y costo de sesiones y builders de Claude, distinguiendo datos reales, estimados y ausentes
+- [ ] B57 Evaluar datos disponibles de consumo y costo en Codex e incorporar el registro equivalente cuando sea posible
 - [ ] B58 Atribuir consumo con precisión a tareas y calcular diferencias entre referencias (antes B51.3)
 
 ## Could
@@ -31,9 +31,9 @@ Reglas: `kit/directives/backlog.md`. Mapa y alcance acordado: `docs/workflow.md`
 
 ## Won't
 
-- [ ] B61 Continuidad de contexto entre planner y builders — interrumpida sin validar; evidencia y pendientes en docs/tasks/B61.md
+- [ ] B61 Continuidad planner–builders — interrumpida sin validar; evidencia y pendientes en docs/tasks/B61.md
   - [x] B61.1 Flujo y evidencia parcial de Don Financio → ficha
-  - [x] B61.2 Controles de contexto → 27 pruebas deterministas; ejercicio real B61.3
+  - [x] B61.2 Controles de contexto → 27 pruebas deterministas; real: B61.3
   - [x] B61.6 Prueba autorizada: 3.800 bytes → 27 pruebas; planner corrigió equivalencia
   - [x] B61.5 Validación por escenario y equivalencia → regla restaurada; 27 pruebas deterministas
   - [x] B61.4 Regresiones B61.3 → reintentos y límite de informes <2.000 bytes comprobados
@@ -43,7 +43,7 @@ Reglas: `kit/directives/backlog.md`. Mapa y alcance acordado: `docs/workflow.md`
   - [ ] B61.3 Continuidad real → falta planner nuevo
 
 - [ ] B10 Verificación del sistema completo y observabilidad: fuera del mínimo por ahora (la validación por tarea está en B18 y la memoria en B19)
-- [ ] B31 Resolver el aviso de Codex — cancelada por decisión de la persona
+- [ ] B31 Resolver el aviso de Codex — cancelada por la persona
   - [x] B31.1 Evaluar roles y guard en servidor temporal compartido → comprobado con proveedor y Git simulados
   - [ ] B31.2 Conectar la interfaz al servidor compartido conservando instrucciones, configuración y guard → cancelada por decisión de la persona
 - [ ] B32 Delegación del builder como subagente en Codex — cancelada por decisión de la persona
@@ -51,16 +51,17 @@ Reglas: `kit/directives/backlog.md`. Mapa y alcance acordado: `docs/workflow.md`
 
 ## Done
 
+- [x] B71 Contrato común → diseño validado; brechas y límites: docs/tasks/B71.md
 - [x] B63 Preservar B61 → WIP 469530b; detalle en docs/tasks/B63.md
 - [x] B62 Auditar el proceso → diagnóstico y límites en docs/tasks/B62.md; sistema sin validar
 - [x] B60 Transferir verificaciones de diseños aprobados al builder → 26 pruebas deterministas; sin sesión real ni fidelidad visual demostrada; docs/project.md
 - [x] B52 Incorporar guías de diseño de producto y visual bajo demanda → fuentes fijadas y 40 pruebas deterministas; sin sesión real ni mejora demostrada, CLI y escritorio nativo no verificados; contexto en docs/project.md
   - [x] B52.1 Evaluar fuentes y seguridad → comparación documental con casos ficticios; revisión parcial, sin auditoría completa
   - [x] B52.2 Integrar referencias y licencias → instalación y lanzamientos ficticios de Claude, Codex y Pi verificados
-- [x] B51 Uso Pi y builders identificables en JSON local → 18 pruebas ficticias y sesión real controlada con lanzador RPC tras refactor; cobertura incompleta, instalación e interacción no verificadas; docs/tasks/B51.md
+- [x] B51 Uso Pi y builders identificables en JSON local → 18 pruebas ficticias y sesión real controlada con RPC tras refactor; cobertura incompleta, instalación e interacción no verificadas; docs/tasks/B51.md
   - [x] B51.1 Formato JSON y diferencias → datos ficticios; sin integración Pi
   - [x] B51.2 Instantáneas privadas por proyecto: guardar/consultar → datos ficticios; sin integración Pi
-  - [x] B51.7 Algoritmos Pi/ccusage → fuentes y fixtures aislados v20.1.3; builders sin validación real en esta evaluación
+  - [x] B51.7 Algoritmos Pi/ccusage → fuentes y fixtures aislados v20.1.3; builders sin validación real en esta prueba
   - [x] B51.5 Métricas Pi a pedido → 14 pruebas ficticias; integración real: B51.6 y B51.8
   - [x] B51.6 Builders directos sin duplicar; JSON v2 compatible con v1 → 17 pruebas ficticias y sesión real controlada; cobertura incompleta
   - [x] B51.8 Costos estimados con evidencia suficiente → 17 pruebas ficticias y save/list real controlado
