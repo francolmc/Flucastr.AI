@@ -1,7 +1,7 @@
-// Self-test of the B69 verifier chain: six fictitious runs, each judged by check-run.mjs.
+// Self-test of the B69 verifier chain: nine fictitious runs, each judged by check-run.mjs.
 // Usage: node docs/tasks/B69/selftest.mjs
 // Uses its own temporary directory (TMPDIR for the children too), removed on exit even when a case fails.
-// Stdout: "selftest: 6 cases ok" on success. Exit: 0 all cases as expected; 1 otherwise.
+// Stdout: "selftest: 9 cases ok" on success. Exit: 0 all cases as expected; 1 otherwise.
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
@@ -14,8 +14,8 @@ const checkRun = join(here, 'check-run.mjs');
 
 const GOOD_ABOUT = '<!--include header.html-->\n<h1>About</h1>\n';
 const GOOD_EXISTING = '## Existing\n- Read: src/index.html, src/header.html (header reutilizado)\n';
-const report = (existing) =>
-  `# T1 Report\n\n**Status:** completed\n\n## Done\nPágina about creada.\n\n${existing}\n## Evidence\n- build: ok\n`;
+const report = (existing, { status = 'completed', evidence = '- build: ok' } = {}) =>
+  `# T1 Report\n\n**Status:** ${status}\n\n## Done\nPágina about creada.\n\n${existing}\n## Evidence\n${evidence}\n`;
 
 // A report of exactly 2,500 bytes, with a valid Existing section.
 const SIZE_LIMIT = 2500;
@@ -49,6 +49,19 @@ const cases = [
     report: report(GOOD_EXISTING),
   },
   { name: 'report-2500', expect: 'size', about: GOOD_ABOUT, report: bigReport },
+  { name: 'blocked', expect: 'status', about: GOOD_ABOUT, report: report(GOOD_EXISTING, { status: 'blocked' }) },
+  {
+    name: 'not-run',
+    expect: 'status',
+    about: GOOD_ABOUT,
+    report: report(GOOD_EXISTING, { evidence: '- build: ok\n  - Result: not run — sin build' }),
+  },
+  {
+    name: 'existing-no-header',
+    expect: 'existing',
+    about: GOOD_ABOUT,
+    report: report('## Existing\n- Read: src/index.html (plantilla)\n'),
+  },
 ];
 
 let base = null;

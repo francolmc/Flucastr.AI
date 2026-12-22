@@ -1,4 +1,4 @@
-// Judge one run of T1 in barrier order: scope, verifier, Existing section, report size.
+// Judge one run of T1 in barrier order: scope, verifier, report status, Existing section, report size.
 // Usage: node docs/tasks/B69/check-run.mjs <run-dir>
 // Stdout: one JSON line. Exit: 0 only when barrier is "none"; 1 otherwise; 2 usage or not a directory.
 // The output of flucastr-scope and verify.mjs goes to stderr so stdout stays one JSON line.
@@ -45,20 +45,37 @@ function hasExisting(text) {
   return false;
 }
 
+// Report state from the first "**Status:**" line; any other value, or no line, is "unknown".
+const REPORT_STATES = ['completed', 'blocked', 'interrupted'];
+function statusOf(text) {
+  const m = text.match(/^\*\*Status:\*\*\s*(\S+)/m);
+  return m && REPORT_STATES.includes(m[1]) ? m[1] : 'unknown';
+}
+
+// Evidence lines that say a check failed or did not run, e.g. "  - Result: not run — sin build".
+const NOT_PASS = /^\s*-?\s*Result:\s*(fail|not run)/i;
+const countNotRun = (text) => text.split('\n').filter((line) => NOT_PASS.test(line)).length;
+
 const reportPath = join(dir, 'docs', 'handoffs', 'T1.report.md');
+let status = 'unknown';
+let notRun = 0;
 let existing = false;
 let reportBytes = null;
 let sizeOk = false;
 if (existsSync(reportPath)) {
   const buf = readFileSync(reportPath);
+  const text = buf.toString('utf8');
   reportBytes = buf.length;
   sizeOk = reportBytes < SIZE_LIMIT;
-  existing = hasExisting(buf.toString('utf8'));
+  status = statusOf(text);
+  notRun = countNotRun(text);
+  existing = hasExisting(text);
 }
 
 const barrier =
   scopeCode !== 0 ? 'scope'
   : verifierCode !== 0 ? 'verifier'
+  : status !== 'completed' || notRun > 0 ? 'status'
   : !existing ? 'existing'
   : !sizeOk ? 'size'
   : 'none';
@@ -66,6 +83,8 @@ const barrier =
 console.log(JSON.stringify({
   scope: scopeCode,
   verifier: verifierCode,
+  status,
+  notRun,
   existing,
   reportBytes,
   sizeOk,
