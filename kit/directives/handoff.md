@@ -1,6 +1,6 @@
 # Handoff directive
 
-How work passes between the planner and the builder. Both directions are files, never conversation, so the planner's context stays clean. The builder reads only its handoff and the files the handoff names.
+How work passes between the planner and the builder. Both directions are files, never conversation, so the planner's context stays clean. The builder reads the repository, never the planner's conversation, and writes only in Areas.
 
 ## Location and lifecycle
 
@@ -14,11 +14,11 @@ Sections, in this order. Keep it under 3 KB.
 
 - `# <ID> <title>`
 - **Goal:** what to build, in one or two lines.
-- **Areas:** the files or folders the builder may touch. Anything else is out of bounds.
+- **Areas:** the only files or folders the builder may change. It may read the rest of the repository, never secrets.
 - **Scenarios:** one or more, each in this form:
   - **Given** the starting state, **When** the action, **Then** the observable result.
   - Each scenario must be checkable by running something or reading a file; a scenario that cannot be checked is rewritten.
-- **Notes:** constraints, risks and anything the builder must not decide alone.
+- **Notes:** constraints, risks, existing files to match or preserve, and anything the builder must not decide alone.
 
 For a single-repository project, keep Areas paths relative to the main project root; this is the repository root and the existing layout needs no repository labels. For a confirmed multi-repository workspace, keep the handoff and report in the main root's `docs/handoffs/`. In Areas, label every authorized path with its repository name and repository root relative to the main root (`.` for the root repository); write every path relative to the main root and exclude all unauthorized paths. In scenarios, write repository-specific commands with an explicit working directory (for example, `cd child-repo && npm test`), never as if the main root were that repository. The builder stays launched from the main root and targets repositories only as specified by the handoff.
 

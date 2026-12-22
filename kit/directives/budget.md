@@ -21,7 +21,7 @@ When `Done` holds more than 15 tasks, move all but the 5 most recent to `docs/ba
 
 ## The handoff is the boundary
 
-The builder receives only its handoff and the files the handoff names. It does not receive the backlog, the project documents or the planner's conversation. A handoff must therefore be small and complete.
+The builder receives its handoff and may read the repository, but never secrets, the backlog, other handoffs or the planner's conversation. It writes only in Areas. A handoff must therefore be small and state intent, decisions, acceptance and what exists to preserve.
 
 ## Models
 
