@@ -1,15 +1,20 @@
 # <ID> Report
 
+**Status:** completed | blocked | interrupted
+
 ## Done
-<Briefly state what was built.>
+<Briefly state what was built, or the blocker.>
 
 ## Files
-- `<path>` — <created, changed, or deleted>
+- `<path>` — <created, changed, or deleted; or "none">
+
+## Attempts
+- <Blocked step, count, exact commands or observations and results; or "none">
 
 ## Evidence
 - Scenario: <scenario name or concise description>
   - Command or observation: `<command>` or <what was inspected>
-  - Result: pass | fail — <concise outcome>
+  - Result: pass | fail | not run — <concise outcome; reason if not run>
 
 ## Deviations
 <Describe anything that differs from the handoff and why, or write "none".>

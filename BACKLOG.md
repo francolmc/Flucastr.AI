@@ -4,7 +4,6 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Must
 
-- [ ] B76 Alinear plantilla y medición de informes
 - [ ] B77 Validación con git, independiente del modelo: diff dentro de Areas, preservados intactos
 - [ ] B78 Guard técnico del builder: bloquear escrituras fuera de Areas
 - [ ] B72 Frontera de lectura del builder: lee el repo, escribe solo en Areas; handoff = intención y aceptación
@@ -53,13 +52,14 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Done
 
-- [x] B64 Aislar pruebas de instalación (incl. B64.1) → 6 tests pasan con destinos ficticios; solo este entorno; docs/tasks/B64.md
-- [x] B71 Contrato común → diseño validado; brechas y límites: docs/tasks/B71.md
+- [x] B76 Plantilla y medición de informes → informe <2.000 B con wc -c; 3 tests; sin sesión real
+- [x] B64 Aislar pruebas de instalación (incl. B64.1) → 6 tests pasan con destinos ficticios; solo aquí; docs/tasks/B64.md
+- [x] B71 Contrato común → diseño validado; brechas: docs/tasks/B71.md
 - [x] B63 Preservar B61 → WIP 469530b; docs/tasks/B63.md
-- [x] B62 Auditar el proceso → diagnóstico y límites en docs/tasks/B62.md; sistema sin validar
+- [x] B62 Auditar el proceso → diagnóstico en docs/tasks/B62.md; sistema sin validar
 - [x] B60 Transferir verificaciones de diseños aprobados al builder → 26 pruebas deterministas; sin sesión real ni fidelidad visual demostrada; docs/project.md
 - [x] B52 Guías de diseño de producto y visual bajo demanda → fuentes fijadas y 40 pruebas deterministas; sin sesión real ni mejora demostrada, CLI y escritorio nativo no verificados; contexto en docs/project.md
-  - [x] B52.1 Fuentes y seguridad → comparación documental con casos ficticios; revisión parcial, sin auditoría completa
+  - [x] B52.1 Fuentes y seguridad → comparación documental con casos ficticios; revisión parcial
   - [x] B52.2 Referencias y licencias → instalación y lanzamientos ficticios de Claude, Codex y Pi verificados
 - [x] B51 Uso Pi y builders identificables en JSON local → 18 pruebas ficticias y sesión RPC real controlada tras refactor; cobertura incompleta, instalación e interacción no verificadas; docs/tasks/B51.md
   - [x] B51.1 Formato JSON y diferencias → datos ficticios; sin integración Pi
