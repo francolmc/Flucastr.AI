@@ -6,7 +6,7 @@ Mapa de trabajo para mantener la visión general del diseño. Los diagramas son 
 
 ## Dónde estamos (leer primero)
 
-*Última actualización: 2026-12-22, tras cerrar B76 (commit `b7d8024`) y reinstalar.* Este proyecto desarrolla el kit **usando** el kit, así que conviene saber en cada sesión qué parte del flujo estamos tocando y si es algo que existe, que mejoramos o que es nuevo. Es un mapa de estado, no instrucciones; las prioridades vigentes están en `BACKLOG.md`.
+*Última actualización: 2026-12-22, tras cerrar B77 (commit `6f1396a`) y reinstalar.* Este proyecto desarrolla el kit **usando** el kit, así que conviene saber en cada sesión qué parte del flujo estamos tocando y si es algo que existe, que mejoramos o que es nuevo. Es un mapa de estado, no instrucciones; las prioridades vigentes están en `BACKLOG.md`.
 
 ### El kit se desarrolla con el kit
 
@@ -17,7 +17,7 @@ flowchart LR
     Agents -->|"handoffs y cambios"| Repo
 ```
 
-- Las reglas que obedecen el planner y el builder **de hoy** son las del kit **instalado**, no las que estamos escribiendo. Un cambio en `kit/` no rige para nosotros hasta reinstalar. Tras fusionar el PR #255, cerrar B76 y reinstalar (22-12-2026) coinciden agentes y directivas del repo y del kit instalado, salvo la sustitución de `{{KIT}}`; no se comprobó nada posterior.
+- Las reglas que obedecen el planner y el builder **de hoy** son las del kit **instalado**, no las que estamos escribiendo. Un cambio en `kit/` no rige para nosotros hasta reinstalar. Tras fusionar el PR #255, cerrar B76 y B77 y reinstalar (22-12-2026) coinciden agentes y directivas del repo y del kit instalado, salvo la sustitución de `{{KIT}}`; no se comprobó nada posterior.
 - Por eso el builder que implemente B72, B73 o B77 trabajará con las reglas anteriores. B66 (conservar el kit previo si falla la reinstalación) protege justo ese paso.
 
 ### Estado de cada etapa del flujo
@@ -54,7 +54,7 @@ Verde: existe y se mantiene. Amarillo: existe y lo estamos mejorando. Azul: nuev
 | 3 Handoff | mejora | B72 | Hoy: objetivo, áreas, escenarios y notas, con tope de 3 KB; sin sección de lo existente. |
 | 4 Builder ejecuta | mejora | B72, B73 | Hoy no revisa lo existente y no puede leer documentos del proyecto. |
 | 5 Informe | mejora | B73 (B76 cerrada) | Plantilla alineada con la directiva y límite de 2.000 bytes medido por builder y planner. Falta el campo «qué revisó». |
-| 6 Validación del planner | mejora | B77 | Hoy contrasta informe y escenarios, por tarea; no revisa el diff ni los vecinos. |
+| 6 Validación del planner | mejora | B77 (cerrada) | `flucastr-scope` comprueba por git que los cambios caen en Areas; el planner debe ejecutarlo antes y después del builder. No revisa vecinos ni el contenido dentro de Areas. |
 | 7 Cierre y contexto | existe | — | El destino de lo interrumpido está en la etapa 8. |
 | 8 Bloqueo e interrupción | mejora | B68 | Falta el destino de handoffs e informes interrumpidos y un límite a los seguimientos. |
 | 9 Instalación y lanzadores | mejora | B66, B65, B67, B74, B70 (B64 cerrada) | Fallos reproducidos con destinos ficticios (B62); no tocan la causa del problema del flujo. |
@@ -247,7 +247,7 @@ Orden confirmado por la persona tras la auditoría B77; los estados vigentes est
 | — | **B71 — Contrato común** | Mapas 1–4: diseño validado documentalmente. No acredita implementación. |
 | 1 | **B64 — Aislamiento de pruebas** | Etapa 9. **Cerrada y fusionada** (PR #255, 22-12-2026): los tests de instalación usan variables Pi y `TMPDIR` propias; validada en este entorno con destinos ficticios. B64.2–B64.5 en `Won't`; evidencia y límites en `docs/tasks/B64.md`. |
 | 2 | **B76 — Plantilla y medición de informes** | **Cerrada** el 22-12-2026 (commit `b7d8024`, reinstalada; handoff e informe eliminados, siguen en el historial). Etapa 5: estado, intentos y `pass`/`fail`/`not run`; medir el informe antes de validar (menos de 2.000 bytes). Preservar protecciones; si no cabe sin pérdida, detenerse y consultar. |
-| 3 | **B77 — Validación con git** | Etapa 6: archivos cambiados dentro de Areas, archivos a preservar intactos y comprobación de vecinos. Independiente del modelo y del arnés; no es un sandbox. |
+| 3 | **B77 — Validación con git** | **Cerrada** el 22-12-2026 (commit `6f1396a`, reinstalada; handoff e informe eliminados, siguen en el historial). Etapa 6: archivos cambiados dentro de Areas, archivos a preservar intactos y comprobación de vecinos. Independiente del modelo y del arnés; no es un sandbox. |
 | 4 | **B78 — Guard técnico del builder** | Etapa 4: bloquear escrituras del builder fuera de Areas con un mecanismo por arnés (hoy solo existen guards del planner). Primero estudiar qué permite cada herramienta; sin viabilidad comprobada no se promete equivalencia. No es un sandbox. |
 | 5 | **B72 — Frontera de lectura del builder** | Etapas 3–4: el builder lee el repo (sin secretos) y escribe solo en Areas; el handoff lleva intención, decisiones y aceptación. Incluye dónde viven los diseños del planner. Sin debilitar protecciones. |
 | 6 | **B73 — Revisar lo existente** | Etapas 4–5: el informe declara qué miró, reutilizó o preservó y por qué; el planner no valida sin ese campo. No forzar la reutilización. |
