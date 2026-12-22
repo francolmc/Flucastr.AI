@@ -5,7 +5,6 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 ## Must
 
 - [ ] B78 Guard técnico del builder: bloquear escrituras fuera de Areas
-- [ ] B75 Comprobar conexiones del flujo con datos ficticios por arnés; caso del header
 - [ ] B68 Cierre y evidencia de handoffs interrumpidos; tras 2 sin validar, replantear
 - [ ] B69 Comparar el mismo umbral de aceptación entre arneses y modelos
 - [ ] B66 Preservar el kit previo si falla la reinstalación
@@ -49,6 +48,7 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Done
 
+- [x] B75 Recorrido determinista del builder por arnés → `flow-walkthrough`, 6 casos con herramientas falsas; sin sesión real; límites: docs/tasks/B77.md
 - [x] B73 Sección Existing obligatoria en el informe; tope 2.500 B → 4 tests; sin sesión real; límites: docs/tasks/B77.md
 - [x] B72 Frontera de lectura del builder: lee el repo, escribe solo en Areas → docs/tasks/B77.md
 - [x] B77 Alcance con git (`flucastr-scope`) → 4 tests y pruebas propias; límites: docs/tasks/B77.md

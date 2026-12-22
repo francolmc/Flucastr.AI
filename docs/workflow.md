@@ -6,7 +6,7 @@ Mapa de trabajo para mantener la visión general del diseño. Los diagramas son 
 
 ## Dónde estamos (leer primero)
 
-*Última actualización: 2026-12-22, tras cerrar B73 (commit `51d9418`) y reinstalar.* Este proyecto desarrolla el kit **usando** el kit, así que conviene saber en cada sesión qué parte del flujo estamos tocando y si es algo que existe, que mejoramos o que es nuevo. Es un mapa de estado, no instrucciones; las prioridades vigentes están en `BACKLOG.md`.
+*Última actualización: 2026-12-22, tras validar B75 (sin commit aún; el test no requiere reinstalar).* Este proyecto desarrolla el kit **usando** el kit, así que conviene saber en cada sesión qué parte del flujo estamos tocando y si es algo que existe, que mejoramos o que es nuevo. Es un mapa de estado, no instrucciones; las prioridades vigentes están en `BACKLOG.md`.
 
 ### El kit se desarrolla con el kit
 
@@ -58,7 +58,7 @@ Verde: existe y se mantiene. Amarillo: existe y lo estamos mejorando. Azul: nuev
 | 7 Cierre y contexto | existe | — | El destino de lo interrumpido está en la etapa 8. |
 | 8 Bloqueo e interrupción | mejora | B68 | Falta el destino de handoffs e informes interrumpidos y un límite a los seguimientos. |
 | 9 Instalación y lanzadores | mejora | B66, B65, B67, B74, B70 (B64 cerrada) | Fallos reproducidos con destinos ficticios (B62); no tocan la causa del problema del flujo. |
-| 10 Comprobar el flujo | nuevo | B75, B69 | B75 con datos ficticios por arnés; B69 con sesiones reales, solo con tu aprobación. |
+| 10 Comprobar el flujo | nuevo | B75 (hecha), B69 | `flow-walkthrough` recorre el lanzador real con herramientas falsas en los tres arneses y el caso del header; falta B69, con sesiones reales y solo con tu aprobación. |
 | Guard técnico del builder | nuevo | B78 | «Escribir solo en Areas» es hoy una instrucción en los tres arneses; B77 lo detecta al validar y B78 lo evitaría. Sin diseño ni viabilidad comprobada en Claude y Codex. |
 
 Fuera del flujo: consumo (B56–B58), paralelismo (B14), evaluar el flujo de bugs (B41) y verificación integral (B10, `Won't`).
@@ -251,7 +251,7 @@ Orden confirmado por la persona tras la auditoría B77; los estados vigentes est
 | 4 | **B78 — Guard técnico del builder** | Etapa 4: bloquear escrituras del builder fuera de Areas con un mecanismo por arnés (hoy solo existen guards del planner). Primero estudiar qué permite cada herramienta; sin viabilidad comprobada no se promete equivalencia. No es un sandbox. |
 | 5 | **B72 — Frontera de lectura del builder** | **Cerrada** el 22-12-2026 (commit `7c392fe`, reinstalada; handoff e informe eliminados, siguen en el historial). Etapas 3–4: el builder lee el repo (sin secretos) y escribe solo en Areas; el handoff lleva intención, decisiones y aceptación. Incluye dónde viven los diseños del planner. Sin debilitar protecciones. |
 | 6 | **B73 — Revisar lo existente** | **Cerrada** el 22-12-2026 (commit `51d9418`, reinstalada; handoff e informe eliminados, siguen en el historial). Etapas 4–5: el informe declara qué miró, reutilizó o preservó y por qué; el planner no valida sin ese campo. No forzar la reutilización. |
-| 7 | **B75 — Recorrido determinista** | Etapa 10: conexiones con datos y herramientas ficticios, por arnés (arranque del builder, modelo, guard), con el caso del header existente preservado. Declarar qué es simulado. |
+| 7 | **B75 — Recorrido determinista** | **Validada** el 22-12-2026 (sin commit aún). Etapa 10: conexiones con datos y herramientas ficticios, por arnés (arranque del builder, modelo, guard), con el caso del header existente preservado. Declarar qué es simulado. |
 | 8 | **B68 — Interrupción y evidencia** | Etapa 8: destino de handoffs e informes interrumpidos; tras 2 handoffs sin validar de una tarea, replantear antes del tercero. No borrar evidencia automáticamente. |
 | 9 | **B69 — Comparación entre arneses y modelos** | Etapa 10: comparación mínima y controlada con el mismo proyecto ficticio, handoff y verificador, por cada builder configurado. Toda sesión real necesita plan y aprobación específicos. |
 | 10 | **B66 — Reinstalación fallida** | Etapa 9: conservar el kit anterior ante fallo; importa porque reinstalamos tras cada cambio del flujo. |
