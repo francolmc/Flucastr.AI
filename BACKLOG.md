@@ -6,7 +6,7 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 - [ ] B78 Guard técnico del builder: bloquear escrituras fuera de Areas
 - [ ] B68 Cierre y evidencia de handoffs interrumpidos; tras 2 sin validar, replantear
-- [ ] B69 Comparar el mismo umbral de aceptación entre arneses y modelos
+- [ ] B69 Comparar el mismo umbral de aceptación entre arneses y modelos — Fase 0 hecha; fases 1–2 sin aprobar (docs/tasks/B69.md)
 - [ ] B66 Preservar el kit previo si falla la reinstalación
 - [ ] B65 Corregir rutas especiales en instalador y lanzadores
 - [ ] B67 Definir e implementar el manejo de comandos preexistentes al instalar
