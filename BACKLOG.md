@@ -4,38 +4,28 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Must
 
-- [ ] B68 Cierre y evidencia de handoffs interrumpidos; tras 2 sin validar, replantear
-- [ ] B66 Preservar el kit previo si falla la reinstalación
-- [ ] B65 Corregir rutas especiales en instalador y lanzadores
-- [ ] B67 Definir e implementar el manejo de comandos preexistentes al instalar
-- [ ] B74 Gestionar el agente Pi sin sobrescribir ajenos
-- [ ] B70 Compatibilizar instalación nueva y consumo sin perder privacidad
+- [ ] B81 T2: el builder reproduce un diseño del planner y respeta lo existente (header, estilos); verificador y sesiones reales por arnés (docs/tasks/B81.md)
+- [ ] B68 Destino de handoffs e informes interrumpidos (incluye los B61.*) y tras 2 sin validar, replantear
+- [ ] B66 Preservar el kit previo si falla la reinstalación (reproducido 23-12: queda un kit parcial)
+- [ ] B70 Compatibilizar instalación nueva y consumo sin perder privacidad (`~/.flucastr` queda 755; pendiente confirmar si el consumo importa)
 
 ## Should
+- [ ] B65 Rutas especiales en instalador y lanzadores (reproducido 23-12: `&` o `|` en la ruta rompen la instalación; hacer con B66)
 - [ ] B56 Registrar consumo/costo de sesiones y builders de Claude: datos reales, estimados y ausentes
 - [ ] B57 Evaluar consumo y costo disponibles en Codex e incorporar registro equivalente si es posible
 - [ ] B58 Atribuir consumo con precisión a tareas y calcular diferencias entre referencias (antes B51.3)
 
 ## Could
 
+- [ ] B67 Comandos preexistentes al instalar (reproducido 23-12: `ln -sf` reemplaza en silencio un archivo ajeno; riesgo bajo, los nombres son del kit)
 - [ ] B41 Evaluar con un caso real si el diagnóstico y corrección de bugs necesita una adaptación mínima
-- [ ] B14 Planner: builders en paralelo; pospuesto hasta identificar una necesidad concreta
-- [ ] B59 Evaluar la utilidad de un resumen diario de consumo (antes B51.4)
 
 ## Won't
 
-- [ ] B61 Continuidad planner–builders — interrumpida sin validar; evidencia y pendientes en docs/tasks/B61.md
-  - [x] B61.1 Flujo y evidencia parcial de Don Financio → ficha
-  - [x] B61.2 Controles de contexto → 27 pruebas; real: B61.3
-  - [x] B61.6 Prueba autorizada 3.800 B → 27 pruebas; equivalencia corregida
-  - [x] B61.5 Validación por escenario y equivalencia → regla restaurada; 27 pruebas
-  - [x] B61.4 Regresiones B61.3 → reintentos y límite <2.000 B comprobados
-  - [ ] B61.9 Interpretación de evidencia → revisión fallida
-  - [ ] B61.8 Validador → bloqueada por B61.9
-  - [ ] B61.7 Validador local de handoffs e informes → bloqueada por B61.8
-  - [ ] B61.3 Continuidad real → falta planner nuevo
-
+- [ ] B61 Continuidad planner–builders — interrumpida sin validar; superada por B72–B78; evidencia: docs/tasks/B61.md (subtareas B61.1–B61.9 allí)
 - [ ] B64.2–B64.5 Regresión por trazas y mutaciones — sobredimensionada; ver docs/tasks/B64.md
+- [ ] B14 Planner: builders en paralelo — sin necesidad concreta; se reactiva si aparece
+- [ ] B59 Resumen diario de consumo (antes B51.4) — sin necesidad concreta
 - [ ] B9 Reintentos automáticos del builder — contradice builder-blockers
 - [ ] B10 Verificación integral y observabilidad: fuera del mínimo por ahora (validación por tarea B18; memoria B19)
 - [ ] B31 Resolver el aviso de Codex — cancelada por la persona
@@ -46,6 +36,7 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Done
 
+- [x] B74 Agente Pi sin sobrescribir ajenos → ya lo hace el instalador (aviso y se deja intacto); cubierto por `install-tmpdir`; comprobado a mano 23-12
 - [x] B78 Guard técnico del builder: bloquear escrituras fuera de Areas → `builder-write-guard` para Claude y Pi, registrado solo en su builder, probado sin modelo (29 pruebas, mutaciones) y en sesión real con petición directa; Codex fuera por la confianza de hooks; no cubre el shell; límites: docs/tasks/B78.md
 - [x] B69 Comparación entre arneses y modelos → 10 sesiones reales con T1 v2 (Claude+haiku 2/3, Codex+luna 3/4, Pi+luna 3/3 aceptadas); límites y conclusión: docs/tasks/B69.md
 - [x] B80 El prompt del builder da la ruta absoluta de `templates/report.md` → `flow-walkthrough` la exige en los 3 arneses; 4 mutaciones lo rompen; sin sesión real; hallazgo de B69
