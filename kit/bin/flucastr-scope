@@ -6,6 +6,8 @@
 #   flucastr-scope after <ID>    compare with that record; fail on changes outside Areas
 #   flucastr-scope clear <ID>    remove that record so the planner can take it again
 #
+# `after` also prints flucastr-quality advisories after a 0 verdict; the exit codes are unchanged.
+#
 # `before` refuses to overwrite an existing record (exit 2), so a builder that runs it
 # after editing cannot hide its changes. `clear` is not a barrier against a deliberate
 # clear: a person or agent who runs it on purpose can still hide changes (B78).
@@ -15,6 +17,8 @@
 # a file rewritten with identical content is not a change; Areas must list plain paths.
 
 fail() { echo "flucastr-scope: not verified: $*" >&2; exit 2; }
+# Resolved before `cd`, so a relative $0 still works; a symlink resolves to the folder of its target.
+self=$(readlink -f -- "$0" 2>/dev/null) || self=$0
 
 [ $# -eq 2 ] || fail "usage: flucastr-scope before|after|clear <ID>"
 mode=$1
@@ -123,4 +127,17 @@ if [ ${#violations[@]} -gt 0 ]; then
   exit 1
 fi
 echo "flucastr-scope: ${#changed[@]} change(s), all within Areas for $id"
+
+# Advisory only, after a 0 verdict: flucastr-quality output; its exit status is ignored.
+quality_advisories() {
+  local q
+  q="$(dirname -- "$self")/flucastr-quality"
+  if [ ! -f "$q" ]; then
+    echo "quality: flucastr-quality not found next to flucastr-scope; skipped"
+    return 0
+  fi
+  "$q" duplicates "$id"
+  echo "quality mutate: not run here (run: flucastr-quality mutate $id)"
+}
+quality_advisories
 exit 0

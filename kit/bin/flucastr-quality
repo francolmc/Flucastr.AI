@@ -1,0 +1,491 @@
+#!/usr/bin/env node
+// Quality checks for the builder's changes. Never blocks; exit 2 means the check could not verify.
+//
+// Usage:
+//   flucastr-quality duplicates <ID>   list blocks of added lines that repeat a block of another file
+//   flucastr-quality mutate <ID>       apply one text mutation per added line, run the project's tests, report survivors
+//
+// Both read the record that `flucastr-scope before <ID>` wrote, so only files changed since then are
+// checked. Files are text only, at most 200 KB, outside docs/handoffs/, and not *.lock,
+// package-lock.json or *.min.*.
+//
+// duplicates: a block is 5 non-trivial lines in a row (trivial lines are skipped); lines are compared
+// after trimming and collapsing spaces.
+// mutate: the test command is the first `Tests:` (or `Pruebas:`) line of AGENTS.md in the root. Mutants
+// are made in a temporary copy of the working tree outside the repository, which is removed afterwards;
+// the repository itself is never written. Test files, non-code files, comment and import lines are not
+// mutated; at most 20 mutants run, spread over the sorted candidates. FLUCASTR_QUALITY_TIMEOUT (seconds,
+// default 60) limits each run; FLUCASTR_QUALITY_BUDGET (seconds, default 300) limits all mutants. SIGINT and
+// SIGTERM remove the copy after the run in progress and exit 130 and 143.
+//
+// Exit codes: 0 when verified (duplicates and survivors are warnings, not failures), 2 not verified.
+// Limits: one repository; added lines of a versioned file are those in `git diff -U0 HEAD`, so
+// lines that were already uncommitted before `before` also count.
+
+'use strict';
+
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { spawn, spawnSync } = require('child_process');
+
+const BLOCK = 5;
+const MIN_LENGTH = 8;
+const MAX_BYTES = 200 * 1024;
+const SHOW = 5;
+const SHOW_SURVIVED = 10;
+const TEXT_MAX = 100;
+const MAX_OUTPUT = 512 * 1024 * 1024;
+const SKIP_DIR = 'docs/handoffs/';
+const SKIP_NAME = [/\.lock$/, /^package-lock\.json$/, /\.min\./];
+const SYNTAX = /SyntaxError|syntax error|unexpected token|parse error|compile error|IndentationError/i;
+const DEFAULT_TIMEOUT = 60;
+const DEFAULT_BUDGET = 300;
+const MUTANT_CAP = 20;
+const MAX_TIMER = 2147483647;
+const SIGNAL_EXIT = { SIGINT: 130, SIGTERM: 143 };
+const TEST_DIR = /(^|\/)(test|tests|__tests__|spec)\//;
+const TEST_NAME = /^test_|_test\.|\.(test|spec)\./;
+const CODE_EXT = new Set(['js', 'mjs', 'cjs', 'ts', 'tsx', 'jsx', 'py', 'rb', 'go', 'java', 'kt', 'rs', 'c', 'h', 'cpp', 'cs', 'php', 'sh', 'bash']);
+const COMMENT = /^(\/\/|#|\*|\/\*|--)/;
+const IMPORT = /^(import\b|from\s+\S+\s+import\b|using\b|#include\b)|\brequire\(/;
+
+// One family per mutation type, tried in this order; each rule matches its first occurrence in the line.
+// A rule's `to` is a string, or a function of the matched text. Matches keep their surrounding spaces.
+const FAMILIES = [
+  [{ from: /===/, to: '!==' }, { from: /!==/, to: '===' }],
+  [{ from: /(?<![=!<>])==(?!=)/, to: '!=' }, { from: /(?<!=)!=(?!=)/, to: '==' }],
+  [
+    { from: / < /, to: ' >= ' },
+    { from: / > /, to: ' <= ' },
+    { from: / <= /, to: ' > ' },
+    { from: / >= /, to: ' < ' },
+  ],
+  [
+    { from: / && /, to: ' || ' },
+    { from: / \|\| /, to: ' && ' },
+    { from: / and /, to: ' or ' },
+    { from: / or /, to: ' and ' },
+  ],
+  [
+    { from: /\btrue\b/, to: 'false' },
+    { from: /\bfalse\b/, to: 'true' },
+    { from: /\bTrue\b/, to: 'False' },
+    { from: /\bFalse\b/, to: 'True' },
+  ],
+  [{ from: / \+ /, to: ' - ' }, { from: / - /, to: ' + ' }],
+  [{ from: /\b\d+\b/, to: (n) => String(Number(n) + 1) }],
+];
+
+class NotVerified extends Error {}
+const fail = (message) => { throw new NotVerified(message); };
+
+function run(cwd, args, input) {
+  return spawnSync('git', args, { cwd, input, encoding: 'utf8', maxBuffer: MAX_OUTPUT });
+}
+
+function git(cwd, args, input) {
+  const r = run(cwd, args, input);
+  if (r.error || r.status !== 0) fail(`git ${args.join(' ')} failed`);
+  return r.stdout;
+}
+
+const byPath = (x, y) => (x.path < y.path ? -1 : x.path > y.path ? 1 : 0);
+
+// Normalized line: trimmed, inner spaces collapsed. Trivial lines are short or only symbols.
+function normalize(raw) {
+  return raw.trim().replace(/\s+/g, ' ');
+}
+function isTrivial(norm) {
+  return norm.length < MIN_LENGTH || /^[\W_]+$/.test(norm);
+}
+
+// Non-trivial lines in file order, each with its line number and whether it was added.
+function sequence(text, isAdded) {
+  const seq = [];
+  text.split('\n').forEach((raw, index) => {
+    const norm = normalize(raw);
+    if (isTrivial(norm)) return;
+    seq.push({ line: index + 1, norm, added: isAdded(index + 1) });
+  });
+  return seq;
+}
+
+// Windows of BLOCK consecutive non-trivial lines. A window is usable only if all its lines were added.
+function windows(seq) {
+  const out = [];
+  for (let i = 0; i + BLOCK <= seq.length; i++) {
+    const part = seq.slice(i, i + BLOCK);
+    out.push({ key: part.map((s) => s.norm).join('\n'), valid: part.every((s) => s.added) });
+  }
+  return out;
+}
+
+// Line numbers added to a versioned file, from `git diff -U0 HEAD`.
+function addedLines(top, file) {
+  const out = git(top, ['diff', '-U0', '--no-ext-diff', '--no-color', 'HEAD', '--', file]);
+  const added = new Set();
+  let next = null;
+  for (const line of out.split('\n')) {
+    const hunk = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(line);
+    if (hunk) { next = Number(hunk[1]); continue; }
+    if (next === null) continue;
+    if (line.startsWith('+')) { added.add(next); next += 1; }
+  }
+  return added;
+}
+
+// Repository root and the record of `flucastr-scope before <ID>`: path -> hash.
+function record(id) {
+  if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(id)) fail(`invalid handoff ID: ${id}`);
+
+  const top0 = run(process.cwd(), ['rev-parse', '--show-toplevel']);
+  if (top0.status !== 0) fail('not a git repository');
+  const top = top0.stdout.replace(/\n$/, '');
+  const gitDir = git(top, ['rev-parse', '--git-path', 'flucastr-scope']).replace(/\n$/, '');
+  const snap = path.resolve(top, gitDir, id);
+  if (!fs.existsSync(snap)) fail(`no record for ${id}; run 'flucastr-scope before ${id}' first`);
+
+  const before = new Map();
+  for (const line of fs.readFileSync(snap, 'utf8').split('\n')) {
+    const tab = line.indexOf('\t');
+    if (tab > 0) before.set(line.slice(tab + 1), line.slice(0, tab));
+  }
+  return { top, before };
+}
+
+// Corpus: text files that are candidates for both changed and other-file roles.
+function corpus(top) {
+  const listed = git(top, ['ls-files', '-z', '-co', '--exclude-standard']).split('\0').filter(Boolean);
+  const files = [];
+  for (const file of listed) {
+    if (file.startsWith(SKIP_DIR) || file.includes('\n')) continue;
+    if (SKIP_NAME.some((re) => re.test(path.posix.basename(file)))) continue;
+    const full = path.join(top, file);
+    let st;
+    try { st = fs.lstatSync(full); } catch { continue; }
+    if (!st.isFile() || st.size > MAX_BYTES) continue;
+    const buf = fs.readFileSync(full);
+    if (buf.subarray(0, 8000).includes(0)) continue;
+    files.push({ path: file, buf, text: buf.toString('utf8') });
+  }
+  return files;
+}
+
+// Changed: current hash differs from the record, or the file was not in the record.
+function changedPaths(top, files, before) {
+  const hashes = files.length
+    ? git(top, ['hash-object', '--no-filters', '--stdin-paths'], files.map((c) => c.path).join('\n') + '\n').split('\n')
+    : [];
+  const changed = new Set();
+  files.forEach((c, i) => {
+    if (before.get(c.path) !== hashes[i]) changed.add(c.path);
+  });
+  return changed;
+}
+
+// Predicate for the added lines of one file: none unless changed; every line of a file not in HEAD.
+function addedPredicate(top, file, changed) {
+  if (!changed) return () => false;
+  if (run(top, ['cat-file', '-e', `HEAD:${file}`]).status !== 0) return () => true;
+  const added = addedLines(top, file);
+  return (n) => added.has(n);
+}
+
+// Corpus of the record with the changed flag and the added-line predicate of each file.
+function scan(id) {
+  const { top, before } = record(id);
+  const files = corpus(top);
+  const changed = changedPaths(top, files, before);
+  return {
+    top,
+    files: files.map((c) => {
+      const isChanged = changed.has(c.path);
+      return { ...c, changed: isChanged, isAdded: addedPredicate(top, c.path, isChanged) };
+    }),
+  };
+}
+
+function duplicates(id) {
+  const { files: scanned } = scan(id);
+  const files = scanned.map((c) => {
+    const seq = sequence(c.text, c.isAdded);
+    return { path: c.path, changed: c.changed, seq, win: windows(seq) };
+  });
+
+  // Index every window of every corpus file by its normalized text.
+  const index = new Map();
+  for (const f of files) {
+    f.win.forEach((w, j) => {
+      if (!index.has(w.key)) index.set(w.key, []);
+      index.get(w.key).push({ f, j });
+    });
+  }
+
+  // Each maximal run of matching windows is one block; the same run found from either side counts once.
+  const seen = new Set();
+  const found = [];
+  const changedFiles = files.filter((f) => f.changed).sort(byPath);
+  for (const a of changedFiles) {
+    a.win.forEach((wa, i) => {
+      if (!wa.valid) return;
+      for (const { f: b, j } of index.get(wa.key) || []) {
+        if (b === a) continue;
+        if (j > 0 && i > 0 && a.win[i - 1].valid && b.win[j - 1].key === a.win[i - 1].key) continue;
+        let len = 0;
+        while (i + len < a.win.length && a.win[i + len].valid && j + len < b.win.length
+          && b.win[j + len].key === a.win[i + len].key) len += 1;
+        const [p1, s1, p2, s2] = a.path < b.path ? [a.path, i, b.path, j] : [b.path, j, a.path, i];
+        const id2 = `${p1}\0${s1}\0${p2}\0${s2}\0${len}`;
+        if (seen.has(id2)) continue;
+        seen.add(id2);
+        found.push({
+          ruta: a.path,
+          line: a.seq[i].line,
+          otra: b.path,
+          otraLine: b.seq[j].line,
+          n: len + BLOCK - 1,
+        });
+      }
+    });
+  }
+
+  if (found.length === 0) {
+    process.stdout.write('quality duplicates: none\n');
+    return;
+  }
+  process.stdout.write(`quality duplicates: ${found.length} block(s)\n`);
+  for (const b of found.slice(0, SHOW)) {
+    process.stdout.write(`  ${b.ruta}:${b.line} = ${b.otra}:${b.otraLine} (${b.n} lines)\n`);
+  }
+}
+
+// Test command: the first `Tests:` or `Pruebas:` line of AGENTS.md in the root, without enclosing backticks.
+function testCommand(top) {
+  const file = path.join(top, 'AGENTS.md');
+  if (!fs.existsSync(file)) return null;
+  for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
+    const m = /^(Pruebas|Tests):\s*(.+)$/.exec(line.replace(/\r$/, ''));
+    if (!m) continue;
+    let cmd = m[2].trim();
+    if (cmd.length >= 2 && cmd.startsWith('`') && cmd.endsWith('`')) cmd = cmd.slice(1, -1).trim();
+    return cmd === '' ? null : cmd;
+  }
+  return null;
+}
+
+// The first family that applies, on its first occurrence (earliest among the family's rules).
+function mutateLine(line) {
+  for (const rules of FAMILIES) {
+    let best = null;
+    for (const rule of rules) {
+      const m = rule.from.exec(line);
+      if (m && (best === null || m.index < best.m.index)) best = { m, rule };
+    }
+    if (best) {
+      const { m, rule } = best;
+      const to = typeof rule.to === 'function' ? rule.to(m[0]) : rule.to;
+      return line.slice(0, m.index) + to + line.slice(m.index + m[0].length);
+    }
+  }
+  return null;
+}
+
+// Copy of every regular file that git lists (tracked or not, not ignored), with its permissions; no .git.
+function copyTree(top, dest) {
+  const listed = git(top, ['ls-files', '-z', '-co', '--exclude-standard']).split('\0').filter(Boolean);
+  for (const file of listed) {
+    let st;
+    try { st = fs.lstatSync(path.join(top, file)); } catch { continue; }
+    if (!st.isFile()) continue;
+    const target = path.join(dest, file);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.copyFileSync(path.join(top, file), target);
+    fs.chmodSync(target, st.mode & 0o777);
+  }
+}
+
+// Byte range of one line (1-based) in a buffer, without its newline.
+function lineSpan(buf, number) {
+  let start = 0;
+  for (let i = 1; i < number; i++) start = buf.indexOf(0x0a, start) + 1;
+  let end = buf.indexOf(0x0a, start);
+  if (end === -1) end = buf.length;
+  return [start, end];
+}
+
+// Runs the test command with bash -c in `cwd`. After `seconds` it is killed with SIGKILL and counted as timed
+// out; 0 seconds times out at once, without running it. Asynchronous, so signals are seen while it runs.
+function runIn(cwd, command, seconds) {
+  return new Promise((resolve, reject) => {
+    const ms = seconds * 1000;
+    if (ms === 0) {
+      resolve({ status: null, output: '', timedOut: true });
+      return;
+    }
+    const child = spawn('bash', ['-c', command], { cwd, stdio: ['ignore', 'pipe', 'pipe'] });
+    let output = '';
+    let settled = false;
+    const add = (chunk) => { if (output.length < MAX_OUTPUT) output += chunk; };
+    const finish = (value) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve(value);
+    };
+    const timer = setTimeout(() => {
+      child.kill('SIGKILL');
+      finish({ status: null, output, timedOut: true });
+    }, Math.min(ms, MAX_TIMER));
+    child.stdout.setEncoding('utf8');
+    child.stderr.setEncoding('utf8');
+    child.stdout.on('data', add);
+    child.stderr.on('data', add);
+    child.on('error', (error) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      reject(new NotVerified(`could not run the test command: ${error.message}`));
+    });
+    child.on('close', (status) => finish({ status, output, timedOut: false }));
+  });
+}
+
+const shorten = (s) => s.trim().slice(0, TEXT_MAX);
+
+// A whole number of seconds from the environment; any other value gives the default.
+function limit(name, fallback) {
+  const value = process.env[name];
+  return value !== undefined && /^\d+$/.test(value) ? Number(value) : fallback;
+}
+
+// Test directories, test file names, and files whose extension is not a code extension. A file with no extension is code only when its text starts with `#!`.
+function skippedFile(file, text) {
+  const base = path.posix.basename(file);
+  const ext = path.posix.extname(base).slice(1).toLowerCase();
+  const code = ext === '' ? text.startsWith('#!') : CODE_EXT.has(ext);
+  return TEST_DIR.test(file) || TEST_NAME.test(base) || !code;
+}
+
+// Comment and import lines are never mutated.
+function skippedLine(raw) {
+  const text = raw.trim();
+  return COMMENT.test(text) || IMPORT.test(text);
+}
+
+// All candidates when there are at most MUTANT_CAP; otherwise MUTANT_CAP of them, evenly spread in order.
+function pickMutants(mutants) {
+  if (mutants.length <= MUTANT_CAP) return mutants;
+  return Array.from({ length: MUTANT_CAP }, (_, i) => mutants[Math.floor((i * mutants.length) / MUTANT_CAP)]);
+}
+
+async function mutate(id) {
+  const { top, files } = scan(id);
+
+  const command = testCommand(top);
+  if (command === null) {
+    process.stdout.write('quality mutate: not run (no test command in AGENTS.md; add a line "Tests: <command>")\n');
+    return 0;
+  }
+
+  const mutants = [];
+  files.filter((f) => f.changed && !skippedFile(f.path, f.text)).sort(byPath).forEach((f) => {
+    f.text.split('\n').forEach((raw, index) => {
+      const line = index + 1;
+      if (!f.isAdded(line) || skippedLine(raw)) return;
+      const after = mutateLine(raw);
+      if (after !== null) mutants.push({ file: f, line, before: raw, after });
+    });
+  });
+  if (mutants.length === 0) {
+    process.stdout.write('quality mutate: no mutable lines in the changes\n');
+    return 0;
+  }
+  const planned = pickMutants(mutants);
+  const timeout = limit('FLUCASTR_QUALITY_TIMEOUT', DEFAULT_TIMEOUT);
+  const budget = limit('FLUCASTR_QUALITY_BUDGET', DEFAULT_BUDGET);
+
+  // A signal only sets the flag; the run in progress ends, then the copy is removed and the tool exits.
+  let interrupted = null;
+  const onInt = () => { interrupted = interrupted || 'SIGINT'; };
+  const onTerm = () => { interrupted = interrupted || 'SIGTERM'; };
+  const copy = fs.mkdtempSync(path.join(os.tmpdir(), 'flucastr-quality-'));
+  process.on('SIGINT', onInt);
+  process.on('SIGTERM', onTerm);
+  try {
+    copyTree(top, copy);
+    const baseline = await runIn(copy, command, timeout);
+    if (interrupted) return SIGNAL_EXIT[interrupted];
+    if (baseline.timedOut) {
+      process.stdout.write('quality mutate: not run (baseline timed out)\n');
+      return 0;
+    }
+    if (baseline.status !== 0) {
+      process.stdout.write('quality mutate: not run (baseline fails)\n');
+      return 0;
+    }
+
+    const started = Date.now();
+    let stopped = false;
+    const results = [];
+    for (const m of planned) {
+      if (interrupted) break;
+      if (Date.now() - started >= budget * 1000) {
+        stopped = true;
+        break;
+      }
+      const { buf } = m.file;
+      const [start, end] = lineSpan(buf, m.line);
+      const target = path.join(copy, m.file.path);
+      fs.writeFileSync(target, Buffer.concat([buf.subarray(0, start), Buffer.from(m.after, 'utf8'), buf.subarray(end)]));
+      let result;
+      try {
+        result = await runIn(copy, command, timeout);
+      } finally {
+        fs.writeFileSync(target, buf);
+      }
+      let outcome = 'killed';
+      if (result.timedOut) outcome = 'timeout';
+      else if (result.status === 0) outcome = 'survived';
+      else if (SYNTAX.test(result.output)) outcome = 'invalid';
+      results.push({ m, outcome });
+    }
+    if (interrupted) return SIGNAL_EXIT[interrupted];
+
+    const count = (kind) => results.filter((r) => r.outcome === kind).length;
+    const killed = count('killed');
+    const survived = count('survived');
+    const invalid = count('invalid');
+    const timeouts = count('timeout');
+    let head = `quality mutate: ${results.length} mutant(s): ${killed} killed, ${survived} survived, ${invalid} invalid`;
+    if (timeouts > 0) head += `, ${timeouts} timeout`;
+    if (killed + survived > 0) head += ` (score ${Math.round((100 * killed) / (killed + survived))}%)`;
+    if (stopped) head += `; stopped at the time limit (${results.length} of ${planned.length} run)`;
+    process.stdout.write(`${head}\n`);
+    for (const r of results.filter((x) => x.outcome === 'survived').slice(0, SHOW_SURVIVED)) {
+      process.stdout.write(`  survived ${r.m.file.path}:${r.m.line}: ${shorten(r.m.before)} -> ${shorten(r.m.after)}\n`);
+    }
+    return 0;
+  } finally {
+    process.off('SIGINT', onInt);
+    process.off('SIGTERM', onTerm);
+    fs.rmSync(copy, { recursive: true, force: true });
+  }
+}
+
+const USAGE = 'usage: flucastr-quality duplicates <ID> | mutate <ID>';
+
+async function main(argv) {
+  if (argv.length !== 2) fail(USAGE);
+  if (argv[0] === 'duplicates') return duplicates(argv[1]);
+  if (argv[0] === 'mutate') return mutate(argv[1]);
+  return fail(USAGE);
+}
+
+main(process.argv.slice(2)).then(
+  (code) => { process.exitCode = code ?? 0; },
+  (error) => {
+    process.stderr.write(`flucastr-quality: not verified: ${error.message}\n`);
+    process.exitCode = 2;
+  },
+);

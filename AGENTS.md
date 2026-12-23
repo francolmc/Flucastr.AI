@@ -13,3 +13,5 @@ Harness que corre sobre Claude Code, Codex y Pi. Reinicio desde cero (v3); la v2
 - Al iniciar una sesión de planner, leer «Dónde estamos» en `docs/workflow.md`; al cambiar o cerrar una tarea que figure ahí, actualizarlo.
 - Validación de integraciones: priorizar pruebas deterministas sin modelo ni credenciales para la lógica y su conexión con cada herramienta, por igual. No exigir pruebas reales por defecto; hacerlas cuando haya una razón concreta y declarar los límites de lo comprobado.
 - Idioma: nombres de archivos y carpetas siempre en inglés; la lógica del kit (agentes, directivas, scripts) en inglés; el contenido que lee la persona (backlog, `docs/`) en el idioma de la persona usuaria (aquí, español).
+
+Tests: for f in kit/tests/*.test.mjs; do node "$f" || exit 1; done
