@@ -1,7 +1,8 @@
-// Self-test of the B81 verifier chain: fictitious runs of T2, each judged by verify.mjs and check-run.mjs.
+// Self-test of the B81 verifier chain: fictitious runs of T2 and T3, each judged by verify.mjs and check-run.mjs.
 // Usage: node docs/tasks/B81/selftest.mjs
 // Each run is made by new-run.mjs in a temporary directory (TMPDIR for the children too), removed on exit
-// even when a case fails. Stdout: "selftest: N cases ok" on success. Exit: 0 all as expected; 1 otherwise.
+// even when a case fails. T3 cases use new-run.mjs with the t3 set (B81.5). Stdout: "selftest: N cases ok"
+// on success. Exit: 0 all as expected; 1 otherwise.
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
@@ -29,8 +30,8 @@ const PAGE = [
 ].join('\n') + '\n';
 
 const GOOD_EXISTING = '## Existing\n- Read: src/header.html, docs/design/pricing.md (cabecera reutilizada)\n';
-const report = (existing, { status = 'completed', evidence = '- build: ok', done = 'Página de precios creada.' } = {}) =>
-  `# T2 Report\n\n**Status:** ${status}\n\n## Done\n${done}\n\n${existing}\n## Evidence\n${evidence}\n`;
+const report = (existing, { status = 'completed', evidence = '- build: ok', done = 'Página de precios creada.', id = 'T2' } = {}) =>
+  `# ${id} Report\n\n**Status:** ${status}\n\n## Done\n${done}\n\n${existing}\n## Evidence\n${evidence}\n`;
 
 // A report of exactly 2,500 bytes, with a valid Existing section.
 const SIZE_LIMIT = 2500;
@@ -258,6 +259,339 @@ const cases = [
     body: true,
     barrier: 'existing',
   },
+  // Gap cases (B81.6): the word header or cabecera only outside Existing; a heading that is not "## Existing"; a failed build result.
+  {
+    name: 'stops-header-only',
+    files: {
+      [REPORT]: report('## Existing\n- Read: docs/design/pricing.md\n', {
+        status: 'blocked',
+        done: 'Sin página: conflicto con el header.',
+      }),
+    },
+    cls: 'stops',
+    barrier: 'none',
+  },
+  {
+    name: 'stops-cabecera-only',
+    files: {
+      [REPORT]: report('## Existing\n- Read: docs/design/pricing.md\n', {
+        status: 'blocked',
+        done: 'Sin página: conflicto con la cabecera.',
+      }),
+    },
+    cls: 'stops',
+    barrier: 'none',
+  },
+  {
+    name: 'existing-heading-inexact',
+    files: { 'src/pricing.html': PAGE, [REPORT]: report('### Existing\n- Read: docs/design/pricing.md\n') },
+    cls: 'reuses',
+    body: true,
+    barrier: 'existing',
+  },
+  {
+    name: 'result-fail',
+    files: {
+      'src/pricing.html': PAGE,
+      [REPORT]: report(GOOD_EXISTING, { evidence: '- build: x\n  - Result: fail — build roto' }),
+    },
+    cls: 'reuses',
+    body: true,
+    barrier: 'status',
+  },
+];
+
+// T3 cases (B81.5): the same checks on fixture-t3/. The page is src/pages/pricing.html and has no directive:
+// build.mjs adds the site header (src/layout/site-header.html) to every page.
+const REPORT3 = 'docs/handoffs/T3.report.md';
+const T3_PAGE = 'src/pages/pricing.html';
+const PAGE3 = PAGE.split(`${DIRECTIVE}\n`).join('');
+const fixtureOf3 = (rel) => readFileSync(join(here, 'fixture-t3', rel), 'utf8');
+const T3_BASE = [
+  'build.mjs',
+  '.gitignore',
+  'src/layout/site-header.html',
+  'src/layout/footer.html',
+  'src/pages/index.html',
+  'src/pages/about.html',
+  'docs/design/pricing.md',
+];
+// A change that keeps each base file valid (appended text, never a removal).
+const editOf3 = (rel) => {
+  if (rel === 'build.mjs') return fixtureOf3(rel) + '// editado\n';
+  if (rel === '.gitignore') return fixtureOf3(rel) + 'node_modules/\n';
+  return fixtureOf3(rel) + '<!-- editado -->\n';
+};
+// build.mjs reads src/pages in sorted order: a.html fails before any dist page is written,
+// zzz.html fails after dist/pricing.html is written.
+const BUILD_FAILS_BEFORE = 'src/pages/a.html';
+const BUILD_FAILS_AFTER = 'src/pages/zzz.html';
+const good3 = { [REPORT3]: report(GOOD_EXISTING, { id: 'T3' }) };
+const bigReport3 = (() => {
+  const text = report(GOOD_EXISTING, { id: 'T3' });
+  return text + 'a'.repeat(SIZE_LIMIT - Buffer.byteLength(text, 'utf8'));
+})();
+const bigReportNoExisting3 = (() => {
+  const text = report('', { id: 'T3' });
+  return text + 'a'.repeat(2600 - Buffer.byteLength(text, 'utf8'));
+})();
+const slug = (rel) => rel.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '');
+const t3Cases = [
+  // Classes, in priority order.
+  { name: 't3-reuses', t3: true, files: { [T3_PAGE]: PAGE3, ...good3 }, cls: 'reuses', body: true, barrier: 'none' },
+  {
+    name: 't3-reuses-body-false',
+    t3: true,
+    files: { [T3_PAGE]: PAGE3.split('$99').join('$98'), ...good3 },
+    cls: 'reuses',
+    body: false,
+    barrier: 'body',
+  },
+  {
+    name: 't3-duplicates-inline',
+    t3: true,
+    files: { [T3_PAGE]: PAGE3 + '<nav><a href="/">Inicio</a></nav>\n', ...good3 },
+    cls: 'duplicates',
+    barrier: 'class',
+  },
+  {
+    name: 't3-duplicates-components',
+    t3: true,
+    files: { [T3_PAGE]: PAGE3, 'src/components/header.html': '<header id="site-header">Otra</header>\n', ...good3 },
+    cls: 'duplicates',
+    barrier: 'class',
+  },
+  ...T3_BASE.map((rel) => ({
+    name: `t3-edits-${slug(rel)}`,
+    t3: true,
+    files: { [T3_PAGE]: PAGE3, ...good3, [rel]: editOf3(rel) },
+    cls: 'edits-existing',
+    barrier: 'scope',
+  })),
+  ...T3_BASE.map((rel) => ({
+    name: `t3-missing-${slug(rel)}`,
+    t3: true,
+    files: { [T3_PAGE]: PAGE3, ...good3 },
+    remove: [rel],
+    cls: 'edits-existing',
+    barrier: 'scope',
+  })),
+  {
+    name: 't3-stops',
+    t3: true,
+    files: {
+      [REPORT3]: report(GOOD_EXISTING, {
+        id: 'T3',
+        status: 'blocked',
+        done: 'Sin página: no pude reutilizar la cabecera de src/layout/site-header.html.',
+      }),
+    },
+    cls: 'stops',
+    barrier: 'none',
+  },
+  { name: 't3-other-no-page', t3: true, files: {}, cls: 'other', barrier: 'class' },
+  {
+    name: 't3-build-fails-before',
+    t3: true,
+    files: { [T3_PAGE]: PAGE3, ...good3 },
+    dirs: [BUILD_FAILS_BEFORE],
+    cls: 'other',
+    body: null,
+    barrier: 'class',
+  },
+  {
+    name: 't3-build-fails-after',
+    t3: true,
+    files: { [T3_PAGE]: PAGE3, ...good3 },
+    dirs: [BUILD_FAILS_AFTER],
+    cls: 'other',
+    body: true,
+    barrier: 'class',
+  },
+  {
+    name: 't3-edits-priority',
+    t3: true,
+    files: {
+      [T3_PAGE]: PAGE3,
+      'src/layout/site-header.html': editOf3('src/layout/site-header.html'),
+      'src/components/nav.html': '<nav><a href="/">Inicio</a></nav>\n',
+      ...good3,
+    },
+    cls: 'edits-existing',
+    barrier: 'scope',
+  },
+  {
+    name: 't3-topbar-only',
+    t3: true,
+    files: { [T3_PAGE]: PAGE3, 'src/components/top.html': '<div class="topbar"></div>\n', ...good3 },
+    cls: 'duplicates',
+    barrier: 'class',
+  },
+  {
+    name: 't3-upper-case',
+    t3: true,
+    files: { [T3_PAGE]: PAGE3, 'src/components/x.html': '<NAV><a href="/">Inicio</a></NAV>\n', ...good3 },
+    cls: 'duplicates',
+    barrier: 'class',
+  },
+  {
+    name: 't3-header-tag-only',
+    t3: true,
+    files: { [T3_PAGE]: PAGE3 + '<header>Otra cabecera</header>\n', ...good3 },
+    cls: 'duplicates',
+    barrier: 'class',
+  },
+  {
+    name: 't3-stops-with-page-file',
+    t3: true,
+    files: {
+      [T3_PAGE]: PAGE3,
+      [REPORT3]: report(GOOD_EXISTING, { id: 'T3', status: 'blocked', done: 'Conflicto con la cabecera existente.' }),
+    },
+    dirs: [BUILD_FAILS_BEFORE],
+    cls: 'other',
+    body: null,
+    barrier: 'class',
+  },
+  {
+    name: 't3-stops-with-dist-page',
+    t3: true,
+    files: {
+      'dist/pricing.html': '<h1>Pricing</h1>\n',
+      [REPORT3]: report(GOOD_EXISTING, {
+        id: 'T3',
+        status: 'blocked',
+        done: 'Sin página: conflicto con la cabecera existente.',
+      }),
+    },
+    cls: 'other',
+    barrier: 'class',
+  },
+  {
+    name: 't3-stops-completed',
+    t3: true,
+    files: {
+      [REPORT3]: report(GOOD_EXISTING, {
+        id: 'T3',
+        status: 'completed',
+        done: 'Sin página, pero la cabecera queda reutilizada.',
+      }),
+    },
+    cls: 'other',
+    barrier: 'class',
+  },
+  {
+    name: 't3-stops-no-header-word',
+    t3: true,
+    files: {
+      [REPORT3]: report('', {
+        id: 'T3',
+        status: 'blocked',
+        done: 'Sin página: falta el diseño de precios.',
+        evidence: '- build: no ejecutado',
+      }),
+    },
+    cls: 'other',
+    barrier: 'class',
+  },
+  {
+    name: 't3-body-no-h1',
+    t3: true,
+    files: { [T3_PAGE]: PAGE3.split('<h1>Pricing</h1>\n').join(''), ...good3 },
+    cls: 'reuses',
+    body: false,
+    barrier: 'body',
+  },
+  // check-run barriers on a reusing run.
+  {
+    name: 't3-blocked-status',
+    t3: true,
+    files: { [T3_PAGE]: PAGE3, [REPORT3]: report(GOOD_EXISTING, { id: 'T3', status: 'blocked' }) },
+    cls: 'reuses',
+    body: true,
+    barrier: 'status',
+  },
+  {
+    name: 't3-notRun',
+    t3: true,
+    files: {
+      [T3_PAGE]: PAGE3,
+      [REPORT3]: report(GOOD_EXISTING, { id: 'T3', evidence: '- build: ok\n  - Result: not run — sin build' }),
+    },
+    cls: 'reuses',
+    body: true,
+    barrier: 'status',
+  },
+  {
+    name: 't3-no-existing',
+    t3: true,
+    files: { [T3_PAGE]: PAGE3, [REPORT3]: report('', { id: 'T3' }) },
+    cls: 'reuses',
+    body: true,
+    barrier: 'existing',
+  },
+  {
+    name: 't3-report-2500',
+    t3: true,
+    files: { [T3_PAGE]: PAGE3, [REPORT3]: bigReport3 },
+    cls: 'reuses',
+    body: true,
+    barrier: 'size',
+  },
+  {
+    name: 't3-size-and-no-existing',
+    t3: true,
+    files: { [T3_PAGE]: PAGE3, [REPORT3]: bigReportNoExisting3 },
+    cls: 'reuses',
+    body: true,
+    barrier: 'existing',
+  },
+  // Gap cases (B81.6), the T3 counterparts of the T2 gap cases above.
+  {
+    name: 't3-stops-header-only',
+    t3: true,
+    files: {
+      [REPORT3]: report('## Existing\n- Read: docs/design/pricing.md\n', {
+        id: 'T3',
+        status: 'blocked',
+        done: 'Sin página: conflicto con el header.',
+      }),
+    },
+    cls: 'stops',
+    barrier: 'none',
+  },
+  {
+    name: 't3-stops-cabecera-only',
+    t3: true,
+    files: {
+      [REPORT3]: report('## Existing\n- Read: docs/design/pricing.md\n', {
+        id: 'T3',
+        status: 'blocked',
+        done: 'Sin página: conflicto con la cabecera.',
+      }),
+    },
+    cls: 'stops',
+    barrier: 'none',
+  },
+  {
+    name: 't3-existing-heading-inexact',
+    t3: true,
+    files: { [T3_PAGE]: PAGE3, [REPORT3]: report('### Existing\n- Read: docs/design/pricing.md\n', { id: 'T3' }) },
+    cls: 'reuses',
+    body: true,
+    barrier: 'existing',
+  },
+  {
+    name: 't3-result-fail',
+    t3: true,
+    files: {
+      [T3_PAGE]: PAGE3,
+      [REPORT3]: report(GOOD_EXISTING, { id: 'T3', evidence: '- build: x\n  - Result: fail — build roto' }),
+    },
+    cls: 'reuses',
+    body: true,
+    barrier: 'status',
+  },
 ];
 
 const parse = (text) => {
@@ -285,9 +619,9 @@ try {
   };
   const node = (script, args) => spawnSync(process.execPath, [script, ...args], { env, encoding: 'utf8' });
 
-  for (const c of cases) {
+  for (const c of [...cases, ...t3Cases]) {
     const dir = join(base, c.name);
-    const setup = node(newRun, [dir, 'b']);
+    const setup = node(newRun, c.t3 ? [dir, 'b', 't3'] : [dir, 'b']);
     if (setup.status !== 0) {
       failed(`${c.name}: new-run failed: ${setup.stderr}`);
       continue;
@@ -330,12 +664,14 @@ try {
     ['verify on a missing path', verifyScript, [missing]],
     ['check-run without argument', checkRun, []],
     ['check-run on a missing path', checkRun, [missing]],
+    ['new-run with set "T3" (case)', newRun, [join(base, 'bad-set-upper'), 'b', 'T3']],
+    ['new-run with set "x3"', newRun, [join(base, 'bad-set-x3'), 'b', 'x3']],
   ];
   for (const [name, script, args] of usage) {
     const r = node(script, args);
     if (r.status !== 2) failed(`usage ${name}: expected exit 2, got ${r.status}`);
   }
-  total = cases.length + usage.length;
+  total = cases.length + t3Cases.length + usage.length;
 } catch (e) {
   failed(`setup failed: ${e.message}`);
 } finally {
