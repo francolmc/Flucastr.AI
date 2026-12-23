@@ -4,7 +4,6 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Must
 
-- [ ] B78 Guard técnico del builder: bloquear escrituras fuera de Areas — guard de archivos hecho, registrado y comprobado en sesión real para el builder de Claude y Pi (B78.1–B78.4, E1/E2); falta decidir Codex (docs/tasks/B78.md)
 - [ ] B68 Cierre y evidencia de handoffs interrumpidos; tras 2 sin validar, replantear
 - [ ] B66 Preservar el kit previo si falla la reinstalación
 - [ ] B65 Corregir rutas especiales en instalador y lanzadores
@@ -47,6 +46,7 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Done
 
+- [x] B78 Guard técnico del builder: bloquear escrituras fuera de Areas → `builder-write-guard` para Claude y Pi, registrado solo en su builder, probado sin modelo (29 pruebas, mutaciones) y en sesión real con petición directa; Codex fuera por la confianza de hooks; no cubre el shell; límites: docs/tasks/B78.md
 - [x] B69 Comparación entre arneses y modelos → 10 sesiones reales con T1 v2 (Claude+haiku 2/3, Codex+luna 3/4, Pi+luna 3/3 aceptadas); límites y conclusión: docs/tasks/B69.md
 - [x] B80 El prompt del builder da la ruta absoluta de `templates/report.md` → `flow-walkthrough` la exige en los 3 arneses; 4 mutaciones lo rompen; sin sesión real; hallazgo de B69
 - [x] B79 `flucastr-scope before` no sobrescribe una instantánea; `clear <ID>` la retoma → casos nuevos en `scope-check`, 4 mutaciones lo rompen; un `clear` deliberado sigue sin frenarse (B78); hallazgo de B69 (Pi)
