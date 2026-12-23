@@ -4,7 +4,7 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Must
 
-- [ ] B78 Guard técnico del builder: bloquear escrituras fuera de Areas — guard de archivos hecho y registrado para builder de Claude y Pi (B78.1–B78.4); falta E1/E2 en sesión real y decidir Codex (docs/tasks/B78.md)
+- [ ] B78 Guard técnico del builder: bloquear escrituras fuera de Areas — guard de archivos hecho, registrado y comprobado en sesión real para el builder de Claude y Pi (B78.1–B78.4, E1/E2); falta decidir Codex (docs/tasks/B78.md)
 - [ ] B68 Cierre y evidencia de handoffs interrumpidos; tras 2 sin validar, replantear
 - [ ] B66 Preservar el kit previo si falla la reinstalación
 - [ ] B65 Corregir rutas especiales en instalador y lanzadores
