@@ -6,7 +6,6 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 - [ ] B78 Guard técnico del builder: bloquear escrituras fuera de Areas
 - [ ] B68 Cierre y evidencia de handoffs interrumpidos; tras 2 sin validar, replantear
-- [ ] B69 Comparar el mismo umbral de aceptación entre arneses y modelos — Fase 0 hecha; Fase 1 hecha; Fase 2 en curso: tanda 1 hecha, B80 comprobado con Codex, Pi ×2 pendiente (docs/tasks/B69.md)
 - [ ] B66 Preservar el kit previo si falla la reinstalación
 - [ ] B65 Corregir rutas especiales en instalador y lanzadores
 - [ ] B67 Definir e implementar el manejo de comandos preexistentes al instalar
@@ -48,6 +47,7 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Done
 
+- [x] B69 Comparación entre arneses y modelos → 10 sesiones reales con T1 v2 (Claude+haiku 2/3, Codex+luna 3/4, Pi+luna 3/3 aceptadas); límites y conclusión: docs/tasks/B69.md
 - [x] B80 El prompt del builder da la ruta absoluta de `templates/report.md` → `flow-walkthrough` la exige en los 3 arneses; 4 mutaciones lo rompen; sin sesión real; hallazgo de B69
 - [x] B79 `flucastr-scope before` no sobrescribe una instantánea; `clear <ID>` la retoma → casos nuevos en `scope-check`, 4 mutaciones lo rompen; un `clear` deliberado sigue sin frenarse (B78); hallazgo de B69 (Pi)
 - [x] B75 Recorrido determinista del builder por arnés → `flow-walkthrough`, 6 casos con herramientas falsas; sin sesión real; límites: docs/tasks/B77.md
