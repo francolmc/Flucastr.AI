@@ -55,6 +55,7 @@ try {
   const plannerResult = launchInstalled(['--extra', 'value']);
   assert.equal(plannerResult.status, 0, plannerResult.stderr);
   const claudeArgs = readArgs();
+  assert.equal(claudeArgs.filter((arg) => arg === '--settings').length, 1, 'Claude planner must receive exactly one settings argument (no builder guard)');
   const settingsIndex = claudeArgs.indexOf('--settings');
   assert.notEqual(settingsIndex, -1, 'Claude planner should receive session settings');
   const settings = JSON.parse(claudeArgs[settingsIndex + 1]);
@@ -73,7 +74,14 @@ try {
   const builderResult = launchInstalled(['builder', 'B16.2', '--extra', 'builder-value']);
   assert.equal(builderResult.status, 0, builderResult.stderr);
   const builderArgs = readArgs();
-  assert.equal(builderArgs.includes('--settings'), false, 'Claude builder must not receive guard settings');
+  assert.equal(builderArgs.filter((arg) => arg === '--settings').length, 1, 'Claude builder must receive exactly one settings argument (no planner guard)');
+  const builderSettingsIndex = builderArgs.indexOf('--settings');
+  assert.notEqual(builderSettingsIndex, -1, 'Claude builder should receive write-guard settings');
+  const builderSettings = JSON.parse(builderArgs[builderSettingsIndex + 1]);
+  const builderHook = builderSettings.hooks.PreToolUse[0];
+  assert.equal(builderHook.matcher, 'Edit|MultiEdit|Write|NotebookEdit');
+  assert.match(builderHook.hooks[0].command, /builder-write-guard\.mjs/);
+  assert.equal(builderHook.hooks[0].command.includes('claude-planner-guard.mjs'), false, 'Claude builder must not run the planner guard');
   assert.ok(builderArgs.includes('--extra') && builderArgs.includes('builder-value'));
   for (const tool of ['pi', 'codex']) {
     const result = launchInstalled(['--extra', 'value'], tool);

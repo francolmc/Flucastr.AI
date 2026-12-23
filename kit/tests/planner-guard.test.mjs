@@ -49,7 +49,11 @@ try {
   assert.ok(args.includes('--extra\nvalue'));
   result = run(launcher, ['pi', 'builder', 'B16.1', '--extra', 'value'], { env });
   assert.equal(result.status, 0, result.stderr);
-  assert.ok(!readFileSync(capture, 'utf8').includes('--extension'));
+  // Builder: the write guard extension is loaded, the planner guard is not.
+  const builderArgs = readFileSync(capture, 'utf8').split('\n');
+  const builderExtensions = builderArgs.flatMap((arg, index) => (arg === '--extension' ? [builderArgs[index + 1]] : []));
+  assert.ok(builderExtensions.includes(join(kit, 'extensions/builder-write-guard.ts')), 'pi builder should load the write guard');
+  assert.equal(builderExtensions.some((path) => path.endsWith('planner-guard.ts')), false, 'pi builder must not load the planner guard');
   for (const tool of ['claude', 'codex']) {
     result = run(launcher, [tool, '--extra', 'value'], { env });
     assert.equal(result.status, 0, result.stderr);

@@ -98,6 +98,13 @@ case "$tool" in
       settings="$(node -e 'process.stdout.write(JSON.stringify({hooks:{PreToolUse:[{matcher:"*",hooks:[{type:"command",command:process.argv[1]}]}]}}))' "$hook_command")"
       args+=(--settings "$settings")
     fi
+    if [ "$role" = builder ]; then
+      command -v node > /dev/null || { echo "flucastr: Node.js is required for the Claude builder write guard" >&2; exit 1; }
+      hook_command="node $(printf '%q' "$kit/hooks/builder-write-guard.mjs")"
+      settings="$(node -e 'process.stdout.write(JSON.stringify({hooks:{PreToolUse:[{matcher:"Edit|MultiEdit|Write|NotebookEdit",hooks:[{type:"command",command:process.argv[1]}]}]}}))' "$hook_command")"
+      args+=(--settings "$settings")
+      export FLUCASTR_BUILDER_ID="$id"
+    fi
     [ -n "$model" ] && args+=(--model "$model")
     [ -n "$effort" ] && args+=(--effort "$effort")
     args+=(--append-system-prompt "$prompt" --add-dir "$kit")
@@ -115,9 +122,15 @@ case "$tool" in
         args+=(--extension "$kit/extensions/dev-events-pi.ts")
       fi
     fi
+    if [ "$role" = builder ]; then
+      args+=(--extension "$kit/extensions/builder-write-guard.ts")
+      export FLUCASTR_BUILDER_ID="$id"
+    fi
     args+=(--append-system-prompt "$prompt")
     ;;
   codex)
+    # Codex has no builder write guard: its hooks need persisted trust, so a builder hook
+    # passed here would be skipped silently. The builder runs without one (B78).
     if [ "$role" = planner ]; then
       command -v node > /dev/null || { echo "flucastr: Node.js is required for the Codex planner guard" >&2; exit 1; }
       hook_command="node $(printf '%q' "$kit/hooks/claude-planner-guard.mjs")"

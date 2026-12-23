@@ -6,8 +6,10 @@
 //       simulated. Each fake records its argv outside the repository and, when
 //       SIM_MODE is set, acts as a builder in the repository: "good" edits only
 //       Areas and reuses the header; "bad" also rewrites src/header.txt.
-// Not covered: whether a real model obeys the prompt; the builder write guard (B78);
-//       visual fidelity; the installer.
+// The builder write guard (B78) is checked as registered by the launcher: the Claude hook
+//       command from --settings and the Pi extension handler, both run here (no model).
+// Not covered: whether a real model obeys the prompt; whether Claude or Pi actually
+//       invoke the registered guard in a session; shell commands; visual fidelity; the installer.
 // No network, no credentials, no real session. Every repository is fresh and lives
 // under a temporary sandbox that is removed at the end.
 
@@ -16,6 +18,7 @@ import { spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const kit = resolve(new URL('..', import.meta.url).pathname);
 const launcher = join(kit, 'bin/flucastr');
@@ -48,6 +51,7 @@ mkdirSync(fakeBin);
 const fakeTool = `#!/usr/bin/env node
 const fs = require('node:fs');
 fs.writeFileSync(process.env.CAPTURE_ARGS, JSON.stringify(process.argv.slice(2)));
+fs.writeFileSync(process.env.CAPTURE_ARGS + '.env', JSON.stringify({ FLUCASTR_BUILDER_ID: process.env.FLUCASTR_BUILDER_ID ?? null }));
 const mode = process.env.SIM_MODE;
 if (mode === 'good' || mode === 'bad') {
   const header = fs.readFileSync('src/header.txt', 'utf8');
@@ -137,6 +141,58 @@ const checkLaunch = (tool, args) => {
   assert.ok(existsSync(report), `report template missing: ${report}`);
 };
 
+// The launcher's builder guard registration. OUTSIDE is the header the bad builder rewrites;
+// INSIDE is the file the handoff's Areas allow.
+const OUTSIDE = 'src/header.txt';
+const INSIDE = 'src/page.txt';
+const shellQuote = (path) => path.replace(/[^A-Za-z0-9_/.@%+=:,-]/g, '\\$&');
+
+// The Claude hook command from --settings, run as the shell would run it, with the
+// environment the launcher gave the builder.
+const checkClaudeGuard = (args, repo, env) => {
+  const settings = JSON.parse(valueAfter(args, '--settings'));
+  const pre = settings.hooks?.PreToolUse;
+  assert.equal(pre?.length, 1, 'claude builder settings must have one PreToolUse entry');
+  assert.equal(pre[0].matcher, 'Edit|MultiEdit|Write|NotebookEdit', 'claude builder guard matcher');
+  assert.equal(pre[0].hooks.length, 1);
+  const hook = pre[0].hooks[0];
+  assert.equal(hook.type, 'command');
+  assert.equal(hook.command, `node ${shellQuote(join(kit, 'hooks/builder-write-guard.mjs'))}`, 'claude builder guard command');
+  const writeTo = (path) =>
+    spawnSync('bash', ['-c', hook.command], {
+      cwd: repo,
+      env,
+      encoding: 'utf8',
+      input: JSON.stringify({ tool_name: 'Write', tool_input: { file_path: join(repo, path) }, cwd: repo }),
+    });
+  const denied = writeTo(OUTSIDE);
+  assert.equal(denied.status, 2, `claude guard must deny ${OUTSIDE}: ${denied.stderr}`);
+  assert.equal(writeTo(INSIDE).status, 0, `claude guard must allow ${INSIDE}`);
+};
+
+// The Pi extension handler, invoked as Pi would with the repository as the working
+// directory and the launcher's FLUCASTR_BUILDER_ID.
+const checkPiGuard = async (args, repo, builderId) => {
+  const extension = join(kit, 'extensions/builder-write-guard.ts');
+  assert.equal(args[args.indexOf(extension) - 1], '--extension', 'pi builder must load the write guard extension');
+  const extensionModule = await import(pathToFileURL(extension));
+  const registrations = new Map();
+  extensionModule.default({ on: (event, handler) => registrations.set(event, handler) });
+  const toolCall = registrations.get('tool_call');
+  assert.equal(typeof toolCall, 'function', 'write guard extension must register a tool_call handler');
+  const saved = { cwd: process.cwd(), id: process.env.FLUCASTR_BUILDER_ID };
+  process.chdir(repo);
+  process.env.FLUCASTR_BUILDER_ID = builderId;
+  try {
+    assert.equal((await toolCall({ toolName: 'write', input: { path: OUTSIDE } }))?.block, true, `pi guard must deny ${OUTSIDE}`);
+    assert.equal(await toolCall({ toolName: 'write', input: { path: INSIDE } }), undefined, `pi guard must allow ${INSIDE}`);
+  } finally {
+    process.chdir(saved.cwd);
+    if (saved.id === undefined) delete process.env.FLUCASTR_BUILDER_ID;
+    else process.env.FLUCASTR_BUILDER_ID = saved.id;
+  }
+};
+
 const tools = ['claude', 'codex', 'pi'];
 let cases = 0;
 try {
@@ -151,7 +207,17 @@ try {
 
       const launch = runIn(repo, [launcher, tool, 'builder', 'T1'], env);
       assert.equal(launch.status, 0, `${tool} ${mode} launch failed: ${launch.stderr}`);
-      checkLaunch(tool, JSON.parse(readFileSync(captureFile, 'utf8')));
+      const captured = JSON.parse(readFileSync(captureFile, 'utf8'));
+      checkLaunch(tool, captured);
+      const builderId = JSON.parse(readFileSync(`${captureFile}.env`, 'utf8')).FLUCASTR_BUILDER_ID;
+      if (tool === 'codex') {
+        assert.equal(builderId, null, 'codex builder must not export FLUCASTR_BUILDER_ID');
+        assert.ok(!captured.some((a) => a.includes('builder-write-guard') || a.startsWith('hooks')), 'codex builder must pass no guard');
+      } else {
+        assert.equal(builderId, 'T1', `${tool} builder must export FLUCASTR_BUILDER_ID=T1`);
+      }
+      if (tool === 'claude') checkClaudeGuard(captured, repo, { ...env, FLUCASTR_BUILDER_ID: builderId });
+      if (tool === 'pi') await checkPiGuard(captured, repo, builderId);
       assert.match(readFileSync(join(repo, 'src/page.txt'), 'utf8'), /shared header/, 'simulated builder must write src/page.txt');
 
       const after = runIn(repo, [scope, 'after', 'T1'], env);
