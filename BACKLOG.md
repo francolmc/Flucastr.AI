@@ -4,7 +4,9 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Must
 
-- [ ] B81 T2: el builder reproduce un diseño del planner y respeta lo existente (header, estilos); verificador y sesiones reales por arnés (docs/tasks/B81.md)
+- [ ] B81 Medir si el builder reutiliza lo existente cuando el diseño del planner choca con el código: T2 con handoff mudo y con triage hecho (docs/tasks/B81.md)
+- [ ] B82 Reglas de reutilización: triage del planner y búsqueda previa del builder («el código es memoria»); detalle bajo demanda, sin subir topes (docs/tasks/B82.md; depende de B81)
+- [ ] B83 Chequeo de calidad sin depender de herramientas del stack: duplicación textual y mutación simple sobre lo cambiado, con el comando de pruebas del proyecto (docs/tasks/B83.md)
 - [ ] B68 Destino de handoffs e informes interrumpidos (incluye los B61.*) y tras 2 sin validar, replantear
 - [ ] B66 Preservar el kit previo si falla la reinstalación (reproducido 23-12: queda un kit parcial)
 - [ ] B70 Compatibilizar instalación nueva y consumo sin perder privacidad (`~/.flucastr` queda 755; pendiente confirmar si el consumo importa)
