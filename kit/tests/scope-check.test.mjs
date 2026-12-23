@@ -133,11 +133,54 @@ try {
     assert.equal(r.code, 0, r.out);
   }
 
-  // Usage errors never pass.
+  // A second `before` never overwrites the record: the edit made after the first one stays visible.
+  {
+    const repo = makeRepo();
+    assert.equal(scope(repo, 'before').code, 0);
+    write(repo, 'src/header.txt', 'header rewritten before a second before\n');
+    let r = scope(repo, 'before');
+    assert.equal(r.code, 2, r.out);
+    assert.ok(r.out.includes('not verified'), r.out);
+    r = scope(repo, 'after');
+    assert.equal(r.code, 1, r.out);
+    assert.ok(r.out.includes('out of scope: src/header.txt'), r.out);
+  }
+
+  // `clear` removes the record (exit 0 with or without one); after it `before` takes a new record.
+  {
+    const repo = makeRepo();
+    assert.equal(scope(repo, 'clear').code, 0);
+    assert.equal(scope(repo, 'before').code, 0);
+    assert.equal(scope(repo, 'clear').code, 0);
+    let r = scope(repo, 'after');
+    assert.equal(r.code, 2, r.out);
+    assert.ok(r.out.includes('not verified'), r.out);
+    assert.equal(scope(repo, 'before').code, 0);
+    write(repo, 'src/a.txt', 'a changed\n');
+    r = scope(repo, 'after');
+    assert.equal(r.code, 0, r.out);
+  }
+
+  // `clear` outside a repository or with an invalid ID exits 2 and never passes.
+  {
+    const dir = mkdtempSync(join(sandbox, 'plain-clear-'));
+    const r = scope(dir, 'clear');
+    assert.equal(r.code, 2, r.out);
+    assert.ok(r.out.includes('not verified'), r.out);
+  }
+  {
+    const repo = makeRepo();
+    const r = scope(repo, 'clear', '../T1');
+    assert.equal(r.code, 2, r.out);
+    assert.ok(r.out.includes('not verified'), r.out);
+  }
+
+  // Usage errors never pass, and the usage message names all three modes.
   {
     const repo = makeRepo();
     const r = scope(repo, 'sideways');
     assert.equal(r.code, 2, r.out);
+    assert.ok(r.out.includes('before|after|clear'), r.out);
   }
 
   console.log('flucastr-scope checks passed: in-scope pass, out-of-scope fail, unverified exits 2');
