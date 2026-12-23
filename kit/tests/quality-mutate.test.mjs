@@ -1,0 +1,776 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { spawn, spawnSync } from 'node:child_process';
+import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, relative, resolve } from 'node:path';
+
+const kit = resolve(new URL('..', import.meta.url).pathname);
+const script = join(kit, 'bin/flucastr-quality');
+const scopeScript = join(kit, 'bin/flucastr-scope');
+chmodSync(script, 0o755);
+
+const sandbox = mkdtempSync(join(tmpdir(), 'flucastr-quality-test-'));
+const home = join(sandbox, 'home');
+const tmp = join(sandbox, 'tmp');
+mkdirSync(home);
+mkdirSync(tmp);
+// TMPDIR points into the sandbox so the copies the mutate subcommand makes can be counted.
+const env = { ...process.env, HOME: home, TMPDIR: tmp, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' };
+
+const git = (cwd, ...args) => {
+  const r = spawnSync('git', args, { cwd, env, encoding: 'utf8' });
+  assert.equal(r.status, 0, `git ${args.join(' ')} failed: ${r.stderr}`);
+  return r.stdout;
+};
+const write = (repo, path, content) => {
+  const full = join(repo, path);
+  mkdirSync(dirname(full), { recursive: true });
+  writeFileSync(full, content);
+};
+const commit = (repo) => {
+  git(repo, 'add', '-A');
+  git(repo, 'commit', '-q', '-m', 'fixture');
+};
+const scope = (repo, mode, id = 'T1') => {
+  const r = spawnSync('bash', [scopeScript, mode, id], { cwd: repo, env, encoding: 'utf8' });
+  assert.equal(r.status, 0, `flucastr-scope ${mode} failed: ${r.stdout}${r.stderr}`);
+};
+const qualityWith = (extra, cwd, ...args) => {
+  const r = spawnSync(process.execPath, [script, ...args], { cwd, env: { ...env, ...extra }, encoding: 'utf8' });
+  return { code: r.status, out: r.stdout, err: r.stderr };
+};
+const quality = (cwd, ...args) => qualityWith({}, cwd, ...args);
+// Starts the tool without waiting, so that a test can send it a signal while it runs.
+const startQuality = (cwd, extra, ...args) => {
+  const child = spawn(process.execPath, [script, ...args], { cwd, env: { ...env, ...extra } });
+  let out = '';
+  let err = '';
+  child.stdout.on('data', (chunk) => { out += chunk; });
+  child.stderr.on('data', (chunk) => { err += chunk; });
+  const done = new Promise((resolveDone) => child.on('close', (code) => resolveDone({ code, out, err })));
+  return { child, done };
+};
+const waitForFile = async (file) => {
+  for (let i = 0; i < 500 && !existsSync(file); i++) await new Promise((r) => setTimeout(r, 10));
+  assert.ok(existsSync(file), `${file} never appeared`);
+};
+const leftovers = () => readdirSync(tmp).filter((name) => name.startsWith('flucastr-quality-'));
+
+// Every file of the repository with its hash, without .git.
+const snapshot = (dir, base = dir) => {
+  const out = {};
+  for (const name of readdirSync(dir)) {
+    if (name === '.git') continue;
+    const full = join(dir, name);
+    if (lstatSync(full).isDirectory()) Object.assign(out, snapshot(full, base));
+    else out[relative(base, full)] = createHash('sha256').update(readFileSync(full)).digest('hex');
+  }
+  return out;
+};
+
+// A repository with AGENTS.md (null leaves it out) and one committed file that is never changed.
+const makeRepo = (agents = 'Tests: true\n') => {
+  const repo = mkdtempSync(join(sandbox, 'repo-'));
+  git(repo, 'init', '-q');
+  git(repo, 'config', 'user.email', 'fixture@example.invalid');
+  git(repo, 'config', 'user.name', 'fixture');
+  if (agents !== null) write(repo, 'AGENTS.md', agents);
+  write(repo, 'src/base.js', 'const base = 1;\n');
+  commit(repo);
+  return repo;
+};
+
+// Runs mutate for T1 and checks the common contract: exit 0 and no copy left in the temporary directory.
+const runMutate = (repo, extra = {}) => {
+  const r = qualityWith(extra, repo, 'mutate', 'T1');
+  assert.equal(r.code, 0, r.err);
+  assert.deepEqual(leftovers(), [], 'a flucastr-quality-* directory was left behind');
+  return r.out;
+};
+
+const NO_COMMAND = 'quality mutate: not run (no test command in AGENTS.md; add a line "Tests: <command>")\n';
+
+// The one survivor line of a repository whose only change is `line`, with the test command `true`.
+const survivorOf = (line) => {
+  const repo = makeRepo();
+  scope(repo, 'before');
+  write(repo, 'src/fam.js', `${line}\n`);
+  const out = runMutate(repo);
+  const survived = out.split('\n').filter((l) => l.startsWith('  survived '));
+  assert.equal(survived.length, 1, out);
+  return survived[0];
+};
+
+try {
+  // Usage, ID and record errors exit 2 and never pass.
+  {
+    const repo = makeRepo();
+    let r = quality(repo);
+    assert.equal(r.code, 2, r.out);
+    assert.ok(r.err.includes('not verified'), r.err);
+    r = quality(repo, 'sideways', 'T1');
+    assert.equal(r.code, 2, r.out);
+    assert.ok(r.err.includes('usage'), r.err);
+    r = quality(repo, 'mutate');
+    assert.equal(r.code, 2, r.out);
+    assert.ok(r.err.includes('usage'), r.err);
+    r = quality(repo, 'mutate', 'T1', 'extra');
+    assert.equal(r.code, 2, r.out);
+    assert.ok(r.err.includes('usage'), r.err);
+    r = quality(repo, 'mutate', 'T1');
+    assert.equal(r.code, 2, r.out);
+    assert.ok(r.err.includes('no record for'), r.err);
+  }
+  for (const id of ['../T1', 'a b']) {
+    const repo = makeRepo();
+    scope(repo, 'before');
+    const r = quality(repo, 'mutate', id);
+    assert.equal(r.code, 2, r.out);
+    assert.ok(r.err.includes('invalid handoff ID'), r.err);
+  }
+  {
+    const repo = makeRepo();
+    scope(repo, 'before');
+    const r = quality(repo, 'mutate', 'T9');
+    assert.equal(r.code, 2, r.out);
+    assert.ok(r.err.includes('no record for'), r.err);
+  }
+
+  // No AGENTS.md, or AGENTS.md without a test line: not run, exit 0.
+  {
+    const repo = makeRepo(null);
+    scope(repo, 'before');
+    write(repo, 'src/fam.js', 'const n = 5;\n');
+    assert.equal(runMutate(repo), NO_COMMAND);
+  }
+  {
+    const repo = makeRepo('# Project\n\nNo test line is written here.\n');
+    scope(repo, 'before');
+    write(repo, 'src/fam.js', 'const n = 5;\n');
+    assert.equal(runMutate(repo), NO_COMMAND);
+  }
+
+  // The Spanish word is accepted too.
+  {
+    const repo = makeRepo('Pruebas: echo ok\n');
+    scope(repo, 'before');
+    write(repo, 'src/fam.js', 'const n = 5;\n');
+    assert.equal(runMutate(repo), 'quality mutate: 1 mutant(s): 0 killed, 1 survived, 0 invalid (score 0%)\n  survived src/fam.js:1: const n = 5; -> const n = 6;\n');
+  }
+
+  // Enclosing backticks are removed: `echo ok` runs as `echo ok`, not as its output.
+  {
+    const repo = makeRepo('Tests: `echo ok`\n');
+    scope(repo, 'before');
+    write(repo, 'src/fam.js', 'const n = 5;\n');
+    assert.equal(runMutate(repo), 'quality mutate: 1 mutant(s): 0 killed, 1 survived, 0 invalid (score 0%)\n  survived src/fam.js:1: const n = 5; -> const n = 6;\n');
+  }
+
+  // A baseline that fails: not run, exit 0, no mutant.
+  {
+    const repo = makeRepo('Tests: false\n');
+    scope(repo, 'before');
+    write(repo, 'src/fam.js', 'const n = 5;\n');
+    assert.equal(runMutate(repo), 'quality mutate: not run (baseline fails)\n');
+  }
+
+  // One killed mutant and one survived mutant: the survivor has its path and line; the score is 50%.
+  {
+    const repo = makeRepo('Tests: node check.js\n');
+    write(repo, 'check.js', "const { double } = require('./src/calc.js');\nif (double(2) !== 4) process.exit(1);\n");
+    commit(repo);
+    scope(repo, 'before');
+    write(repo, 'src/calc.js', 'exports.double = (n) => n * 2;\nconst unused = 7;\n');
+    const before = snapshot(repo);
+    const out = runMutate(repo);
+    assert.equal(out, 'quality mutate: 2 mutant(s): 1 killed, 1 survived, 0 invalid (score 50%)\n  survived src/calc.js:2: const unused = 7; -> const unused = 8;\n');
+    assert.deepEqual(snapshot(repo), before, 'the repository changed');
+  }
+
+  // Each family of mutation, one line at a time: the line and its mutated form.
+  const families = [
+    ['const same = a === b;', 'const same = a !== b;'],
+    ['const diff = a !== b;', 'const diff = a === b;'],
+    ['if (a == b) ok();', 'if (a != b) ok();'],
+    ['if (a != b) ok();', 'if (a == b) ok();'],
+    ['const lt = a < b;', 'const lt = a >= b;'],
+    ['const gt = a > b;', 'const gt = a <= b;'],
+    ['const le = a <= b;', 'const le = a > b;'],
+    ['const ge = a >= b;', 'const ge = a < b;'],
+    ['const both = a && b;', 'const both = a || b;'],
+    ['const either = a || b;', 'const either = a && b;'],
+    ['const pick = a and b;', 'const pick = a or b;'],
+    ['const pick = a or b;', 'const pick = a and b;'],
+    ['const on = true;', 'const on = false;'],
+    ['const off = false;', 'const off = true;'],
+    ['const flag = True;', 'const flag = False;'],
+    ['const flag = False;', 'const flag = True;'],
+    ['const sum = a + b;', 'const sum = a - b;'],
+    ['const gap = a - b;', 'const gap = a + b;'],
+    ['const n = 41;', 'const n = 42;'],
+  ];
+  for (const [before, after] of families) {
+    assert.equal(survivorOf(before), `  survived src/fam.js:1: ${before} -> ${after}`);
+  }
+
+  // Priority: one mutation per line, the first family that applies. `==` and `&&` in one line mutate only `==`.
+  assert.equal(survivorOf('if (a == b && c) ok();'), '  survived src/fam.js:1: if (a == b && c) ok(); -> if (a != b && c) ok();');
+  // `===` is mutated as a whole, and the `==` inside it is not mutated on its own.
+  assert.equal(survivorOf('const k = a === b && c;'), '  survived src/fam.js:1: const k = a === b && c; -> const k = a !== b && c;');
+
+  // `=>` is not `>=`: an arrow function alone has nothing to mutate.
+  {
+    const repo = makeRepo();
+    scope(repo, 'before');
+    write(repo, 'src/fam.js', 'const f = (x) => x;\n');
+    assert.equal(runMutate(repo), 'quality mutate: no mutable lines in the changes\n');
+  }
+
+  // An invalid mutant: the test command prints SyntaxError when the file holds the mutation; it is counted apart.
+  {
+    const repo = makeRepo('Tests: node check.js\n');
+    write(repo, 'check.js', "const { readFileSync } = require('fs');\nif (readFileSync('src/x.js', 'utf8').includes('!==')) {\n  console.error('SyntaxError: unexpected token !==');\n  process.exit(1);\n}\n");
+    commit(repo);
+    scope(repo, 'before');
+    write(repo, 'src/x.js', 'const same = a === b;\n');
+    assert.equal(runMutate(repo), 'quality mutate: 1 mutant(s): 0 killed, 0 survived, 1 invalid\n');
+  }
+
+  // Files that did not change are not mutated.
+  {
+    const repo = makeRepo();
+    write(repo, 'src/old.js', 'const old = 9;\n');
+    commit(repo);
+    scope(repo, 'before');
+    write(repo, 'src/new.js', 'const fresh = 2;\n');
+    assert.equal(runMutate(repo), 'quality mutate: 1 mutant(s): 0 killed, 1 survived, 0 invalid (score 0%)\n  survived src/new.js:1: const fresh = 2; -> const fresh = 3;\n');
+  }
+
+  // Twelve survivors: only the first ten are listed.
+  {
+    const repo = makeRepo();
+    scope(repo, 'before');
+    write(repo, 'src/many.js', `${Array.from({ length: 12 }, (_, i) => `const v${i} = ${i + 1};`).join('\n')}\n`);
+    const out = runMutate(repo);
+    const lines = out.split('\n').filter(Boolean);
+    assert.equal(lines[0], 'quality mutate: 12 mutant(s): 0 killed, 12 survived, 0 invalid (score 0%)', out);
+    assert.equal(lines.filter((l) => l.startsWith('  survived ')).length, 10, out);
+    assert.equal(lines[1], '  survived src/many.js:1: const v0 = 1; -> const v0 = 2;', out);
+  }
+
+  // Long lines are cut to 100 characters on each side.
+  {
+    const repo = makeRepo();
+    scope(repo, 'before');
+    const longLine = `const text = '${'x'.repeat(150)}' + 1;`;
+    write(repo, 'src/long.js', `${longLine}\n`);
+    const out = runMutate(repo);
+    const before = longLine.slice(0, 100);
+    const after = longLine.replace(' + ', ' - ').slice(0, 100);
+    assert.equal(out, `quality mutate: 1 mutant(s): 0 killed, 1 survived, 0 invalid (score 0%)\n  survived src/long.js:1: ${before} -> ${after}\n`);
+  }
+
+  // Two added mutable lines: the command fails only when the file holds both mutations at once. Each mutant is
+  // restored before the next, so neither run sees both: both survive.
+  {
+    const repo = makeRepo('Tests: node check.js\n');
+    write(repo, 'check.js', "const { readFileSync } = require('fs');\nconst text = readFileSync('src/pair.js', 'utf8');\nif (text.includes('!==') && text.includes(' - ')) process.exit(1);\n");
+    commit(repo);
+    scope(repo, 'before');
+    write(repo, 'src/pair.js', 'const same = a === b;\nconst gap = c + d;\n');
+    assert.equal(runMutate(repo), 'quality mutate: 2 mutant(s): 0 killed, 2 survived, 0 invalid (score 0%)\n  survived src/pair.js:1: const same = a === b; -> const same = a !== b;\n  survived src/pair.js:2: const gap = c + d; -> const gap = c - d;\n');
+  }
+
+  // Two added mutable files: the command fails only when a.js holds `!==` and b.js holds ` - ` at once. a.js is
+  // restored before b.js is mutated, so the second mutant does not see the first one: both survive.
+  {
+    const repo = makeRepo('Tests: node check.js\n');
+    write(repo, 'check.js', "const { readFileSync } = require('fs');\nconst a = readFileSync('src/a.js', 'utf8');\nconst b = readFileSync('src/b.js', 'utf8');\nif (a.includes('!==') && b.includes(' - ')) process.exit(1);\n");
+    commit(repo);
+    scope(repo, 'before');
+    write(repo, 'src/a.js', 'const x = a === b;\n');
+    write(repo, 'src/b.js', 'const y = c + d;\n');
+    assert.equal(runMutate(repo), 'quality mutate: 2 mutant(s): 0 killed, 2 survived, 0 invalid (score 0%)\n  survived src/a.js:1: const x = a === b; -> const x = a !== b;\n  survived src/b.js:1: const y = c + d; -> const y = c - d;\n');
+  }
+
+  // Only the added line is mutated; the committed mutable line of the same file is not.
+  {
+    const repo = makeRepo();
+    write(repo, 'src/keep.js', 'const keep = 5;\n');
+    commit(repo);
+    scope(repo, 'before');
+    write(repo, 'src/keep.js', 'const keep = 5;\nconst added = 6;\n');
+    assert.equal(runMutate(repo), 'quality mutate: 1 mutant(s): 0 killed, 1 survived, 0 invalid (score 0%)\n  survived src/keep.js:2: const added = 6; -> const added = 7;\n');
+  }
+
+  // The added mutable line is the last one and has no final newline: the command sees the mutation, and the file is restored.
+  {
+    const repo = makeRepo('Tests: node check.js\n');
+    write(repo, 'check.js', "const { readFileSync } = require('fs');\nif (readFileSync('src/end.js', 'utf8').includes('const last = 5;')) process.exit(1);\n");
+    write(repo, 'src/end.js', 'const first = 1;\n');
+    commit(repo);
+    scope(repo, 'before');
+    write(repo, 'src/end.js', 'const first = 1;\nconst last = 4;');
+    const before = snapshot(repo);
+    assert.equal(runMutate(repo), 'quality mutate: 1 mutant(s): 1 killed, 0 survived, 0 invalid (score 100%)\n');
+    assert.deepEqual(snapshot(repo), before, 'the repository changed');
+  }
+
+  // The last line is added without a final newline and the command compares the whole content: it fails only when the
+  // file is exactly `const first = 1;\nconst last = 5;`, so one byte more or less at the end cannot pass. Line 1 is
+  // committed, as in the case above, so only line 2 is added.
+  {
+    const repo = makeRepo('Tests: node check.js\n');
+    write(repo, 'check.js', "const { readFileSync } = require('fs');\nif (readFileSync('src/exact.js', 'utf8') === 'const first = 1;\\nconst last = 5;') process.exit(1);\n");
+    write(repo, 'src/exact.js', 'const first = 1;\n');
+    commit(repo);
+    scope(repo, 'before');
+    write(repo, 'src/exact.js', 'const first = 1;\nconst last = 4;');
+    assert.equal(runMutate(repo), 'quality mutate: 1 mutant(s): 1 killed, 0 survived, 0 invalid (score 100%)\n');
+  }
+
+  // The test command is a script with execute permission: the baseline passes and the run is the normal one.
+  {
+    const repo = makeRepo('Tests: ./check.sh\n');
+    write(repo, 'check.sh', '#!/bin/sh\nexit 0\n');
+    chmodSync(join(repo, 'check.sh'), 0o755);
+    commit(repo);
+    scope(repo, 'before');
+    write(repo, 'src/fam.js', 'const n = 5;\n');
+    const out = runMutate(repo);
+    assert.ok(!out.includes('baseline fails'), out);
+    assert.equal(out, 'quality mutate: 1 mutant(s): 0 killed, 1 survived, 0 invalid (score 0%)\n  survived src/fam.js:1: const n = 5; -> const n = 6;\n');
+  }
+
+  // A symbolic link listed by git is neither copied nor breaks the run; the temporary directory is removed.
+  {
+    const repo = makeRepo('Tests: node check.js\n');
+    write(repo, 'check.js', '// baseline passes\n');
+    symlinkSync('base.js', join(repo, 'src/link.js'));
+    commit(repo);
+    scope(repo, 'before');
+    write(repo, 'src/fam.js', 'const n = 5;\n');
+    assert.equal(runMutate(repo), 'quality mutate: 1 mutant(s): 0 killed, 1 survived, 0 invalid (score 0%)\n  survived src/fam.js:1: const n = 5; -> const n = 6;\n');
+  }
+
+  // A broken symbolic link listed by git is neither copied nor read; the run is the normal one with the mutant alone.
+  {
+    const repo = makeRepo();
+    symlinkSync('missing.js', join(repo, 'src/broken.js'));
+    commit(repo);
+    scope(repo, 'before');
+    write(repo, 'src/fam.js', 'const n = 5;\n');
+    assert.equal(runMutate(repo), 'quality mutate: 1 mutant(s): 0 killed, 1 survived, 0 invalid (score 0%)\n  survived src/fam.js:1: const n = 5; -> const n = 6;\n');
+  }
+
+  // Whole words only: construe, untrue and trueValue hold no mutable word, so the line is not mutated.
+  {
+    const repo = makeRepo();
+    scope(repo, 'before');
+    write(repo, 'src/words.js', 'const construe = untrue(trueValue);\n');
+    assert.equal(runMutate(repo), 'quality mutate: no mutable lines in the changes\n');
+  }
+  // A `true` that is a word is mutated, while the `true` inside `untrue` is left alone.
+  assert.equal(survivorOf('const t = untrue(true);'), '  survived src/fam.js:1: const t = untrue(true); -> const t = untrue(false);');
+
+  // In the +/- family only the first occurrence is mutated.
+  assert.equal(survivorOf('const r = a - b + c;'), '  survived src/fam.js:1: const r = a - b + c; -> const r = a + b + c;');
+  assert.equal(survivorOf('const r = a + b - c;'), '  survived src/fam.js:1: const r = a + b - c; -> const r = a - b - c;');
+
+  // The test line must start at the beginning of the line: an indented `Tests:` or `Run Tests:` gives no command.
+  {
+    const repo = makeRepo(' Tests: node check.js\n');
+    scope(repo, 'before');
+    write(repo, 'src/fam.js', 'const n = 5;\n');
+    assert.equal(runMutate(repo), NO_COMMAND);
+  }
+  {
+    const repo = makeRepo('Run Tests: node check.js\n');
+    scope(repo, 'before');
+    write(repo, 'src/fam.js', 'const n = 5;\n');
+    assert.equal(runMutate(repo), NO_COMMAND);
+  }
+
+  // A CRLF AGENTS.md: the command runs without its carriage return.
+  {
+    const repo = makeRepo('Tests: node check.js\r\n');
+    write(repo, 'check.js', '// baseline passes\n');
+    commit(repo);
+    scope(repo, 'before');
+    write(repo, 'src/fam.js', 'const n = 5;\n');
+    assert.equal(runMutate(repo), 'quality mutate: 1 mutant(s): 0 killed, 1 survived, 0 invalid (score 0%)\n  survived src/fam.js:1: const n = 5; -> const n = 6;\n');
+  }
+
+  // An empty test command between backticks gives no command.
+  {
+    const repo = makeRepo('Tests: ` `\n');
+    scope(repo, 'before');
+    write(repo, 'src/fam.js', 'const n = 5;\n');
+    assert.equal(runMutate(repo), NO_COMMAND);
+  }
+
+  // Only the first `Tests:` line counts: an empty one between backticks gives no command, even when a later line has one.
+  {
+    const repo = makeRepo('Tests: ` `\nTests: node check.js\n');
+    scope(repo, 'before');
+    write(repo, 'src/fam.js', 'const n = 5;\n');
+    assert.equal(runMutate(repo), NO_COMMAND);
+  }
+
+  // Two killed and one survived mutant: the score is 67%.
+  {
+    const repo = makeRepo('Tests: node check.js\n');
+    write(repo, 'check.js', "const { readFileSync } = require('fs');\nconst text = readFileSync('src/s.js', 'utf8');\nif (text.includes('const a = 2;') || text.includes('const b = 3;')) process.exit(1);\n");
+    commit(repo);
+    scope(repo, 'before');
+    write(repo, 'src/s.js', 'const a = 1;\nconst b = 2;\nconst c = 3;\n');
+    assert.equal(runMutate(repo), 'quality mutate: 3 mutant(s): 2 killed, 1 survived, 0 invalid (score 67%)\n  survived src/s.js:3: const c = 3; -> const c = 4;\n');
+  }
+
+  // An indented survivor is shown without its leading spaces.
+  assert.equal(survivorOf('    const n = 5;'), '  survived src/fam.js:1: const n = 5; -> const n = 6;');
+
+  // More than 20 candidates in two files: 20 run, at the indices floor(i*25/20), in path and line order.
+  {
+    const repo = makeRepo('Tests: node check.js\n');
+    const log = join(sandbox, 'cap.log');
+    write(repo, 'check.js', [
+      "const fs = require('fs');",
+      "const text = fs.readFileSync('src/a.js', 'utf8') + fs.readFileSync('src/b.js', 'utf8');",
+      'for (const m of text.matchAll(/const v(\\d+) = (\\d+);/g)) {',
+      "  if (m[1] !== m[2]) fs.appendFileSync(process.env.CAP_LOG, m[1] + '\\n');",
+      '}',
+    ].join('\n') + '\n');
+    commit(repo);
+    scope(repo, 'before');
+    write(repo, 'src/a.js', `${Array.from({ length: 13 }, (_, k) => `const v${k} = ${k};`).join('\n')}\n`);
+    write(repo, 'src/b.js', `${Array.from({ length: 12 }, (_, k) => `const v${k + 13} = ${k + 13};`).join('\n')}\n`);
+    const out = runMutate(repo, { CAP_LOG: log });
+    assert.ok(out.startsWith('quality mutate: 20 mutant(s): 0 killed, 20 survived, 0 invalid (score 0%)\n'), out);
+    const ran = readFileSync(log, 'utf8').trim().split('\n').map(Number);
+    assert.deepEqual(ran, Array.from({ length: 20 }, (_, i) => Math.floor((i * 25) / 20)));
+  }
+
+  // Omitted files: test directories, test file names, and extensions that are not code. Only src/ok.py is mutated.
+  {
+    const repo = makeRepo();
+    scope(repo, 'before');
+    for (const file of ['test/a.py', 'tests/b.py', '__tests__/c.py', 'spec/d.py']) write(repo, file, 'value = 5\n');
+    write(repo, 'src/ok.py', 'value = 5\n');
+    assert.equal(runMutate(repo), 'quality mutate: 1 mutant(s): 0 killed, 1 survived, 0 invalid (score 0%)\n  survived src/ok.py:1: value = 5 -> value = 6\n');
+  }
+  {
+    const repo = makeRepo();
+    scope(repo, 'before');
+    for (const file of ['src/x.test.js', 'src/y.spec.ts', 'src/test_z.py', 'src/w_test.go']) write(repo, file, 'value = 5\n');
+    write(repo, 'src/ok.py', 'value = 5\n');
+    assert.equal(runMutate(repo), 'quality mutate: 1 mutant(s): 0 killed, 1 survived, 0 invalid (score 0%)\n  survived src/ok.py:1: value = 5 -> value = 6\n');
+  }
+  {
+    const repo = makeRepo();
+    scope(repo, 'before');
+    for (const file of ['src/doc.md', 'src/conf.json']) write(repo, file, 'value = 5\n');
+    write(repo, 'src/ok.py', 'value = 5\n');
+    assert.equal(runMutate(repo), 'quality mutate: 1 mutant(s): 0 killed, 1 survived, 0 invalid (score 0%)\n  survived src/ok.py:1: value = 5 -> value = 6\n');
+  }
+  // Only omitted files change: nothing is left to mutate.
+  {
+    const repo = makeRepo();
+    scope(repo, 'before');
+    write(repo, 'test/only.py', 'value = 5\n');
+    assert.equal(runMutate(repo), 'quality mutate: no mutable lines in the changes\n');
+  }
+
+  // A file with no extension is code when its text starts with `#!`: bin/tool is mutated from line 2; the shebang line is not.
+  {
+    const repo = makeRepo();
+    scope(repo, 'before');
+    write(repo, 'bin/tool', '#!/usr/bin/env node\nconst n = 5;\n');
+    assert.equal(runMutate(repo), 'quality mutate: 1 mutant(s): 0 killed, 1 survived, 0 invalid (score 0%)\n  survived bin/tool:2: const n = 5; -> const n = 6;\n');
+  }
+  // A file with no extension and no `#!` is not code: nothing is left to mutate.
+  {
+    const repo = makeRepo();
+    scope(repo, 'before');
+    write(repo, 'bin/tool', 'const n = 5;\n');
+    assert.equal(runMutate(repo), 'quality mutate: no mutable lines in the changes\n');
+  }
+  // `#` alone or a `#!` that is not at the very start (a comment, a blank line first) does not make an extensionless file code.
+  {
+    const repo = makeRepo();
+    scope(repo, 'before');
+    write(repo, 'bin/hash', '# note\nconst n = 5;\n');
+    write(repo, 'bin/late', '\n#!/bin/sh\nconst m = 6;\n');
+    assert.equal(runMutate(repo), 'quality mutate: no mutable lines in the changes\n');
+  }
+  // A file with an extension is judged by the list only: a `#!` text does not make docs/notes.md or data.json code.
+  {
+    const repo = makeRepo();
+    scope(repo, 'before');
+    write(repo, 'docs/notes.md', '#!/bin/sh\nvalue = 5\n');
+    write(repo, 'data.json', '#!/bin/sh\nvalue = 5\n');
+    write(repo, 'src/ok.py', 'value = 5\n');
+    assert.equal(runMutate(repo), 'quality mutate: 1 mutant(s): 0 killed, 1 survived, 0 invalid (score 0%)\n  survived src/ok.py:1: value = 5 -> value = 6\n');
+  }
+  // The test rules come first: a `#!` file inside tests/ or named test_x stays omitted.
+  {
+    const repo = makeRepo();
+    scope(repo, 'before');
+    write(repo, 'tests/tool', '#!/usr/bin/env node\nconst n = 5;\n');
+    write(repo, 'bin/test_x', '#!/usr/bin/env node\nconst n = 5;\n');
+    assert.equal(runMutate(repo), 'quality mutate: no mutable lines in the changes\n');
+  }
+  // A dotfile has no extension (`.bashrc` is all base name), so a `#!` in it makes it code.
+  {
+    const repo = makeRepo();
+    scope(repo, 'before');
+    write(repo, '.bashrc', '#!/bin/bash\nconst n = 5;\n');
+    assert.equal(runMutate(repo), 'quality mutate: 1 mutant(s): 0 killed, 1 survived, 0 invalid (score 0%)\n  survived .bashrc:2: const n = 5; -> const n = 6;\n');
+  }
+  // A shell line with `&&` in an extensionless shebang file: `&&` becomes `||`.
+  {
+    const repo = makeRepo();
+    scope(repo, 'before');
+    write(repo, 'bin/tool', '#!/bin/sh\nif [ "$a" -gt 3 ] && [ -f x ]; then\n');
+    assert.equal(runMutate(repo), 'quality mutate: 1 mutant(s): 0 killed, 1 survived, 0 invalid (score 0%)\n  survived bin/tool:2: if [ "$a" -gt 3 ] && [ -f x ]; then -> if [ "$a" -gt 3 ] || [ -f x ]; then\n');
+  }
+
+  // Comment and import lines carrying a mutable operator are not mutated; the code line after each one is.
+  for (const [file, line] of [
+    ['src/c.js', '// if (a === b) ok();'],
+    ['src/c.js', '/* if (a == b) ok(); */'],
+    ['src/c.js', ' * total = a + b;'],
+    ['src/c.js', '-- select a == b'],
+    ['src/c.py', '# total = a + 1 == b'],
+    ['src/c.js', "import { m } from './a - b';"],
+    ['src/c.py', 'from pkg import a and b'],
+    ['src/c.js', "const r = require('lib') === 1;"],
+    ['src/c.c', '#include "a - b.h"'],
+    ['src/c.cs', 'using Sys == Foo;'],
+  ]) {
+    const repo = makeRepo();
+    scope(repo, 'before');
+    write(repo, file, `${line}\nn = 5;\n`);
+    assert.equal(runMutate(repo), `quality mutate: 1 mutant(s): 0 killed, 1 survived, 0 invalid (score 0%)\n  survived ${file}:2: n = 5; -> n = 6;\n`, line);
+  }
+
+  // Every code extension is mutated: one file per extension, one mutable line each. The command logs the files it sees mutated.
+  {
+    const exts = ['js', 'mjs', 'cjs', 'ts', 'tsx', 'jsx', 'py', 'rb', 'go', 'java', 'kt', 'rs', 'c', 'h', 'cpp', 'cs', 'php', 'sh', 'bash'];
+    const repo = makeRepo('Tests: node check.js\n');
+    const log = join(sandbox, 'ext.log');
+    write(repo, 'check.js', [
+      "const fs = require('fs');",
+      'for (const f of fs.readdirSync(\'src\')) {',
+      "  if (fs.readFileSync(`src/${f}`, 'utf8').includes('const n = 6;')) fs.appendFileSync(process.env.EXT_LOG, `${f}\\n`);",
+      '}',
+    ].join('\n') + '\n');
+    commit(repo);
+    scope(repo, 'before');
+    for (const ext of exts) write(repo, `src/f.${ext}`, 'const n = 5;\n');
+    const out = runMutate(repo, { EXT_LOG: log });
+    assert.ok(out.startsWith('quality mutate: 19 mutant(s): 0 killed, 19 survived, 0 invalid (score 0%)\n'), out);
+    const seen = readFileSync(log, 'utf8').split('\n');
+    for (const ext of exts) assert.ok(seen.includes(`f.${ext}`), `f.${ext} was not mutated`);
+  }
+  // The extension is compared in lower case: src/UP.PY is mutated.
+  {
+    const repo = makeRepo();
+    scope(repo, 'before');
+    write(repo, 'src/UP.PY', 'const n = 5;\n');
+    assert.equal(runMutate(repo), 'quality mutate: 1 mutant(s): 0 killed, 1 survived, 0 invalid (score 0%)\n  survived src/UP.PY:1: const n = 5; -> const n = 6;\n');
+  }
+
+  // Only a line that starts with `import` is an import: `important` and `reimport` are mutated; a one-line `import ...; code` is not.
+  {
+    const repo = makeRepo();
+    scope(repo, 'before');
+    write(repo, 'src/p.js', 'const important = a + 1;\nconst reimport = b + 1;\n');
+    assert.equal(runMutate(repo), 'quality mutate: 2 mutant(s): 0 killed, 2 survived, 0 invalid (score 0%)\n  survived src/p.js:1: const important = a + 1; -> const important = a - 1;\n  survived src/p.js:2: const reimport = b + 1; -> const reimport = b - 1;\n');
+  }
+  // A line that starts with `import` as a prefix of another word (`important = ...`) is code, not an import.
+  {
+    const repo = makeRepo();
+    scope(repo, 'before');
+    write(repo, 'src/w.py', 'important = a + 1\n');
+    assert.equal(runMutate(repo), 'quality mutate: 1 mutant(s): 0 killed, 1 survived, 0 invalid (score 0%)\n  survived src/w.py:1: important = a + 1 -> important = a - 1\n');
+  }
+  {
+    const repo = makeRepo();
+    scope(repo, 'before');
+    write(repo, 'src/one.js', "import x from 'y'; const z = 1 + 2;\n");
+    assert.equal(runMutate(repo), 'quality mutate: no mutable lines in the changes\n');
+  }
+
+  // Budget 0: no mutant runs; the header gives the planned count (2 candidates).
+  {
+    const repo = makeRepo();
+    scope(repo, 'before');
+    write(repo, 'src/p.js', 'const n = 5;\n');
+    write(repo, 'src/q.js', 'const n = 5;\n');
+    assert.equal(runMutate(repo, { FLUCASTR_QUALITY_BUDGET: '0' }), 'quality mutate: 0 mutant(s): 0 killed, 0 survived, 0 invalid; stopped at the time limit (0 of 2 run)\n');
+  }
+  // Budget 0 with more than 20 candidates: the cap applies first, so the planned count is 20.
+  {
+    const repo = makeRepo();
+    scope(repo, 'before');
+    write(repo, 'src/many.js', `${Array.from({ length: 25 }, (_, i) => `const v${i} = ${i + 1};`).join('\n')}\n`);
+    assert.equal(runMutate(repo, { FLUCASTR_QUALITY_BUDGET: '0' }), 'quality mutate: 0 mutant(s): 0 killed, 0 survived, 0 invalid; stopped at the time limit (0 of 20 run)\n');
+  }
+  // Budget 1 s with three candidates: the baseline takes 1.5 s, which is not counted; the first mutant takes 1.5 s and ends the budget.
+  {
+    const repo = makeRepo('Tests: node check.js\n');
+    write(repo, 'check.js', 'Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1500);\n');
+    commit(repo);
+    scope(repo, 'before');
+    for (const f of ['a', 'b', 'c']) write(repo, `src/${f}.js`, 'const n = 5;\n');
+    assert.equal(runMutate(repo, { FLUCASTR_QUALITY_BUDGET: '1' }), 'quality mutate: 1 mutant(s): 0 killed, 1 survived, 0 invalid (score 0%); stopped at the time limit (1 of 3 run)\n  survived src/a.js:1: const n = 5; -> const n = 6;\n');
+  }
+  // Values that are not whole seconds give the default: a normal run, with no stop.
+  for (const name of ['FLUCASTR_QUALITY_TIMEOUT', 'FLUCASTR_QUALITY_BUDGET']) {
+    for (const value of ['abc', '-1']) {
+      const repo = makeRepo();
+      scope(repo, 'before');
+      write(repo, 'src/fam.js', 'const n = 5;\n');
+      assert.equal(runMutate(repo, { [name]: value }), 'quality mutate: 1 mutant(s): 0 killed, 1 survived, 0 invalid (score 0%)\n  survived src/fam.js:1: const n = 5; -> const n = 6;\n');
+    }
+  }
+
+  // A mutant that runs past FLUCASTR_QUALITY_TIMEOUT (1 s) is a timeout: it is counted apart and not in the score.
+  {
+    const repo = makeRepo('Tests: node check.js\n');
+    write(repo, 'check.js', [
+      "const fs = require('fs');",
+      "const text = fs.readFileSync('src/t.js', 'utf8');",
+      "if (text.includes('const a = 2;')) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5000);",
+      "if (text.includes('const b = 3;')) process.exit(1);",
+    ].join('\n') + '\n');
+    commit(repo);
+    scope(repo, 'before');
+    write(repo, 'src/t.js', 'const a = 1;\nconst b = 2;\n');
+    assert.equal(runMutate(repo, { FLUCASTR_QUALITY_TIMEOUT: '1' }), 'quality mutate: 2 mutant(s): 1 killed, 0 survived, 0 invalid, 1 timeout (score 100%)\n');
+  }
+  {
+    const repo = makeRepo('Tests: node check.js\n');
+    write(repo, 'check.js', "Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5000);\n");
+    commit(repo);
+    scope(repo, 'before');
+    write(repo, 'src/fam.js', 'const n = 5;\n');
+    assert.equal(runMutate(repo, { FLUCASTR_QUALITY_TIMEOUT: '1' }), 'quality mutate: not run (baseline timed out)\n');
+  }
+  // A huge limit (beyond the longest timer) does not time out: the mutant is killed.
+  {
+    const repo = makeRepo('Tests: node check.js\n');
+    write(repo, 'check.js', "const { readFileSync } = require('fs');\nif (readFileSync('src/fam.js', 'utf8').includes('const n = 6;')) process.exit(1);\n");
+    commit(repo);
+    scope(repo, 'before');
+    write(repo, 'src/fam.js', 'const n = 5;\n');
+    assert.equal(runMutate(repo, { FLUCASTR_QUALITY_TIMEOUT: '9999999' }), 'quality mutate: 1 mutant(s): 1 killed, 0 survived, 0 invalid (score 100%)\n');
+  }
+  // A limit of 0 seconds: the baseline is not run at all, so the marker file it would create does not exist.
+  {
+    const repo = makeRepo('Tests: touch "$MARK"\n');
+    scope(repo, 'before');
+    write(repo, 'src/fam.js', 'const n = 5;\n');
+    const marker = join(sandbox, 'ran');
+    assert.equal(runMutate(repo, { FLUCASTR_QUALITY_TIMEOUT: '0', MARK: marker }), 'quality mutate: not run (baseline timed out)\n');
+    assert.ok(!existsSync(marker), 'the baseline ran');
+  }
+
+  // SIGINT and SIGTERM while the baseline runs: the run ends, the copy is removed, the exit code is 130 or 143.
+  for (const [sig, code] of [['SIGINT', 130], ['SIGTERM', 143]]) {
+    const repo = makeRepo('Tests: node check.js\n');
+    const marker = join(sandbox, `started-${sig}`);
+    write(repo, 'check.js', [
+      "const fs = require('fs');",
+      'fs.writeFileSync(process.env.MARK, "started");',
+      'Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 2000);',
+    ].join('\n') + '\n');
+    commit(repo);
+    scope(repo, 'before');
+    write(repo, 'src/fam.js', 'const n = 5;\n');
+    const before = snapshot(repo);
+    const run = startQuality(repo, { MARK: marker }, 'mutate', 'T1');
+    await waitForFile(marker);
+    run.child.kill(sig);
+    const r = await run.done;
+    assert.equal(r.code, code, `${sig}: ${r.err}`);
+    assert.deepEqual(leftovers(), [], `${sig}: a flucastr-quality-* directory was left behind`);
+    assert.deepEqual(snapshot(repo), before, `${sig}: the repository changed`);
+  }
+
+  // Signal checks: each run appends `b` (baseline) or `m` (a mutant) to COUNT. A mutant writes MARK and then waits 2 s.
+  const countingCheck = [
+    "const fs = require('fs');",
+    "const mutant = fs.readdirSync('src').some((f) => fs.readFileSync(`src/${f}`, 'utf8').includes('const n = 6;'));",
+    "fs.appendFileSync(process.env.COUNT, mutant ? 'm' : 'b');",
+    'if (mutant) {',
+    '  fs.writeFileSync(process.env.MARK, "started");',
+    '  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 2000);',
+    '}',
+  ].join('\n') + '\n';
+
+  // SIGTERM while the baseline runs (2 s): exit 143, nothing on stdout, no copy left.
+  {
+    const repo = makeRepo('Tests: node check.js\n');
+    const marker = join(sandbox, 'started-base-stdout');
+    write(repo, 'check.js', [
+      "const fs = require('fs');",
+      'fs.writeFileSync(process.env.MARK, "started");',
+      'Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 2000);',
+    ].join('\n') + '\n');
+    commit(repo);
+    scope(repo, 'before');
+    write(repo, 'src/fam.js', 'const n = 5;\n');
+    const run = startQuality(repo, { MARK: marker }, 'mutate', 'T1');
+    await waitForFile(marker);
+    run.child.kill('SIGTERM');
+    const r = await run.done;
+    assert.equal(r.code, 143, r.err);
+    assert.equal(r.out, '', 'stdout is not empty');
+    assert.deepEqual(leftovers(), [], 'a flucastr-quality-* directory was left behind');
+  }
+
+  // SIGTERM during the only mutant, after the baseline: the run ends, exit 143 and no summary. The counter shows base and mutant only.
+  {
+    const repo = makeRepo('Tests: node check.js\n');
+    const marker = join(sandbox, 'started-last');
+    const counter = join(sandbox, 'count-last');
+    write(repo, 'check.js', countingCheck);
+    commit(repo);
+    scope(repo, 'before');
+    write(repo, 'src/fam.js', 'const n = 5;\n');
+    const run = startQuality(repo, { MARK: marker, COUNT: counter }, 'mutate', 'T1');
+    await waitForFile(marker);
+    run.child.kill('SIGTERM');
+    const r = await run.done;
+    assert.equal(r.code, 143, r.err);
+    assert.equal(r.out, '', 'stdout is not empty');
+    assert.deepEqual(leftovers(), [], 'a flucastr-quality-* directory was left behind');
+    assert.equal(readFileSync(counter, 'utf8'), 'bm');
+  }
+
+  // SIGTERM during the first of three mutants: exit 143, and the counter shows the baseline and that one mutant only.
+  {
+    const repo = makeRepo('Tests: node check.js\n');
+    const marker = join(sandbox, 'started-several');
+    const counter = join(sandbox, 'count-several');
+    write(repo, 'check.js', countingCheck);
+    commit(repo);
+    scope(repo, 'before');
+    for (const f of ['a', 'b', 'c']) write(repo, `src/${f}.js`, 'const n = 5;\n');
+    const run = startQuality(repo, { MARK: marker, COUNT: counter }, 'mutate', 'T1');
+    await waitForFile(marker);
+    run.child.kill('SIGTERM');
+    const r = await run.done;
+    assert.equal(r.code, 143, r.err);
+    assert.equal(r.out, '', 'stdout is not empty');
+    assert.deepEqual(leftovers(), [], 'a flucastr-quality-* directory was left behind');
+    assert.equal(readFileSync(counter, 'utf8'), 'bm');
+  }
+
+  console.log('flucastr-quality mutate checks passed: killed and survived mutants reported, families and priority, invalid counted apart, repository and temporary directory untouched, unverified exits 2');
+} finally {
+  rmSync(sandbox, { recursive: true, force: true });
+}

@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
+import { copyFileSync, symlinkSync } from 'node:fs';
 
 const kit = resolve(new URL('..', import.meta.url).pathname);
 const script = join(kit, 'bin/flucastr-scope');
@@ -26,6 +27,11 @@ const write = (repo, path, text) => {
 const scope = (repo, mode, id = 'T1') => {
   const r = spawnSync('bash', [script, mode, id], { cwd: repo, env, encoding: 'utf8' });
   return { code: r.status, out: `${r.stdout}${r.stderr}` };
+};
+// Same as `scope`, for any copy of the script; stdout and stderr are kept apart.
+const scopeAt = (file, repo, mode, id = 'T1') => {
+  const r = spawnSync('bash', [file, mode, id], { cwd: repo, env, encoding: 'utf8' });
+  return { code: r.status, out: `${r.stdout}${r.stderr}`, stdout: r.stdout, stderr: r.stderr };
 };
 
 // A fixture repository: tracked files, one already-dirty file, and a handoff with Areas.
@@ -181,6 +187,127 @@ try {
     const r = scope(repo, 'sideways');
     assert.equal(r.code, 2, r.out);
     assert.ok(r.out.includes('before|after|clear'), r.out);
+  }
+
+  // After a 0 verdict, `after` prints the flucastr-quality advisories under the verdict; the exit code stays 0.
+  {
+    const repo = makeRepo();
+    assert.equal(scopeAt(script, repo, 'before').code, 0);
+    write(repo, 'src/a.txt', 'a changed\n');
+    const r = scopeAt(script, repo, 'after');
+    assert.equal(r.code, 0, r.out);
+    assert.equal(r.stderr, '', r.out);
+    const lines = r.stdout.split('\n').filter(Boolean);
+    assert.equal(lines.length, 3, r.out);
+    assert.equal(lines[0], 'flucastr-scope: 1 change(s), all within Areas for T1', r.out);
+    assert.equal(lines[1], 'quality duplicates: none', r.out);
+    assert.equal(lines[2], 'quality mutate: not run here (run: flucastr-quality mutate T1)', r.out);
+  }
+
+  // A new file in Areas that copies five lines of another file is reported as one block; the exit code stays 0.
+  {
+    const repo = makeRepo('- `src/a.txt`\n- `src/copy.txt`');
+    const block = 'alpha = compute(one);\nbeta = compute(two);\ngamma = compute(three);\ndelta = compute(four);\nepsilon = compute(five);\n';
+    write(repo, 'src/a.txt', block);
+    assert.equal(scopeAt(script, repo, 'before').code, 0);
+    write(repo, 'src/copy.txt', block);
+    const r = scopeAt(script, repo, 'after');
+    assert.equal(r.code, 0, r.out);
+    assert.ok(r.stdout.includes('quality duplicates: 1 block(s)'), r.out);
+    assert.ok(r.stdout.includes('src/copy.txt:1 = src/a.txt:1 (5 lines)'), r.out);
+  }
+
+  // Verdicts 1 and 2 and a usage error print no flucastr-quality line.
+  {
+    const repo = makeRepo();
+    assert.equal(scopeAt(script, repo, 'before').code, 0);
+    write(repo, 'src/header.txt', 'header rewritten by builder\n');
+    const r = scopeAt(script, repo, 'after');
+    assert.equal(r.code, 1, r.out);
+    assert.ok(!/^quality/m.test(r.out), r.out);
+  }
+  {
+    const repo = makeRepo();
+    const r = scopeAt(script, repo, 'after');
+    assert.equal(r.code, 2, r.out);
+    assert.ok(!/^quality/m.test(r.out), r.out);
+  }
+  {
+    const repo = makeRepo();
+    const r = scopeAt(script, repo, 'sideways');
+    assert.equal(r.code, 2, r.out);
+    assert.ok(!/^quality/m.test(r.out), r.out);
+  }
+
+  // Without flucastr-quality next to flucastr-scope, a 0 verdict is followed by a skipped line; the exit code stays 0.
+  {
+    const repo = makeRepo();
+    assert.equal(scopeAt(script, repo, 'before').code, 0);
+    write(repo, 'src/a.txt', 'a changed\n');
+    const bare = mkdtempSync(join(sandbox, 'bare-'));
+    copyFileSync(script, join(bare, 'flucastr-scope'));
+    const r = scopeAt(join(bare, 'flucastr-scope'), repo, 'after');
+    assert.equal(r.code, 0, r.out);
+    const lines = r.stdout.split('\n').filter(Boolean);
+    assert.equal(lines.length, 2, r.out);
+    assert.equal(lines[1], 'quality: flucastr-quality not found next to flucastr-scope; skipped', r.out);
+  }
+
+  // A symbolic link to flucastr-scope finds flucastr-quality next to the link target, not next to the link.
+  {
+    const repo = makeRepo();
+    assert.equal(scopeAt(script, repo, 'before').code, 0);
+    write(repo, 'src/a.txt', 'a changed\n');
+    const linkDir = mkdtempSync(join(sandbox, 'link-'));
+    symlinkSync(script, join(linkDir, 'flucastr-scope'));
+    const r = scopeAt(join(linkDir, 'flucastr-scope'), repo, 'after');
+    assert.equal(r.code, 0, r.out);
+    assert.ok(r.stdout.includes('quality duplicates: none'), r.out);
+    assert.ok(!r.stdout.includes('not found next to'), r.out);
+  }
+
+  // flucastr-quality exiting 2 leaves the verdict and the exit code alone; its error output is shown.
+  {
+    const repo = makeRepo();
+    assert.equal(scopeAt(script, repo, 'before').code, 0);
+    write(repo, 'src/a.txt', 'a changed\n');
+    const stub = mkdtempSync(join(sandbox, 'stub-'));
+    copyFileSync(script, join(stub, 'flucastr-scope'));
+    writeFileSync(join(stub, 'flucastr-quality'), "#!/usr/bin/env bash\necho 'flucastr-quality: not verified: stub' >&2\nexit 2\n");
+    chmodSync(join(stub, 'flucastr-quality'), 0o755);
+    const r = scopeAt(join(stub, 'flucastr-scope'), repo, 'after');
+    assert.equal(r.code, 0, r.out);
+    assert.equal(r.stdout.split('\n')[0], 'flucastr-scope: 1 change(s), all within Areas for T1', r.out);
+    assert.ok(r.stderr.includes('flucastr-quality: not verified: stub'), r.out);
+  }
+
+  // The usage comment says that `after` adds flucastr-quality advisories without changing the exit codes.
+  {
+    const header = readFileSync(script, 'utf8').split('\n').filter((l) => l.startsWith('#')).join('\n');
+    assert.match(header, /`after`[^\n]*flucastr-quality[^\n]*exit codes/, header);
+  }
+
+  // The kit template documents the `Tests:` line for `flucastr-quality mutate`, runs nothing, and keeps its other text.
+  {
+    const template = readFileSync(join(kit, 'templates/agents.md'), 'utf8');
+    const lines = template.split('\n');
+    const at = lines.indexOf('## Tests');
+    assert.ok(at >= 0, template);
+    const comment = lines[at + 1] ?? '';
+    assert.ok(comment.startsWith('<!--') && comment.endsWith('-->'), comment);
+    assert.ok(comment.includes('Tests: <command>'), comment);
+    assert.ok(comment.includes('flucastr-quality mutate'), comment);
+    assert.ok(comment.includes('Omit'), comment);
+    assert.ok(!lines.some((l) => /^(Tests|Pruebas):/.test(l)), template);
+    for (const line of [
+      '# Agent instructions',
+      '## Project-specific rules',
+      '<!-- Add only confirmed, project-specific standing rules. Omit this section if there are none. -->',
+      '## Kit references',
+      '<!-- Link to relevant kit instructions using the paths or links available in this project. Do not copy their directives here. -->',
+    ]) {
+      assert.ok(lines.includes(line), line);
+    }
   }
 
   console.log('flucastr-scope checks passed: in-scope pass, out-of-scope fail, unverified exits 2');
