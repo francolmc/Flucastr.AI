@@ -13,7 +13,7 @@
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 
@@ -132,6 +132,9 @@ const checkLaunch = (tool, args) => {
     assert.ok(prompt.includes(text), `${tool} prompt lacks: ${text}`);
   }
   assert.ok(!prompt.includes('{{KIT}}'), `${tool} prompt still has {{KIT}}`);
+  const report = join(kit, 'templates/report.md');
+  assert.ok(prompt.includes(report), `${tool} prompt lacks the absolute report template path: ${report}`);
+  assert.ok(existsSync(report), `report template missing: ${report}`);
 };
 
 const tools = ['claude', 'codex', 'pi'];
