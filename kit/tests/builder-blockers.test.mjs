@@ -73,6 +73,11 @@ for (const phrase of [
 ]) assert.ok(template.includes(phrase), `report template lacks: ${phrase}`);
 assert.ok(Buffer.byteLength(template, 'utf8') < 800, 'report template exceeds 800 bytes');
 
+// Design conflicts with existing code are declared under Deviations, not overridden silently.
+assert.ok(agent.includes('keep the existing code and list the conflict under Deviations'), 'builder guidance lacks design conflict rule');
+for (const phrase of ['or its design', 'existing code already covers it'])
+  assert.ok(template.includes(phrase), `report template lacks: ${phrase}`);
+
 // Read boundary: the builder reads the repository but writes only in Areas and never reads secrets, the backlog or other handoffs.
 assert.ok(agent.includes('to see what already exists'), 'builder guidance lacks repository read boundary');
 assert.ok(agent.includes('never secrets, the backlog or other handoffs'), 'builder guidance lacks exclusions');
