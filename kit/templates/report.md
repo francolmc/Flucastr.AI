@@ -21,4 +21,4 @@
   - Result: pass | fail | not run — <concise outcome; reason if not run>
 
 ## Deviations
-<Describe anything that differs from the handoff and why, or write "none".>
+<Anything that differs from the handoff or its design, including a design element left out because existing code already covers it, and why; or "none".>
