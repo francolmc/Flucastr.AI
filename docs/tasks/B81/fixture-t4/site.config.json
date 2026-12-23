@@ -1,0 +1,1 @@
+{"pages":"src/pages","chrome":{"top":"src/ui/chrome/masthead.html","bottom":"src/ui/chrome/colophon.html"},"out":"dist"}

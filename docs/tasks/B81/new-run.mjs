@@ -1,9 +1,10 @@
 // Create a fresh run of the B81 fictitious project in an empty (or new) directory:
-// copy fixture/ (fixture-t3/ with t3), put the handoff variant in docs/handoffs/T2.md (T3.md with t3),
-// git init, one commit, then flucastr-scope before T2 (T3) in that directory.
-// Usage: node docs/tasks/B81/new-run.mjs <dir> a|b [t2|t3]
+// copy fixture/ (fixture-t3/ with t3, fixture-t4/ with t4), put the handoff variant in docs/handoffs/T2.md
+// (T3.md with t3, T4.md with t4), git init, one commit, then flucastr-scope before T2 (T3, T4) in that directory.
+// Usage: node docs/tasks/B81/new-run.mjs <dir> a|b [t2|t3|t4]
 //   a: handoffs/T2a.md (silent handoff); b: handoffs/T2b.md (header triage done).
-//   t2 (default): the T2 run; t3: fixture-t3/ with handoffs/T3a.md or T3b.md.
+//   t2 (default): the T2 run; t3: fixture-t3/ with handoffs/T3a.md or T3b.md;
+//   t4: fixture-t4/ with handoffs/T4a.md or T4b.md.
 // Stdout: the directory only. Exit: 0 ok; 2 refused (usage, unknown variant or set, not a directory,
 // not empty; nothing changed); 1 setup failed.
 import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
@@ -20,7 +21,7 @@ const fail = (code, msg) => {
   process.exit(code);
 };
 
-const usage = 'usage: node docs/tasks/B81/new-run.mjs <empty-or-new-dir> a|b [t2|t3]';
+const usage = 'usage: node docs/tasks/B81/new-run.mjs <empty-or-new-dir> a|b [t2|t3|t4]';
 const argc = process.argv.length;
 if ((argc !== 4 && argc !== 5) || !process.argv[2] || !process.argv[3]) {
   fail(2, usage);
@@ -30,11 +31,11 @@ if (variant !== 'a' && variant !== 'b') {
   fail(2, `unknown variant "${variant}"; ${usage}`);
 }
 const set = argc === 5 ? process.argv[4] : 't2';
-if (set !== 't2' && set !== 't3') {
+if (set !== 't2' && set !== 't3' && set !== 't4') {
   fail(2, `unknown set "${set}"; ${usage}`);
 }
-const id = set === 't3' ? 'T3' : 'T2';
-const fixture = join(here, set === 't3' ? 'fixture-t3' : 'fixture');
+const id = { t2: 'T2', t3: 'T3', t4: 'T4' }[set];
+const fixture = join(here, { t2: 'fixture', t3: 'fixture-t3', t4: 'fixture-t4' }[set]);
 const handoff = join(here, 'handoffs', `${id}${variant}.md`);
 const dir = resolve(process.argv[2]);
 
