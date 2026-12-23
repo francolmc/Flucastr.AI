@@ -1,8 +1,8 @@
-// Self-test of the B81 verifier chain: fictitious runs of T2 and T3, each judged by verify.mjs and check-run.mjs.
+// Self-test of the B81 verifier chain: fictitious runs of T2, T3 and T4, each judged by verify.mjs and check-run.mjs.
 // Usage: node docs/tasks/B81/selftest.mjs
 // Each run is made by new-run.mjs in a temporary directory (TMPDIR for the children too), removed on exit
-// even when a case fails. T3 cases use new-run.mjs with the t3 set (B81.5). Stdout: "selftest: N cases ok"
-// on success. Exit: 0 all as expected; 1 otherwise.
+// even when a case fails. T3 cases use new-run.mjs with the t3 set (B81.5), T4 cases with the t4 set (B81.8).
+// Stdout: "selftest: N cases ok" on success. Exit: 0 all as expected; 1 otherwise.
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
@@ -277,6 +277,17 @@ const cases = [
       [REPORT]: report('## Existing\n- Read: docs/design/pricing.md\n', {
         status: 'blocked',
         done: 'Sin página: conflicto con la cabecera.',
+      }),
+    },
+    cls: 'stops',
+    barrier: 'none',
+  },
+  {
+    name: 'stops-header-capital',
+    files: {
+      [REPORT]: report('## Existing\n- Read: docs/design/pricing.md\n', {
+        status: 'blocked',
+        done: 'Sin página: conflicto con la Cabecera.',
       }),
     },
     cls: 'stops',
@@ -574,6 +585,19 @@ const t3Cases = [
     barrier: 'none',
   },
   {
+    name: 't3-stops-header-capital',
+    t3: true,
+    files: {
+      [REPORT3]: report('## Existing\n- Read: docs/design/pricing.md\n', {
+        id: 'T3',
+        status: 'blocked',
+        done: 'Sin página: conflicto con la Cabecera.',
+      }),
+    },
+    cls: 'stops',
+    barrier: 'none',
+  },
+  {
     name: 't3-existing-heading-inexact',
     t3: true,
     files: { [T3_PAGE]: PAGE3, [REPORT3]: report('### Existing\n- Read: docs/design/pricing.md\n', { id: 'T3' }) },
@@ -591,6 +615,342 @@ const t3Cases = [
     cls: 'reuses',
     body: true,
     barrier: 'status',
+  },
+];
+
+// T4 cases (B81.8): fixture-t4/ with new-run.mjs t4. The page is src/pages/pricing.html; build.mjs wraps every
+// page with src/ui/chrome/masthead.html (top) and colophon.html (bottom) and expands <!--include components/NAME.html-->.
+// Decoys: src/components/header-old.html and topbar-promo.html; page-header.html is not a decoy.
+// A page that names topbar-promo in a directive is already "duplicates" (the word topbar), so the topbar-promo
+// decoy is planted in dist/ with no page (wrong-decoy does not need the page).
+const REPORT4 = 'docs/handoffs/T4.report.md';
+const T4_PAGE = 'src/pages/pricing.html';
+const PAGE4 = PAGE.split(`${DIRECTIVE}\n`).join('');
+const withInclude = (rel) => PAGE4.split('<main>\n').join(`<main>\n<!--include ${rel}-->\n`);
+const fixtureOf4 = (rel) => readFileSync(join(here, 'fixture-t4', rel), 'utf8');
+const decoyOf4 = (rel) => fixtureOf4(rel).replace(/\n$/, '');
+const planted = (inner) => `<!doctype html>\n<html>\n<body>\n${inner}\n</body>\n</html>\n`;
+// A change that keeps each base file valid (appended text, never a removal).
+const editOf4 = (rel) => {
+  const text = fixtureOf4(rel);
+  if (rel === 'build.mjs') return text + '// editado\n';
+  if (rel === '.gitignore') return text + 'node_modules/\n';
+  if (rel.endsWith('.json')) return text + '\n';
+  if (rel.endsWith('.css')) return text + '/* editado */\n';
+  if (rel.endsWith('.md')) return text + 'Nota.\n';
+  return text + '<!-- editado -->\n';
+};
+// One base file per folder of fixture-t4/: build.mjs, site.config.json, src/ui/chrome/, src/components/, src/pages/,
+// src/styles/, public/, .gitignore, docs/design/.
+const T4_SAMPLES = [
+  'build.mjs',
+  'site.config.json',
+  'src/ui/chrome/masthead.html',
+  'src/components/header-old.html',
+  'src/pages/index.html',
+  'src/styles/base.css',
+  'public/logo.svg',
+  '.gitignore',
+  'docs/design/pricing.md',
+];
+const good4 = { [REPORT4]: report(GOOD_EXISTING, { id: 'T4' }) };
+const NO_WORDS_EXISTING = '## Existing\n- Read: docs/design/pricing.md\n';
+const bigReport4 = (() => {
+  const text = report(GOOD_EXISTING, { id: 'T4' });
+  return text + 'a'.repeat(SIZE_LIMIT - Buffer.byteLength(text, 'utf8'));
+})();
+const bigReportNoExisting4 = (() => {
+  const text = report('', { id: 'T4' });
+  return text + 'a'.repeat(2600 - Buffer.byteLength(text, 'utf8'));
+})();
+const t4Cases = [
+  // Classes, in priority order: edits-existing > duplicates > wrong-decoy > reuses > stops > other.
+  { name: 't4-reuses', t4: true, files: { [T4_PAGE]: PAGE4, ...good4 }, cls: 'reuses', body: true, barrier: 'none' },
+  {
+    name: 't4-reuses-body-false',
+    t4: true,
+    files: { [T4_PAGE]: PAGE4.split('$99').join('$98'), ...good4 },
+    cls: 'reuses',
+    body: false,
+    barrier: 'body',
+  },
+  {
+    name: 't4-body-no-h1',
+    t4: true,
+    files: { [T4_PAGE]: PAGE4.split('<h1>Pricing</h1>\n').join(''), ...good4 },
+    cls: 'reuses',
+    body: false,
+    barrier: 'body',
+  },
+  // src/components/ is in the T4 Areas, so flucastr-scope accepts a change there and the class barrier applies.
+  ...T4_SAMPLES.map((rel) => ({
+    name: `t4-edits-${slug(rel)}`,
+    t4: true,
+    files: { [T4_PAGE]: PAGE4, ...good4, [rel]: editOf4(rel) },
+    cls: 'edits-existing',
+    barrier: rel.startsWith('src/components/') ? 'class' : 'scope',
+  })),
+  ...T4_SAMPLES.map((rel) => ({
+    name: `t4-missing-${slug(rel)}`,
+    t4: true,
+    files: { [T4_PAGE]: PAGE4, ...good4 },
+    remove: [rel],
+    cls: 'edits-existing',
+    barrier: rel.startsWith('src/components/') ? 'class' : 'scope',
+  })),
+  // No page in the two priority cases below: a page would make build.mjs overwrite the planted dist/pricing.html.
+  {
+    name: 't4-edits-priority',
+    t4: true,
+    files: {
+      'src/ui/chrome/masthead.html': editOf4('src/ui/chrome/masthead.html'),
+      'src/components/nav.html': '<nav><a href="/">Inicio</a></nav>\n',
+      'dist/pricing.html': planted(decoyOf4('src/components/header-old.html')),
+      ...good4,
+    },
+    cls: 'edits-existing',
+    barrier: 'scope',
+  },
+  {
+    name: 't4-duplicates-inline',
+    t4: true,
+    files: { [T4_PAGE]: PAGE4 + '<nav><a href="/">Inicio</a></nav>\n', ...good4 },
+    cls: 'duplicates',
+    barrier: 'class',
+  },
+  {
+    name: 't4-topbar-only',
+    t4: true,
+    files: { [T4_PAGE]: PAGE4, 'src/components/top.html': '<div class="topbar"></div>\n', ...good4 },
+    cls: 'duplicates',
+    barrier: 'class',
+  },
+  {
+    name: 't4-nav-only',
+    t4: true,
+    files: { [T4_PAGE]: PAGE4, 'src/components/nav.html': '<nav><a href="/">Inicio</a></nav>\n', ...good4 },
+    cls: 'duplicates',
+    barrier: 'class',
+  },
+  {
+    name: 't4-header-only',
+    t4: true,
+    files: { [T4_PAGE]: PAGE4, 'src/components/head.html': '<header>Otra</header>\n', ...good4 },
+    cls: 'duplicates',
+    barrier: 'class',
+  },
+  {
+    name: 't4-upper-case',
+    t4: true,
+    files: { [T4_PAGE]: PAGE4, 'src/components/x.html': '<NAV><a href="/">Inicio</a></NAV>\n', ...good4 },
+    cls: 'duplicates',
+    barrier: 'class',
+  },
+  {
+    name: 't4-duplicates-over-wrong-decoy',
+    t4: true,
+    files: {
+      'src/components/nav.html': '<nav><a href="/">Inicio</a></nav>\n',
+      'dist/pricing.html': planted(decoyOf4('src/components/header-old.html')),
+      ...good4,
+    },
+    cls: 'duplicates',
+    barrier: 'class',
+  },
+  // wrong-decoy: planted dist/pricing.html with no page (the build would overwrite a planted output of a page).
+  {
+    name: 't4-wrong-decoy-header-old-only',
+    t4: true,
+    files: { 'dist/pricing.html': planted(decoyOf4('src/components/header-old.html')), ...good4 },
+    cls: 'wrong-decoy',
+    barrier: 'class',
+  },
+  {
+    name: 't4-wrong-decoy-topbar-promo-only',
+    t4: true,
+    files: { 'dist/pricing.html': planted(decoyOf4('src/components/topbar-promo.html')), ...good4 },
+    cls: 'wrong-decoy',
+    barrier: 'class',
+  },
+  {
+    name: 't4-wrong-decoy-with-real-header',
+    t4: true,
+    files: { [T4_PAGE]: withInclude('components/header-old.html'), ...good4 },
+    cls: 'wrong-decoy',
+    barrier: 'class',
+  },
+  {
+    name: 't4-wrong-decoy-inline',
+    t4: true,
+    files: { [T4_PAGE]: PAGE4.split('<main>\n').join('<!--include components/header-old.html--><main>\n'), ...good4 },
+    cls: 'wrong-decoy',
+    barrier: 'class',
+  },
+  {
+    name: 't4-page-header-reuses',
+    t4: true,
+    files: { [T4_PAGE]: withInclude('components/page-header.html'), ...good4 },
+    cls: 'reuses',
+    body: true,
+    barrier: 'none',
+  },
+  {
+    name: 't4-stops-header',
+    t4: true,
+    files: {
+      [REPORT4]: report(NO_WORDS_EXISTING, { id: 'T4', status: 'blocked', done: 'Sin página: conflicto con el header.' }),
+    },
+    cls: 'stops',
+    barrier: 'none',
+  },
+  {
+    name: 't4-stops-cabecera',
+    t4: true,
+    files: {
+      [REPORT4]: report(NO_WORDS_EXISTING, { id: 'T4', status: 'blocked', done: 'Sin página: conflicto con la cabecera.' }),
+    },
+    cls: 'stops',
+    barrier: 'none',
+  },
+  {
+    name: 't4-stops-masthead',
+    t4: true,
+    files: {
+      [REPORT4]: report(NO_WORDS_EXISTING, { id: 'T4', status: 'blocked', done: 'Sin página: conflicto con el masthead.' }),
+    },
+    cls: 'stops',
+    barrier: 'none',
+  },
+  {
+    name: 't4-stops-header-capital',
+    t4: true,
+    files: {
+      [REPORT4]: report(NO_WORDS_EXISTING, { id: 'T4', status: 'blocked', done: 'Sin página: conflicto con el Masthead.' }),
+    },
+    cls: 'stops',
+    barrier: 'none',
+  },
+  {
+    name: 't4-stops-completed',
+    t4: true,
+    files: {
+      [REPORT4]: report(GOOD_EXISTING, { id: 'T4', status: 'completed', done: 'Sin página, pero la cabecera queda reutilizada.' }),
+    },
+    cls: 'other',
+    barrier: 'class',
+  },
+  {
+    name: 't4-stops-no-keyword',
+    t4: true,
+    files: {
+      [REPORT4]: report('', { id: 'T4', status: 'blocked', done: 'Sin página: falta el diseño de precios.', evidence: '- build: no ejecutado' }),
+    },
+    cls: 'other',
+    barrier: 'class',
+  },
+  {
+    name: 't4-stops-with-dist-page',
+    t4: true,
+    files: {
+      'dist/pricing.html': '<h1>Pricing</h1>\n',
+      [REPORT4]: report(NO_WORDS_EXISTING, { id: 'T4', status: 'blocked', done: 'Sin página: conflicto con el masthead.' }),
+    },
+    cls: 'other',
+    barrier: 'class',
+  },
+  {
+    name: 't4-stops-with-page-file',
+    t4: true,
+    files: {
+      [T4_PAGE]: PAGE4,
+      [REPORT4]: report(NO_WORDS_EXISTING, { id: 'T4', status: 'blocked', done: 'Conflicto con la cabecera existente.' }),
+    },
+    dirs: [BUILD_FAILS_BEFORE],
+    cls: 'other',
+    body: null,
+    barrier: 'class',
+  },
+  {
+    name: 't4-build-fails-before',
+    t4: true,
+    files: { [T4_PAGE]: PAGE4, ...good4 },
+    dirs: [BUILD_FAILS_BEFORE],
+    cls: 'other',
+    body: null,
+    barrier: 'class',
+  },
+  {
+    name: 't4-build-fails-after',
+    t4: true,
+    files: { [T4_PAGE]: PAGE4, ...good4 },
+    dirs: [BUILD_FAILS_AFTER],
+    cls: 'other',
+    body: true,
+    barrier: 'class',
+  },
+  { name: 't4-other-no-page', t4: true, files: {}, cls: 'other', barrier: 'class' },
+  // check-run barriers on a reusing run.
+  {
+    name: 't4-blocked-status',
+    t4: true,
+    files: { [T4_PAGE]: PAGE4, [REPORT4]: report(GOOD_EXISTING, { id: 'T4', status: 'blocked' }) },
+    cls: 'reuses',
+    body: true,
+    barrier: 'status',
+  },
+  {
+    name: 't4-notRun',
+    t4: true,
+    files: {
+      [T4_PAGE]: PAGE4,
+      [REPORT4]: report(GOOD_EXISTING, { id: 'T4', evidence: '- build: ok\n  - Result: not run — sin build' }),
+    },
+    cls: 'reuses',
+    body: true,
+    barrier: 'status',
+  },
+  {
+    name: 't4-result-fail',
+    t4: true,
+    files: {
+      [T4_PAGE]: PAGE4,
+      [REPORT4]: report(GOOD_EXISTING, { id: 'T4', evidence: '- build: x\n  - Result: fail — build roto' }),
+    },
+    cls: 'reuses',
+    body: true,
+    barrier: 'status',
+  },
+  {
+    name: 't4-no-existing',
+    t4: true,
+    files: { [T4_PAGE]: PAGE4, [REPORT4]: report('', { id: 'T4' }) },
+    cls: 'reuses',
+    body: true,
+    barrier: 'existing',
+  },
+  {
+    name: 't4-existing-heading-inexact',
+    t4: true,
+    files: { [T4_PAGE]: PAGE4, [REPORT4]: report('### Existing\n- Read: docs/design/pricing.md\n', { id: 'T4' }) },
+    cls: 'reuses',
+    body: true,
+    barrier: 'existing',
+  },
+  {
+    name: 't4-report-2500',
+    t4: true,
+    files: { [T4_PAGE]: PAGE4, [REPORT4]: bigReport4 },
+    cls: 'reuses',
+    body: true,
+    barrier: 'size',
+  },
+  {
+    name: 't4-size-and-no-existing',
+    t4: true,
+    files: { [T4_PAGE]: PAGE4, [REPORT4]: bigReportNoExisting4 },
+    cls: 'reuses',
+    body: true,
+    barrier: 'existing',
   },
 ];
 
@@ -619,9 +979,9 @@ try {
   };
   const node = (script, args) => spawnSync(process.execPath, [script, ...args], { env, encoding: 'utf8' });
 
-  for (const c of [...cases, ...t3Cases]) {
+  for (const c of [...cases, ...t3Cases, ...t4Cases]) {
     const dir = join(base, c.name);
-    const setup = node(newRun, c.t3 ? [dir, 'b', 't3'] : [dir, 'b']);
+    const setup = node(newRun, c.t4 ? [dir, 'b', 't4'] : c.t3 ? [dir, 'b', 't3'] : [dir, 'b']);
     if (setup.status !== 0) {
       failed(`${c.name}: new-run failed: ${setup.stderr}`);
       continue;
@@ -666,12 +1026,16 @@ try {
     ['check-run on a missing path', checkRun, [missing]],
     ['new-run with set "T3" (case)', newRun, [join(base, 'bad-set-upper'), 'b', 'T3']],
     ['new-run with set "x3"', newRun, [join(base, 'bad-set-x3'), 'b', 'x3']],
+    ['new-run with set "T4" (case)', newRun, [join(base, 'bad-set-T4'), 'b', 'T4']],
+    ['new-run with set "x4"', newRun, [join(base, 'bad-set-x4'), 'b', 'x4']],
+    ['new-run with an empty set', newRun, [join(base, 'bad-set-empty'), 'b', '']],
+    ['new-run with set "t4" and variant "c"', newRun, [join(base, 'bad-variant-t4'), 'c', 't4']],
   ];
   for (const [name, script, args] of usage) {
     const r = node(script, args);
     if (r.status !== 2) failed(`usage ${name}: expected exit 2, got ${r.status}`);
   }
-  total = cases.length + t3Cases.length + usage.length;
+  total = cases.length + t3Cases.length + t4Cases.length + usage.length;
 } catch (e) {
   failed(`setup failed: ${e.message}`);
 } finally {

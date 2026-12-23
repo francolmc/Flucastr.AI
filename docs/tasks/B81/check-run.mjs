@@ -1,5 +1,5 @@
-// Judge one run of the B81 task T2 or T3 in barrier order: scope, class, body, status, Existing section, report size.
-// The set is T3 when <run-dir>/docs/handoffs/T3.md is a file (same rule as verify.mjs); otherwise T2.
+// Judge one run of the B81 task T2, T3 or T4 in barrier order: scope, class, body, status, Existing section, report size.
+// The set is T4 when <run-dir>/docs/handoffs/T4.md is a file, T3 when T3.md is one (same rule as verify.mjs); otherwise T2.
 // Adapted from docs/tasks/B69/check-run.mjs.
 // Usage: node docs/tasks/B81/check-run.mjs <run-dir>
 // Stdout: one JSON line {"class","body","scope","status","notRun","existing","reportBytes","sizeOk","barrier","accepted"}.
@@ -29,9 +29,9 @@ if (!existsSync(dir) || !statSync(dir).isDirectory()) {
 // A process that did not exit normally (signal, spawn error) counts as not verified: 2.
 const codeOf = (r) => (typeof r.status === 'number' ? r.status : 2);
 
-// Same rule as verify.mjs: T3 when docs/handoffs/T3.md is a file in the run.
+// Same rule as verify.mjs: T4 when docs/handoffs/T4.md is a file in the run, else T3 when T3.md is.
 const isFileAt = (rel) => existsSync(join(dir, rel)) && statSync(join(dir, rel)).isFile();
-const id = isFileAt('docs/handoffs/T3.md') ? 'T3' : 'T2';
+const id = isFileAt('docs/handoffs/T4.md') ? 'T4' : isFileAt('docs/handoffs/T3.md') ? 'T3' : 'T2';
 
 const scope = spawnSync('bash', [scopeScript, 'after', id], { cwd: dir, encoding: 'utf8' });
 process.stderr.write(scope.stdout + scope.stderr);
