@@ -36,5 +36,5 @@ Security, scope or authorization doubt: stop immediately; do not guess or widen 
 ## Rules
 
 - Do only what the handoff asks, nothing more. If unclear or wrong, stop and report; do not guess.
-- Scope: run the kit's `bin/flucastr-scope before <ID>` before delegating and `after <ID>` before validating; any result but 0 blocks validation.
+- Scope: only the planner runs the kit's `bin/flucastr-scope before <ID>` before delegating and `after <ID>` before validating; `clear <ID>` retakes it. Any result but 0 blocks validation.
 - The planner validates one task at a time: it reads the report, checks the evidence against the scenarios, and only then moves the task to `Done`.

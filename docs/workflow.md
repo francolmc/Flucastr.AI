@@ -6,7 +6,7 @@ Mapa de trabajo para mantener la visión general del diseño. Los diagramas son 
 
 ## Dónde estamos (leer primero)
 
-*Última actualización: 2026-12-22, tras corregir T1 y el verificador de B69 (PR #262; Fase 1 hecha: Claude, Codex y Pi con T1 v2 pasaron; Fase 2 sin aprobar; handoffs eliminados, siguen en el historial). B75 cerró en `f79d513`; su test llega al kit instalado solo al reinstalar, sin efecto funcional.* Este proyecto desarrolla el kit **usando** el kit, así que conviene saber en cada sesión qué parte del flujo estamos tocando y si es algo que existe, que mejoramos o que es nuevo. Es un mapa de estado, no instrucciones; las prioridades vigentes están en `BACKLOG.md`.
+*Última actualización: 2026-12-22, tras implementar B79 (`flucastr-scope` no sobrescribe su instantánea; llega al kit instalado al reinstalar) y, antes, corregir T1 y el verificador de B69 (PR #262; Fase 1 hecha: Claude, Codex y Pi con T1 v2 pasaron; Fase 2 sin aprobar; handoffs eliminados, siguen en el historial). B75 cerró en `f79d513`; su test llega al kit instalado solo al reinstalar, sin efecto funcional.* Este proyecto desarrolla el kit **usando** el kit, así que conviene saber en cada sesión qué parte del flujo estamos tocando y si es algo que existe, que mejoramos o que es nuevo. Es un mapa de estado, no instrucciones; las prioridades vigentes están en `BACKLOG.md`.
 
 ### El kit se desarrolla con el kit
 

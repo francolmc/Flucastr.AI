@@ -48,6 +48,7 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Done
 
+- [x] B79 `flucastr-scope before` no sobrescribe una instantánea; `clear <ID>` la retoma → casos nuevos en `scope-check`, 4 mutaciones lo rompen; un `clear` deliberado sigue sin frenarse (B78); hallazgo de B69 (Pi)
 - [x] B75 Recorrido determinista del builder por arnés → `flow-walkthrough`, 6 casos con herramientas falsas; sin sesión real; límites: docs/tasks/B77.md
 - [x] B73 Sección Existing obligatoria en el informe; tope 2.500 B → 4 tests; sin sesión real; límites: docs/tasks/B77.md
 - [x] B72 Frontera de lectura del builder: lee el repo, escribe solo en Areas → docs/tasks/B77.md

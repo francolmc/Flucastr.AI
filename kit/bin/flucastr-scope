@@ -4,6 +4,11 @@
 # Usage:
 #   flucastr-scope before <ID>   record the state of every file in the repository
 #   flucastr-scope after <ID>    compare with that record; fail on changes outside Areas
+#   flucastr-scope clear <ID>    remove that record so the planner can take it again
+#
+# `before` refuses to overwrite an existing record (exit 2), so a builder that runs it
+# after editing cannot hide its changes. `clear` is not a barrier against a deliberate
+# clear: a person or agent who runs it on purpose can still hide changes (B78).
 #
 # Exit codes: 0 within scope, 1 change outside Areas, 2 not verified (never a pass).
 # Limits: one repository only; files ignored by git and transient writes are not seen;
@@ -11,10 +16,10 @@
 
 fail() { echo "flucastr-scope: not verified: $*" >&2; exit 2; }
 
-[ $# -eq 2 ] || fail "usage: flucastr-scope before|after <ID>"
+[ $# -eq 2 ] || fail "usage: flucastr-scope before|after|clear <ID>"
 mode=$1
 id=$2
-case "$mode" in before|after) ;; *) fail "usage: flucastr-scope before|after <ID>" ;; esac
+case "$mode" in before|after|clear) ;; *) fail "usage: flucastr-scope before|after|clear <ID>" ;; esac
 [[ $id =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || fail "invalid handoff ID: $id"
 
 top=$(git rev-parse --show-toplevel 2>/dev/null) || fail "not a git repository"
@@ -33,7 +38,14 @@ state_of() {
   fi
 }
 
+if [ "$mode" = clear ]; then
+  rm -f -- "$snap" || fail "cannot remove the snapshot for $id"
+  echo "flucastr-scope: cleared the record for $id"
+  exit 0
+fi
+
 if [ "$mode" = before ]; then
+  [ -e "$snap" ] && fail "a record for $id already exists; only the planner can retake it with 'flucastr-scope clear $id'"
   mkdir -p "$snapdir" || fail "cannot create $snapdir"
   tmp="$snap.tmp.$$"
   : > "$tmp" || fail "cannot write the snapshot"
