@@ -20,11 +20,29 @@ fi
 
 mkdir -p "$home_dir" "$bin_dir"
 
-rm -rf "$dest"
-cp -R "$src" "$dest"
-rm -f "$dest/install.sh"
+# Build the new copy beside the installed kit; the installed kit stays untouched until the copy is complete.
+stage="$home_dir/kit.new.$$"
+prev="$home_dir/kit.prev"
+trap 'rm -rf "$stage"' EXIT
+
+cp -R "$src" "$stage"
+rm -f "$stage/install.sh"
 # Resolve the builder's kit paths so a separately launched subagent can follow them.
-sed -i "s|{{KIT}}|$dest|g" "$dest/agents/builder.md"
+sed -i "s|{{KIT}}|$dest|g" "$stage/agents/builder.md"
+
+# Swap in the complete copy. If the second move fails, put the previous kit back.
+if [ -e "$dest" ]; then
+  rm -rf "$prev"
+  mv "$dest" "$prev"
+fi
+if ! mv "$stage" "$dest"; then
+  if [ -e "$prev" ]; then
+    mv "$prev" "$dest"
+  fi
+  echo "install: could not put the new kit in $dest; the previous kit was restored" >&2
+  exit 1
+fi
+rm -rf "$prev"
 
 # pi-subagents discovers agent definitions from Pi's agents directory.
 pi_agent_dir="${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}"
