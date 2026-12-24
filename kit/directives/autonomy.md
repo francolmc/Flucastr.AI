@@ -12,6 +12,10 @@ The person approves the task once: what will be done, how it is checked, reposit
 - At most two retries for the same cause. Then report that part as blocked and finish everything independent of it.
 - Reversible technical choices: decide them. Record each as `Ruling: <decision> — <why> — <cost if wrong>`.
 
+## Small changes
+
+Within an approved task the planner may edit without a builder when all hold: one intent; at most 2 product files and 40 changed lines, tests aside; no data, dependencies, security, access, money or public contract; an executable check named before editing and run after. Report it as `Small change:` with its diff and check. Never chain small changes to split a larger one; when unsure, use a builder.
+
 ## Stop and ask only when
 
 1. something is destructive or irreversible;
