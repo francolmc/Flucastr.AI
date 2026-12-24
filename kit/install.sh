@@ -12,6 +12,9 @@ src="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
 home_dir="${FLUCASTR_HOME:-$HOME/.flucastr}"
 bin_dir="${FLUCASTR_BIN:-$HOME/.local/bin}"
 dest="$home_dir/kit"
+# The kit path is the replacement text of sed "s|{{KIT}}|…|g": escape \, & and | so they stay literal.
+escape_sed_repl() { printf '%s' "$1" | sed 's/[\\&|]/\\&/g'; }
+dest_repl="$(escape_sed_repl "$dest")"
 
 if [ "$(readlink -f "$src")" = "$(readlink -f "$dest" 2> /dev/null || true)" ]; then
   echo "install: the source and the destination are the same folder: $dest" >&2
@@ -43,7 +46,7 @@ trap 'rm -rf "$stage"' EXIT
 cp -R "$src" "$stage"
 rm -f "$stage/install.sh"
 # Resolve the builder's kit paths so a separately launched subagent can follow them.
-sed -i "s|{{KIT}}|$dest|g" "$stage/agents/builder.md"
+sed -i "s|{{KIT}}|$dest_repl|g" "$stage/agents/builder.md"
 
 # Swap in the complete copy. If the second move fails, put the previous kit back.
 if [ -e "$dest" ]; then
@@ -67,7 +70,7 @@ mkdir -p "$pi_agents"
 # Preserve the caller's temporary directory when it is usable; fall back to
 # mktemp's default only when TMPDIR cannot be used. Do not create TMPDIR.
 expected="$(mktemp 2>/dev/null)" || expected="$(unset TMPDIR; mktemp)"
-sed "s|{{KIT}}|$dest|g" "$dest/agents/flucastr-builder.md" > "$expected"
+sed "s|{{KIT}}|$dest_repl|g" "$dest/agents/flucastr-builder.md" > "$expected"
 if [ -e "$pi_builder" ] || [ -L "$pi_builder" ]; then
   if [ -f "$pi_builder" ] && cmp -s "$expected" "$pi_builder"; then
     echo "pi-subagents agent already installed: $pi_builder"

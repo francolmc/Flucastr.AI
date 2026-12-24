@@ -55,7 +55,7 @@ describe() {
 }
 
 prompt="$(< "$agent")"
-prompt="${prompt//'{{KIT}}'/$kit}"
+prompt="${prompt//'{{KIT}}'/"$kit"}"
 
 # A connected stderr alone does not make print/JSON invocations interactive.
 interactive_planner=false
