@@ -9,6 +9,7 @@ Harness que corre sobre Claude Code, Codex y Pi. Reinicio desde cero (v3); la v2
 - No se leen `.env`, llaves ni credenciales (`.env.example` sí).
 - Git permitido: crear la rama del cambio con `git switch -c <prefijo>/<nombre>` (`feature/`, `fix/`, `chore/`, `docs/`).
 - Dos clases de archivos: lo del kit va dentro de `kit/` (se instala y vale para cualquier proyecto); lo de la raíz (`BACKLOG.md`, `AGENTS.md`, `docs/`) es el control de este proyecto. No mezclarlos; `kit/` no puede depender de los archivos de la raíz.
+- `docs/handoffs/` no se versiona (`.gitignore`): handoffs e informes son locales y el planner los borra al cerrar la tarea, sin commit ni rama aparte. Lo duradero va a la ficha y al backlog.
 - Mantener el proyecto pequeño: no añadir estructura, reglas ni pruebas hasta que hagan falta.
 - Al iniciar una sesión de planner, leer «Dónde estamos» en `docs/workflow.md`; al cambiar o cerrar una tarea que figure ahí, actualizarlo.
 - Validación de integraciones: priorizar pruebas deterministas sin modelo ni credenciales para la lógica y su conexión con cada herramienta, por igual. No exigir pruebas reales por defecto; hacerlas cuando haya una razón concreta y declarar los límites de lo comprobado.
