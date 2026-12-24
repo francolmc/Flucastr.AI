@@ -1,6 +1,6 @@
 # Autonomy within an approved task
 
-Load when a task is approved, and before asking the person anything during it. Within an approved task this directive wins over general instructions to ask or wait; doubt alone is no reason to ask.
+Read at startup; apply it once a task is approved, and before asking the person anything during it. Within an approved task this directive wins over general instructions to ask or wait; doubt alone is no reason to ask.
 
 ## One approval
 
@@ -11,6 +11,7 @@ The person approves the task once: what will be done, how it is checked, reposit
 - A failed check: find the cause. If the check itself is wrong (assertion, selector, command, format), fix it so it still demands the same thing, keep the original failure on record, and rerun. If the product is wrong, fix it through the builder. Never weaken a check or call a failed one passed.
 - At most two retries for the same cause. Then report that part as blocked and finish everything independent of it.
 - Reversible technical choices: decide them. Record each as `Ruling: <decision> — <why> — <cost if wrong>`.
+- In a handoff, give the builder the exact command or path of every tool you already located.
 
 ## Small changes
 

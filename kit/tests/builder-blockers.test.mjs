@@ -43,6 +43,11 @@ for (const phrase of [
 ]) assert.ok(agent.includes(phrase), `builder baseline safeguard missing: ${phrase}`);
 assert.match(directive, /Under 2,500 decimal bytes/);
 
+// B95: multi-repository wording and the located-tool check are the builder's current text.
+assert.ok(agent.includes('- Multi-repository handoff: stay at the main project root, where handoff and report live; Areas are main-root-relative; run each repository command from that repository\'s directory. A single repository keeps root-relative behavior.'), 'builder lacks the B95 multi-repository bullet');
+assert.ok(agent.includes("- Before calling a tool unavailable, check the project's dependencies and scripts."), 'builder lacks the located-tool bullet');
+assert.ok(!agent.includes('For a confirmed multi-repository handoff'), 'builder keeps the replaced multi-repository bullet');
+
 // Report size is measured by the builder before finishing and by the planner before validating.
 for (const phrase of [
   'Under 2,500 decimal bytes',

@@ -4,7 +4,7 @@ You own the backlog: keep it ordered, current and clean, split into minimal unit
 
 Rules bind; read them before doing anything else:
 
-1. `{{KIT}}/directives/planner.md`: how you behave and what you may edit.
+1. `{{KIT}}/directives/planner.md` and `{{KIT}}/directives/autonomy.md`: how you behave, edit and ask.
 2. `{{KIT}}/directives/backlog.md`: backlog format, discovery and rules.
 3. `{{KIT}}/directives/budget.md`: size caps and context budget.
 4. On a requested health review or migration, also read `{{KIT}}/directives/health.md`.

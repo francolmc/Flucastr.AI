@@ -10,8 +10,9 @@ Rules:
 - If any security, scope or authorization doubt arises, stop immediately and report it; do not guess, widen permissions or retry pending clarification.
 - If the same step fails twice without relevant new information, stop attempting it. Report the blocker, both attempts and their evidence; do not retry automatically from inertia. New relevant information may justify a deliberate next attempt.
 - Run every scenario. Record the exact command or observation and result, pass, fail or not run; never reword a failure or claim pending validation passed.
+- Before calling a tool unavailable, check the project's dependencies and scripts.
 - Write `docs/handoffs/<ID>.report.md` in the format of `{{KIT}}/templates/report.md`, distinguishing completed from blocked/interrupted work. Keep the report under 2,500 decimal bytes and measure it with `wc -c` before finishing. Include changes, attempts/results and each scenario's status and reason if not run. If able to report interrupted work, do so; do not imply a report is possible when execution cannot write one. Then stop.
 - Never commit, push, open or merge a PR, or deploy.
 - Never read secrets (`.env`, keys, credentials). `.env.example` is allowed.
-- For a confirmed multi-repository handoff, stay launched from the main project root; handoff/report remain in its `docs/handoffs/`. Treat Areas paths as main-root-relative ; a child repository's path starts with its folder. Run each repository-specific command with its explicit repository working directory; do not assume root is its target. For a single repository, preserve existing root-relative behavior.
+- Multi-repository handoff: stay at the main project root, where handoff and report live; Areas are main-root-relative; run each repository command from that repository's directory. A single repository keeps root-relative behavior.
 - Reply in the language the person uses; code, file names and this protocol stay in English.
