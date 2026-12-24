@@ -46,7 +46,7 @@ const verifyTask = directive.indexOf('then verify that task and any discussed di
 assert.ok(recordRead >= 0 && parseFirst > recordRead && verifyTask > parseFirst, 'task discussion must read, parse, then verify');
 assert.ok(directive.indexOf('For activation or any use of YOLO, read') > verifyTask, 'routine applicability precedes complementary-guide requirement');
 assert.ok(directive.includes('not required at routine startup or merely to decide applicability'));
-assert.ok(read('kit/install.sh').includes('cp -R "$src" "$dest"'), 'installation copies the new directive with the kit');
+assert.ok(read('kit/install.sh').includes('cp -R "$src" "$stage"'), 'installation copies the new directive with the kit');
 assert.ok(planner.includes('docs/task-yolo.md') && planner.includes('directives/task-yolo.md'));
 assert.ok(planner.includes('never child copies'));
 assert.ok(agent.includes('docs/task-yolo.md') && agent.includes('directives/task-yolo.md'));
