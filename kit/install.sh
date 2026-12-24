@@ -18,7 +18,22 @@ if [ "$(readlink -f "$src")" = "$(readlink -f "$dest" 2> /dev/null || true)" ]; 
   exit 1
 fi
 
+home_existed=0
+if [ -e "$home_dir" ]; then
+  home_existed=1
+fi
 mkdir -p "$home_dir" "$bin_dir"
+
+# The usage store requires the kit folder to be private. The default folder and any folder this run creates become 700;
+# an existing custom folder is left as it is, and a warning names it when it is not private.
+if [ "$home_dir" = "$HOME/.flucastr" ] || [ "$home_existed" = 0 ]; then
+  chmod 700 "$home_dir"
+else
+  home_mode="$(ls -ld "$home_dir" | cut -c2-10)"
+  if [ "$home_mode" != "rwx------" ]; then
+    echo "Warning: $home_dir is not private (mode $home_mode); the usage store needs it at 700 (chmod 700 $home_dir)." >&2
+  fi
+fi
 
 # Build the new copy beside the installed kit; the installed kit stays untouched until the copy is complete.
 stage="$home_dir/kit.new.$$"
