@@ -5,9 +5,6 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 ## Must
 
 ## Should
-- [ ] B91 Informe nunca `completed` con un escenario fallido; el builder corrige su comprobación y anota sus decisiones; docs/tasks/B90.md
-- [ ] B92 El planner corre `flucastr-quality mutate` al validar y trata sobrevivientes; docs/tasks/B90.md
-- [ ] B93 Cambios pequeños sin builder, con límites; docs/tasks/B90.md
 - [ ] B88 Compactar `docs/project.md` (14 KB, sobre el umbral de 12 KB): decidir con la persona qué se conserva, mueve o archiva, sin perder información; docs/tasks/B88.md
 
 ## Could
@@ -36,6 +33,7 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Done
 
+- [x] B91–B93 → `completed` con un `Result: fail` da `flucastr-scope` 2; al validar se corre `flucastr-quality mutate`; cambios pequeños sin builder (≤2 archivos, ≤40 líneas, sin riesgo); docs/tasks/B91.md
 - [x] B90 Una aprobación por tarea → `autonomy.md`: el planner corrige y sigue (≤2 reintentos por causa), anota sus `Ruling` y solo pregunta en 4 casos; solo pruebas textuales; docs/tasks/B90.md
 - [x] B89 Alcance en workspaces → `flucastr-scope` y `flucastr-quality` leen la raíz y cada repo hijo directo; Areas es una ruta por línea, sin etiquetas; antes daba aprobado falso (visto en Don Financio). Sin repos anidados más abajo e ignorados ni raíz sin Git; guard del builder no probado en workspace; docs/tasks/B89.md
 - [x] B65 Rutas especiales en instalador y lanzadores → `install.sh` escapa `\`, `&` y `|` antes de `sed` y `flucastr` cita el reemplazo de `{{KIT}}`; prueba con `&`, `|`, `\`, espacio y comilla; sin salto de línea ni Windows ni otras versiones de Bash; docs/tasks/B65.md

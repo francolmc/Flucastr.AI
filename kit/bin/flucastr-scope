@@ -13,6 +13,7 @@
 # clear: a person or agent who runs it on purpose can still hide changes (B78).
 #
 # Exit codes: 0 within scope, 1 change outside Areas, 2 not verified (never a pass).
+# `after` exits 2 when the report says `completed` and a scenario line has `Result: fail` (B91): it must say `blocked`.
 # Repositories: the root and each direct child folder with its own .git (ignored or not, hidden, or a
 # symlink) are recorded; a child git does not resolve on its own, or a nested repository git lists as a folder, exits 2.
 # Limits: a repository nested deeper and ignored by git is not seen; files ignored by git and transient writes
@@ -173,6 +174,26 @@ if [ ${#violations[@]} -gt 0 ]; then
   for p in "${violations[@]}"; do echo "out of scope: $p"; done
   echo "flucastr-scope: ${#violations[@]} change(s) outside Areas for $id"
   exit 1
+fi
+
+# A report that says completed while a scenario has Result: fail is not a pass: not verified.
+# Markup (**, case) is ignored first. The template's own line `Result: pass | fail | not run` does not match,
+# nor does its Status line `completed | blocked | interrupted`.
+# Any note after the word counts; the unfilled template line has `|` and does not match.
+status_re='^status:[[:space:]]+(completed)([^a-z|][^|]*)?$'
+fail_re='^[[:space:]]*(-[[:space:]]+)?result:[[:space:]]+fail(ed)?([^a-z]|$)'
+report_status=""
+report_fails=0
+if [ -f "$report" ]; then
+  while IFS= read -r line || [ -n "$line" ]; do
+    line=${line,,}
+    line=${line//\*/}
+    if [ -z "$report_status" ] && [[ $line =~ $status_re ]]; then report_status=${BASH_REMATCH[1]}; fi
+    if [[ $line =~ $fail_re ]]; then report_fails=$((report_fails + 1)); fi
+  done < "$report"
+fi
+if [ "$report_status" = completed ] && [ "$report_fails" -gt 0 ]; then
+  fail "$report says completed but has $report_fails scenario(s) with Result: fail; its Status must be blocked"
 fi
 echo "flucastr-scope: ${#changed[@]} change(s), all within Areas for $id"
 
