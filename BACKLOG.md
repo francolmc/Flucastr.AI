@@ -4,7 +4,6 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Must
 
-- [ ] B85 Cierre de tarea en una sola rama: el cierre borra los handoffs e informes de la tarea dentro de la misma rama y PR, sin ramas `chore/` aparte
 
 ## Should
 - [ ] B65 Rutas especiales en instalador y lanzadores (reproducido 23-12: `&` o `|` en la ruta rompen la instalación; hacer con B66)
@@ -34,6 +33,7 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Done
 
+- [x] B85 Cierre de tarea en una sola rama → `docs/handoffs/` entra en `.gitignore` (handoffs e informes nunca van a un commit; el planner los borra al cerrar; sin rama `chore/`); `builder-blockers.md` ya no promete que el historial los conserve; regla en `AGENTS.md`; no quedan en el historial de git, solo lo duradero en la ficha y el backlog; docs/tasks/B85.md
 - [x] B70 Instalación privada de `~/.flucastr` → `install.sh` deja la carpeta en 700 si es la por defecto o si la crea; una personalizada preexistente solo avisa por stderr; `install-private.test.mjs` (4 casos, más una personalizada ya privada, y el `usage-store.mjs` instalado guarda y lista una instantánea ficticia; mutaciones muertas salvo equivalentes); B56–B58 pasan a `Won't`; solo Linux, sin Pi real ni datos de sesión; docs/tasks/B70.md
 - [x] B66 Conservar el kit previo si falla la reinstalación → `install.sh` arma `kit.new.$$`, intercambia solo si todo salió bien y restaura el viejo si falla el segundo `mv`; `install-failure.test.mjs` (fallos de `sed`, `cp` y `mv`, y reinstalación buena; mutaciones muertas salvo una equivalente); no atómico entre los dos `mv`, agente Pi y enlaces después del intercambio, kit real sin reinstalar con el instalador nuevo; docs/tasks/B66.md
 - [x] B68 Destino de handoffs interrumpidos y tope de reintentos → sección `Handoff files and retries` en `builder-blockers.md` (se quedan mientras la tarea siga abierta, reintento con ID nuevo, se borran al pasar a `Done` o `Won't`, nunca en automático; tras 2 handoffs sin validar se replantea) y 3 frases pinchadas en `planner-blockers.test.mjs`; es una regla escrita, no una barrera técnica ni se probó con un modelo; los `B61.*` se borran en un `chore/` aparte; docs/tasks/B68.md

@@ -18,5 +18,5 @@ Textual reports/tests are evidence only for what they check; do not claim real-s
 ## Handoff files and retries
 
 - While the task stays open, keep its handoff and report in `docs/handoffs/` as evidence and a resume point. A retry gets a new ID (`B12.1b`); never overwrite the evidence.
-- When the task moves to `Done` or `Won't`, delete both files after recording what is durable in the task sheet or backlog. Never delete evidence automatically: tell the person which files go; the person commits. Git history keeps them.
+- When the task moves to `Done` or `Won't`, delete both files after recording what is durable in the task sheet or backlog. Never delete evidence automatically: tell the person which files go. If they were committed, git history keeps them.
 - When two handoffs of one task end without validation (blocked, interrupted or returned), do not write a third as it is. Propose to reduce, split or cancel, and record the person's decision in the task sheet or backlog.
