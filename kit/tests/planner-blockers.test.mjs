@@ -23,6 +23,9 @@ for (const phrase of [
   'minimum next step: clarify an ambiguity, split/re-scope work, or consult the person',
   'Respect safety, Areas, repository boundaries',
   'No automatic retries and no universal timeout rule',
+  'A retry gets a new ID',
+  'Never delete evidence automatically',
+  'do not write a third as it is',
 ]) assert.ok(guide.includes(phrase), `missing blocker guidance: ${phrase}`);
 
 assert.ok(statSync(plannerPath).size <= 4_000, 'planner directive exceeds 4000 bytes');
