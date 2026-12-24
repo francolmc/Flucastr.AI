@@ -90,4 +90,17 @@ for (const [path, cap] of [
   ['kit/directives/planner.md', 4_000],
   ['kit/directives/budget.md', 4_000],
 ]) assert.ok(statSync(resolve(root, path)).size <= cap, `${path} exceeds ${cap} bytes`);
+// B86.3: the doctor is referenced from health.md; its directive is short, fixed, and lists every finding id.
+assert.ok(health.includes('bin/flucastr-doctor'), 'health.md does not reference bin/flucastr-doctor');
+assert.ok(health.includes('directives/doctor.md'), 'health.md does not reference directives/doctor.md');
+const doctorDirective = read('kit/directives/doctor.md');
+assert.ok(statSync(resolve(root, 'kit/directives/doctor.md')).size <= 4_000, 'kit/directives/doctor.md exceeds 4000 bytes');
+for (const phrase of ['read-only and deterministic', 'one by one', 'never delete or back up by default', 'exactly the approved paths']) {
+  assert.ok(doctorDirective.includes(phrase), `doctor directive lacks: ${phrase}`);
+}
+const doctorScript = read('kit/bin/flucastr-doctor');
+for (const [, id] of doctorScript.matchAll(/id: '([^']+)'/g)) {
+  assert.ok(doctorDirective.includes(id), `doctor directive lacks finding id: ${id}`);
+}
+
 console.log('health guidance fixture and always-loaded size checks passed');
