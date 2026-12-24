@@ -6,6 +6,7 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 
 ## Should
+- [ ] B88 Compactar `docs/project.md` (14 KB, sobre el umbral de 12 KB): decidir con la persona qué se conserva, mueve o archiva, sin perder información; docs/tasks/B88.md
 
 ## Could
 
