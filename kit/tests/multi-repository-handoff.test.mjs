@@ -19,8 +19,8 @@ try {
   const fixture = [
     '# Fixture multi-repo handoff',
     'Areas:',
-    '- root repository (repository root `.`): `docs/handoffs/`',
-    '- child repository (repository root `child-repo`): `child-repo/src/`',
+    '- `docs/handoffs/`',
+    '- `child-repo/src/`',
     'Scenarios:',
     '- From `child-repo`: `npm test`',
   ].join('\n');
@@ -35,8 +35,9 @@ try {
   assert.equal(childTop, child);
   assert.equal(readFileSync(handoff, 'utf8'), fixture);
   assert.equal(readFileSync(join(root, 'docs/handoffs/fixture.report.md'), 'utf8'), 'fixture report');
-  assert.ok(fixture.includes('repository root `.`'));
-  assert.ok(fixture.includes('repository root `child-repo`'));
+  assert.ok(fixture.includes('- `docs/handoffs/`'));
+  assert.ok(fixture.includes('- `child-repo/src/`'));
+  assert.ok(!fixture.includes('repository root'));
   assert.ok(fixture.includes('From `child-repo`: `npm test`'));
   assert.ok(!fixture.includes('out-of-scope'));
 
@@ -45,9 +46,12 @@ try {
   const builder = readFileSync(join(kit, 'agents/builder.md'), 'utf8');
   const wrapper = readFileSync(join(kit, 'agents/flucastr-builder.md'), 'utf8');
   for (const text of [directive, planner, builder, wrapper]) {
-    assert.match(text, /main project root|main root/);
     assert.match(text, /repository/);
   }
+  for (const text of [directive, builder, wrapper]) {
+    assert.match(text, /main project root|main root/);
+  }
+  assert.match(planner, /main-root-relative path per line/);
   assert.match(directive, /single-repository project/);
   assert.match(planner, /single-repository/);
   assert.match(builder, /single repository/);

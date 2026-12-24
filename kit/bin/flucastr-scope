@@ -13,8 +13,10 @@
 # clear: a person or agent who runs it on purpose can still hide changes (B78).
 #
 # Exit codes: 0 within scope, 1 change outside Areas, 2 not verified (never a pass).
-# Limits: one repository only; files ignored by git and transient writes are not seen;
-# a file rewritten with identical content is not a change; Areas must list plain paths.
+# Repositories: the root and each direct child folder with its own .git (ignored or not, hidden, or a
+# symlink) are recorded; a child git does not resolve on its own, or a nested repository git lists as a folder, exits 2.
+# Limits: a repository nested deeper and ignored by git is not seen; files ignored by git and transient writes
+# are not seen; a file rewritten with identical content is not a change; Areas must list one plain path per line, without labels.
 
 fail() { echo "flucastr-scope: not verified: $*" >&2; exit 2; }
 # Resolved before `cd`, so a relative $0 still works; a symlink resolves to the folder of its target.
@@ -48,17 +50,57 @@ if [ "$mode" = clear ]; then
   exit 0
 fi
 
+# Child repositories: direct child folders with their own .git. Each must be the repository git resolves for it.
+children=()
+declare -A child_set=()
+gather_children() {
+  local c name got
+  for c in "$top"/* "$top"/.[!.]* "$top"/..?*; do
+    [ -d "$c" ] && [ -e "$c/.git" ] || continue
+    name=${c##*/}
+    children+=("$name")
+    child_set["$name"]=1
+  done
+  for name in "${children[@]}"; do
+    got=$(git -C "$name" rev-parse --show-toplevel 2>/dev/null) || fail "child repository $name is not verified: git does not resolve it as its own repository"
+    [ "$got" = "$(readlink -f -- "$name")" ] || fail "child repository $name is not verified: git does not resolve it as its own repository"
+  done
+}
+
+# Paths to record, relative to the root. A folder git lists as untracked (trailing "/") is a nested repository: not verified.
+files=()
+collect_paths() {  # $1 folder relative to the root ("." for the root), $2 prefix for its paths
+  local dir=$1 prefix=$2 p q
+  # A failing git below a process substitution is silent: check the listing first.
+  git -C "$dir" ls-files -z -co --exclude-standard > /dev/null || fail "git cannot list ${prefix:-the repository}"
+  while IFS= read -r -d '' p; do
+    q=${p%/}
+    if [ "$dir" = . ] && [ -n "${child_set[$q]:-}" ]; then continue; fi
+    if [ "$p" != "$q" ] || [ -e "$dir/$q/.git" ]; then fail "nested repository not verified: $prefix$q"; fi
+    files+=("$prefix$q")
+  done < <(git -C "$dir" ls-files -z -co --exclude-standard)
+}
+gather_files() {
+  local name
+  gather_children
+  collect_paths . ""
+  for name in "${children[@]}"; do collect_paths "$name" "$name/"; done
+}
+
 if [ "$mode" = before ]; then
   [ -e "$snap" ] && fail "a record for $id already exists; only the planner can retake it with 'flucastr-scope clear $id'"
+  gather_files
   mkdir -p "$snapdir" || fail "cannot create $snapdir"
   tmp="$snap.tmp.$$"
   : > "$tmp" || fail "cannot write the snapshot"
+  # Child repositories are recorded so `after` can tell that one stopped being a repository.
+  for p in "${children[@]}"; do printf 'repo\t%s/\n' "$p" >> "$tmp"; done
   count=0
-  while IFS= read -r -d '' p; do
+  for p in "${files[@]}"; do
     st=$(state_of "$p") || fail "cannot read $p"
     printf '%s\t%s\n' "$st" "$p" >> "$tmp"
     count=$((count + 1))
-  done < <(git ls-files -z -co --exclude-standard)
+  done
   mv -f "$tmp" "$snap" || fail "cannot save the snapshot"
   echo "flucastr-scope: recorded $count path(s) for $id"
   exit 0
@@ -79,7 +121,7 @@ while IFS= read -r line || [ -n "$line" ]; do
   esac
   [ "$in_areas" = 1 ] || continue
   case "$line" in '- '*) ;; *) continue ;; esac
-  [[ $line =~ $re_path ]] || fail "Areas line is not a single plain path (labels or several repositories are not supported): $line"
+  [[ $line =~ $re_path ]] || fail "Areas must list one plain path per line, without labels: $line"
   a=${BASH_REMATCH[1]}
   a=${a#./}
   a=${a%/}
@@ -99,8 +141,14 @@ allowed() {
   return 1
 }
 
+gather_files
+
 declare -A old=()
 while IFS=$'\t' read -r st p; do
+  if [ "$st" = repo ]; then
+    [ -n "${child_set[${p%/}]:-}" ] || fail "child repository ${p%/} is not verified: it was a repository before and is not now"
+    continue
+  fi
   [ -n "$p" ] && old["$p"]=$st
 done < "$snap"
 
@@ -114,7 +162,7 @@ consider() {
   [ "$st" = "${old[$p]:-absent}" ] || changed+=("$p")
 }
 for p in "${!old[@]}"; do consider "$p"; done
-while IFS= read -r -d '' p; do consider "$p"; done < <(git ls-files -z -co --exclude-standard)
+for p in "${files[@]}"; do consider "$p"; done
 
 violations=()
 for p in "${changed[@]}"; do

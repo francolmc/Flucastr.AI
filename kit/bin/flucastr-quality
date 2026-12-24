@@ -19,8 +19,12 @@
 // SIGTERM remove the copy after the run in progress and exit 130 and 143.
 //
 // Exit codes: 0 when verified (duplicates and survivors are warnings, not failures), 2 not verified.
-// Limits: one repository; added lines of a versioned file are those in `git diff -U0 HEAD`, so
-// lines that were already uncommitted before `before` also count.
+// Repositories: the root and each child repository that `flucastr-scope before <ID>` recorded or that has its
+// own .git now (the same children as flucastr-scope). A child that no longer resolves as its own repository, or
+// whose listing fails in git, exits 2. Child files are shown as `child/path`; their added lines and their
+// mutants use the child's own git and working copy.
+// Limits: a repository nested deeper is not read; added lines of a versioned file are those in
+// `git diff -U0 HEAD` of its own repository, so lines that were already uncommitted before `before` also count.
 
 'use strict';
 
@@ -147,18 +151,60 @@ function record(id) {
   if (!fs.existsSync(snap)) fail(`no record for ${id}; run 'flucastr-scope before ${id}' first`);
 
   const before = new Map();
+  const recorded = [];
   for (const line of fs.readFileSync(snap, 'utf8').split('\n')) {
     const tab = line.indexOf('\t');
-    if (tab > 0) before.set(line.slice(tab + 1), line.slice(0, tab));
+    if (tab <= 0) continue;
+    const kind = line.slice(0, tab);
+    const item = line.slice(tab + 1);
+    if (kind === 'repo') recorded.push(item.replace(/\/$/, ''));
+    else before.set(item, kind);
   }
-  return { top, before };
+  return { top, before, children: childRepositories(top, recorded) };
+}
+
+// Child repositories: the recorded ones plus direct child folders with their own .git now, as flucastr-scope
+// finds them. Each must be the repository git resolves for its folder, or the check exits 2.
+function childRepositories(top, recorded) {
+  const names = new Set(recorded);
+  for (const entry of fs.readdirSync(top)) {
+    const dir = path.join(top, entry);
+    let isDir = false;
+    try { isDir = fs.statSync(dir).isDirectory(); } catch { isDir = false; }
+    if (isDir && fs.existsSync(path.join(dir, '.git'))) names.add(entry);
+  }
+  const sorted = [...names].sort();
+  for (const name of sorted) {
+    const dir = path.join(top, name);
+    const r = run(dir, ['rev-parse', '--show-toplevel']);
+    const resolved = r.status === 0 && !r.error ? r.stdout.trim() : null;
+    let same = false;
+    try { same = resolved !== null && fs.realpathSync(resolved) === fs.realpathSync(dir); } catch { same = false; }
+    if (!same) fail(`child repository ${name} is not verified: git does not resolve it as its own repository`);
+  }
+  return sorted;
+}
+
+// Every file git lists for the root (not inside a child) and for each child, with the repository it belongs to
+// and its path inside that repository. Paths are shown relative to the root.
+function listFiles(top, children) {
+  const sources = [{ dir: top, prefix: '' }, ...children.map((c) => ({ dir: path.join(top, c), prefix: `${c}/` }))];
+  const out = [];
+  for (const src of sources) {
+    const listed = git(src.dir, ['ls-files', '-z', '-co', '--exclude-standard']).split('\0').filter(Boolean);
+    for (const rel of listed) {
+      if (src.prefix === '' && children.some((c) => rel.startsWith(`${c}/`))) continue;
+      out.push({ path: src.prefix + rel, repo: src.dir, rel });
+    }
+  }
+  return out;
 }
 
 // Corpus: text files that are candidates for both changed and other-file roles.
-function corpus(top) {
-  const listed = git(top, ['ls-files', '-z', '-co', '--exclude-standard']).split('\0').filter(Boolean);
+function corpus(top, children) {
   const files = [];
-  for (const file of listed) {
+  for (const entry of listFiles(top, children)) {
+    const file = entry.path;
     if (file.startsWith(SKIP_DIR) || file.includes('\n')) continue;
     if (SKIP_NAME.some((re) => re.test(path.posix.basename(file)))) continue;
     const full = path.join(top, file);
@@ -167,7 +213,7 @@ function corpus(top) {
     if (!st.isFile() || st.size > MAX_BYTES) continue;
     const buf = fs.readFileSync(full);
     if (buf.subarray(0, 8000).includes(0)) continue;
-    files.push({ path: file, buf, text: buf.toString('utf8') });
+    files.push({ path: file, repo: entry.repo, rel: entry.rel, buf, text: buf.toString('utf8') });
   }
   return files;
 }
@@ -185,23 +231,25 @@ function changedPaths(top, files, before) {
 }
 
 // Predicate for the added lines of one file: none unless changed; every line of a file not in HEAD.
-function addedPredicate(top, file, changed) {
+// `repo` is the repository the file belongs to (the root or a child) and `rel` its path inside it.
+function addedPredicate(repo, rel, changed) {
   if (!changed) return () => false;
-  if (run(top, ['cat-file', '-e', `HEAD:${file}`]).status !== 0) return () => true;
-  const added = addedLines(top, file);
+  if (run(repo, ['cat-file', '-e', `HEAD:${rel}`]).status !== 0) return () => true;
+  const added = addedLines(repo, rel);
   return (n) => added.has(n);
 }
 
 // Corpus of the record with the changed flag and the added-line predicate of each file.
 function scan(id) {
-  const { top, before } = record(id);
-  const files = corpus(top);
+  const { top, before, children } = record(id);
+  const files = corpus(top, children);
   const changed = changedPaths(top, files, before);
   return {
     top,
+    children,
     files: files.map((c) => {
       const isChanged = changed.has(c.path);
-      return { ...c, changed: isChanged, isAdded: addedPredicate(top, c.path, isChanged) };
+      return { ...c, changed: isChanged, isAdded: addedPredicate(c.repo, c.rel, isChanged) };
     }),
   };
 }
@@ -291,10 +339,10 @@ function mutateLine(line) {
   return null;
 }
 
-// Copy of every regular file that git lists (tracked or not, not ignored), with its permissions; no .git.
-function copyTree(top, dest) {
-  const listed = git(top, ['ls-files', '-z', '-co', '--exclude-standard']).split('\0').filter(Boolean);
-  for (const file of listed) {
+// Copy of every regular file that git lists in the root and in each child (tracked or not, not ignored), with
+// its permissions; no .git.
+function copyTree(top, dest, children) {
+  for (const { path: file } of listFiles(top, children)) {
     let st;
     try { st = fs.lstatSync(path.join(top, file)); } catch { continue; }
     if (!st.isFile()) continue;
@@ -380,7 +428,7 @@ function pickMutants(mutants) {
 }
 
 async function mutate(id) {
-  const { top, files } = scan(id);
+  const { top, files, children } = scan(id);
 
   const command = testCommand(top);
   if (command === null) {
@@ -413,7 +461,7 @@ async function mutate(id) {
   process.on('SIGINT', onInt);
   process.on('SIGTERM', onTerm);
   try {
-    copyTree(top, copy);
+    copyTree(top, copy, children);
     const baseline = await runIn(copy, command, timeout);
     if (interrupted) return SIGNAL_EXIT[interrupted];
     if (baseline.timedOut) {
