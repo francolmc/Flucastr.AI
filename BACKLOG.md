@@ -4,7 +4,6 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Must
 
-
 ## Should
 - [ ] B88 Compactar `docs/project.md` (14 KB, sobre el umbral de 12 KB): decidir con la persona qué se conserva, mueve o archiva, sin perder información; docs/tasks/B88.md
 
@@ -33,6 +32,7 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Done
 
+- [x] B89 Alcance en workspaces → `flucastr-scope` y `flucastr-quality` leen la raíz y cada repo hijo directo; Areas es una ruta por línea, sin etiquetas; antes daba aprobado falso (visto en Don Financio). Sin repos anidados más abajo e ignorados ni raíz sin Git; guard del builder no probado en workspace; docs/tasks/B89.md
 - [x] B65 Rutas especiales en instalador y lanzadores → `install.sh` escapa `\`, `&` y `|` antes de `sed` y `flucastr` cita el reemplazo de `{{KIT}}`; prueba con `&`, `|`, `\`, espacio y comilla; sin salto de línea ni Windows ni otras versiones de Bash; docs/tasks/B65.md
 - [x] B87 Mejoras del doctor → `proyecto.md` existente pasa a `mover`, `legacy-dir` lista los `.md` del primer nivel (tope 8 y «+N more» si hay más) y se revisa `.codex/hooks.json` (formato no verificado con Codex real; Pi sin cubrir); DASH releído en solo lectura sin cambios; docs/tasks/B87.md
 - [x] B86.5 Doctor sobre proyectos reales (Don Financio y DASH, solo lectura, árbol sin cambios) → encontró lo visto a mano y mostró 3 mejoras posibles; sin proyectos ajenos ni aplicar; docs/tasks/B86.md
