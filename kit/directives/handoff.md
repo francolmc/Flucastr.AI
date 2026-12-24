@@ -22,14 +22,14 @@ Sections, in this order. Keep it under 3 KB.
 
 For a single-repository project, keep Areas paths relative to the main project root. For a confirmed multi-repository workspace, keep the handoff and report in the main root's `docs/handoffs/`. Areas use the same format: paths relative to the main root, so a child repository's path starts with its folder; no labels. Name repositories and roles in Notes. In scenarios, write repository-specific commands with an explicit working directory (for example, `cd child-repo && npm test`), never as if the main root were that repository. The builder stays launched from the main root and targets repositories only as specified by the handoff.
 
-The handoff exists only after the person confirms the planner's understanding (see `planner.md`). Immediately before delegating, measure handoff bytes; after any edit, measure again immediately before delegation. If measurement fails or size is at least 3,000 decimal bytes, do not delegate. Count bytes, not characters. Reduce without losing requirements, approval or scope, or propose a split; never truncate automatically. This is guidance, not an automatic barrier.
+The handoff exists only within a task the person approved (see `autonomy.md`). Immediately before delegating, measure handoff bytes; after any edit, measure again immediately before delegation. If measurement fails or size is at least 3,000 decimal bytes, do not delegate. Count bytes, not characters. Reduce without losing requirements, approval or scope, or propose a split; never truncate automatically. This is guidance, not an automatic barrier.
 
 ## Report (builder → planner)
 
 Fields and order: `templates/report.md`. Under 2,500 decimal bytes. State **Status:** completed, blocked or interrupted; never call pending validation passed. The builder measures its report with `wc -c` before finishing and keeps it under 2,500 bytes. The planner measures the report with `wc -c` before validating it; at 2,500 bytes or more, it records the excess as a deviation without truncating, rewriting or validating silently, and asks the person.
 
 - Fill every field. **Existing** (what was read, reused and preserved, or why nothing applied) is required: the planner does not validate a report without it.
-- **Attempts:** blocked step, count, exact commands/observations and results; stop after two same-step failures absent new information. No automatic retries. Never reword failures.
+- **Attempts:** blocked step, count, exact commands/observations and results; rerun after fixing the cause, at most twice for the same cause. Never reword failures.
 
 Security, scope or authorization doubt: stop immediately; do not guess or widen permissions. If interrupted and able, distinguish completed/pending work and why. No report required if unable to write one.
 

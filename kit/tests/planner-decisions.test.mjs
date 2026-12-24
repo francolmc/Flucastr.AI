@@ -51,7 +51,7 @@ assert.match(directive, /ask which tasks, scope, section\/position to approve/i)
 assert.match(directive, /Don't turn comments into tasks/i);
 assert.match(backlog, /ask which tasks, scope, section and position to approve/i);
 assert.match(backlog, /Do not treat each comment as a task/i);
-assert.match(agent, /only subtasks explicitly requested by the person are exempt(?: from confirmation)?/i);
+assert.match(agent, /approved tasks follow `\{\{KIT\}\}\/directives\/autonomy\.md`/);
 assert.doesNotMatch(agent, /repeat all confirmed decisions without approval/i);
 
 // Deterministic discovery model: exact documented identity/role is reusable; all drift asks.

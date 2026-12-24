@@ -18,8 +18,7 @@ for (const phrase of [
   'do not retry automatically from inertia',
 ]) assert.ok(agent.includes(phrase), `builder guidance lacks: ${phrase}`);
 for (const phrase of [
-  'stop after two same-step failures absent new information',
-  'No automatic retries',
+  'rerun after fixing the cause, at most twice for the same cause',
   'blocked step, count, exact commands/observations and results',
 ]) assert.ok(directive.includes(phrase), `report protocol lacks: ${phrase}`);
 
