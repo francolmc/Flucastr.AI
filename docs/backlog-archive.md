@@ -2,6 +2,10 @@
 
 ## Done
 
+- [x] B84 Reutilización en cadenas de handoffs → 4 cadenas de 4 turnos con Claude+haiku (mudo e interfaces): 16 de 16 reutilizan; verificador con sonda, `chain.mjs` y autoprueba de 84 casos (117 mutaciones, solo equivalentes sobreviven); no se reprodujo el estudio; sin medir Pi y Codex, repos grandes ni más de 4 turnos; docs/tasks/B84.md
+- [x] B82 Reglas de reutilización → solo B82.1 (el builder declara en `Deviations` el conflicto diseño↔código; Claude y Codex declaran, Pi 2 de 3); triage y búsqueda previa pasan a B82.2 en Won't; docs/tasks/B82.md
+- [x] B81 Medición de reutilización con un turno (T2 a T5) → Claude+haiku, Pi+luna y Codex+luna: 18 de 18 reutilizan; no se reprodujo el fallo; el hallazgo útil fue que Pi y Codex no declaraban el conflicto con el diseño (B82.1); límite: un solo turno, y la literatura ve el fallo en varios (B84); docs/tasks/B81.md
+- [x] B83 Chequeo de calidad sin herramientas del stack → `flucastr-quality` (`duplicates`, `mutate`) enganchado como aviso en `flucastr-scope after`; línea `Tests:` en `AGENTS.md`; 54 y 126 mutaciones (solo equivalentes sobreviven), prueba real sobre B79; falta medir su efecto en el builder (T5, B81); límites: docs/tasks/B83.md
 - [x] B74 Agente Pi sin sobrescribir ajenos → ya lo hace el instalador (aviso y se deja intacto); cubierto por `install-tmpdir`; comprobado a mano 23-12
 - [x] B78 Guard técnico del builder: bloquear escrituras fuera de Areas → `builder-write-guard` para Claude y Pi, registrado solo en su builder, probado sin modelo (29 pruebas, mutaciones) y en sesión real con petición directa; Codex fuera por la confianza de hooks; no cubre el shell; límites: docs/tasks/B78.md
 - [x] B69 Comparación entre arneses y modelos → 10 sesiones reales con T1 v2 (Claude+haiku 2/3, Codex+luna 3/4, Pi+luna 3/3 aceptadas); límites y conclusión: docs/tasks/B69.md
