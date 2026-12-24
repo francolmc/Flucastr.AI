@@ -29,6 +29,11 @@ for (const path of ['kit/agents/planner.md', 'kit/directives/planner.md']) {
   assert.match(read(path), /directives\/autonomy\.md/, `${path} must point to autonomy.md`);
 }
 
+// B95: the planner reads autonomy.md at startup, and handoffs pass located tools to the builder.
+assert.ok(read('kit/agents/planner.md').includes('`{{KIT}}/directives/planner.md` and `{{KIT}}/directives/autonomy.md`: how you behave, edit and ask.'), 'planner.md must list autonomy.md as rule 1');
+assert.ok(autonomy.includes('Read at startup; apply it once a task is approved, and before asking the person anything during it.'), 'autonomy.md lacks the startup reading line');
+assert.ok(autonomy.includes('- In a handoff, give the builder the exact command or path of every tool you already located.'), 'autonomy.md lacks the located-tool bullet');
+
 // Retired phrases must not survive anywhere in the directives.
 const directiveDir = resolve(root, 'kit/directives');
 for (const file of readdirSync(directiveDir)) {

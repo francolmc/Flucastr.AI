@@ -83,12 +83,31 @@ else
 fi
 rm -f "$expected"
 
+# A link is ours when it points to …/kit/bin/<command>, from this install or another one.
+is_our_link() {
+  [ -L "$1" ] && case "$(readlink "$1")" in */kit/bin/"$2") return 0 ;; esac
+  return 1
+}
+
+linked=""
 for cmd in claude-flucastr codex-flucastr pi-flucastr; do
-  ln -sf "$dest/bin/$cmd" "$bin_dir/$cmd"
+  link="$bin_dir/$cmd"
+  if [ -e "$link" ] || [ -L "$link" ]; then
+    if ! is_our_link "$link" "$cmd"; then
+      echo "Warning: $link already exists and is not a Flucastr link; leaving it unchanged." >&2
+      continue
+    fi
+  fi
+  ln -sf "$dest/bin/$cmd" "$link"
+  linked="$linked${linked:+, }$cmd"
 done
 
 echo "Kit installed in $dest"
-echo "Commands linked in $bin_dir: claude-flucastr, codex-flucastr, pi-flucastr"
+if [ -n "$linked" ]; then
+  echo "Commands linked in $bin_dir: $linked"
+else
+  echo "No commands linked in $bin_dir"
+fi
 case ":$PATH:" in
   *":$bin_dir:"*) ;;
   *) echo "Warning: $bin_dir is not in your PATH." >&2 ;;

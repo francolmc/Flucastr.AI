@@ -5,12 +5,10 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 ## Must
 
 ## Should
-- [ ] B88 Compactar `docs/project.md` (14 KB, sobre el umbral de 12 KB): decidir con la persona qué se conserva, mueve o archiva, sin perder información; docs/tasks/B88.md
 
 ## Could
 
 - [ ] B94 Escenarios de aceptación ejecutables cuando haya comando de pruebas; docs/tasks/B90.md
-- [ ] B67 Comandos preexistentes al instalar (reproducido 23-12: `ln -sf` reemplaza en silencio un archivo ajeno; riesgo bajo, los nombres son del kit)
 - [ ] B41 Evaluar con un caso real si el diagnóstico y corrección de bugs necesita una adaptación mínima
 
 ## Won't
@@ -33,6 +31,9 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Done
 
+- [x] B95 `autonomy.md` de lectura obligatoria; el handoff da la ruta de lo ya localizado y el builder busca en el proyecto antes de rendirse; docs/tasks/B95.md
+- [x] B88 `docs/project.md` compactado (14.008 → 8.075 B), original íntegro en `docs/archive/project-history.md`
+- [x] B67 El instalador no pisa comandos ajenos en `FLUCASTR_BIN`: avisa y sigue; docs/tasks/B95.md
 - [x] B91–B93 → `completed` con un `Result: fail` da `flucastr-scope` 2; al validar se corre `flucastr-quality mutate`; cambios pequeños sin builder (≤2 archivos, ≤40 líneas, sin riesgo); docs/tasks/B91.md
 - [x] B90 Una aprobación por tarea → `autonomy.md`: el planner corrige y sigue (≤2 reintentos por causa), anota sus `Ruling` y solo pregunta en 4 casos; solo pruebas textuales; docs/tasks/B90.md
 - [x] B89 Alcance en workspaces → `flucastr-scope` y `flucastr-quality` leen la raíz y cada repo hijo directo; Areas es una ruta por línea, sin etiquetas; antes daba aprobado falso (visto en Don Financio). Sin repos anidados más abajo e ignorados ni raíz sin Git; guard del builder no probado en workspace; docs/tasks/B89.md
