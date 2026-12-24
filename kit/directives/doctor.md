@@ -1,0 +1,22 @@
+# Doctor: adopt or update a project
+
+Load with `health.md`. The kit's `bin/flucastr-doctor [--json] [folder]` is read-only and deterministic: it lists findings `{id, severity, path, evidence, action}` and changes nothing. Run it first on the project root; it never reads `.env*`. Findings are candidates from heuristics, not orders: confirm each with the person.
+
+## Findings and what to propose
+
+| id | Propose |
+| --- | --- |
+| control-missing | Create the document from `templates/` (`agents.md`, `backlog.md`, `project.md`) once the person accepts; fill in only confirmed facts. |
+| control-size | Shorten it or move detail out (backlog to `docs/backlog-archive.md`, rules to `docs/project.md`); never drop information silently. |
+| tests-line | Ask for the project's test command; add `Tests: <command>` to `AGENTS.md`. |
+| other-instructions, duplicate-docs | Map each useful rule to its destination; ask before merging or replacing. |
+| v2-lock, verify-script | Leftovers of an older kit: ask whether to keep or archive. |
+| stale-hook, settings-unreadable | A hook points to a file that no longer exists, so it fails on every tool call; or the settings file is not valid JSON and its hooks were not checked. Show the entry; the person edits the settings file. |
+| legacy-dir | Candidate for `docs/archive/<name>`; list what references it first. |
+| cache-unignored | Propose a `.gitignore` entry. |
+| handoffs-versioned | Optional: keep `docs/handoffs/` local with a `.gitignore` entry. |
+| kit-missing, no-git, workspace-children | Report; confirm membership and roles before recording them (see `health.md`). |
+
+## Applying
+
+Present each action with its finding id, exact source and destination, effect on references and rationale; the person approves one by one. Control documents are planner edits. Moves, archiving, `.gitignore` and any other project file go in a builder handoff whose Areas are exactly the approved paths, checked with `flucastr-scope`. Archive to `docs/archive/`; never delete or back up by default. Moving breaks internal links: list them and do not rewrite them unless approved. Re-run the doctor after applying and report what remains.

@@ -6,6 +6,7 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 
 ## Should
+- [ ] B86.5 Validar el doctor sobre uno o dos proyectos reales que elija la persona (solo lectura; comprobar que no se escribe nada) y, si corresponde, adoptar uno con aprobación; docs/tasks/B86.md
 - [ ] B65 Rutas especiales en instalador y lanzadores (reproducido 23-12: `&` o `|` en la ruta rompen la instalación; hacer con B66)
 
 ## Could
@@ -33,6 +34,7 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Done
 
+- [x] B86 Doctor general → `flucastr-doctor` (solo lectura, 14 chequeos: control, topes, `Tests:`, marcas de la v2, hooks rotos, carpetas antiguas, handoffs, cachés, repos, kit), `doctor.md` (proponer, aprobar una por una, builder con Areas exactas, archivar a `docs/archive/`) y puntero en `health.md`; 3 pruebas con mutaciones muertas y 9 escenarios ficticios; no se corrió sobre proyectos reales, heurísticas con listas fijas, solo `.claude/settings*.json`, aplicar lo simula la prueba; docs/tasks/B86.md
 - [x] B85 Cierre de tarea en una sola rama → `docs/handoffs/` entra en `.gitignore` (handoffs e informes nunca van a un commit; el planner los borra al cerrar; sin rama `chore/`); `builder-blockers.md` ya no promete que el historial los conserve; regla en `AGENTS.md`; no quedan en el historial de git, solo lo duradero en la ficha y el backlog; docs/tasks/B85.md
 - [x] B70 Instalación privada de `~/.flucastr` → `install.sh` deja la carpeta en 700 si es la por defecto o si la crea; una personalizada preexistente solo avisa por stderr; `install-private.test.mjs` (4 casos, más una personalizada ya privada, y el `usage-store.mjs` instalado guarda y lista una instantánea ficticia; mutaciones muertas salvo equivalentes); B56–B58 pasan a `Won't`; solo Linux, sin Pi real ni datos de sesión; docs/tasks/B70.md
 - [x] B66 Conservar el kit previo si falla la reinstalación → `install.sh` arma `kit.new.$$`, intercambia solo si todo salió bien y restaura el viejo si falla el segundo `mv`; `install-failure.test.mjs` (fallos de `sed`, `cp` y `mv`, y reinstalación buena; mutaciones muertas salvo una equivalente); no atómico entre los dos `mv`, agente Pi y enlaces después del intercambio, kit real sin reinstalar con el instalador nuevo; docs/tasks/B66.md

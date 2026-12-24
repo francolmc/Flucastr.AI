@@ -22,6 +22,6 @@ After approval of concrete migration changes and continuation tasks, apply appro
 
 For a single repository, follow its root-relative locations and rules. In a confirmed workspace, honor each repository's location and rules and use one root backlog, not separate repository backlogs. Changes outside the planner's permissions follow the builder handoff workflow. Do not silently alter repository membership, permissions, or approvals required for other changes.
 
-## Budget
+## Doctor and budget
 
-Keep always-loaded files within `directives/budget.md` caps; do not raise them. Prefer this on-demand procedure. Measure the agent file and each always-loaded directive with `wc -c`; report values against caps. Load this directive only for health review or migration.
+Run the kit's `bin/flucastr-doctor` first and follow `directives/doctor.md` for its findings. Keep always-loaded files within `directives/budget.md` caps; do not raise them. Load this directive only for health review or migration.

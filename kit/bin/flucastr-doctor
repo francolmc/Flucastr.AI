@@ -1,0 +1,372 @@
+#!/usr/bin/env node
+// Diagnose a project's Flucastr control files and leftovers from older setups. Never writes.
+//
+// Usage:
+//   flucastr-doctor [--json] [folder]   folder defaults to the current directory
+//
+// Exit codes: 0 when the check ran (findings do not change it); 2 for invalid usage,
+// a missing folder, or an internal error. Never reads .env files or credentials.
+//
+// Each finding: {id, severity, path, evidence, action}
+//   severity: alta | media | baja | info
+//   action:   crear | mover | corregir | informar
+
+import { existsSync, lstatSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { basename, join, resolve } from 'node:path';
+import { spawnSync } from 'node:child_process';
+
+const LIMITS = { 'BACKLOG.md': 6144, 'AGENTS.md': 3000 };
+const LEGACY_DIRS = ['old', 'legacy', 'deprecated', 'changes', 'cambios', '.old', 'docs/old', 'docs/legacy', 'docs/changes'];
+const CACHE_DIRS = ['node_modules', '.pnpm-store', '.venv', 'venv', '__pycache__', '.playwright-cli', '.pytest_cache', '.cache'];
+const DUPLICATE_DOCS = [['project.md', 'proyecto.md'], ['memory.md', 'memoria.md']];
+const CONTROL_FILES = ['AGENTS.md', 'BACKLOG.md', 'docs/project.md'];
+const OTHER_INSTRUCTIONS = ['CLAUDE.md', 'GEMINI.md', '.cursorrules', '.github/copilot-instructions.md'];
+const SETTINGS_FILES = ['.claude/settings.json', '.claude/settings.local.json'];
+const HOOK_PATH_RE = /(["'])(\/[^"']*?\.(?:mjs|js|cjs|sh|py))\1|(?:^|\s)(\/\S*?\.(?:mjs|js|cjs|sh|py))(?=\s|$)/g;
+
+const usage = 'usage: flucastr-doctor [--json] [folder]';
+
+// Each check receives a context and returns an array of findings.
+// To add a check, write a function like these and append it to CHECKS.
+
+const exists = (root, rel) => existsSync(join(root, rel));
+
+const readText = (root, rel) => {
+  try {
+    return readFileSync(join(root, rel), 'utf8');
+  } catch {
+    return null;
+  }
+};
+
+// Real directory (not a link) under root.
+const realDir = (root, rel) => {
+  try {
+    return lstatSync(join(root, rel)).isDirectory();
+  } catch {
+    return false;
+  }
+};
+
+const isRepo = (root) => exists(root, '.git');
+
+// Read-only git query: true when ignored, false when not, null when git cannot tell.
+const gitIgnored = (root, rel) => {
+  const result = spawnSync('git', ['-C', root, 'check-ignore', '-q', '--', rel], { encoding: 'utf8' });
+  if (result.status === 0) return true;
+  if (result.status === 1) return false;
+  return null;
+};
+
+// Immediate child directories that are real directories with a .git entry, sorted.
+const childRepos = (root) => {
+  let entries;
+  try {
+    entries = readdirSync(root, { withFileTypes: true });
+  } catch {
+    return [];
+  }
+  return entries
+    .filter((entry) => entry.isDirectory() && exists(join(root, entry.name), '.git'))
+    .map((entry) => entry.name)
+    .sort();
+};
+
+// Regular files below dir; links are not followed or counted, node_modules is skipped.
+const countFiles = (dir) => {
+  let count = 0;
+  let entries;
+  try {
+    entries = readdirSync(dir, { withFileTypes: true });
+  } catch {
+    return 0;
+  }
+  for (const entry of entries) {
+    if (entry.isSymbolicLink()) continue;
+    if (entry.isDirectory()) {
+      if (entry.name !== 'node_modules') count += countFiles(join(dir, entry.name));
+    } else if (entry.isFile()) {
+      count += 1;
+    }
+  }
+  return count;
+};
+
+const readJson = (root, rel) => {
+  const text = readText(root, rel);
+  if (text === null) return { ok: false };
+  try {
+    return { ok: true, value: JSON.parse(text) };
+  } catch {
+    return { ok: false };
+  }
+};
+
+function checkControlMissing({ root }) {
+  return CONTROL_FILES.filter((rel) => !exists(root, rel)).map((rel) => ({
+    id: 'control-missing',
+    severity: 'alta',
+    path: rel,
+    evidence: 'control document missing',
+    action: 'crear',
+  }));
+}
+
+function checkControlSize({ root }) {
+  const findings = [];
+  for (const [rel, limit] of Object.entries(LIMITS)) {
+    if (!exists(root, rel)) continue;
+    const size = statSync(join(root, rel)).size;
+    if (size > limit) {
+      findings.push({
+        id: 'control-size',
+        severity: 'media',
+        path: rel,
+        evidence: `${size} B > ${limit} B limit`,
+        action: 'corregir',
+      });
+    }
+  }
+  return findings;
+}
+
+function checkTestsLine({ root }) {
+  if (!exists(root, 'AGENTS.md')) return [];
+  const text = readText(root, 'AGENTS.md');
+  if (text === null || /^(?:- )?(?:tests|pruebas):/im.test(text)) return [];
+  return [{
+    id: 'tests-line',
+    severity: 'baja',
+    path: 'AGENTS.md',
+    evidence: 'no line starting with "Tests:" or "Pruebas:"',
+    action: 'corregir',
+  }];
+}
+
+function checkOtherInstructions({ root }) {
+  return OTHER_INSTRUCTIONS.filter((rel) => exists(root, rel)).map((rel) => ({
+    id: 'other-instructions',
+    severity: 'info',
+    path: rel,
+    evidence: 'instructions file for another tool present',
+    action: 'informar',
+  }));
+}
+
+function checkV2Lock({ root }) {
+  const rel = '.flucastr/lock.json';
+  if (!exists(root, rel)) return [];
+  const parsed = readJson(root, rel);
+  let evidence = 'v2 lock file present';
+  if (parsed.ok && parsed.value && typeof parsed.value === 'object' && 'version' in parsed.value) {
+    evidence += `; version ${JSON.stringify(parsed.value.version)}`;
+  } else if (!parsed.ok) {
+    evidence += '; not valid JSON';
+  }
+  return [{ id: 'v2-lock', severity: 'media', path: rel, evidence, action: 'corregir' }];
+}
+
+// Returns the absolute hook paths named in one command string.
+const hookPathsIn = (command) => {
+  const found = [];
+  for (const match of command.matchAll(HOOK_PATH_RE)) found.push(match[2] ?? match[3]);
+  return found;
+};
+
+function checkStaleHooks({ root }) {
+  const findings = [];
+  for (const rel of SETTINGS_FILES) {
+    if (!exists(root, rel)) continue;
+    const parsed = readJson(root, rel);
+    if (!parsed.ok) {
+      findings.push({
+        id: 'settings-unreadable',
+        severity: 'info',
+        path: rel,
+        evidence: 'settings file is not valid JSON; hooks not checked',
+        action: 'informar',
+      });
+      continue;
+    }
+    const hooks = parsed.value && typeof parsed.value === 'object' ? parsed.value.hooks : undefined;
+    if (!hooks || typeof hooks !== 'object') continue;
+    const seen = new Set();
+    for (const [event, groups] of Object.entries(hooks)) {
+      if (!Array.isArray(groups)) continue;
+      for (const group of groups) {
+        const entries = group && Array.isArray(group.hooks) ? group.hooks : [];
+        for (const entry of entries) {
+          if (!entry || typeof entry.command !== 'string') continue;
+          for (const hookPath of hookPathsIn(entry.command)) {
+            if (seen.has(hookPath) || existsSync(hookPath)) continue;
+            seen.add(hookPath);
+            findings.push({
+              id: 'stale-hook',
+              severity: 'alta',
+              path: rel,
+              evidence: `event ${event}: ${hookPath} does not exist`,
+              action: 'corregir',
+            });
+          }
+        }
+      }
+    }
+  }
+  return findings;
+}
+
+function checkLegacyDirs({ root }) {
+  return LEGACY_DIRS.filter((rel) => realDir(root, rel)).map((rel) => ({
+    id: 'legacy-dir',
+    severity: 'media',
+    path: rel,
+    evidence: `${countFiles(join(root, rel))} files; suggested destination docs/archive/${basename(rel)}`,
+    action: 'mover',
+  }));
+}
+
+function checkHandoffsVersioned({ root }) {
+  const rel = 'docs/handoffs';
+  if (!isRepo(root) || !realDir(root, rel)) return [];
+  let entries;
+  try {
+    entries = readdirSync(join(root, rel), { withFileTypes: true });
+  } catch {
+    return [];
+  }
+  const file = entries.find((entry) => entry.isFile());
+  if (!file || gitIgnored(root, `${rel}/${file.name}`) !== false) return [];
+  return [{
+    id: 'handoffs-versioned',
+    severity: 'baja',
+    path: rel,
+    evidence: `${file.name} is not ignored by git`,
+    action: 'informar',
+  }];
+}
+
+function checkCacheUnignored({ root }) {
+  if (!isRepo(root)) return [];
+  return CACHE_DIRS.filter((name) => realDir(root, name) && gitIgnored(root, `${name}/`) === false).map((name) => ({
+    id: 'cache-unignored',
+    severity: 'media',
+    path: name,
+    evidence: 'directory not ignored by git',
+    action: 'corregir',
+  }));
+}
+
+function checkNoGit({ root }) {
+  if (isRepo(root) || childRepos(root).length > 0) return [];
+  return [{
+    id: 'no-git',
+    severity: 'info',
+    path: '.',
+    evidence: 'not a git repository and no child repository',
+    action: 'informar',
+  }];
+}
+
+function checkWorkspaceChildren({ root }) {
+  const names = childRepos(root);
+  if (names.length === 0) return [];
+  return [{
+    id: 'workspace-children',
+    severity: 'info',
+    path: '.',
+    evidence: `child repositories: ${names.join(', ')}`,
+    action: 'informar',
+  }];
+}
+
+// Kit location as the kit itself resolves it: FLUCASTR_HOME, else $HOME/.flucastr. Only a missing kit is a finding.
+function checkKit() {
+  const home = process.env.FLUCASTR_HOME || join(process.env.HOME || homedir(), '.flucastr');
+  const kit = join(home, 'kit');
+  if (existsSync(join(kit, 'agents/planner.md'))) return [];
+  return [{ id: 'kit-missing', severity: 'media', path: kit, evidence: 'agents/planner.md not found', action: 'informar' }];
+}
+
+function checkVerifyScript({ root }) {
+  return ['verify', 'verify.sh'].filter((rel) => exists(root, rel)).map((rel) => ({
+    id: 'verify-script',
+    severity: 'info',
+    path: rel,
+    evidence: 'verify script at project root',
+    action: 'informar',
+  }));
+}
+
+function checkDuplicateDocs({ root }) {
+  return DUPLICATE_DOCS
+    .filter(([a, b]) => exists(root, `docs/${a}`) && exists(root, `docs/${b}`))
+    .map(([a, b]) => ({
+      id: 'duplicate-docs',
+      severity: 'info',
+      path: 'docs',
+      evidence: `docs/${a} and docs/${b} coexist`,
+      action: 'informar',
+    }));
+}
+
+const CHECKS = [
+  checkControlMissing,
+  checkControlSize,
+  checkTestsLine,
+  checkOtherInstructions,
+  checkV2Lock,
+  checkStaleHooks,
+  checkLegacyDirs,
+  checkHandoffsVersioned,
+  checkCacheUnignored,
+  checkNoGit,
+  checkWorkspaceChildren,
+  checkKit,
+  checkVerifyScript,
+  checkDuplicateDocs,
+];
+
+const diagnose = (root) => CHECKS.flatMap((check) => check({ root }));
+
+const toText = (findings) => {
+  if (findings.length === 0) return 'no findings\n';
+  return findings.map((f) => `${f.severity} ${f.id} ${f.path}: ${f.evidence} -> ${f.action}`).join('\n') + '\n';
+};
+
+const fail = (message) => {
+  process.stderr.write(`flucastr-doctor: ${message}\n`);
+  process.exit(2);
+};
+
+const main = () => {
+  const args = process.argv.slice(2);
+  let json = false;
+  const positional = [];
+  for (const arg of args) {
+    if (arg === '--json') json = true;
+    else if (arg.startsWith('-')) fail(`unknown option ${arg}\n${usage}`);
+    else positional.push(arg);
+  }
+  if (positional.length > 1) fail(usage);
+
+  const folder = positional.length === 1 ? positional[0] : '.';
+  const root = resolve(folder);
+  let isDirectory = false;
+  try {
+    isDirectory = statSync(root).isDirectory();
+  } catch {
+    isDirectory = false;
+  }
+  if (!isDirectory) fail(`folder not found: ${folder}`);
+
+  const findings = diagnose(root);
+  process.stdout.write(json ? JSON.stringify(findings, null, 2) + '\n' : toText(findings));
+  process.exitCode = 0;
+};
+
+try {
+  main();
+} catch (error) {
+  fail(`internal error: ${error instanceof Error ? error.message : String(error)}`);
+}
