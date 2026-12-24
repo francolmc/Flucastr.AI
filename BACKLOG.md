@@ -4,8 +4,8 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Must
 
-- [ ] B81 Medir si el builder reutiliza lo existente cuando el diseño del planner choca con el código: T2 con handoff mudo y con triage hecho (docs/tasks/B81.md)
-- [ ] B82 Reglas de reutilización: triage del planner y búsqueda previa del builder («el código es memoria»); detalle bajo demanda, sin subir topes (docs/tasks/B82.md; depende de B81)
+- [ ] B84 Medir la reutilización en cadenas de handoffs (sesiones nuevas sobre el código del turno anterior; handoff mudo frente a resumen de interfaces); diseño por aprobar (docs/tasks/B84.md)
+- [ ] B82 Reglas de reutilización: B82.1 hecha; triage del planner y búsqueda previa del builder sin evidencia, se deciden con B84 (docs/tasks/B82.md; depende de B84)
 - [ ] B68 Destino de handoffs e informes interrumpidos (incluye los B61.*) y tras 2 sin validar, replantear
 - [ ] B66 Preservar el kit previo si falla la reinstalación (reproducido 23-12: queda un kit parcial)
 - [ ] B70 Compatibilizar instalación nueva y consumo sin perder privacidad (`~/.flucastr` queda 755; pendiente confirmar si el consumo importa)
@@ -37,6 +37,7 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Done
 
+- [x] B81 Medición de reutilización con un turno (T2 a T5) → Claude+haiku, Pi+luna y Codex+luna: 18 de 18 reutilizan; no se reprodujo el fallo; el hallazgo útil fue que Pi y Codex no declaraban el conflicto con el diseño (B82.1); límite: un solo turno, y la literatura ve el fallo en varios (B84); docs/tasks/B81.md
 - [x] B83 Chequeo de calidad sin herramientas del stack → `flucastr-quality` (`duplicates`, `mutate`) enganchado como aviso en `flucastr-scope after`; línea `Tests:` en `AGENTS.md`; 54 y 126 mutaciones (solo equivalentes sobreviven), prueba real sobre B79; falta medir su efecto en el builder (T5, B81); límites: docs/tasks/B83.md
 - [x] B74 Agente Pi sin sobrescribir ajenos → ya lo hace el instalador (aviso y se deja intacto); cubierto por `install-tmpdir`; comprobado a mano 23-12
 - [x] B78 Guard técnico del builder: bloquear escrituras fuera de Areas → `builder-write-guard` para Claude y Pi, registrado solo en su builder, probado sin modelo (29 pruebas, mutaciones) y en sesión real con petición directa; Codex fuera por la confianza de hooks; no cubre el shell; límites: docs/tasks/B78.md
