@@ -6,7 +6,6 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 
 ## Should
-- [ ] B87 Mejoras del doctor vistas en proyectos reales: sugerir mapear `proyecto.md` si ya existe, listar documentos de un kit anterior en carpetas antiguas, revisar hooks de `.codex/`; docs/tasks/B86.md (sección B86.5)
 - [ ] B65 Rutas especiales en instalador y lanzadores (reproducido 23-12: `&` o `|` en la ruta rompen la instalación; hacer con B66)
 
 ## Could
@@ -34,6 +33,7 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Done
 
+- [x] B87 Mejoras del doctor → `proyecto.md` existente pasa a `mover`, `legacy-dir` lista los `.md` del primer nivel (tope 8 y «+N more» si hay más) y se revisa `.codex/hooks.json` (formato no verificado con Codex real; Pi sin cubrir); DASH releído en solo lectura sin cambios; docs/tasks/B87.md
 - [x] B86.5 Doctor sobre proyectos reales (Don Financio y DASH, solo lectura, árbol sin cambios) → encontró lo visto a mano y mostró 3 mejoras posibles; sin proyectos ajenos ni aplicar; docs/tasks/B86.md
 - [x] B86 Doctor general → `flucastr-doctor` (solo lectura, 14 chequeos: control, topes, `Tests:`, marcas de la v2, hooks rotos, carpetas antiguas, handoffs, cachés, repos, kit), `doctor.md` (proponer, aprobar una por una, builder con Areas exactas, archivar a `docs/archive/`) y puntero en `health.md`; 3 pruebas con mutaciones muertas y 9 escenarios ficticios; no se corrió sobre proyectos reales, heurísticas con listas fijas, solo `.claude/settings*.json`, aplicar lo simula la prueba; docs/tasks/B86.md
 - [x] B85 Cierre de tarea en una sola rama → `docs/handoffs/` entra en `.gitignore` (handoffs e informes nunca van a un commit; el planner los borra al cerrar; sin rama `chore/`); `builder-blockers.md` ya no promete que el historial los conserve; regla en `AGENTS.md`; no quedan en el historial de git, solo lo duradero en la ficha y el backlog; docs/tasks/B85.md

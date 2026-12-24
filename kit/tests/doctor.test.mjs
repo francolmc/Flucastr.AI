@@ -249,7 +249,7 @@ try {
       ['docs/legacy', 'media', 'mover'],
     ]);
     assert.equal(findings[0].evidence, '2 files; suggested destination docs/archive/old');
-    assert.equal(findings[1].evidence, '1 files; suggested destination docs/archive/legacy');
+    assert.equal(findings[1].evidence, '1 files; suggested destination docs/archive/legacy; top-level docs: n.md');
   }
 
   // handoffs-versioned: a versioned handoff is flagged; ignored, empty, or outside a repo is not.
@@ -384,6 +384,73 @@ try {
     const result = run(['--json', project({})], { HOME: emptyHome, FLUCASTR_HOME: kitHome });
     assert.equal(result.status, 0, result.stderr);
     assert.equal(JSON.parse(result.stdout).filter((f) => f.id === 'kit-missing').length, 1);
+  }
+
+  // B87 control-missing: an existing docs/proyecto.md turns docs/project.md into a media move; the rest stay alta/crear.
+  {
+    const findings = jsonRun(project({ 'docs/proyecto.md': '# P\n' }));
+    const mapped = findings.find((f) => f.path === 'docs/project.md');
+    assert.deepEqual([mapped.id, mapped.severity, mapped.action], ['control-missing', 'media', 'mover']);
+    assert.equal(mapped.evidence, 'docs/proyecto.md exists; rename or map it instead of creating');
+    assert.deepEqual(findings.filter((f) => f.path !== 'docs/project.md').map((f) => [f.path, f.severity, f.action]).sort(), [
+      ['AGENTS.md', 'alta', 'crear'],
+      ['BACKLOG.md', 'alta', 'crear'],
+    ]);
+    const without = jsonRun(project({ 'AGENTS.md': 'x', 'BACKLOG.md': 'x' })).find((f) => f.path === 'docs/project.md');
+    assert.deepEqual([without.severity, without.action, without.evidence], ['alta', 'crear', 'control document missing']);
+  }
+
+  // B87 legacy-dir top-level docs: sorted .md names of the first level only; links and subfolders are not listed.
+  {
+    const root = project({
+      'old/zeta.md': 'x',
+      'old/Alpha.md': 'x',
+      'old/x.txt': 'x',
+      'old/sub/deep.md': 'x',
+      'old/mid.md': 'x',
+      'old/folder.md/inner.txt': 'x',
+    });
+    symlinkSync(join(root, 'old/mid.md'), join(root, 'old/link.md'));
+    const [finding] = findingsOf(root, 'legacy-dir');
+    assert.equal(finding.evidence, '6 files; suggested destination docs/archive/old; top-level docs: Alpha.md, mid.md, zeta.md');
+  }
+  // B87 legacy-dir cap: more than 8 top-level .md files shows the first 8 in sorted order plus "+N more".
+  {
+    const files = {};
+    for (const letter of 'ABCDEFGHIJ') files[`old/${letter}.md`] = 'x';
+    const [finding] = findingsOf(project(files), 'legacy-dir');
+    assert.equal(finding.evidence, '10 files; suggested destination docs/archive/old; top-level docs: A.md, B.md, C.md, D.md, E.md, F.md, G.md, H.md, +2 more');
+  }
+  // Exactly 8 top-level .md files: no "+N more" marker.
+  {
+    const files = {};
+    for (const letter of 'ABCDEFGH') files[`old/${letter}.md`] = 'x';
+    const [finding] = findingsOf(project(files), 'legacy-dir');
+    assert.equal(finding.evidence, '8 files; suggested destination docs/archive/old; top-level docs: A.md, B.md, C.md, D.md, E.md, F.md, G.md, H.md');
+  }
+  // B87 legacy-dir: a folder that holds only non-.md files keeps the B86 evidence unchanged.
+  {
+    const [finding] = findingsOf(project({ 'old/a.txt': 'x', 'old/b.txt': 'x' }), 'legacy-dir');
+    assert.equal(finding.evidence, '2 files; suggested destination docs/archive/old');
+  }
+
+  // B87 hooks in .codex/hooks.json: a missing hook file is stale-hook at that path; an existing one is not.
+  {
+    const codexHooks = (command) => JSON.stringify({ hooks: { PreToolUse: [{ hooks: [{ command }] }] } });
+    const stale = findingsOf(project({ ...CONTROL, '.codex/hooks.json': codexHooks("node '/nope/x-hook.mjs'") }), 'stale-hook');
+    assert.deepEqual(stale.map((f) => [f.path, f.severity, f.action]), [['.codex/hooks.json', 'alta', 'corregir']]);
+    assert.equal(stale[0].evidence, 'event PreToolUse: /nope/x-hook.mjs does not exist');
+
+    const existingHook = join(temp, 'codex-existing-hook.mjs');
+    writeFileSync(existingHook, '');
+    assert.deepEqual(findingsOf(project({ ...CONTROL, '.codex/hooks.json': codexHooks(`node '${existingHook}'`) }), 'stale-hook'), []);
+  }
+  // B87 .codex/hooks.json that is not JSON: settings-unreadable with that path.
+  {
+    const findings = jsonRun(project({ ...CONTROL, '.codex/hooks.json': '{ not json' }));
+    assert.deepEqual(findings.map((f) => [f.id, f.path, f.severity, f.action]), [
+      ['settings-unreadable', '.codex/hooks.json', 'info', 'informar'],
+    ]);
   }
 
 } finally {
