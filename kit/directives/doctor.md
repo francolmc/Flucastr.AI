@@ -6,13 +6,13 @@ Load with `health.md`. The kit's `bin/flucastr-doctor [--json] [folder]` is read
 
 | id | Propose |
 | --- | --- |
-| control-missing | Create the document from `templates/` (`agents.md`, `backlog.md`, `project.md`) once the person accepts; fill in only confirmed facts. |
+| control-missing | Create the document from `templates/` (`agents.md`, `backlog.md`, `project.md`) once the person accepts; fill in only confirmed facts. If the evidence names an existing equivalent (`docs/proyecto.md`), propose renaming or mapping it instead. |
 | control-size | Shorten it or move detail out (backlog to `docs/backlog-archive.md`, rules to `docs/project.md`); never drop information silently. |
 | tests-line | Ask for the project's test command; add `Tests: <command>` to `AGENTS.md`. |
 | other-instructions, duplicate-docs | Map each useful rule to its destination; ask before merging or replacing. |
 | v2-lock, verify-script | Leftovers of an older kit: ask whether to keep or archive. |
-| stale-hook, settings-unreadable | A hook points to a file that no longer exists, so it fails on every tool call; or the settings file is not valid JSON and its hooks were not checked. Show the entry; the person edits the settings file. |
-| legacy-dir | Candidate for `docs/archive/<name>`; list what references it first. |
+| stale-hook, settings-unreadable | A hook points to a file that no longer exists, so it fails on every tool call; or the settings file is not valid JSON and its hooks were not checked. Show the entry; the person edits the settings file. Covers `.claude/settings*.json` and `.codex/hooks.json`. |
+| legacy-dir | Candidate for `docs/archive/<name>`; list what references it first. Read the top-level documents named in the evidence and propose which rules to map into `AGENTS.md` and `BACKLOG.md` before archiving. |
 | cache-unignored | Propose a `.gitignore` entry. |
 | handoffs-versioned | Optional: keep `docs/handoffs/` local with a `.gitignore` entry. |
 | kit-missing, no-git, workspace-children | Report; confirm membership and roles before recording them (see `health.md`). |

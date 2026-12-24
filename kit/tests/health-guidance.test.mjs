@@ -95,7 +95,8 @@ assert.ok(health.includes('bin/flucastr-doctor'), 'health.md does not reference 
 assert.ok(health.includes('directives/doctor.md'), 'health.md does not reference directives/doctor.md');
 const doctorDirective = read('kit/directives/doctor.md');
 assert.ok(statSync(resolve(root, 'kit/directives/doctor.md')).size <= 4_000, 'kit/directives/doctor.md exceeds 4000 bytes');
-for (const phrase of ['read-only and deterministic', 'one by one', 'never delete or back up by default', 'exactly the approved paths']) {
+for (const phrase of ['read-only and deterministic', 'one by one', 'never delete or back up by default', 'exactly the approved paths',
+  'propose renaming or mapping it instead', 'Covers `.claude/settings*.json` and `.codex/hooks.json`.', 'propose which rules to map into `AGENTS.md` and `BACKLOG.md` before archiving']) {
   assert.ok(doctorDirective.includes(phrase), `doctor directive lacks: ${phrase}`);
 }
 const doctorScript = read('kit/bin/flucastr-doctor');

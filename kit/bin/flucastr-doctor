@@ -22,7 +22,8 @@ const CACHE_DIRS = ['node_modules', '.pnpm-store', '.venv', 'venv', '__pycache__
 const DUPLICATE_DOCS = [['project.md', 'proyecto.md'], ['memory.md', 'memoria.md']];
 const CONTROL_FILES = ['AGENTS.md', 'BACKLOG.md', 'docs/project.md'];
 const OTHER_INSTRUCTIONS = ['CLAUDE.md', 'GEMINI.md', '.cursorrules', '.github/copilot-instructions.md'];
-const SETTINGS_FILES = ['.claude/settings.json', '.claude/settings.local.json'];
+const HOOK_FILES = ['.claude/settings.json', '.claude/settings.local.json', '.codex/hooks.json'];
+const TOP_DOCS_LIMIT = 8;
 const HOOK_PATH_RE = /(["'])(\/[^"']*?\.(?:mjs|js|cjs|sh|py))\1|(?:^|\s)(\/\S*?\.(?:mjs|js|cjs|sh|py))(?=\s|$)/g;
 
 const usage = 'usage: flucastr-doctor [--json] [folder]';
@@ -104,13 +105,25 @@ const readJson = (root, rel) => {
 };
 
 function checkControlMissing({ root }) {
-  return CONTROL_FILES.filter((rel) => !exists(root, rel)).map((rel) => ({
-    id: 'control-missing',
-    severity: 'alta',
-    path: rel,
-    evidence: 'control document missing',
-    action: 'crear',
-  }));
+  return CONTROL_FILES.filter((rel) => !exists(root, rel)).map((rel) => {
+    // An existing docs/proyecto.md is the equivalent of docs/project.md: map it, do not create a second one.
+    if (rel === 'docs/project.md' && exists(root, 'docs/proyecto.md')) {
+      return {
+        id: 'control-missing',
+        severity: 'media',
+        path: rel,
+        evidence: 'docs/proyecto.md exists; rename or map it instead of creating',
+        action: 'mover',
+      };
+    }
+    return {
+      id: 'control-missing',
+      severity: 'alta',
+      path: rel,
+      evidence: 'control document missing',
+      action: 'crear',
+    };
+  });
 }
 
 function checkControlSize({ root }) {
@@ -176,7 +189,7 @@ const hookPathsIn = (command) => {
 
 function checkStaleHooks({ root }) {
   const findings = [];
-  for (const rel of SETTINGS_FILES) {
+  for (const rel of HOOK_FILES) {
     if (!exists(root, rel)) continue;
     const parsed = readJson(root, rel);
     if (!parsed.ok) {
@@ -216,14 +229,35 @@ function checkStaleHooks({ root }) {
   return findings;
 }
 
+// Names of the .md files directly inside dir (not links), sorted.
+const topLevelMarkdown = (dir) => {
+  let entries;
+  try {
+    entries = readdirSync(dir, { withFileTypes: true });
+  } catch {
+    return [];
+  }
+  return entries
+    .filter((entry) => entry.isFile() && entry.name.endsWith('.md'))
+    .map((entry) => entry.name)
+    .sort();
+};
+
 function checkLegacyDirs({ root }) {
-  return LEGACY_DIRS.filter((rel) => realDir(root, rel)).map((rel) => ({
-    id: 'legacy-dir',
-    severity: 'media',
-    path: rel,
-    evidence: `${countFiles(join(root, rel))} files; suggested destination docs/archive/${basename(rel)}`,
-    action: 'mover',
-  }));
+  return LEGACY_DIRS.filter((rel) => realDir(root, rel)).map((rel) => {
+    const dir = join(root, rel);
+    const docs = topLevelMarkdown(dir);
+    const shown = docs.slice(0, TOP_DOCS_LIMIT).join(', ');
+    const more = docs.length > TOP_DOCS_LIMIT ? `, +${docs.length - TOP_DOCS_LIMIT} more` : '';
+    const docsPart = docs.length > 0 ? `; top-level docs: ${shown}${more}` : '';
+    return {
+      id: 'legacy-dir',
+      severity: 'media',
+      path: rel,
+      evidence: `${countFiles(dir)} files; suggested destination docs/archive/${basename(rel)}${docsPart}`,
+      action: 'mover',
+    };
+  });
 }
 
 function checkHandoffsVersioned({ root }) {
