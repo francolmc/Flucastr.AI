@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+
+const root = resolve(new URL('../..', import.meta.url).pathname);
+const kit = join(root, 'kit');
+const read = (path) => readFileSync(join(kit, path), 'utf8');
+
+// The template rule in agents/planner.md is the map: document → template.
+const planner = read('agents/planner.md');
+const ruleLine = planner.split('\n').find((line) => line.startsWith('Start every new document from its template'));
+assert.ok(ruleLine, 'agents/planner.md lacks the template rule');
+const map = new Map([...ruleLine.matchAll(/`([^`]+)`\s*→\s*`([^`]+)`/g)].map((m) => [m[1], m[2]]));
+assert.ok(map.size >= 8, `template map too small: ${map.size}`);
+
+// Every template named by the map exists.
+for (const template of map.values()) {
+  assert.ok(existsSync(join(kit, 'templates', template)), `template missing from kit/templates: ${template}`);
+}
+
+// Documents named by agents and directives must be mapped or explicitly exempt.
+const exempt = new Set(['docs/archive/tasks/<ID>.md', 'docs/proyecto.md']);
+const isExempt = (name) => exempt.has(name) || name.endsWith('.report.md');
+const docPattern = /(?:docs\/[A-Za-z0-9_./<>-]+\.md|\bBACKLOG\.md|\bAGENTS\.md)/g;
+const sources = ['agents', 'directives'].flatMap((dir) =>
+  readdirSync(join(kit, dir))
+    .filter((file) => file.endsWith('.md'))
+    .map((file) => join(dir, file)),
+);
+const unmapped = [];
+const named = new Set();
+for (const source of sources) {
+  for (const [name] of read(source).matchAll(docPattern)) {
+    named.add(name);
+    if (!map.has(name) && !isExempt(name)) unmapped.push(`${name} (in ${source})`);
+  }
+}
+assert.ok(named.has('docs/project.md') && named.has('BACKLOG.md'), 'scan found no document names');
+assert.deepEqual(unmapped, [], `documents without a template or an explicit exemption: ${unmapped.join(', ')}`);
+
+console.log(`templates: ${map.size} mapped, ${named.size} document names checked, all templated or exempt`);
