@@ -30,6 +30,7 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Done
 
+- [x] B99 Todo documento del kit parte de una plantilla; corregida la de handoff; docs/tasks/B99.md
 - [x] B96 Método para bugs: entender antes de corregir, parar tras 3 fallos, informar en palabras simples (cierra B41); docs/tasks/B96.md
 - [x] B97 `flucastr-scope` rechaza el cuarto handoff de una tarea sin estrategia aprobada; docs/tasks/B96.md
 - [x] B98 Modo YOLO retirado del kit; docs/tasks/B96.md
