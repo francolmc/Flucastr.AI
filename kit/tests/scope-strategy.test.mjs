@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 
@@ -63,6 +63,7 @@ try {
     assert.ok(r.out.includes('without validation'), r.out);
     assert.ok(r.out.includes('docs/handoffs/B35.2.approach.md'), r.out);
     assert.ok(r.out.includes('Approved by the person:'), r.out);
+    assert.ok(r.out.includes('flucastr-scope validated'), r.out);
     assert.equal(recordExists(repo, 'B35.2c'), false, 'a refused before must not record');
     rmSync(repo, { recursive: true, force: true });
   }
@@ -119,6 +120,107 @@ try {
     approve(repo, 2, 'Approved by someone else: 2026-12-25\n');
     const r = before(repo, 'B35.2c');
     assert.equal(r.code, 2, r.out);
+    rmSync(repo, { recursive: true, force: true });
+  }
+
+  // B105: `validated <ID>` marks a completed handoff whose checks passed; marked handoffs stop counting while their .md is unchanged.
+  const runScope = (repo, ...args) => {
+    const r = spawnSync('bash', [script, ...args], { cwd: repo, env, encoding: 'utf8' });
+    return { code: r.status, out: `${r.stdout}${r.stderr}` };
+  };
+  const validated = (repo, id) => runScope(repo, 'validated', id);
+  const markPath = (repo, id) => join(repo, '.git/flucastr-validated', id);
+  const writeReport = (repo, id, text) => writeFileSync(join(repo, 'docs/handoffs', `${id}.report.md`), text);
+  const completed = '# X Report\n\n**Status:** completed\n\n## Evidence\n- Scenario: one\n  - Result: pass — checked\n';
+  const hashOf = (repo, id) => {
+    const r = spawnSync('git', ['hash-object', '--no-filters', '--', join('docs/handoffs', `${id}.md`)], { cwd: repo, env, encoding: 'utf8' });
+    return r.stdout.trim();
+  };
+
+  // validated with a completed report and no failed result: exit 0, the mark holds the hash of the .md, nothing else changes.
+  {
+    const repo = newRepo('validated-ok');
+    handoff(repo, 'B35.2', 1);
+    writeReport(repo, 'B35.2', completed);
+    const statusBefore = spawnSync('git', ['status', '--porcelain'], { cwd: repo, env, encoding: 'utf8' }).stdout;
+    const mdBefore = readFileSync(join(repo, 'docs/handoffs/B35.2.md'), 'utf8');
+    const r = validated(repo, 'B35.2');
+    assert.equal(r.code, 0, r.out);
+    assert.equal(readFileSync(markPath(repo, 'B35.2'), 'utf8').trim(), hashOf(repo, 'B35.2'));
+    assert.equal(readFileSync(join(repo, 'docs/handoffs/B35.2.md'), 'utf8'), mdBefore);
+    assert.equal(spawnSync('git', ['status', '--porcelain'], { cwd: repo, env, encoding: 'utf8' }).stdout, statusBefore);
+    rmSync(repo, { recursive: true, force: true });
+  }
+
+  // validated refuses without a handoff, without a report, with a report not completed, or with Result: fail: exit 2, no mark.
+  {
+    const repo = newRepo('validated-refuse');
+    handoff(repo, 'B35.2', 1);
+    writeReport(repo, 'B35.2', completed);
+    const noHandoff = validated(repo, 'B35.9');
+    assert.equal(noHandoff.code, 2, noHandoff.out);
+    rmSync(join(repo, 'docs/handoffs/B35.2.report.md'));
+    const noReport = validated(repo, 'B35.2');
+    assert.equal(noReport.code, 2, noReport.out);
+    writeReport(repo, 'B35.2', completed.replace('completed', 'blocked'));
+    const notCompleted = validated(repo, 'B35.2');
+    assert.equal(notCompleted.code, 2, notCompleted.out);
+    writeReport(repo, 'B35.2', completed.replace('Result: pass', 'Result: fail'));
+    const failed = validated(repo, 'B35.2');
+    assert.equal(failed.code, 2, failed.out);
+    assert.equal(existsSync(markPath(repo, 'B35.2')), false, 'a refused validated must not mark');
+    rmSync(repo, { recursive: true, force: true });
+  }
+
+  // Three marked handoffs of the task: a 4th is allowed.
+  {
+    const repo = newRepo('marked-three');
+    for (const [id, day] of [['B35.2', 1], ['B35.2a', 2], ['B35.2b', 3]]) {
+      handoff(repo, id, day);
+      writeReport(repo, id, completed);
+      assert.equal(validated(repo, id).code, 0);
+    }
+    handoff(repo, 'B35.2c', 4);
+    const r = before(repo, 'B35.2c');
+    assert.equal(r.code, 0, r.out);
+    rmSync(repo, { recursive: true, force: true });
+  }
+
+  // A marked handoff whose .md changed counts again: three changed marked handoffs refuse the 4th.
+  {
+    const repo = newRepo('marked-changed');
+    for (const [id, day] of [['B35.2', 1], ['B35.2a', 2], ['B35.2b', 3]]) {
+      handoff(repo, id, day);
+      writeReport(repo, id, completed);
+      assert.equal(validated(repo, id).code, 0);
+      writeFileSync(join(repo, 'docs/handoffs', `${id}.md`), `# ${id} changed after the check\n\n## Areas\n- \`src/a.txt\`\n`);
+    }
+    handoff(repo, 'B35.2c', 4);
+    const r = before(repo, 'B35.2c');
+    assert.equal(r.code, 2, r.out);
+    assert.ok(r.out.includes('flucastr-scope validated'), r.out);
+    rmSync(repo, { recursive: true, force: true });
+  }
+
+  // A new record for X removes its mark; clear X leaves it.
+  {
+    const repo = newRepo('mark-removal');
+    handoff(repo, 'B35.2c', 4);
+    writeReport(repo, 'B35.2c', completed);
+    assert.equal(validated(repo, 'B35.2c').code, 0);
+    assert.equal(runScope(repo, 'clear', 'B35.2c').code, 0);
+    assert.equal(existsSync(markPath(repo, 'B35.2c')), true, 'clear must leave the mark');
+    assert.equal(before(repo, 'B35.2c').code, 0);
+    assert.equal(existsSync(markPath(repo, 'B35.2c')), false, 'before must remove the mark');
+    rmSync(repo, { recursive: true, force: true });
+  }
+
+  // The usage text names validated.
+  {
+    const repo = newRepo('usage');
+    const r = runScope(repo, 'bogus', 'B35.2');
+    assert.equal(r.code, 2, r.out);
+    assert.ok(r.out.includes('before|after|clear|validated'), r.out);
     rmSync(repo, { recursive: true, force: true });
   }
 
