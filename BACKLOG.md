@@ -9,7 +9,6 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 ## Could
 
 - [ ] B94 Escenarios de aceptación ejecutables cuando haya comando de pruebas; docs/tasks/B90.md
-- [ ] B41 Evaluar con un caso real si el diagnóstico y corrección de bugs necesita una adaptación mínima
 
 ## Won't
 
@@ -31,6 +30,9 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Done
 
+- [x] B96 Método para bugs: entender antes de corregir, parar tras 3 fallos, informar en palabras simples (cierra B41); docs/tasks/B96.md
+- [x] B97 `flucastr-scope` rechaza el cuarto handoff de una tarea sin estrategia aprobada; docs/tasks/B96.md
+- [x] B98 Modo YOLO retirado del kit; docs/tasks/B96.md
 - [x] B95 `autonomy.md` de lectura obligatoria; el handoff da la ruta de lo ya localizado y el builder busca en el proyecto antes de rendirse; docs/tasks/B95.md
 - [x] B88 `docs/project.md` compactado (14.008 → 8.075 B), original íntegro en `docs/archive/project-history.md`
 - [x] B67 El instalador no pisa comandos ajenos en `FLUCASTR_BIN`: avisa y sigue; docs/tasks/B95.md

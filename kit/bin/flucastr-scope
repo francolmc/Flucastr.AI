@@ -13,6 +13,11 @@
 # clear: a person or agent who runs it on purpose can still hide changes (B78).
 #
 # Exit codes: 0 within scope, 1 change outside Areas, 2 not verified (never a pass).
+# `before` also stops a task that has run out of handoffs without validation (B97): the task of an ID is the ID
+# without the trailing letters after a digit (B35.2b -> B35.2). With 3 or more handoffs of that task in docs/handoffs/
+# (not the current one, not reports or approach files), it exits 2 and records nothing; the planner must first write
+# docs/handoffs/<task>.approach.md with a line `Approved by the person: <date>`. Then only handoffs newer than that
+# file count. Without that line the file changes nothing. This is a limit on progress, not a security barrier.
 # `after` exits 2 when the report says `completed` and a scenario line has `Result: fail` (B91): it must say `blocked`.
 # Repositories: the root and each direct child folder with its own .git (ignored or not, hidden, or a
 # symlink) are recorded; a child git does not resolve on its own, or a nested repository git lists as a folder, exits 2.
@@ -42,6 +47,34 @@ state_of() {
     printf '%s' "$(readlink -- "$1")" | git hash-object --stdin
   else
     echo absent
+  fi
+}
+
+# B97: the task of an ID is the ID without the letters after its last digit (B35.2b -> B35.2).
+task_of() {
+  if [[ $1 =~ ^(.*[0-9])[A-Za-z]+$ ]]; then printf '%s' "${BASH_REMATCH[1]}"; else printf '%s' "$1"; fi
+}
+
+# B97: at least 3 unvalidated handoffs of the task stop `before` unless the person's approval file exists.
+stop_if_no_strategy() {
+  local task f base approach approved=0 count=0 names=() limit=3
+  task=$(task_of "$id")
+  approach=docs/handoffs/$task.approach.md
+  if [ -f "$approach" ] && grep -q -- '^Approved by the person:' "$approach"; then approved=1; fi
+  shopt -s nullglob
+  for f in docs/handoffs/*.md; do
+    base=${f##*/}
+    case "$base" in *.report.md|*.approach.md) continue ;; esac
+    base=${base%.md}
+    [ "$base" = "$id" ] && continue
+    [ "$(task_of "$base")" = "$task" ] || continue
+    if [ "$approved" = 1 ] && ! [ "$f" -nt "$approach" ]; then continue; fi
+    count=$((count + 1))
+    names+=("$base")
+  done
+  shopt -u nullglob
+  if [ "$count" -ge "$limit" ]; then
+    fail "task $task already has $count handoff(s) without validation (${names[*]}); $id is refused. To go on, the person approves a strategy: write $approach with the line 'Approved by the person: <date>'"
   fi
 }
 
@@ -90,6 +123,7 @@ gather_files() {
 
 if [ "$mode" = before ]; then
   [ -e "$snap" ] && fail "a record for $id already exists; only the planner can retake it with 'flucastr-scope clear $id'"
+  stop_if_no_strategy
   gather_files
   mkdir -p "$snapdir" || fail "cannot create $snapdir"
   tmp="$snap.tmp.$$"

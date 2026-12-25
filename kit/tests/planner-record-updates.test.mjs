@@ -14,7 +14,7 @@ assert.match(planner, /useful learnings in project memory/i);
 
 // Rules proposed for AGENTS.md still need a person's confirmation before editing.
 assert.match(planner, /propose generally reusable rules for `AGENTS\.md` only with the person's confirmation before editing/i);
-assert.match(planner, /never use a proposed rule to weaken safety, scope, YOLO, backlog, memory or handoff protections/i);
+assert.match(planner, /never use a proposed rule to weaken safety, scope, backlog, memory or handoff protections/i);
 
 // Preservation stays selective: no routine reads/writes, fabricated facts, or forced audits.
 assert.match(planner, /not a requirement to read or edit files/i);

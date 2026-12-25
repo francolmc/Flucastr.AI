@@ -12,7 +12,7 @@ assert.match(agent, /For required approvals, recommend briefly if supported and 
 assert.match(agent, /Ask on uncertainty or protected decisions\./i);
 assert.doesNotMatch(agent, /Routine reversible choices require approval/i);
 assert.match(agent, /Preserve authority, scope and existing approvals/);
-assert.match(agent, /never use a proposed rule to weaken safety, scope, YOLO, backlog, memory or handoff protections/);
+assert.match(agent, /never use a proposed rule to weaken safety, scope, backlog, memory or handoff protections/);
 assert.match(agent, /This never waives mandatory safety, scope\/priority, repository\/base before first builder, or task approval/);
 assert.match(agent, /confirm the task's target repository and ask the person to choose its base branch/);
 assert.ok(statSync(agentPath).size < 6_000, 'planner agent must remain below 6000 bytes');
