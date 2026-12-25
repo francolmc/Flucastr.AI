@@ -71,11 +71,22 @@ mkdir -p "$pi_agents"
 # mktemp's default only when TMPDIR cannot be used. Do not create TMPDIR.
 expected="$(mktemp 2>/dev/null)" || expected="$(unset TMPDIR; mktemp)"
 sed "s|{{KIT}}|$dest_repl|g" "$dest/agents/flucastr-builder.md" > "$expected"
+# A file is a published version when, with the kit path put back to {{KIT}}, its cksum is listed in the shipped list.
+# The fingerprint is not a security check: it only tells an unedited published copy from an edited or foreign file.
+shipped="$dest/agents/flucastr-builder.shipped"
+is_shipped_version() {
+  fingerprint="$(sed -e 's|`[^`]*/agents/builder.md`|`{{KIT}}/agents/builder.md`|g' -e 's|`[^`]*/directives/handoff.md`|`{{KIT}}/directives/handoff.md`|g' "$1" | cksum | awk '{print $1, $2}')"
+  grep -qxF "$fingerprint" "$shipped" 2> /dev/null
+}
 if [ -e "$pi_builder" ] || [ -L "$pi_builder" ]; then
   if [ -f "$pi_builder" ] && cmp -s "$expected" "$pi_builder"; then
     echo "pi-subagents agent already installed: $pi_builder"
+  elif [ -f "$pi_builder" ] && [ ! -L "$pi_builder" ] && is_shipped_version "$pi_builder"; then
+    cp "$expected" "$pi_builder"
+    echo "pi-subagents agent updated: $pi_builder"
   else
     echo "Warning: pi-subagents agent conflict; leaving existing $pi_builder unchanged." >&2
+    echo "It may be outdated: delete it and reinstall to take the kit's version." >&2
   fi
 else
   cp "$expected" "$pi_builder"
