@@ -92,22 +92,24 @@ fi
 args=()
 case "$tool" in
   claude)
+    # Session settings: a read-only allow rule for the kit folder (so Claude does not ask
+    # "Adding a new directory"), plus the role's PreToolUse guard. No --add-dir.
     if [ "$role" = planner ]; then
       command -v node > /dev/null || { echo "flucastr: Node.js is required for the Claude planner guard" >&2; exit 1; }
       hook_command="node $(printf '%q' "$kit/hooks/claude-planner-guard.mjs")"
-      settings="$(node -e 'process.stdout.write(JSON.stringify({hooks:{PreToolUse:[{matcher:"*",hooks:[{type:"command",command:process.argv[1]}]}]}}))' "$hook_command")"
+      settings="$(node -e 'const kit = process.argv[2]; process.stdout.write(JSON.stringify({permissions:{allow:[`Read(//${kit.replace(/^\//, "")}/**)`]},hooks:{PreToolUse:[{matcher:"*",hooks:[{type:"command",command:process.argv[1]}]}]}}))' "$hook_command" "$kit")"
       args+=(--settings "$settings")
     fi
     if [ "$role" = builder ]; then
       command -v node > /dev/null || { echo "flucastr: Node.js is required for the Claude builder write guard" >&2; exit 1; }
       hook_command="node $(printf '%q' "$kit/hooks/builder-write-guard.mjs")"
-      settings="$(node -e 'process.stdout.write(JSON.stringify({hooks:{PreToolUse:[{matcher:"Edit|MultiEdit|Write|NotebookEdit",hooks:[{type:"command",command:process.argv[1]}]}]}}))' "$hook_command")"
+      settings="$(node -e 'const kit = process.argv[2]; process.stdout.write(JSON.stringify({permissions:{allow:[`Read(//${kit.replace(/^\//, "")}/**)`]},hooks:{PreToolUse:[{matcher:"Edit|MultiEdit|Write|NotebookEdit",hooks:[{type:"command",command:process.argv[1]}]}]}}))' "$hook_command" "$kit")"
       args+=(--settings "$settings")
       export FLUCASTR_BUILDER_ID="$id"
     fi
     [ -n "$model" ] && args+=(--model "$model")
     [ -n "$effort" ] && args+=(--effort "$effort")
-    args+=(--append-system-prompt "$prompt" --add-dir "$kit")
+    args+=(--append-system-prompt "$prompt")
     ;;
   pi)
     [ -n "$model" ] && args+=(--model "$model")

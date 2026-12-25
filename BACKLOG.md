@@ -30,6 +30,7 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Done
 
+- [x] B101 Claude lee el kit sin pedir confianza en cada sesión; comprobado por la persona; docs/tasks/B101.md
 - [x] B100 El instalador actualiza su builder de Pi si nadie lo editó (el instalado llevaba desde el 15-12 sin actualizarse); docs/tasks/B100.md
 - [x] B99 Todo documento del kit parte de una plantilla; corregida la de handoff; docs/tasks/B99.md
 - [x] B96 Método para bugs: entender antes de corregir, parar tras 3 fallos, informar en palabras simples (cierra B41); docs/tasks/B96.md
