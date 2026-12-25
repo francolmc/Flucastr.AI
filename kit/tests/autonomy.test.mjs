@@ -9,17 +9,22 @@ const autonomy = read(autonomyPath);
 
 // One approval per task, and the four cases that still stop the planner.
 for (const phrase of [
-  'this directive wins over general instructions to ask or wait',
+  'it wins over general instructions to ask or wait',
   'The person approves the task once',
+  'If the product is wrong, fix it through the builder.',
+  'Then report it blocked and finish what is independent.',
+  'Within an approved task the planner may edit without a builder',
+  'an executable check named before editing and run after',
+  'One final report, in plain words',
   'Do not ask whether to continue.',
-  'If the check itself is wrong',
+  'if the check itself is wrong',
   'Never weaken a check or call a failed one passed.',
-  'At most two retries for the same cause.',
+  'At most two retries for the same cause, and three failed fixes for the same problem',
   'Record each as `Ruling: <decision> — <why> — <cost if wrong>`.',
   'something is destructive or irreversible;',
   'it touches secrets, security or money;',
   'it has an effect outside the project (commit, push, PR, merge and deploy stay with the person);',
-  'what the person asked for would have to change, or the plan is so broken that every way forward is a guess.',
+  'what the person asked for would have to change, the plan is so broken that every way forward is a guess, or three fixes of one problem failed.',
   'Ask one question with a recommendation',
   'Visual and behaviour approval happens here.',
 ]) assert.ok(autonomy.includes(phrase), `autonomy directive lacks: ${phrase}`);
@@ -31,7 +36,7 @@ for (const path of ['kit/agents/planner.md', 'kit/directives/planner.md']) {
 
 // B95: the planner reads autonomy.md at startup, and handoffs pass located tools to the builder.
 assert.ok(read('kit/agents/planner.md').includes('`{{KIT}}/directives/planner.md` and `{{KIT}}/directives/autonomy.md`: how you behave, edit and ask.'), 'planner.md must list autonomy.md as rule 1');
-assert.ok(autonomy.includes('Read at startup; apply it once a task is approved, and before asking the person anything during it.'), 'autonomy.md lacks the startup reading line');
+assert.ok(autonomy.includes('Read at startup; apply it once a task is approved, and before asking the person anything.'), 'autonomy.md lacks the startup reading line');
 assert.ok(autonomy.includes('- In a handoff, give the builder the exact command or path of every tool you already located.'), 'autonomy.md lacks the located-tool bullet');
 
 // Retired phrases must not survive anywhere in the directives.
@@ -49,10 +54,20 @@ const caps = {
   'kit/directives/handoff.md': 4000,
   'kit/directives/builder-blockers.md': 4000,
   [autonomyPath]: 2500,
+  'kit/directives/debugging.md': 4000,
 };
 for (const [path, cap] of Object.entries(caps)) {
   const size = statSync(resolve(root, path)).size;
   assert.ok(size <= cap, `${path} is ${size} bytes, above ${cap}`);
 }
+
+// The debugging method: no fix before the cause, and a stop after three failed fixes.
+const debugging = read('kit/directives/debugging.md');
+for (const phrase of [
+  'No fix before the cause is investigated.',
+  'Revert a failed fix before the next one',
+  'Stop changing code.',
+  'Approved by the person: <date>',
+]) assert.ok(debugging.includes(phrase), `debugging directive lacks: ${phrase}`);
 
 console.log('autonomy-within-task textual contract passed (not a real model session)');

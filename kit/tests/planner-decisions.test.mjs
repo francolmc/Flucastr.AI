@@ -31,13 +31,11 @@ for (const phrase of [
 // Authoritative records retain the established responsibilities.
 for (const [text, phrases] of [
   [directive, ['Record tasks/scope/priority in `BACKLOG.md`', 'context in `docs/project.md`', 'rules in `AGENTS.md`', 'confirmed roles/bases in `docs/project.md`']],
-  [agent, ['record and YOLO directive before deciding applicability', 'propose it as the choice; the person must still confirm']],
+  [agent, ['propose it as the choice; the person must still confirm']],
 ]) for (const phrase of phrases) assert.ok(text.includes(phrase), `record/approval guidance must include: ${phrase}`);
 
-// YOLO permits routine in-scope exploration without per-action approval, within its guards.
-assert.match(directive, /YOLO waives repeat confirmation only for routine in-scope exploration\/decisions/);
-assert.match(directive, /never authorizes planner rule changes, confirmed edits or work outside delegated Areas/);
-assert.match(directive, /never overrides safety, mandatory approval, validation or builder\/branch rules/);
+// Safety and builder/branch rules are never overridden.
+assert.match(directive, /Safety, mandatory approval, validation and builder\/branch rules are never overridden\./);
 
 // Protections lost during compaction remain explicit and aligned between both instructions.
 for (const [text, phrases] of [

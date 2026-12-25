@@ -75,7 +75,7 @@ try {
     'Discover repositories by inspecting only that root and its immediate children for `.git` entries',
     'don\'t follow symlinks, recurse, inspect dependencies/temp dirs or repo contents, or read secrets',
   ]) assert.ok(planner.includes(discoveryRequirement), `bounded repository discovery requirement missing: ${discoveryRequirement}`);
-  for (const safeguard of ['the person must still confirm', 'before creation', 'YOLO never waives builder/branch requirements or repository/workspace boundaries', 'For required approvals', 'Ask on uncertainty or protected decisions']) {
+  for (const safeguard of ['the person must still confirm', 'before creation', 'Builder/branch requirements and repository/workspace boundaries are never waived.', 'For required approvals', 'Ask on uncertainty or protected decisions']) {
     assert.ok(planner.includes(safeguard), `planner safeguard missing: ${safeguard}`);
   }
   assert.match(planner, /skills\/design-reference\.md`/);
