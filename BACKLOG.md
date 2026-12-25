@@ -30,6 +30,7 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Done
 
+- [x] B102 Cada respuesta del planner dice quién sigue, comprobado por el kit en Claude Code, Codex y Pi; docs/tasks/B102.md
 - [x] B101 Claude lee el kit sin pedir confianza en cada sesión; comprobado por la persona; docs/tasks/B101.md
 - [x] B100 El instalador actualiza su builder de Pi si nadie lo editó (el instalado llevaba desde el 15-12 sin actualizarse); docs/tasks/B100.md
 - [x] B99 Todo documento del kit parte de una plantilla; corregida la de handoff; docs/tasks/B99.md
