@@ -30,6 +30,7 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Done
 
+- [x] B106 «Dónde estamos» de `docs/workflow.md` en pocas líneas; historial íntegro en `docs/archive/workflow-history.md`
 - [x] B105 El freno de handoffs cuenta solo los que no quedaron validados (`flucastr-scope validated <ID>`); docs/tasks/B105.md
 - [x] B104 El planner no cierra con `✅` una tarea abierta, pide aprobar la tarea completa y explica qué frena cada bloqueo (falta verlo con un modelo real); docs/tasks/B104.md
 - [x] B103 `node kit/tests/harness-check.mjs` comprueba a mano la entrega de turno con Claude Code, Pi y Codex reales y un modelo simulado; docs/tasks/B103.md
