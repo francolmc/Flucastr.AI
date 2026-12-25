@@ -5,6 +5,7 @@
 #   flucastr-scope before <ID>   record the state of every file in the repository
 #   flucastr-scope after <ID>    compare with that record; fail on changes outside Areas
 #   flucastr-scope clear <ID>    remove that record so the planner can take it again
+#   flucastr-scope validated <ID> mark a completed handoff whose checks passed; the mark stores its .md hash
 #
 # `after` also prints flucastr-quality advisories after a 0 verdict; the exit codes are unchanged.
 #
@@ -15,7 +16,7 @@
 # Exit codes: 0 within scope, 1 change outside Areas, 2 not verified (never a pass).
 # `before` also stops a task that has run out of handoffs without validation (B97): the task of an ID is the ID
 # without the trailing letters after a digit (B35.2b -> B35.2). With 3 or more handoffs of that task in docs/handoffs/
-# (not the current one, not reports or approach files), it exits 2 and records nothing; the planner must first write
+# (not the current one, not reports or approach files, not handoffs marked validated while their .md is unchanged), it exits 2 and records nothing; the planner must first write
 # docs/handoffs/<task>.approach.md with a line `Approved by the person: <date>`. Then only handoffs newer than that
 # file count. Without that line the file changes nothing. This is a limit on progress, not a security barrier.
 # `after` exits 2 when the report says `completed` and a scenario line has `Result: fail` (B91): it must say `blocked`.
@@ -28,16 +29,17 @@ fail() { echo "flucastr-scope: not verified: $*" >&2; exit 2; }
 # Resolved before `cd`, so a relative $0 still works; a symlink resolves to the folder of its target.
 self=$(readlink -f -- "$0" 2>/dev/null) || self=$0
 
-[ $# -eq 2 ] || fail "usage: flucastr-scope before|after|clear <ID>"
+[ $# -eq 2 ] || fail "usage: flucastr-scope before|after|clear|validated <ID>"
 mode=$1
 id=$2
-case "$mode" in before|after|clear) ;; *) fail "usage: flucastr-scope before|after|clear <ID>" ;; esac
+case "$mode" in before|after|clear|validated) ;; *) fail "usage: flucastr-scope before|after|clear|validated <ID>" ;; esac
 [[ $id =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || fail "invalid handoff ID: $id"
 
 top=$(git rev-parse --show-toplevel 2>/dev/null) || fail "not a git repository"
 cd "$top" || fail "cannot enter $top"
 snapdir=$(git rev-parse --git-path flucastr-scope) || fail "cannot locate the git directory"
 snap="$snapdir/$id"
+markdir=$(git rev-parse --git-path flucastr-validated) || fail "cannot locate the git directory"
 
 # State of one path: content hash, link target hash, or "absent".
 state_of() {
@@ -55,6 +57,25 @@ task_of() {
   if [[ $1 =~ ^(.*[0-9])[A-Za-z]+$ ]]; then printf '%s' "${BASH_REMATCH[1]}"; else printf '%s' "$1"; fi
 }
 
+# Reads a report: sets report_status to completed (or empty) and report_fails to the count of Result: fail lines.
+# Markup (**, case) is ignored first. The template's own line `Result: pass | fail | not run` does not match,
+# nor does its Status line `completed | blocked | interrupted`.
+# Any note after the word counts; the unfilled template line has `|` and does not match.
+parse_report() {
+  local file=$1 line
+  local status_re='^status:[[:space:]]+(completed)([^a-z|][^|]*)?$'
+  local fail_re='^[[:space:]]*(-[[:space:]]+)?result:[[:space:]]+fail(ed)?([^a-z]|$)'
+  report_status=""
+  report_fails=0
+  [ -f "$file" ] || return 0
+  while IFS= read -r line || [ -n "$line" ]; do
+    line=${line,,}
+    line=${line//\*/}
+    if [ -z "$report_status" ] && [[ $line =~ $status_re ]]; then report_status=${BASH_REMATCH[1]}; fi
+    if [[ $line =~ $fail_re ]]; then report_fails=$((report_fails + 1)); fi
+  done < "$file"
+}
+
 # B97: at least 3 unvalidated handoffs of the task stop `before` unless the person's approval file exists.
 stop_if_no_strategy() {
   local task f base approach approved=0 count=0 names=() limit=3
@@ -68,19 +89,36 @@ stop_if_no_strategy() {
     base=${base%.md}
     [ "$base" = "$id" ] && continue
     [ "$(task_of "$base")" = "$task" ] || continue
+    # A validated mark stops counting while the handoff's .md is unchanged since the mark.
+    if [ -f "$markdir/$base" ] && [ "$(cat -- "$markdir/$base")" = "$(state_of "$f")" ]; then continue; fi
     if [ "$approved" = 1 ] && ! [ "$f" -nt "$approach" ]; then continue; fi
     count=$((count + 1))
     names+=("$base")
   done
   shopt -u nullglob
   if [ "$count" -ge "$limit" ]; then
-    fail "task $task already has $count handoff(s) without validation (${names[*]}); $id is refused. To go on, the person approves a strategy: write $approach with the line 'Approved by the person: <date>'"
+    fail "task $task already has $count handoff(s) without validation (${names[*]}); $id is refused. To go on, the person approves a strategy: write $approach with the line 'Approved by the person: <date>'. Handoffs you checked that passed are marked with 'flucastr-scope validated <ID>'."
   fi
 }
 
 if [ "$mode" = clear ]; then
   rm -f -- "$snap" || fail "cannot remove the snapshot for $id"
   echo "flucastr-scope: cleared the record for $id"
+  exit 0
+fi
+
+# validated: only a completed report with no Result: fail marks the handoff; the record of Areas is not needed.
+if [ "$mode" = validated ]; then
+  handoff="docs/handoffs/$id.md"
+  report="docs/handoffs/$id.report.md"
+  [ -f "$handoff" ] || fail "$handoff not found"
+  [ -f "$report" ] || fail "$report not found"
+  parse_report "$report"
+  [ "$report_fails" -eq 0 ] || fail "$report has $report_fails scenario(s) with Result: fail; it is not marked"
+  [ "$report_status" = completed ] || fail "$report does not say completed; it is not marked"
+  mkdir -p "$markdir" || fail "cannot create $markdir"
+  printf '%s\n' "$(state_of "$handoff")" > "$markdir/$id" || fail "cannot write the mark for $id"
+  echo "flucastr-scope: marked $id as validated"
   exit 0
 fi
 
@@ -137,6 +175,8 @@ if [ "$mode" = before ]; then
     count=$((count + 1))
   done
   mv -f "$tmp" "$snap" || fail "cannot save the snapshot"
+  # A new record retakes the handoff: its earlier validated mark no longer applies.
+  rm -f -- "$markdir/$id" || fail "cannot remove the validated mark for $id"
   echo "flucastr-scope: recorded $count path(s) for $id"
   exit 0
 fi
@@ -211,21 +251,7 @@ if [ ${#violations[@]} -gt 0 ]; then
 fi
 
 # A report that says completed while a scenario has Result: fail is not a pass: not verified.
-# Markup (**, case) is ignored first. The template's own line `Result: pass | fail | not run` does not match,
-# nor does its Status line `completed | blocked | interrupted`.
-# Any note after the word counts; the unfilled template line has `|` and does not match.
-status_re='^status:[[:space:]]+(completed)([^a-z|][^|]*)?$'
-fail_re='^[[:space:]]*(-[[:space:]]+)?result:[[:space:]]+fail(ed)?([^a-z]|$)'
-report_status=""
-report_fails=0
-if [ -f "$report" ]; then
-  while IFS= read -r line || [ -n "$line" ]; do
-    line=${line,,}
-    line=${line//\*/}
-    if [ -z "$report_status" ] && [[ $line =~ $status_re ]]; then report_status=${BASH_REMATCH[1]}; fi
-    if [[ $line =~ $fail_re ]]; then report_fails=$((report_fails + 1)); fi
-  done < "$report"
-fi
+parse_report "$report"
 if [ "$report_status" = completed ] && [ "$report_fails" -gt 0 ]; then
   fail "$report says completed but has $report_fails scenario(s) with Result: fail; its Status must be blocked"
 fi
