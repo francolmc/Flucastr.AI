@@ -68,7 +68,8 @@ try {
   assert.ok(claudeArgs.includes('--model') && claudeArgs.includes('model-x'));
   assert.ok(claudeArgs.includes('--effort') && claudeArgs.includes('high'));
   assert.ok(claudeArgs.includes('--append-system-prompt'));
-  assert.ok(claudeArgs.includes('--add-dir') && claudeArgs.includes(installedKit));
+  assert.equal(claudeArgs.includes('--add-dir'), false, 'Claude planner must not receive --add-dir (it triggers the folder-trust prompt)');
+  assert.deepEqual(settings.permissions, { allow: [`Read(//${installedKit.slice(1)}/**)`] }, 'kit read rule must carry the exact installed path, spaces included');
   assert.ok(claudeArgs.includes('--extra') && claudeArgs.includes('value'));
 
   const builderResult = launchInstalled(['builder', 'B16.2', '--extra', 'builder-value']);
@@ -82,6 +83,8 @@ try {
   assert.equal(builderHook.matcher, 'Edit|MultiEdit|Write|NotebookEdit');
   assert.match(builderHook.hooks[0].command, /builder-write-guard\.mjs/);
   assert.equal(builderHook.hooks[0].command.includes('claude-planner-guard.mjs'), false, 'Claude builder must not run the planner guard');
+  assert.equal(builderArgs.includes('--add-dir'), false, 'Claude builder must not receive --add-dir');
+  assert.deepEqual(builderSettings.permissions, { allow: [`Read(//${installedKit.slice(1)}/**)`] }, 'builder kit read rule must match the installed path');
   assert.ok(builderArgs.includes('--extra') && builderArgs.includes('builder-value'));
   for (const tool of ['pi', 'codex']) {
     const result = launchInstalled(['--extra', 'value'], tool);
