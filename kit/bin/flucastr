@@ -97,7 +97,8 @@ case "$tool" in
     if [ "$role" = planner ]; then
       command -v node > /dev/null || { echo "flucastr: Node.js is required for the Claude planner guard" >&2; exit 1; }
       hook_command="node $(printf '%q' "$kit/hooks/claude-planner-guard.mjs")"
-      settings="$(node -e 'const kit = process.argv[2]; process.stdout.write(JSON.stringify({permissions:{allow:[`Read(//${kit.replace(/^\//, "")}/**)`]},hooks:{PreToolUse:[{matcher:"*",hooks:[{type:"command",command:process.argv[1]}]}]}}))' "$hook_command" "$kit")"
+      stop_command="node $(printf '%q' "$kit/hooks/turn-handover.mjs")"
+      settings="$(node -e 'const kit = process.argv[2]; process.stdout.write(JSON.stringify({permissions:{allow:[`Read(//${kit.replace(/^\//, "")}/**)`]},hooks:{PreToolUse:[{matcher:"*",hooks:[{type:"command",command:process.argv[1]}]}],Stop:[{hooks:[{type:"command",command:process.argv[3]}]}]}}))' "$hook_command" "$kit" "$stop_command")"
       args+=(--settings "$settings")
     fi
     if [ "$role" = builder ]; then
@@ -116,6 +117,7 @@ case "$tool" in
     [ -n "$effort" ] && args+=(--thinking "$effort")
     if [ "$role" = planner ]; then
       args+=(--extension "$kit/extensions/planner-guard.ts")
+      args+=(--extension "$kit/extensions/turn-handover.ts")
       args+=(--extension "$kit/extensions/usage-pi.ts")
       if [ "$interactive_planner" = true ]; then
         args+=(--extension "$kit/extensions/planner-indicator.ts")
@@ -136,10 +138,11 @@ case "$tool" in
     if [ "$role" = planner ]; then
       command -v node > /dev/null || { echo "flucastr: Node.js is required for the Codex planner guard" >&2; exit 1; }
       hook_command="node $(printf '%q' "$kit/hooks/claude-planner-guard.mjs")"
+      stop_command="node $(printf '%q' "$kit/hooks/turn-handover.mjs")"
       hooks_config="$(node -e '
         const quote = (value) => JSON.stringify(value);
-        process.stdout.write(`hooks = { PreToolUse = [{ matcher = ${quote("Bash")}, hooks = [{ type = ${quote("command")}, command = ${quote(process.argv[1])} }] }] }`);
-      ' "$hook_command")"
+        process.stdout.write(`hooks = { PreToolUse = [{ matcher = ${quote("Bash")}, hooks = [{ type = ${quote("command")}, command = ${quote(process.argv[1])} }] }], Stop = [{ hooks = [{ type = ${quote("command")}, command = ${quote(process.argv[2])} }] }] }`);
+      ' "$hook_command" "$stop_command")"
       args+=(-c "$hooks_config")
     fi
     [ -n "$model" ] && args+=(--model "$model")
