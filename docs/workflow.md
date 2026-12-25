@@ -8,7 +8,7 @@ Mapa de trabajo para mantener la visión general del diseño. Los diagramas son 
 
 *Última actualización: 2026-12-25.* Este proyecto desarrolla el kit **usando** el kit. Las prioridades vigentes están en `BACKLOG.md`; el historial hasta B105, en [`archive/workflow-history.md`](archive/workflow-history.md).
 
-- El kit está en `main` e instalado, con los cambios hasta B105.
+- El kit instalado llega hasta B105; B107 (documentos al día al cerrar cada tarea) falta reinstalar.
 - Must y Should vacíos; B94 (Could) espera un caso real.
 - En observación en Don Financio (Pi): cierre claro y una aprobación por tarea (B104) y freno de handoffs (B105).
 

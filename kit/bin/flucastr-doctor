@@ -2,7 +2,9 @@
 // Diagnose a project's Flucastr control files and leftovers from older setups. Never writes.
 //
 // Usage:
-//   flucastr-doctor [--json] [folder]   folder defaults to the current directory
+//   flucastr-doctor [--json] [--docs] [folder]   folder defaults to the current directory
+//   --docs keeps only the document findings (control-missing, control-size, done-overflow,
+//   task-sheet-open, broken-link, missing-path, doc-stale).
 //
 // Exit codes: 0 when the check ran (findings do not change it); 2 for invalid usage,
 // a missing folder, or an internal error. Never reads .env files or credentials.
@@ -13,10 +15,18 @@
 
 import { existsSync, lstatSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { basename, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
-const LIMITS = { 'BACKLOG.md': 6144, 'AGENTS.md': 3000 };
+const LIMITS = { 'BACKLOG.md': 6144, 'AGENTS.md': 3000, 'docs/project.md': 12000 };
+const DOC_DEFAULTS = ['AGENTS.md', 'BACKLOG.md', 'README.md', 'docs/project.md'];
+const DOCS_IDS = new Set(['control-missing', 'control-size', 'done-overflow', 'task-sheet-open', 'broken-link', 'missing-path', 'doc-stale']);
+const DONE_LIMIT = 15;
+// Optional documents: a mention never counts as missing-path.
+const OPTIONAL_PATHS = ['docs/memory.md', 'docs/backlog-archive.md'];
+const DOC_STALE_COMMITS = 20;
+const OPEN_STATES = ['open', 'blocked', 'abiert', 'bloquead', 'pendiente', 'en curso', 'en progreso'];
+const LINK_RE = /\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g;
 const LEGACY_DIRS = ['old', 'legacy', 'deprecated', 'changes', 'cambios', '.old', 'docs/old', 'docs/legacy', 'docs/changes'];
 const CACHE_DIRS = ['node_modules', '.pnpm-store', '.venv', 'venv', '__pycache__', '.playwright-cli', '.pytest_cache', '.cache'];
 const DUPLICATE_DOCS = [['project.md', 'proyecto.md'], ['memory.md', 'memoria.md']];
@@ -26,7 +36,7 @@ const HOOK_FILES = ['.claude/settings.json', '.claude/settings.local.json', '.co
 const TOP_DOCS_LIMIT = 8;
 const HOOK_PATH_RE = /(["'])(\/[^"']*?\.(?:mjs|js|cjs|sh|py))\1|(?:^|\s)(\/\S*?\.(?:mjs|js|cjs|sh|py))(?=\s|$)/g;
 
-const usage = 'usage: flucastr-doctor [--json] [folder]';
+const usage = 'usage: flucastr-doctor [--json] [--docs] [folder]';
 
 // Each check receives a context and returns an array of findings.
 // To add a check, write a function like these and append it to CHECKS.
@@ -344,6 +354,187 @@ function checkDuplicateDocs({ root }) {
     }));
 }
 
+// Document checks. Documents: the default list plus declared ones, existing only.
+
+// Declared on the AGENTS.md line "Docs:" or "Documentos:": .md paths inside root, existing.
+const declaredDocs = (root) => {
+  const text = readText(root, 'AGENTS.md');
+  const match = text === null ? null : text.match(/^(?:- )?(?:docs|documentos):[ \t]*(.*)$/im);
+  if (!match) return [];
+  return match[1].replace(/`/g, '').split(',').map((rel) => rel.trim()).filter((rel) => {
+    const parts = rel.split('/');
+    return rel.endsWith('.md') && !rel.startsWith('/') && !/^[A-Za-z]:/.test(rel)
+      && !parts.includes('..') && !parts.some((part) => part.startsWith('.env')) && exists(root, rel);
+  });
+};
+
+const documentList = (root) => [...new Set([...DOC_DEFAULTS, ...declaredDocs(root)])].filter((rel) => exists(root, rel));
+
+// Lines outside fenced code blocks; fenced lines become empty.
+const outsideFences = (text) => {
+  let fenced = false;
+  return text.split('\n').map((line) => {
+    if (/^\s*(```|~~~)/.test(line)) {
+      fenced = !fenced;
+      return '';
+    }
+    return fenced ? '' : line;
+  });
+};
+
+// Lines under a "## <title>" heading (any of titles), up to the next "## " heading.
+const sectionOf = (text, titles) => {
+  const lines = text.split('\n');
+  const start = lines.findIndex((line) => titles.some((title) => line.trim() === `## ${title}`));
+  if (start === -1) return [];
+  const end = lines.findIndex((line, index) => index > start && line.startsWith('## '));
+  return lines.slice(start + 1, end === -1 ? undefined : end);
+};
+
+function checkDoneOverflow({ root }) {
+  const text = readText(root, 'BACKLOG.md');
+  if (text === null) return [];
+  const count = sectionOf(text, ['Done']).filter((line) => /^- \[[xX]\]/.test(line)).length;
+  if (count <= DONE_LIMIT) return [];
+  return [{
+    id: 'done-overflow',
+    severity: 'media',
+    path: 'BACKLOG.md',
+    evidence: `${count} entries in ## Done; limit ${DONE_LIMIT}`,
+    action: 'mover',
+  }];
+}
+
+function checkTaskSheetOpen({ root }) {
+  const text = readText(root, 'BACKLOG.md');
+  if (text === null) return [];
+  const ids = [...new Set(sectionOf(text, ['Done'])
+    .map((line) => line.match(/^- \[[xX]\] (\S+)/)?.[1])
+    .filter((id) => id && /^[\w.-]+$/.test(id)))];
+  const findings = [];
+  for (const id of ids) {
+    const rel = `docs/tasks/${id}.md`;
+    const sheet = readText(root, rel);
+    if (sheet === null) continue;
+    const first = sectionOf(sheet, ['State', 'Estado']).find((line) => line.trim() !== '');
+    if (first === undefined) continue;
+    const state = first.replace(/^[*_>\- ]+/, '');
+    if (!OPEN_STATES.some((word) => state.toLowerCase().startsWith(word))) continue;
+    findings.push({
+      id: 'task-sheet-open',
+      severity: 'media',
+      path: rel,
+      evidence: `${id} is in ## Done of BACKLOG.md but its State starts "${state.trim().slice(0, 60)}"`,
+      action: 'corregir',
+    });
+  }
+  return findings;
+}
+
+function checkBrokenLinks({ root }) {
+  const findings = [];
+  for (const doc of documentList(root)) {
+    const prose = outsideFences(readText(root, doc) ?? '').join('\n').replace(/`[^`]*`/g, '');
+    const seen = new Set();
+    for (const match of prose.matchAll(LINK_RE)) {
+      const target = match[1].split('#')[0];
+      if (!target || seen.has(target) || /^[a-z][a-z0-9+.-]*:/i.test(target) || target.startsWith('/')) continue;
+      seen.add(target);
+      let decoded = target;
+      try {
+        decoded = decodeURIComponent(target);
+      } catch {
+        // Keep the raw target when it is not valid percent-encoding.
+      }
+      if (existsSync(join(root, dirname(doc), decoded))) continue;
+      findings.push({
+        id: 'broken-link',
+        severity: 'media',
+        path: doc,
+        evidence: `link to ${target} not found`,
+        action: 'corregir',
+      });
+    }
+  }
+  return findings;
+}
+
+// A backticked project path: has "/" and a file extension, no spaces or <>*{}$~, first segment a root directory.
+const isProjectPath = (root, span) => {
+  if (/[\s<>*{}$~]/.test(span) || !span.includes('/')) return false;
+  const parts = span.split('/');
+  if (!/\.[A-Za-z0-9]+$/.test(parts.at(-1))) return false;
+  if (parts.some((part) => part === '' || part === '.' || part === '..' || part.startsWith('.env'))) return false;
+  if (span.startsWith('docs/handoffs/') || !realDir(root, parts[0])) return false;
+  return gitIgnored(root, span) !== true;
+};
+
+function checkMissingPaths({ root }) {
+  const findings = [];
+  for (const doc of documentList(root)) {
+    const lines = outsideFences(readText(root, doc) ?? '');
+    const referenced = new Set();
+    // BACKLOG.md names files not created yet: only its docs/tasks/*.md references count.
+    const backlog = doc === 'BACKLOG.md';
+    for (const line of lines) {
+      if (!backlog) {
+        for (const match of line.matchAll(/`([^`\n]+)`/g)) {
+          if (isProjectPath(root, match[1])) referenced.add(match[1]);
+        }
+      } else {
+        for (const match of line.matchAll(/(?<![\w./-])(docs\/tasks\/[^\s`<>()[\]*{}$~]+\.md)(?![\w/])/g)) referenced.add(match[1]);
+      }
+    }
+    for (const rel of referenced) {
+      if (exists(root, rel) || OPTIONAL_PATHS.includes(rel)) continue;
+      findings.push({
+        id: 'missing-path',
+        severity: 'media',
+        path: doc,
+        evidence: `${rel} referenced but missing`,
+        action: 'corregir',
+      });
+    }
+  }
+  return findings;
+}
+
+const git = (dir, args) => {
+  const result = spawnSync('git', ['-C', dir, '--no-optional-locks', ...args], { encoding: 'utf8' });
+  return result.status === 0 ? result.stdout : null;
+};
+
+// Committed, unmodified documents whose repository has more than DOC_STALE_COMMITS non-merge commits
+// touching code (not docs/ or *.md) since the document's last commit. Read-only git queries.
+function checkDocStale({ root }) {
+  const children = childRepos(root);
+  const findings = [];
+  for (const doc of documentList(root)) {
+    const owner = children.find((name) => doc.startsWith(`${name}/`));
+    const dir = owner ? join(root, owner) : root;
+    if (!exists(dir, '.git')) continue;
+    const rel = owner ? doc.slice(owner.length + 1) : doc;
+    if (git(dir, ['ls-files', '--error-unmatch', '--', rel]) === null) continue;
+    const dirty = git(dir, ['status', '--porcelain', '--', rel]);
+    if (dirty === null || dirty.trim() !== '') continue;
+    const docTime = Number(git(dir, ['log', '-1', '--format=%ct', '--', rel])?.trim());
+    if (!docTime) continue;
+    const times = git(dir, ['log', '--no-merges', '--format=%ct', '--', '.', ':(exclude)docs', ':(exclude)*.md']);
+    if (times === null) continue;
+    const count = times.split('\n').filter(Boolean).map(Number).filter((time) => time > docTime).length;
+    if (count > DOC_STALE_COMMITS) {
+      findings.push({
+        id: 'doc-stale',
+        severity: 'info',
+        path: doc,
+        evidence: `${count} code commits since its last commit`,
+        action: 'informar',
+      });
+    }
+  }
+  return findings;
+}
+
 const CHECKS = [
   checkControlMissing,
   checkControlSize,
@@ -359,6 +550,11 @@ const CHECKS = [
   checkKit,
   checkVerifyScript,
   checkDuplicateDocs,
+  checkDoneOverflow,
+  checkTaskSheetOpen,
+  checkBrokenLinks,
+  checkMissingPaths,
+  checkDocStale,
 ];
 
 const diagnose = (root) => CHECKS.flatMap((check) => check({ root }));
@@ -376,9 +572,11 @@ const fail = (message) => {
 const main = () => {
   const args = process.argv.slice(2);
   let json = false;
+  let docsOnly = false;
   const positional = [];
   for (const arg of args) {
     if (arg === '--json') json = true;
+    else if (arg === '--docs') docsOnly = true;
     else if (arg.startsWith('-')) fail(`unknown option ${arg}\n${usage}`);
     else positional.push(arg);
   }
@@ -394,7 +592,7 @@ const main = () => {
   }
   if (!isDirectory) fail(`folder not found: ${folder}`);
 
-  const findings = diagnose(root);
+  const findings = diagnose(root).filter((f) => !docsOnly || DOCS_IDS.has(f.id));
   process.stdout.write(json ? JSON.stringify(findings, null, 2) + '\n' : toText(findings));
   process.exitCode = 0;
 };
