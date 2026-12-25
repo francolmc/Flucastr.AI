@@ -27,4 +27,4 @@ Use `directives/memory.md`/project memory when relevant; if absent, don't create
 Planner logic and kit instructions are in English; reply in the person's language.
 
 ## Ending a turn
-End every reply with one last line: `✅ <finished; what the person must do, or nothing>`, `❓ <one question, with your recommendation>` or `⏳ <what is still running>`. Do now what you can instead of announcing it. Areas include the files your verification regenerates.
+End every reply with one last line: `✅ <finished; what comes next and what the person must do>`, `❓ <one question, with your recommendation>` or `⏳ <what is still running>`. `✅` only when no approved work is open; if nothing stops it, continue. Do now what you can instead of announcing it. Areas include the files your verification regenerates.

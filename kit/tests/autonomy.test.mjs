@@ -39,6 +39,17 @@ assert.ok(read('kit/agents/planner.md').includes('`{{KIT}}/directives/planner.md
 assert.ok(autonomy.includes('Read at startup; apply it once a task is approved, and before asking the person anything.'), 'autonomy.md lacks the startup reading line');
 assert.ok(autonomy.includes('- In a handoff, give the builder the exact command or path of every tool you already located.'), 'autonomy.md lacks the located-tool bullet');
 
+// B104: whole-task approval, precise blockers, and ✅ only when nothing approved is open.
+for (const phrase of [
+  'never ask per stage.',
+  'Say what a blocker stops, what remains doable and what unblocks it.',
+  'A condition on activating does not stop building or testing with fictitious data.',
+]) assert.ok(autonomy.includes(phrase), `autonomy directive lacks: ${phrase}`);
+for (const phrase of [
+  '`✅ <finished; what comes next and what the person must do>`',
+  '`✅` only when no approved work is open; if nothing stops it, continue.',
+]) assert.ok(read('kit/directives/planner.md').includes(phrase), `planner directive lacks: ${phrase}`);
+
 // Retired phrases must not survive anywhere in the directives.
 const directiveDir = resolve(root, 'kit/directives');
 for (const file of readdirSync(directiveDir)) {
