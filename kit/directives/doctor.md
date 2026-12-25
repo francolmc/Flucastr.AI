@@ -15,6 +15,11 @@ Load with `health.md`. The kit's `bin/flucastr-doctor [--json] [folder]` is read
 | legacy-dir | Candidate for `docs/archive/<name>`; list what references it first. Read the top-level documents named in the evidence and propose which rules to map into `AGENTS.md` and `BACKLOG.md` before archiving. |
 | cache-unignored | Propose a `.gitignore` entry. |
 | handoffs-versioned | Optional: keep `docs/handoffs/` local with a `.gitignore` entry. |
+| done-overflow | Move all but the 5 most recent `## Done` entries to `docs/backlog-archive.md`, keeping IDs and order (`budget.md`). |
+| task-sheet-open | Update the sheet's State; ask only if unsure the task is really done. |
+| broken-link | Fix the target or remove the link; list links affected by any move first. |
+| missing-path | Ask whether the path was renamed, is not created yet or is stale; fix the reference. Optional documents never raise it. |
+| doc-stale | Review the document with `directives/documents.md`; informational. |
 | kit-missing, no-git, workspace-children | Report; confirm membership and roles before recording them (see `health.md`). |
 
 ## Applying

@@ -1,0 +1,311 @@
+import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, relative, resolve } from 'node:path';
+import { spawnSync } from 'node:child_process';
+
+// Document scenarios for flucastr-doctor (--docs) with invented projects. Every folder is temporary.
+const kit = resolve(new URL('..', import.meta.url).pathname);
+const script = join(kit, 'bin/flucastr-doctor');
+const temp = mkdtempSync(join(tmpdir(), 'flucastr-doctor-documents-'));
+
+const fakeHome = join(temp, 'home');
+const fakeKitHome = join(fakeHome, '.flucastr');
+mkdirSync(join(fakeKitHome, 'kit/agents'), { recursive: true });
+writeFileSync(join(fakeKitHome, 'kit/agents/planner.md'), '# planner\n');
+
+const run = (args) => spawnSync(process.execPath, [script, ...args], {
+  encoding: 'utf8',
+  env: { ...process.env, HOME: fakeHome, FLUCASTR_HOME: fakeKitHome },
+});
+
+const write = (root, rel, content) => {
+  const path = join(root, rel);
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, content);
+};
+const put = (root, files) => {
+  for (const [rel, content] of Object.entries(files)) write(root, rel, content);
+};
+
+let counter = 0;
+const freshFolder = () => {
+  const root = join(temp, `case-${counter++}`);
+  mkdirSync(root, { recursive: true });
+  return root;
+};
+
+const git = (root, args, env = {}) => spawnSync('git', ['-C', root, ...args], {
+  encoding: 'utf8',
+  env: { ...process.env, HOME: fakeHome, ...env },
+});
+
+const gitInit = (root) => {
+  const result = spawnSync('git', ['init', '-q'], { cwd: root, encoding: 'utf8', env: { ...process.env, HOME: fakeHome } });
+  assert.equal(result.status, 0, result.stderr);
+};
+
+// Stages everything and commits with an explicit committer and author date (unix seconds).
+const commitAt = (root, when, message) => {
+  git(root, ['add', '-A']);
+  const env = {
+    GIT_AUTHOR_NAME: 'Prueba',
+    GIT_AUTHOR_EMAIL: 'prueba@example.invalid',
+    GIT_COMMITTER_NAME: 'Prueba',
+    GIT_COMMITTER_EMAIL: 'prueba@example.invalid',
+    GIT_AUTHOR_DATE: `@${when} +0000`,
+    GIT_COMMITTER_DATE: `@${when} +0000`,
+  };
+  const result = git(root, ['commit', '-q', '--allow-empty', '-m', message], env);
+  assert.equal(result.status, 0, result.stderr);
+};
+
+// Every path, size and mtime under a folder, for the no-write check.
+const snapshot = (dir, base = dir) => readdirSync(dir).sort().flatMap((name) => {
+  const path = join(dir, name);
+  const info = statSync(path);
+  const rel = relative(base, path);
+  if (info.isDirectory()) return [`${rel}/ ${info.mtimeMs}`, ...snapshot(path, base)];
+  return [`${rel} ${info.size} ${info.mtimeMs}`];
+});
+
+const pairs = (findings) => findings.map((f) => `${f.id} ${f.path}`).sort();
+
+// Runs the doctor with the given flags as JSON twice and as text once; checks the invariants and that nothing was written.
+const diagnose = (root, label, flags) => {
+  const before = snapshot(root);
+  const first = run(['--json', ...flags, root]);
+  assert.equal(first.status, 0, `${label}: exit code ${first.status}: ${first.stderr}`);
+  const second = run(['--json', ...flags, root]);
+  assert.equal(second.stdout, first.stdout, `${label}: two runs differ`);
+  const text = run([...flags, root]);
+  assert.equal(text.status, 0, `${label}: text run exit code ${text.status}: ${text.stderr}`);
+  const findings = JSON.parse(first.stdout);
+  const lines = text.stdout === 'no findings\n' ? 0 : text.stdout.trimEnd().split('\n').length;
+  assert.equal(lines, findings.length, `${label}: text and --json finding counts differ`);
+  assert.deepEqual(snapshot(root), before, `${label}: the doctor wrote to the folder`);
+  return findings;
+};
+
+const OK = {
+  'AGENTS.md': '# Agentes\n\nTests: make test\n',
+  'BACKLOG.md': '# B\n',
+  'README.md': '# Readme\n',
+  'docs/project.md': '# P\n',
+};
+
+const doneLines = (n) => Array.from({ length: n }, (_, i) => `- [x] B${i + 1} entrega ${i + 1}`).join('\n');
+
+const CASES = [
+  {
+    name: 'project.md at 12000 bytes is fine',
+    build: (root) => put(root, { ...OK, 'docs/project.md': 'x'.repeat(12000) }),
+    expected: [],
+  },
+  {
+    name: 'project.md over 12000 bytes',
+    build: (root) => put(root, { ...OK, 'docs/project.md': 'x'.repeat(12001) }),
+    expected: ['control-size docs/project.md'],
+  },
+  {
+    name: '15 done entries',
+    build: (root) => put(root, { ...OK, 'BACKLOG.md': `# B\n\n## Done\n\n${doneLines(15)}\n` }),
+    expected: [],
+  },
+  {
+    name: '16 done entries',
+    build: (root) => put(root, { ...OK, 'BACKLOG.md': `# B\n\n## Done\n\n${doneLines(16)}\n` }),
+    expected: ['done-overflow BACKLOG.md'],
+  },
+  {
+    name: 'done task sheet still open',
+    build: (root) => put(root, {
+      ...OK,
+      'BACKLOG.md': '# B\n\n## Done\n\n- [x] B7 algo; docs/tasks/B7.md\n',
+      'docs/tasks/B7.md': '# B7\n\n## Estado\n\n- En curso\n',
+    }),
+    expected: ['task-sheet-open docs/tasks/B7.md'],
+  },
+  {
+    name: 'done task sheet closed',
+    build: (root) => put(root, {
+      ...OK,
+      'BACKLOG.md': '# B\n\n## Done\n\n- [x] B7 algo; docs/tasks/B7.md\n',
+      'docs/tasks/B7.md': '# B7\n\n## State\n**Cerrada el 25-12-2026.**\n',
+    }),
+    expected: [],
+  },
+  {
+    name: 'broken relative link in README',
+    build: (root) => put(root, { ...OK, 'README.md': '# R\n\nVer [guía](docs/falta.md).\n' }),
+    expected: ['broken-link README.md'],
+  },
+  {
+    name: 'links that are not broken',
+    build: (root) => put(root, {
+      ...OK,
+      'README.md': [
+        '# R',
+        'Ver [proyecto](docs/project.md) y [intro](docs/project.md#intro).',
+        'Web [x](https://example.com/a.md), correo [m](mailto:a@example.invalid), ancla [a](#seccion).',
+        'Código `[x](nope.md)` y:',
+        '```',
+        '[y](nope.md)',
+        '```',
+        '',
+      ].join('\n'),
+    }),
+    expected: [],
+  },
+  {
+    name: 'declared Docs line checks its own files',
+    build: (root) => put(root, {
+      ...OK,
+      'AGENTS.md': '# A\n\nTests: make test\nDocs: `guia.md`, ../fuera.md, falta.md\n',
+      'guia.md': '# Guía\n\n[roto](falta.md)\n',
+    }),
+    expected: ['broken-link guia.md'],
+  },
+  {
+    name: 'backticked project path missing',
+    build: (root) => put(root, { ...OK, 'src/.keep': '', 'AGENTS.md': '# A\n\nTests: make test\nVer `src/app.js`.\n' }),
+    expected: ['missing-path AGENTS.md'],
+  },
+  {
+    name: 'backticked paths that are not missing project paths',
+    build: (root) => put(root, {
+      ...OK,
+      'src/app.js': '\n',
+      '.gitignore': 'src/gen.js\n',
+      'AGENTS.md': [
+        '# A',
+        'Tests: make test',
+        'Existe `src/app.js`; ignorado `src/gen.js`; sin extensión `kit/bin/flucastr-doctor`;',
+        'ruta `docs/handoffs/B1.md` fuera; con espacio `src/a b.js`; `../x/y.md`.',
+        '',
+      ].join('\n'),
+    }),
+    expected: [],
+  },
+  {
+    name: 'optional documents mentioned in AGENTS and BACKLOG are not missing',
+    build: (root) => put(root, {
+      ...OK,
+      'AGENTS.md': '# A\n\nTests: make test\nMemoria `docs/memory.md`; archivo `docs/backlog-archive.md`.\n',
+      'BACKLOG.md': '# B\n\n- Ver docs/memory.md y docs/backlog-archive.md\n',
+    }),
+    expected: [],
+  },
+  {
+    name: 'BACKLOG ignores backticked paths that are missing',
+    build: (root) => put(root, { ...OK, 'src/.keep': '', 'BACKLOG.md': '# B\n\n- Tocar `src/app.js` y `docs/otro.md`\n' }),
+    expected: [],
+  },
+  {
+    name: 'plain docs mention in BACKLOG missing',
+    build: (root) => put(root, { ...OK, 'BACKLOG.md': '# B\n\n- Ver docs/tasks/B9.md para detalles\n' }),
+    expected: ['missing-path BACKLOG.md'],
+  },
+  {
+    name: 'committed documents with 21 code commits after them',
+    build: (root) => {
+      put(root, OK);
+      commitAt(root, 1000, 'docs');
+      for (let i = 0; i < 21; i++) {
+        write(root, `src/f${i}.js`, `${i}\n`);
+        commitAt(root, 2000 + i, `code ${i}`);
+      }
+    },
+    expected: ['doc-stale AGENTS.md', 'doc-stale BACKLOG.md', 'doc-stale README.md', 'doc-stale docs/project.md'],
+  },
+  {
+    name: '20 code commits and docs-only commits do not count',
+    build: (root) => {
+      put(root, OK);
+      commitAt(root, 1000, 'docs');
+      for (let i = 0; i < 20; i++) {
+        write(root, `src/f${i}.js`, `${i}\n`);
+        commitAt(root, 2000 + i, `code ${i}`);
+      }
+      for (let i = 0; i < 3; i++) {
+        write(root, 'README.md', `# Readme ${i}\n`);
+        commitAt(root, 3000 + i, `readme ${i}`);
+      }
+    },
+    expected: [],
+  },
+  {
+    name: 'modified document is not stale',
+    build: (root) => {
+      put(root, OK);
+      commitAt(root, 1000, 'docs');
+      for (let i = 0; i < 21; i++) {
+        write(root, `src/f${i}.js`, `${i}\n`);
+        commitAt(root, 2000 + i, `code ${i}`);
+      }
+      write(root, 'README.md', '# Readme cambiado sin commit\n');
+    },
+    expected: ['doc-stale AGENTS.md', 'doc-stale BACKLOG.md', 'doc-stale docs/project.md'],
+  },
+  {
+    name: 'not a git repository gives no staleness',
+    repo: false,
+    build: (root) => put(root, OK),
+    expected: [],
+  },
+];
+
+try {
+  for (const c of CASES) {
+    const root = freshFolder();
+    if (c.repo !== false) gitInit(root);
+    c.build(root);
+    const found = diagnose(root, c.name, ['--docs']);
+    assert.deepEqual(pairs(found), [...c.expected].sort(), `${c.name}: findings`);
+  }
+
+  // Directive wiring: the doctor table lists the document ids, documents.md holds its block, the planner points to it.
+  const kitFile = (rel) => readFileSync(join(kit, rel), 'utf8');
+  const doctorTable = kitFile('directives/doctor.md');
+  for (const id of ['done-overflow', 'task-sheet-open', 'broken-link', 'missing-path', 'doc-stale']) {
+    assert.match(doctorTable, new RegExp(`^\\| ${id} \\|`, 'm'), `doctor.md lists ${id}`);
+  }
+  const documentsBlock = `# Document upkeep
+
+Read when closing a task or when the person asks about outdated documents. Not a health review; never at session start.
+
+Documents: \`BACKLOG.md\`, \`docs/tasks/\`, \`docs/project.md\`, \`README.md\`, \`AGENTS.md\` and those on an \`AGENTS.md\` line \`Docs: <path>, <path>\`.
+
+Before a task's final report:
+1. Run the kit's \`bin/flucastr-doctor --docs\` on the project root.
+2. Ask what the task changed (commands, paths, behaviour, setup, decisions); read only the sections about it and fix what is no longer true. The doctor cannot judge this.
+3. Add one report line: documents updated, changes proposed, or none needed; name findings left open.
+
+Update the backlog, task sheets and confirmed facts in \`docs/project.md\` without asking. For \`README.md\`, \`AGENTS.md\` and declared documents, show the change and wait for a yes. Never delete information: move history verbatim to \`docs/archive/\`, asking first (\`Done\` overflow follows \`budget.md\`). Rewrite status sections; do not append. Findings are hints: an optional or planned file is not a fault.
+`;
+  assert.equal(kitFile('directives/documents.md'), documentsBlock, 'documents.md holds exactly the block');
+  const planner = kitFile('directives/planner.md');
+  const section = planner.split('## Handoffs and closure')[1].split('\n## ')[0];
+  assert.match(section, /Before a task's final report, follow `directives\/documents\.md`\./, 'planner points to documents.md in Handoffs and closure');
+  assert.ok(Buffer.byteLength(planner) <= 4000, 'planner directive stays within 4000 bytes');
+
+  // --docs keeps only the document findings; without it the other checks run too.
+  const mixed = freshFolder();
+  gitInit(mixed);
+  put(mixed, {
+    ...OK,
+    'README.md': '# R\n\n[roto](falta.md)\n',
+    'CLAUDE.md': '# Claude\n',
+    verify: '#!/bin/sh\n',
+  });
+  const docsOnly = pairs(diagnose(mixed, 'mixed (--docs)', ['--docs']));
+  assert.deepEqual(docsOnly, ['broken-link README.md']);
+  const all = pairs(diagnose(mixed, 'mixed (all)', []));
+  assert.ok(all.includes('broken-link README.md'), 'all: broken link present');
+  assert.ok(all.includes('other-instructions CLAUDE.md'), 'all: other instructions present');
+  assert.ok(all.includes('verify-script verify'), 'all: verify script present');
+
+  console.log(`flucastr-doctor document scenarios ok: ${CASES.length} cases + filter`);
+} finally {
+  rmSync(temp, { recursive: true, force: true });
+}

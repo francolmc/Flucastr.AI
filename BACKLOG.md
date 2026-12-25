@@ -30,6 +30,7 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Done
 
+- [x] B107 Al cerrar cada tarea el planner detecta qué documentos quedaron atrasados (`flucastr-doctor --docs`); docs/tasks/B107.md
 - [x] B106 «Dónde estamos» de `docs/workflow.md` en pocas líneas; historial íntegro en `docs/archive/workflow-history.md`
 - [x] B105 El freno de handoffs cuenta solo los que no quedaron validados (`flucastr-scope validated <ID>`); docs/tasks/B105.md
 - [x] B104 El planner no cierra con `✅` una tarea abierta, pide aprobar la tarea completa y explica qué frena cada bloqueo (falta verlo con un modelo real); docs/tasks/B104.md

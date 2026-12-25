@@ -16,3 +16,4 @@ Harness que corre sobre Claude Code, Codex y Pi. Reinicio desde cero (v3); la v2
 - Idioma: nombres de archivos y carpetas siempre en inglés; la lógica del kit (agentes, directivas, scripts) en inglés; el contenido que lee la persona (backlog, `docs/`) en el idioma de la persona usuaria (aquí, español).
 
 Tests: for f in kit/tests/*.test.mjs; do node "$f" || exit 1; done
+Docs: docs/workflow.md
