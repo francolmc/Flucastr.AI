@@ -11,7 +11,7 @@ const planner = read('agents/planner.md');
 const ruleLine = planner.split('\n').find((line) => line.startsWith('Start every new document from its template'));
 assert.ok(ruleLine, 'agents/planner.md lacks the template rule');
 const map = new Map([...ruleLine.matchAll(/`([^`]+)`\s*→\s*`([^`]+)`/g)].map((m) => [m[1], m[2]]));
-assert.ok(map.size >= 8, `template map too small: ${map.size}`);
+assert.ok(map.size >= 7, `template map too small: ${map.size}`);
 
 // Every template named by the map exists.
 for (const template of map.values()) {

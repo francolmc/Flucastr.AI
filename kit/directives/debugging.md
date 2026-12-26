@@ -18,4 +18,4 @@ For a bug, or a check that keeps failing. No fix before the cause is investigate
 
 ## After three failed fixes
 
-Stop changing code. The design is in doubt, not only the fix. Tell the person in plain words what is wrong, what was learned, and a different approach, and wait. Once approved, record it in `docs/handoffs/<task>.approach.md` with a line `Approved by the person: <date>`. Delete it with the task's handoffs.
+Stop changing code. The design is in doubt, not only the fix. Tell the person in plain words what is wrong, what was learned, and a different approach, and wait. Once approved, record it in the task sheet with a line `Approved by the person: <date>`.

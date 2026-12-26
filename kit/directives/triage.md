@@ -9,6 +9,8 @@ The approval question says, in plain words:
 3. **Could block closing:** legal, credentials, third parties, pending decisions, missing data or infrastructure. Resolve each now, or propose it as its own task that blocks only what it affects (e.g. activation), so this one can close. If none, say so.
 4. **First delivery:** the smallest part the person can try. Cut by usable results rather than layers.
 
+Before the first handoff, write the subtasks in `BACKLOG.md`, each with its own check and small enough for one handoff; split one that is not.
+
 This is part of the one approval, not an extra one. On an approved task, state the four points and continue; ask only if one changes what was asked.
 
 ## Later

@@ -15,17 +15,17 @@
 # clear: a person or agent who runs it on purpose can still hide changes (B78).
 #
 # Exit codes: 0 within scope, 1 change outside Areas, 2 not verified (never a pass).
-# `before` also stops a task that has run out of handoffs without validation (B97): the task of an ID is the ID
-# without the trailing letters after a digit (B35.2b -> B35.2). With 3 or more handoffs of that task in docs/handoffs/
-# (not the current one, not reports or approach files, not handoffs marked validated while their .md is unchanged), it exits 2 and records nothing; the planner must first write
-# docs/handoffs/<task>.approach.md with a line `Set by the planner: <date>` (B111) or `Approved by the person: <date>`.
-# Then only handoffs newer than that file count. Without such a line the file changes nothing. It forces a rethink,
-# not an approval, and is not a security barrier.
+# `before` also refuses a 4th handoff of one subtask (B120.3): the subtask of an ID is the ID without the trailing letters
+# after a digit (B1.2b -> B1.2; a task without subtasks counts the same way). Three handoffs of it (retries included) are the
+# limit: `before` exits 2 and records nothing, and the message says to split what is missing into new subtasks in BACKLOG.md.
+# Counted like the cap below: its ledger lines plus its handoff files not in the ledger; the current file, reports and approach files do not count.
 # `after` exits 2 when the report says `completed` and a scenario line has `Result: fail` (B91): it must say `blocked`.
 # Repositories: the root and each direct child folder with its own .git (ignored or not, hidden, or a
 # symlink) are recorded; a child git does not resolve on its own, or a nested repository git lists as a folder, exits 2.
 # Limits: a repository nested deeper and ignored by git is not seen; files ignored by git and transient writes
 # are not seen; a file rewritten with identical content is not a change; Areas must list one plain path per line, without labels.
+# `before` also refuses an ID that is not an open task or subtask line of BACKLOG.md under Must, Should or Could (B120):
+# a task with subtasks takes theirs; with no BACKLOG.md at the root this check does not apply.
 # `before` also enforces the handoff cap of a task (B117): the task is the leading letters and digits of the ID (B1.1a -> B1).
 # Each handoff recorded by `before` adds one line `<ID> <state of its .md>` to the task's ledger in the git directory
 # (flucastr-handoffs/<task>); a handoff file of the task whose ID is not in the ledger counts once more. At 8 counted
@@ -122,28 +122,66 @@ parse_report() {
   done < "$file"
 }
 
-# B97: at least 3 unvalidated handoffs of the task stop `before` until an approach file is written.
-stop_if_no_strategy() {
-  local task f base approach approved=0 count=0 names=() limit=3
-  task=$(task_of "$id")
-  approach=docs/handoffs/$task.approach.md
-  if [ -f "$approach" ] && grep -q -E -- '^(Approved by the person|Set by the planner):' "$approach"; then approved=1; fi
+# B120: the ID (without its retry letters, task_of) must be an open line of BACKLOG.md under Must, Should or Could;
+# a line with indented subtask lines below it takes its subtasks' IDs instead. Sets nothing; fails with exit 2.
+backlog_check() {
+  local key line section="" sec indent st item len match_len=0 in_match=0 children=0 hit_any=0 hit_open=0
+  local re_heading='^#{1,2}[[:space:]]+(.*)$' re_item='^([[:space:]]*)-[[:space:]]+\[([[:space:]xX])\][[:space:]]+([^[:space:]]+)'
+  [ -f BACKLOG.md ] || return 0
+  key=$(task_of "$id")
+  while IFS= read -r line || [ -n "$line" ]; do
+    line=${line%$'\r'}
+    if [[ $line =~ $re_heading ]]; then
+      section=${BASH_REMATCH[1]}; in_match=0; continue
+    fi
+    if [[ $line =~ $re_item ]]; then
+      indent=${BASH_REMATCH[1]}; st=${BASH_REMATCH[2]}; item=${BASH_REMATCH[3]}; len=${#indent}
+      if [ "$in_match" = 1 ]; then
+        if [ "$len" -gt "$match_len" ]; then children=1; else in_match=0; fi
+      fi
+      if [ "$item" = "$key" ]; then
+        hit_any=1
+        sec=${section%% *}
+        case "$sec" in Must|Should|Could) [ "$st" = " " ] && hit_open=1 ;; esac
+        in_match=1; match_len=$len
+      fi
+    elif [[ -n ${line//[[:space:]]/} ]]; then
+      indent=${line%%[![:space:]]*}
+      if [ "$in_match" = 1 ] && [ ${#indent} -le "$match_len" ]; then in_match=0; fi
+    fi
+  done < BACKLOG.md
+  [ "$hit_any" = 1 ] || fail "$id has no line for $key in BACKLOG.md; a handoff takes an open task or subtask ID of BACKLOG.md. $id is refused and nothing is recorded."
+  [ "$hit_open" = 1 ] || fail "$key is not an open line under Must, Should or Could in BACKLOG.md (closed, or under Won't or Done); $id is refused and nothing is recorded."
+  [ "$children" = 0 ] || fail "$key has subtasks in BACKLOG.md: use a subtask ID, not $key; $id is refused and nothing is recorded."
+}
+
+# B120.3: a subtask (task_of) takes at most 3 handoffs, retries included. Counted like cap_count: its ledger lines of the
+# task's ledger, plus its handoff files not in the ledger, leaving out the current file. Sets sub_count.
+subtask_limit() {
+  local key line lid f base known=" " ledger=$ledgerdir/$(cap_task_of "$id")
+  key=$(task_of "$id")
+  sub_count=0
+  if [ -f "$ledger" ]; then
+    while IFS= read -r line || [ -n "$line" ]; do
+      [ -n "$line" ] || continue
+      lid=${line%% *}
+      known+="$lid "
+      [ "$(task_of "$lid")" = "$key" ] && sub_count=$((sub_count + 1))
+    done < "$ledger"
+  fi
   shopt -s nullglob
   for f in docs/handoffs/*.md; do
     base=${f##*/}
     case "$base" in *.report.md|*.approach.md) continue ;; esac
     base=${base%.md}
     [ "$base" = "$id" ] && continue
-    [ "$(task_of "$base")" = "$task" ] || continue
-    # A validated mark stops counting while the handoff's .md is unchanged since the mark.
-    if [ -f "$markdir/$base" ] && [ "$(cat -- "$markdir/$base")" = "$(state_of "$f")" ]; then continue; fi
-    if [ "$approved" = 1 ] && ! [ "$f" -nt "$approach" ]; then continue; fi
-    count=$((count + 1))
-    names+=("$base")
+    [ "$(task_of "$base")" = "$key" ] || continue
+    case "$known" in *" $base "*) continue ;; esac
+    sub_count=$((sub_count + 1))
   done
   shopt -u nullglob
-  if [ "$count" -ge "$limit" ]; then
-    fail "task $task already has $count handoff(s) without validation (${names[*]}); $id is refused. To go on, do not ask the person: write $approach with what was tried and a different approach, and the line 'Set by the planner: <date>'. Ask only if the new approach changes what the person asked for, or after three failed fixes of one problem ('Approved by the person: <date>'). Handoffs you checked that passed are marked with 'flucastr-scope validated <ID>'."
+  if [ "$sub_count" -ge 3 ]; then
+    fail "subtask $key already has $sub_count handoffs (retries included); $id is refused and nothing is recorded. Within the approved scope do not ask: split what is missing into new subtasks of $key in BACKLOG.md, each with its check, note why in the task sheet and report it. Then hand off one of those."
   fi
 }
 
@@ -219,6 +257,7 @@ gather_files() {
 
 if [ "$mode" = before ]; then
   [ -e "$snap" ] && fail "a record for $id already exists; only the planner can retake it with 'flucastr-scope clear $id'"
+  backlog_check
   # B117: an ID already in the ledger with the same .md passes; any other ID counts against the task's cap.
   ctask=$(cap_task_of "$id")
   now=$(state_of "docs/handoffs/$id.md")
@@ -227,8 +266,8 @@ if [ "$mode" = before ]; then
     if [ "$cap_count_n" -ge "$cap_max" ]; then
       fail "task $ctask reached its handoff cap ($cap_count_n of $cap_max handoffs, subtasks and retries counted); $id is refused and nothing is recorded. Say what works and what is missing. No more handoffs, new IDs or small changes for this task: the person chooses to close with what works, cut scope or continue. Only the person extends the cap, in a terminal: $self_dir/flucastr-handoff extend $ctask"
     fi
+    subtask_limit
   fi
-  stop_if_no_strategy
   gather_files
   mkdir -p "$snapdir" || fail "cannot create $snapdir"
   tmp="$snap.tmp.$$"

@@ -43,7 +43,7 @@ for (const [text, phrases] of [
   [directive, ['fictitious data', 'preparation, execution and cleanup', 'List changed files/uncommitted state']],
 ]) for (const phrase of phrases) assert.ok(text.includes(phrase), `restored protection missing: ${phrase}`);
 assert.match(directive, /Planner logic and kit instructions are in English/);
-assert.match(directive, /Only requested subtasks exempt; don't infer approval/i);
+assert.match(directive, /Requested or in-scope subtasks are exempt; report them/i);
 assert.match(directive, /plausible repairs\/features/i);
 assert.match(directive, /ask which tasks, scope, section\/position to approve/i);
 assert.match(directive, /Don't turn comments into tasks/i);

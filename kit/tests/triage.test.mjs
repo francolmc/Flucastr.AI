@@ -25,6 +25,12 @@ assert.ok(triage.includes('Never attach a condition'), 'triage directive lacks t
 assert.ok(triage.includes('before the first builder'), 'triage directive lacks the untriaged-task rule «before the first builder»');
 assert.ok(triage.includes('proposed as its own task'), 'triage directive lacks the rule on work outside the check («proposed as its own task»)');
 
+// B120.2: the subtasks and their checks are written in the backlog before the first handoff.
+assert.ok(
+  triage.includes('Before the first handoff, write the subtasks in `BACKLOG.md`, each with its own check and small enough for one handoff; split one that is not.'),
+  'triage directive lacks the subtasks-before-the-first-handoff rule',
+);
+
 // The delegation directive: planner pointer target, size cap, and the rules it must keep.
 const delegatingPath = 'kit/directives/delegating.md';
 const delegating = read(delegatingPath);
