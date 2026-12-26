@@ -17,6 +17,7 @@ Load with `health.md`. The kit's `bin/flucastr-doctor [--json] [folder]` is read
 | handoffs-versioned | Optional: keep `docs/handoffs/` local with a `.gitignore` entry. |
 | done-overflow | Move all but the 5 most recent `## Done` entries to `docs/backlog-archive.md`, keeping IDs and order (`budget.md`). |
 | task-sheet-open | Update the sheet's State; ask only if unsure the task is really done. |
+| task-without-sheet | Create `docs/tasks/<ID>.md` from `templates/task.md` with confirmed facts only; no approval needed. |
 | broken-link | Fix the target or remove the link; list links affected by any move first. |
 | missing-path | Ask whether the path was renamed, is not created yet or is stale; fix the reference. Optional documents never raise it. |
 | doc-stale | Review the document with `directives/documents.md`; informational. |
