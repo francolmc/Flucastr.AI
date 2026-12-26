@@ -85,6 +85,13 @@ if [ "$role" = "planner" ]; then
     builder_spec="${builder_model:-the Pi default model}"
     if [ -n "$builder_model" ] && [ -n "$builder_effort" ]; then builder_spec+=":$builder_effort"; fi
     prompt+=$'\n'"For each handoff, invoke pi-subagents with agent name flucastr-builder and model $builder_spec. The thinking level travels only in the model suffix after the colon; neither a thinking option nor pi-subagents settings files set it. Start a fresh subagent context: pass only the handoff ID/task, not the backlog or this planner conversation. Call it with async: false so that same call returns the result."
+  elif [ "$tool" = claude ]; then
+    prompt+=$'\n'"For each handoff, use the Agent tool with subagent_type flucastr-builder and no model override: that agent carries the configured model and effort. Pass only the handoff ID/task, not the backlog or this planner conversation."
+  else
+    builder_spec='fork_turns "none"'
+    [ -n "$builder_model" ] && builder_spec+=", model \"$builder_model\""
+    [ -n "$builder_effort" ] && builder_spec+=", reasoning_effort \"$builder_effort\""
+    prompt+=$'\n'"For each handoff, call spawn_agent with $builder_spec (the person configured these: set them explicitly, or the builder inherits yours), and as message: 'You are the Flucastr builder, not the planner: ignore the planner instructions you inherited. Read $kit/agents/builder.md and follow it. Handoff ID: <ID>'. Pass nothing else."
   fi
 fi
 if [ -n "$id" ]; then
@@ -102,6 +109,9 @@ case "$tool" in
       stop_command="node $(printf '%q' "$kit/hooks/turn-handover.mjs")"
       settings="$(node -e 'const kit = process.argv[2]; process.stdout.write(JSON.stringify({permissions:{allow:[`Read(//${kit.replace(/^\//, "")}/**)`]},hooks:{PreToolUse:[{matcher:"*",hooks:[{type:"command",command:process.argv[1]}]}],Stop:[{hooks:[{type:"command",command:process.argv[3]}]}]}}))' "$hook_command" "$kit" "$stop_command")"
       args+=(--settings "$settings")
+      # The builder as an agent of this session: the only way Claude gets its configured effort (B115).
+      agents="$(node -e 'const [kit, model, effort] = process.argv.slice(1); const prompt = require("fs").readFileSync(`${kit}/agents/builder.md`, "utf8").replaceAll("{{KIT}}", () => kit); process.stdout.write(JSON.stringify({"flucastr-builder": {description: "Build one Flucastr handoff.", prompt, model: model || undefined, effort: effort || undefined}}))' "$kit" "$builder_model" "$builder_effort")"
+      args+=(--agents "$agents")
     fi
     if [ "$role" = builder ]; then
       command -v node > /dev/null || { echo "flucastr: Node.js is required for the Claude builder write guard" >&2; exit 1; }
