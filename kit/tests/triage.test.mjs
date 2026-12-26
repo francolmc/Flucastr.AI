@@ -30,7 +30,7 @@ const delegatingPath = 'kit/directives/delegating.md';
 const delegating = read(delegatingPath);
 const delegatingSize = statSync(resolve(root, delegatingPath)).size;
 assert.ok(delegatingSize <= 4000, `${delegatingPath} is ${delegatingSize} bytes, above 4000`);
-for (const phrase of ['make it yourself', 'One problem per handoff', 'exact command']) {
+for (const phrase of ['make it yourself', 'One handoff per deliverable that one check verifies', 'exact command', '## Running one']) {
   assert.ok(delegating.includes(phrase), `delegating directive lacks «${phrase}»`);
 }
 

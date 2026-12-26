@@ -1,0 +1,109 @@
+#!/usr/bin/env bash
+# The planner's wrapper around flucastr-scope for one handoff (B113.2).
+#
+# Usage:
+#   flucastr-handoff prepare <ID>   check the handoff size and record its Areas (flucastr-scope before)
+#   flucastr-handoff collect <ID>   show the report, the scope result, and git status and diff per repository
+#   flucastr-handoff accept <ID>    after a 0 scope result, run flucastr-scope validated, then clear
+#
+# Exit codes: 2 for bad usage or a handoff not ready (no record is written); otherwise the exit of the
+# flucastr-scope step that decided it. Never a pass for a failing step.
+
+fail() { echo "flucastr-handoff: not ready: $*" >&2; exit 2; }
+# Resolved before `cd`, so a relative $0 still works; the scope script is the one next to this file.
+self=$(readlink -f -- "$0" 2>/dev/null) || self=$0
+scope="$(dirname -- "$self")/flucastr-scope"
+
+[ $# -eq 2 ] || fail "usage: flucastr-handoff prepare|collect|accept <ID>"
+mode=$1
+id=$2
+case "$mode" in prepare | collect | accept) ;; *) fail "usage: flucastr-handoff prepare|collect|accept <ID>" ;; esac
+[[ $id =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || fail "invalid handoff ID: $id"
+[ -x "$scope" ] || fail "flucastr-scope not found next to this script"
+
+top=$(git rev-parse --show-toplevel 2>/dev/null) || fail "not a git repository"
+cd "$top" || fail "cannot enter $top"
+
+handoff="docs/handoffs/$id.md"
+report="docs/handoffs/$id.report.md"
+
+# Repositories: the root, then each direct child folder with its own .git. Git lists the root's
+# own files; each child is asked for itself.
+repos=(".")
+for c in ./* ./.[!.]*; do
+  [ -d "$c" ] && [ -e "$c/.git" ] && repos+=("${c#./}")
+done
+
+# Files that must never be shown, as git pathspecs.
+secret_excludes=(':(exclude)*.env' ':(exclude)*.env.*' ':(exclude)*.pem' ':(exclude)*.key')
+
+prepare() {
+  [ -f "$handoff" ] || fail "$handoff not found"
+  local size task taskfile tsize
+  size=$(wc -c < "$handoff") || fail "cannot measure $handoff"
+  if [ "$size" -ge 3000 ]; then
+    fail "$handoff is $size bytes; at least 3000 bytes is not delegated. Reduce it or propose a split."
+  fi
+  # The task of an ID: its leading letters and digits (B113.2 -> B113).
+  if [[ $id =~ ^([A-Za-z]+[0-9]+) ]]; then task=${BASH_REMATCH[1]}; else task=$id; fi
+  taskfile="docs/tasks/$task.md"
+  if [ -f "$taskfile" ]; then
+    tsize=$(wc -c < "$taskfile")
+    if [ "$tsize" -gt 6000 ]; then
+      echo "flucastr-handoff: $taskfile is $tsize bytes, over 6000: rewrite its State shorter."
+    fi
+  fi
+  "$scope" before "$id" || exit $?
+  echo "flucastr-handoff: prepared $id ($size bytes). Launch the builder in the foreground and wait in that same call; never poll it."
+  exit 0
+}
+
+collect() {
+  [ -f "$report" ] || { echo "flucastr-handoff: no report at $report; the builder has not written one." >&2; exit 2; }
+  local rsize repo scope_out scope_code diff_all diff_lines
+  rsize=$(wc -c < "$report")
+  echo "== Report ($rsize bytes) =="
+  cat -- "$report"
+  if [ "$rsize" -ge 2500 ]; then
+    echo "flucastr-handoff: the report is $rsize bytes, at least 2500; the excess is a deviation to record, not truncate."
+  fi
+
+  echo
+  echo "== Scope =="
+  scope_out=$("$scope" after "$id" 2>&1)
+  scope_code=$?
+  printf '%s\n' "$scope_out"
+  echo "flucastr-handoff: scope exit $scope_code"
+
+  echo
+  echo "== Status and diff =="
+  diff_all=""
+  for repo in "${repos[@]}"; do
+    echo "-- $repo"
+    git -C "$repo" status --short -- "${secret_excludes[@]}"
+    diff_all+=$(printf -- '--- %s\n' "$repo"; git -C "$repo" diff --no-color --no-ext-diff -- "${secret_excludes[@]}"; printf '\n')
+  done
+  diff_lines=$(printf '%s\n' "$diff_all" | wc -l)
+  echo
+  echo "== Diff ($diff_lines lines) =="
+  printf '%s\n' "$diff_all" | head -n 400
+  if [ "$diff_lines" -gt 400 ]; then
+    echo "flucastr-handoff: diff cut at 400 lines of $diff_lines."
+  fi
+  exit "$scope_code"
+}
+
+accept() {
+  # validated alone does not check Areas, so the scope check runs first (see the B113.2 report's Deviations).
+  "$scope" after "$id" || exit $?
+  "$scope" validated "$id" || exit $?
+  "$scope" clear "$id" || exit $?
+  echo "flucastr-handoff: accepted $id"
+  exit 0
+}
+
+case "$mode" in
+  prepare) prepare ;;
+  collect) collect ;;
+  accept) accept ;;
+esac

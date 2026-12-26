@@ -82,7 +82,7 @@ if [ "$role" = "planner" ]; then
   builder_effort="$(conf_field "$tool" builder 4)"
   prompt+=$'\n'"The builder runs on $(describe "$builder_model" "$builder_effort"). Size each handoff for that model."
   if [ "$tool" = pi ]; then
-    prompt+=$'\n'"For each handoff, invoke pi-subagents with agent name flucastr-builder, model ${builder_model:-the Pi default model}, and thinking level ${builder_effort:-the Pi default}. Start a fresh subagent context: pass only the handoff ID/task, not the backlog or this planner conversation."
+    prompt+=$'\n'"For each handoff, invoke pi-subagents with agent name flucastr-builder, model ${builder_model:-the Pi default model}, and thinking level ${builder_effort:-the Pi default}. Start a fresh subagent context: pass only the handoff ID/task, not the backlog or this planner conversation. Call it with async: false so that same call returns the result."
   fi
 fi
 if [ -n "$id" ]; then
