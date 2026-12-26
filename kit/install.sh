@@ -123,3 +123,10 @@ case ":$PATH:" in
   *":$bin_dir:"*) ;;
   *) echo "Warning: $bin_dir is not in your PATH." >&2 ;;
 esac
+
+# A reinstall leaves only this version: remove what the previous one left outside the kit folder.
+if command -v node > /dev/null; then
+  node "$src/remove-previous.mjs" "$bin_dir" || echo "Warning: could not remove the previous version's leftovers." >&2
+else
+  echo "Warning: Node.js not found; the previous version's leftovers were not removed." >&2
+fi

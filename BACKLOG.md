@@ -30,6 +30,8 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Done
 
+- [x] B116 Reinstalar borra lo que dejó la v2 fuera del kit (enlaces, agentes y comandos sin editar) → previous-version.test y ensayo sobre una copia
+- [x] B115 El builder corre con el modelo y nivel de `models.conf` en Claude Code y Codex → builder-launch.test y ambas herramientas con modelo simulado
 - [x] B114 En Pi el builder corre con el nivel configurado, el comando de encargos se encuentra y un cambio propio fuera de alcance no se consulta → handoff-command.test
 - [x] B113 Menos tokens: medir consumo, menos pasos por encargo y aviso de sesión larga; ahorro sin medir en uso real; docs/tasks/B113.md
   - [x] B113.1 `flucastr-usage` → cifras iguales a las medidas en Pi
