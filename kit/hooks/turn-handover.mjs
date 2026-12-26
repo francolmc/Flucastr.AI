@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { execFileSync } from 'node:child_process';
-import { existsSync, rmSync } from 'node:fs';
+import { closeSync, existsSync, openSync, readSync, rmSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 // Stop hook for the planner (Claude Code, Codex) and the shared check of the Pi planner extension.
@@ -47,6 +47,70 @@ export function handoverReply(message, backgroundTasks, cwd) {
   return handoverMissing(message, backgroundTasks) ? HANDOVER_MESSAGE : undefined;
 }
 
+// B113: a session that resends too much context warns the person. FLUCASTR_CONTEXT_WARN sets the token limit; 0 disables it.
+const CONTEXT_WARN_DEFAULT = 100000;
+const TRANSCRIPT_WINDOW = 512 * 1024;
+
+export function contextLimit() {
+  const raw = process.env.FLUCASTR_CONTEXT_WARN;
+  if (raw === undefined || raw.trim() === '') return CONTEXT_WARN_DEFAULT;
+  const value = Number(raw);
+  return Number.isFinite(value) && value >= 0 ? value : CONTEXT_WARN_DEFAULT;
+}
+
+// The notice for a context of `tokens` tokens, or undefined when it is under the limit or the limit is 0.
+export function contextNotice(tokens) {
+  const limit = contextLimit();
+  if (limit === 0 || typeof tokens !== 'number' || !Number.isFinite(tokens) || tokens < limit) return undefined;
+  return `Flucastr: this session resends about ${Math.round(tokens / 1000)}k tokens on every step. When the current task closes, start a new session: the backlog and task sheet keep the state.`;
+}
+
+function usageTotal(values) {
+  const numbers = values.filter((value) => typeof value === 'number');
+  return numbers.length === 0 ? undefined : numbers.reduce((sum, value) => sum + value, 0);
+}
+
+// Tokens of the last reply in a transcript: Claude (last assistant line, not a sidechain) or Codex (last token_count).
+// Reads only the last 512 KB and skips lines that are not JSON. Missing file or usage: undefined.
+export function transcriptTokens(path) {
+  if (typeof path !== 'string' || path === '') return undefined;
+  let text;
+  try {
+    const size = statSync(path).size;
+    const start = Math.max(0, size - TRANSCRIPT_WINDOW);
+    const buffer = Buffer.alloc(size - start);
+    const fd = openSync(path, 'r');
+    try {
+      readSync(fd, buffer, 0, buffer.length, start);
+    } finally {
+      closeSync(fd);
+    }
+    text = buffer.toString('utf8');
+  } catch {
+    return undefined;
+  }
+  const lines = text.split('\n');
+  for (let index = lines.length - 1; index >= 0; index--) {
+    let entry;
+    try {
+      entry = JSON.parse(lines[index]);
+    } catch {
+      continue;
+    }
+    if (!entry || typeof entry !== 'object') continue;
+    if (entry.type === 'assistant' && entry.isSidechain !== true) {
+      const usage = entry.message?.usage;
+      if (!usage || typeof usage !== 'object') return undefined;
+      return usageTotal([usage.input_tokens, usage.cache_read_input_tokens, usage.cache_creation_input_tokens]);
+    }
+    if (entry.payload?.type === 'token_count') {
+      const input = entry.payload.info?.last_token_usage?.input_tokens;
+      return typeof input === 'number' ? input : undefined;
+    }
+  }
+  return undefined;
+}
+
 async function main() {
   let event;
   try {
@@ -56,12 +120,20 @@ async function main() {
   } catch {
     return;
   }
-  if (!event || typeof event !== 'object' || event.stop_hook_active === true) return;
-  const message = event.last_assistant_message;
-  if (typeof message !== 'string' || message.trim() === '') return;
-  const reply = handoverReply(message, event.background_tasks, event.cwd);
-  if (reply === undefined) return;
-  process.stdout.write(JSON.stringify({ decision: 'block', reason: reply }));
+  if (!event || typeof event !== 'object') return;
+  const notice = contextNotice(transcriptTokens(event.transcript_path));
+  // stop_hook_active: never block again, but the notice still shows.
+  if (event.stop_hook_active !== true) {
+    const message = event.last_assistant_message;
+    if (typeof message === 'string' && message.trim() !== '') {
+      const reply = handoverReply(message, event.background_tasks, event.cwd);
+      if (reply !== undefined) {
+        process.stdout.write(JSON.stringify({ decision: 'block', reason: reply }));
+        return;
+      }
+    }
+  }
+  if (notice !== undefined) process.stdout.write(JSON.stringify({ systemMessage: notice }));
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {

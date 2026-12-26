@@ -30,6 +30,10 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Done
 
+- [x] B113 Menos tokens: medir consumo, menos pasos por encargo y aviso de sesión larga; ahorro sin medir en uso real; docs/tasks/B113.md
+  - [x] B113.1 `flucastr-usage` → cifras iguales a las medidas en Pi
+  - [x] B113.2 `flucastr-handoff`, builder en primer plano → handoff-command.test
+  - [x] B113.3 Aviso de sesión larga (no verificado en Codex) → context-notice.test
 - [x] B112 Solo se deja una tarea sin terminar si la persona lo pide o está bloqueada por algo externo, anotando en su ficha qué falta; es texto, sin freno en código
 - [x] B111 El planner se detiene menos: tras tres encargos sin validar cambia de enfoque solo, arregla lo pequeño y el kit le devuelve una vez el cierre si hubo trabajo del builder (falta verlo con un modelo real); docs/tasks/B111.md
   - [x] B111.1 Freno sin aprobación de la persona → scope-strategy.test

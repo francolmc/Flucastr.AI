@@ -3,7 +3,14 @@
 Read before writing a handoff. The planner thinks; the builder applies.
 
 - If the change fits "Small changes" (`autonomy.md`), make it yourself and run its check: no handoff.
-- One problem per handoff. Do not mix design, implementation and end-to-end checking.
+- One handoff per deliverable that one check verifies; do not cut it into smaller runs. Settle design and diagnosis before it.
 - Find the solution before delegating: the handoff says what to change, where, and the exact command that checks it.
 - Make sure that command can run here. If dependencies, services, ports or configuration are missing, solve that first or say so in the handoff; do not spend a builder run finding out.
 - After a blocked report, find the cause yourself before the next handoff.
+
+## Running one
+
+1. `bin/flucastr-handoff prepare <ID>`.
+2. Launch the builder in the foreground and wait in that same call; never poll it.
+3. `bin/flucastr-handoff collect <ID>`: review report, scope and diff there, without reading them again.
+4. Once checks pass, and before editing backlog or sheets: `bin/flucastr-handoff accept <ID>`.

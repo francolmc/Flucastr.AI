@@ -1,0 +1,305 @@
+#!/usr/bin/env node
+// Read-only token report for one project folder, from the local session logs of Pi, Claude Code and Codex.
+//
+// Usage: flucastr-usage [--since YYYY-MM-DD] [folder]
+//   Default: the last 7 days and the current folder.
+//   Exit 0 with the report, or "no usage found"; exit 2 on a usage error (unknown option, bad date, extra folder).
+//
+// Only the session folders of the three tools are read (PI_CODING_AGENT_DIR, CLAUDE_CONFIG_DIR, CODEX_HOME, or
+// their defaults under HOME). A bad line is skipped. Claude messages and Codex token counts are counted once.
+// input = uncached input + cache writes; cached = cache reads; cost is shown only when the log reports it.
+// A handoff is an ID in a planner tool call of `flucastr-scope before <ID>` or `flucastr-handoff prepare <ID>`.
+// The task is the leading letters and digits of the ID (B25.1a -> B25). Builder use goes to the planner's last task.
+
+import { readdirSync, readFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+const DAY = 86400000;
+const USAGE = 'usage: flucastr-usage [--since YYYY-MM-DD] [folder]';
+const SCOPE_RE = /flucastr-(?:scope before|handoff prepare) ([A-Za-z0-9][A-Za-z0-9._-]*)/g;
+const DOC_RE = /docs\/handoffs\/([A-Za-z0-9][A-Za-z0-9._-]*)/g;
+
+function fail(message) {
+  process.stderr.write(`flucastr-usage: ${message}\n${USAGE}\n`);
+  process.exit(2);
+}
+
+function parseArgs(argv) {
+  let since = null;
+  let sinceLabel = 'last 7 days';
+  let folder = null;
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (arg === '-h' || arg === '--help') {
+      process.stdout.write(`${USAGE}\n`);
+      process.exit(0);
+    }
+    if (arg === '--since') {
+      const value = argv[++i] ?? '';
+      const start = /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T00:00:00`).getTime() : NaN;
+      if (Number.isNaN(start)) fail('--since needs a date as YYYY-MM-DD');
+      since = start;
+      sinceLabel = value;
+    } else if (arg.startsWith('-')) {
+      fail(`unknown option ${arg}`);
+    } else if (folder === null) {
+      folder = arg;
+    } else {
+      fail('only one folder can be given');
+    }
+  }
+  return { since: since ?? Date.now() - 7 * DAY, sinceLabel, folder: path.resolve(folder ?? process.cwd()) };
+}
+
+const num = (value) => (Number.isFinite(value) ? value : 0);
+const toMs = (value) => {
+  if (typeof value === 'number' && Number.isFinite(value)) return value < 1e12 ? value * 1000 : value;
+  if (typeof value === 'string') {
+    const t = Date.parse(value);
+    return Number.isNaN(t) ? null : t;
+  }
+  return null;
+};
+const taskOf = (id) => /^[A-Za-z]+\d+/.exec(id)?.[0] ?? id;
+
+function readJsonl(file) {
+  let text;
+  try {
+    text = readFileSync(file, 'utf8');
+  } catch {
+    return [];
+  }
+  const records = [];
+  for (const line of text.split('\n')) {
+    if (!line.trim()) continue;
+    try {
+      records.push(JSON.parse(line));
+    } catch {
+      // a bad line is skipped
+    }
+  }
+  return records;
+}
+
+function listJsonl(dir) {
+  try {
+    return readdirSync(dir).filter((name) => name.endsWith('.jsonl')).sort().map((name) => path.join(dir, name));
+  } catch {
+    return [];
+  }
+}
+
+function listRollouts(dir, out = []) {
+  let entries;
+  try {
+    entries = readdirSync(dir, { withFileTypes: true });
+  } catch {
+    return out;
+  }
+  for (const entry of entries) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) listRollouts(full, out);
+    else if (/^rollout-.*\.jsonl$/.test(entry.name)) out.push(full);
+  }
+  return out.sort();
+}
+
+function collect(folder, env) {
+  const home = os.homedir();
+  const events = [];
+  const add = (event) => events.push({ ...event, seq: events.length });
+  const mention = (text, t) => {
+    for (const m of text.matchAll(SCOPE_RE)) add({ kind: 'mention', t, handoff: m[1], task: taskOf(m[1]) });
+    // Only names that look like a task ID: other files and folders under docs/handoffs are not tasks.
+    for (const m of text.matchAll(DOC_RE)) if (/^[A-Za-z]+\d/.test(m[1])) add({ kind: 'mention', t, task: taskOf(m[1]) });
+  };
+  const usage = (fields) => add({ kind: 'usage', ...fields });
+  const costOf = (u) => (typeof u.cost?.total === 'number' ? u.cost.total : null);
+
+  // Pi: sessions/--<folder without leading / and / as ->--/*.jsonl
+  const piDir = env.PI_CODING_AGENT_DIR || path.join(home, '.pi', 'agent');
+  for (const file of listJsonl(path.join(piDir, 'sessions', `--${folder.slice(1).replaceAll('/', '-')}--`))) {
+    let lastT = null;
+    let model = '-';
+    for (const rec of readJsonl(file)) {
+      const own = toMs(rec.timestamp ?? rec.message?.timestamp);
+      if (own !== null) lastT = own;
+      const t = lastT ?? 0;
+      const msg = rec.message;
+      if (rec.type === 'message' && msg?.role === 'assistant') {
+        if (msg.model) model = msg.model;
+        for (const block of Array.isArray(msg.content) ? msg.content : []) {
+          if (block?.type === 'toolCall') mention(JSON.stringify(block.arguments ?? {}), t);
+        }
+        const u = msg.usage;
+        if (u) {
+          usage({ tool: 'Pi', role: 'planner', step: true, model: msg.model ?? model, t,
+            input: num(u.input) + num(u.cacheWrite), cached: num(u.cacheRead), output: num(u.output), cost: costOf(u) });
+        }
+      } else if (rec.type === 'usage' && rec.kind === 'subagent' && rec.usage) {
+        const u = rec.usage;
+        usage({ tool: 'Pi', role: 'builder', step: true, model: rec.model ?? model, t,
+          input: num(u.input) + num(u.cacheWrite), cached: num(u.cacheRead), output: num(u.output), cost: costOf(u) });
+      } else if (rec.type === 'compaction' && rec.usage) {
+        const u = rec.usage;
+        usage({ tool: 'Pi', role: 'planner', step: false, model, t,
+          input: num(u.input) + num(u.cacheWrite), cached: num(u.cacheRead), output: num(u.output), cost: costOf(u) });
+      }
+    }
+  }
+
+  // Claude Code: projects/<folder with every non-alphanumeric as ->/*.jsonl (planner),
+  // and projects/<...>/<session>/subagents/*.jsonl (builder)
+  const claudeDir = path.join(env.CLAUDE_CONFIG_DIR || path.join(home, '.claude'), 'projects', folder.replace(/[^A-Za-z0-9]/g, '-'));
+  const claudeFiles = listJsonl(claudeDir).map((file) => ({ file, role: 'planner' }));
+  let sessions = [];
+  try {
+    sessions = readdirSync(claudeDir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort();
+  } catch {
+    sessions = [];
+  }
+  for (const session of sessions) {
+    for (const file of listJsonl(path.join(claudeDir, session, 'subagents'))) claudeFiles.push({ file, role: 'builder' });
+  }
+  const seenMessages = new Set();
+  for (const { file, role } of claudeFiles) {
+    let lastT = null;
+    for (const rec of readJsonl(file)) {
+      const own = toMs(rec.timestamp);
+      if (own !== null) lastT = own;
+      const t = lastT ?? 0;
+      const msg = rec.message;
+      if (rec.type !== 'assistant' || !msg) continue;
+      if (role === 'planner') {
+        for (const block of Array.isArray(msg.content) ? msg.content : []) {
+          if (block?.type === 'tool_use') mention(JSON.stringify(block.input ?? {}), t);
+        }
+      }
+      const u = msg.usage;
+      if (!u || msg.model === '<synthetic>') continue;
+      if (msg.id) {
+        if (seenMessages.has(msg.id)) continue;
+        seenMessages.add(msg.id);
+      }
+      usage({ tool: 'Claude Code', role, step: true, model: msg.model ?? '-', t,
+        input: num(u.input_tokens) + num(u.cache_creation_input_tokens), cached: num(u.cache_read_input_tokens),
+        output: num(u.output_tokens), cost: null });
+    }
+  }
+
+  // Codex: sessions/**/rollout-*.jsonl, kept when session_meta cwd is the folder; thread_source subagent = builder
+  for (const file of listRollouts(path.join(env.CODEX_HOME || path.join(home, '.codex'), 'sessions'))) {
+    const records = readJsonl(file);
+    const meta = records.find((rec) => rec.type === 'session_meta')?.payload;
+    if (!meta || meta.cwd !== folder) continue;
+    const role = meta.thread_source === 'subagent' ? 'builder' : 'planner';
+    let model = '-';
+    let lastT = null;
+    let lastTotal;
+    for (const rec of records) {
+      const own = toMs(rec.timestamp);
+      if (own !== null) lastT = own;
+      const t = lastT ?? 0;
+      const payload = rec.payload ?? {};
+      if (rec.type === 'turn_context' && payload.model) model = payload.model;
+      if (rec.type === 'response_item' && role === 'planner') mention(JSON.stringify(payload), t);
+      if (payload.type !== 'token_count' || !payload.info) continue;
+      const total = payload.info.total_token_usage?.total_tokens;
+      if (total !== undefined && total === lastTotal) continue;
+      lastTotal = total ?? lastTotal;
+      const u = payload.info.last_token_usage;
+      if (!u) continue;
+      const cached = num(u.cached_input_tokens);
+      usage({ tool: 'Codex', role, step: true, model, t,
+        input: Math.max(0, num(u.input_tokens) - cached), cached, output: num(u.output_tokens), cost: null });
+    }
+  }
+  return events;
+}
+
+const newCost = () => ({ sum: 0, n: 0, missing: false });
+const addCost = (cost, value) => {
+  if (value === null) cost.missing = true;
+  else {
+    cost.sum += value;
+    cost.n += 1;
+  }
+};
+const costText = (cost) => (cost.n === 0 || cost.missing ? '-' : cost.sum.toFixed(4));
+const k = (n) => `${(n / 1000).toFixed(1)}k`;
+
+function table(header, rows) {
+  const all = [header, ...rows];
+  const widths = header.map((_, i) => Math.max(...all.map((row) => String(row[i]).length)));
+  return all.map((row) => row.map((cell, i) => String(cell).padEnd(widths[i])).join('  ').trimEnd()).join('\n');
+}
+
+function report(events, folder, since, sinceLabel) {
+  events.sort((a, b) => (a.t - b.t) || (a.seq - b.seq));
+  const rows = new Map();
+  const tasks = new Map();
+  const handoffs = new Map();
+  const taskRow = (task) => {
+    if (!tasks.has(task)) tasks.set(task, { handoffs: 0, steps: 0, plannerTokens: 0, builderTokens: 0, cost: newCost() });
+    return tasks.get(task);
+  };
+  let current = '-';
+  let plannerSteps = 0;
+  let contextSum = 0;
+  let usageCount = 0;
+  for (const e of events) {
+    if (e.kind === 'mention') {
+      if (e.task) current = e.task;
+      if (e.handoff && e.t >= since) handoffs.set(e.handoff, e.task);
+      continue;
+    }
+    if (e.t < since) continue;
+    usageCount += 1;
+    const key = `${e.tool}\u0000${e.role}\u0000${e.model}`;
+    if (!rows.has(key)) rows.set(key, { tool: e.tool, role: e.role, model: e.model, steps: 0, input: 0, cached: 0, output: 0, cost: newCost() });
+    const row = rows.get(key);
+    row.steps += e.step ? 1 : 0;
+    row.input += e.input;
+    row.cached += e.cached;
+    row.output += e.output;
+    addCost(row.cost, e.cost);
+    const task = taskRow(current);
+    addCost(task.cost, e.cost);
+    const total = e.input + e.cached + e.output;
+    if (e.role === 'builder') {
+      task.builderTokens += total;
+    } else {
+      task.plannerTokens += total;
+      if (e.step) {
+        task.steps += 1;
+        plannerSteps += 1;
+        contextSum += e.input + e.cached;
+      }
+    }
+  }
+  if (usageCount === 0) return 'no usage found';
+  for (const task of handoffs.values()) taskRow(task).handoffs += 1;
+
+  const byKey = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+  const rowLines = [...rows.values()]
+    .sort((a, b) => byKey(`${a.tool}${a.role}${a.model}`, `${b.tool}${b.role}${b.model}`))
+    .map((r) => [r.tool, r.role, r.model, r.steps, k(r.input), k(r.cached), k(r.output), costText(r.cost)]);
+  const taskLines = [...tasks.entries()]
+    .sort((a, b) => byKey(a[0], b[0]))
+    .map(([task, t]) => [task, t.handoffs, t.steps, k(t.plannerTokens), k(t.builderTokens), costText(t.cost)]);
+  return [
+    `Usage for ${folder}, since ${sinceLabel}`,
+    '',
+    table(['tool', 'role', 'model', 'steps', 'input', 'cached', 'output', 'cost'], rowLines),
+    '',
+    table(['task', 'handoffs', 'planner steps', 'planner tokens', 'builder tokens', 'cost'], taskLines),
+    '',
+    `planner steps per handoff: ${handoffs.size ? (plannerSteps / handoffs.size).toFixed(2) : '-'}`,
+    `average context per planner step: ${plannerSteps ? k(contextSum / plannerSteps) : '-'}`,
+    'note: a Pi builder row counts one per run, not per model call.',
+  ].join('\n');
+}
+
+const { since, sinceLabel, folder } = parseArgs(process.argv.slice(2));
+process.stdout.write(`${report(collect(folder, process.env), folder, since, sinceLabel)}\n`);
