@@ -31,6 +31,8 @@
 # (flucastr-handoffs/<task>); a handoff file of the task whose ID is not in the ledger counts once more. At 8 counted
 # (or the number in flucastr-cap/<task>), `before` exits 2 and records nothing. A recorded ID with an unchanged .md passes.
 # Only the person raises the cap, in a terminal: `extend <task>` sets it to the counted handoffs plus 8.
+# B119: `before` refuses an ID of another task (not the last task recorded, in flucastr-last-task) while product changes are
+# uncommitted in the root or a child repository (exit 2, nothing recorded). Root BACKLOG.md, AGENTS.md and docs/** do not count.
 
 fail() { echo "flucastr-scope: not verified: $*" >&2; exit 2; }
 # Resolved before `cd`, so a relative $0 still works; a symlink resolves to the folder of its target.
@@ -255,6 +257,31 @@ gather_files() {
   for name in "${children[@]}"; do collect_paths "$name" "$name/"; done
 }
 
+# B119: refuses when the root or a child repository has uncommitted or untracked product changes. Sets nothing; fails with exit 2.
+# Root BACKLOG.md, AGENTS.md and docs/** are skipped, and so are child folders seen from the root.
+dirty_check() {
+  local statfile r prefix e p n=0 i shown="" list=()
+  statfile=$(mktemp) || fail "cannot create a temporary file to read git status"
+  trap 'rm -f -- "$statfile"' EXIT
+  for r in . "${children[@]}"; do
+    prefix=""
+    [ "$r" = . ] || prefix="$r/"
+    git -C "$r" status --porcelain -z --no-renames --untracked-files=all > "$statfile" || fail "git cannot read the status of ${prefix:-the repository}"
+    while IFS= read -r -d '' e; do
+      p=${e:3}
+      if [ "$r" = . ]; then
+        case "$p" in BACKLOG.md|AGENTS.md|docs/*) continue ;; esac
+        [ -n "${child_set[${p%/}]:-}" ] && continue
+      fi
+      list+=("$prefix$p")
+      n=$((n + 1))
+    done < "$statfile"
+  done
+  [ "$n" -gt 0 ] || return 0
+  for ((i = 0; i < ${#list[@]} && i < 10; i++)); do shown+="${shown:+, }${list[i]}"; done
+  fail "uncommitted changes that are not of task $ctask: $shown ($n path(s)); $id is refused and nothing is recorded. Name these paths to the person and ask them to commit; never commit, stash or restore them yourself."
+}
+
 if [ "$mode" = before ]; then
   [ -e "$snap" ] && fail "a record for $id already exists; only the planner can retake it with 'flucastr-scope clear $id'"
   backlog_check
@@ -269,6 +296,12 @@ if [ "$mode" = before ]; then
     subtask_limit
   fi
   gather_files
+  lastfile=$(git rev-parse --git-path flucastr-last-task) || fail "cannot locate the git directory"
+  last=""
+  [ -f "$lastfile" ] && last=$(cat -- "$lastfile")
+  if [ "$last" != "$ctask" ] && { [ -n "$last" ] || [ ! -s "$ledgerdir/$ctask" ]; }; then
+    dirty_check
+  fi
   mkdir -p "$snapdir" || fail "cannot create $snapdir"
   tmp="$snap.tmp.$$"
   : > "$tmp" || fail "cannot write the snapshot"
@@ -281,6 +314,7 @@ if [ "$mode" = before ]; then
     count=$((count + 1))
   done
   mv -f "$tmp" "$snap" || fail "cannot save the snapshot"
+  printf '%s\n' "$ctask" > "$lastfile" || fail "cannot record the last task in $lastfile"
   # B117: the handoff joins its task's ledger once for this state of its .md.
   if [ ! -f "$ledgerdir/$ctask" ] || ! grep -qxF -- "$id $now" "$ledgerdir/$ctask"; then
     mkdir -p "$ledgerdir" && printf '%s %s\n' "$id" "$now" >> "$ledgerdir/$ctask" || fail "cannot record $id in the handoff ledger of $ctask"

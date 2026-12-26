@@ -30,6 +30,7 @@ const scope = (repo, mode, id = 'T1') => {
 const makeWorkspace = ({ ignoreChild = false, child = true, areas = '- `api/a.js`' } = {}) => {
   const root = mkdtempSync(join(sandbox, 'ws-'));
   git(root, 'init', '-q');
+  write(root, '.git/flucastr-last-task', 'T1\n');
   write(root, 'docs/handoffs/T1.md', `# T1 fixture\n\n## Areas\n${areas}\n\n## Scenarios\n- fixture\n`);
   if (ignoreChild) write(root, '.gitignore', 'api/\n');
   if (child) {

@@ -67,6 +67,7 @@ const reportText = (status, result = 'pass', pad = 0) =>
 const makeRepo = ({ areas = defaultAreas, handoff } = {}) => {
   const repo = mkdtempSync(join(sandbox, 'repo-'));
   git(repo, 'init', '-q');
+  write(repo, '.git/flucastr-last-task', 'T1\n');
   git(repo, 'config', 'user.email', 'fixture@example.invalid');
   git(repo, 'config', 'user.name', 'fixture');
   write(repo, 'src/a.txt', 'a\n');

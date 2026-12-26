@@ -61,6 +61,7 @@ const sizedText = (bytes) => {
 const makeRepo = () => {
   const repo = mkdtempSync(join(sandbox, 'repo-'));
   git(repo, 'init', '-q');
+  write(repo, '.git/flucastr-last-task', 'T1\n');
   git(repo, 'config', 'user.email', 'fixture@example.invalid');
   git(repo, 'config', 'user.name', 'fixture');
   write(repo, 'src/a.txt', 'first line of a file\nsecond line of a file\nthird line of a file\n');
