@@ -5,8 +5,9 @@ Read when closing a task or when the person asks about outdated documents. Not a
 Documents: `BACKLOG.md`, `docs/tasks/`, `docs/project.md`, `README.md`, `AGENTS.md` and those on an `AGENTS.md` line `Docs: <path>, <path>`.
 
 Before a task's final report:
-1. Run the kit's `bin/flucastr-doctor --docs` on the project root.
-2. Ask what the task changed (commands, paths, behaviour, setup, decisions); read only the sections about it and fix what is no longer true. The doctor cannot judge this.
-3. Add one report line: documents updated, changes proposed, or none needed; name findings left open.
+1. Run the kit's `bin/flucastr-archive` on the project root: it moves sheets of archived entries and fixes links; no approval needed.
+2. Run the kit's `bin/flucastr-doctor --docs` on the project root.
+3. Ask what the task changed (commands, paths, behaviour, setup, decisions); read only the sections about it and fix what is no longer true. The doctor cannot judge this.
+4. Add one report line: documents updated, changes proposed, or none needed; name findings left open.
 
 Update the backlog, task sheets and confirmed facts in `docs/project.md` without asking. For `README.md`, `AGENTS.md` and declared documents, show the change and wait for a yes. Never delete information: move history verbatim to `docs/archive/`, asking first (`Done` overflow follows `budget.md`). Rewrite status sections; do not append. Findings are hints: an optional or planned file is not a fault.

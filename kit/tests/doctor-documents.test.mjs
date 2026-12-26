@@ -248,6 +248,80 @@ const CASES = [
     expected: ['doc-stale AGENTS.md', 'doc-stale BACKLOG.md', 'doc-stale docs/project.md'],
   },
   {
+    name: 'archived task sheet still in docs/tasks',
+    build: (root) => put(root, {
+      ...OK,
+      'docs/backlog-archive.md': '# Archivo\n\n- [x] B1 uno; docs/tasks/B1.md\n',
+      'docs/tasks/B1.md': '# B1\n',
+    }),
+    expected: ['sheet-not-archived docs/tasks'],
+  },
+  {
+    name: 'task sheet whose entry is still in BACKLOG',
+    build: (root) => put(root, {
+      ...OK,
+      'BACKLOG.md': '# B\n\n## Done\n\n- [x] B1 uno; docs/tasks/B1.md\n',
+      'docs/backlog-archive.md': '# Archivo\n\n- [x] B1 uno; docs/tasks/B1.md\n',
+      'docs/tasks/B1.md': '# B1\n',
+    }),
+    expected: [],
+  },
+  {
+    name: 'large untracked file',
+    build: (root) => {
+      put(root, OK);
+      write(root, 'media/video.bin', 'x'.repeat(5 * 1024 * 1024 + 1));
+    },
+    expected: ['large-file media/video.bin'],
+  },
+  {
+    name: 'large file at 5 MB exactly is fine',
+    build: (root) => {
+      put(root, OK);
+      write(root, 'media/video.bin', 'x'.repeat(5 * 1024 * 1024));
+    },
+    expected: [],
+  },
+  {
+    name: 'large file committed unchanged, ignored or in a child repository',
+    build: (root) => {
+      put(root, { ...OK, '.gitignore': 'ignorado.bin\n' });
+      write(root, 'committed.bin', 'x'.repeat(5 * 1024 * 1024 + 1));
+      commitAt(root, 1000, 'grande');
+      write(root, 'ignorado.bin', 'x'.repeat(5 * 1024 * 1024 + 1));
+      const child = join(root, 'app');
+      mkdirSync(child, { recursive: true });
+      gitInit(child);
+      write(child, 'big.bin', 'x'.repeat(5 * 1024 * 1024 + 1));
+      commitAt(child, 1000, 'grande en hijo');
+    },
+    expected: [],
+  },
+  {
+    name: 'large file modified after commit and large file added to the index',
+    build: (root) => {
+      put(root, OK);
+      write(root, 'dato.bin', 'x'.repeat(10));
+      commitAt(root, 1000, 'pequeño');
+      write(root, 'dato.bin', 'x'.repeat(5 * 1024 * 1024 + 1));
+      write(root, 'nuevo.bin', 'x'.repeat(5 * 1024 * 1024 + 1));
+      git(root, ['add', 'nuevo.bin']);
+    },
+    expected: ['large-file dato.bin', 'large-file nuevo.bin'],
+  },
+  {
+    name: 'large file in a child repository is reported with its folder',
+    repo: false,
+    build: (root) => {
+      put(root, OK);
+      const child = join(root, 'app');
+      mkdirSync(child, { recursive: true });
+      gitInit(child);
+      write(child, 'big.bin', 'x'.repeat(5 * 1024 * 1024 + 1));
+    },
+    expected: ['large-file app/big.bin'],
+  },
+  {
     name: 'not a git repository gives no staleness',
     repo: false,
     build: (root) => put(root, OK),
@@ -267,7 +341,7 @@ try {
   // Directive wiring: the doctor table lists the document ids, documents.md holds its block, the planner points to it.
   const kitFile = (rel) => readFileSync(join(kit, rel), 'utf8');
   const doctorTable = kitFile('directives/doctor.md');
-  for (const id of ['done-overflow', 'task-sheet-open', 'broken-link', 'missing-path', 'doc-stale']) {
+  for (const id of ['done-overflow', 'task-sheet-open', 'broken-link', 'missing-path', 'doc-stale', 'sheet-not-archived', 'large-file']) {
     assert.match(doctorTable, new RegExp(`^\\| ${id} \\|`, 'm'), `doctor.md lists ${id}`);
   }
   const documentsBlock = `# Document upkeep
@@ -277,9 +351,10 @@ Read when closing a task or when the person asks about outdated documents. Not a
 Documents: \`BACKLOG.md\`, \`docs/tasks/\`, \`docs/project.md\`, \`README.md\`, \`AGENTS.md\` and those on an \`AGENTS.md\` line \`Docs: <path>, <path>\`.
 
 Before a task's final report:
-1. Run the kit's \`bin/flucastr-doctor --docs\` on the project root.
-2. Ask what the task changed (commands, paths, behaviour, setup, decisions); read only the sections about it and fix what is no longer true. The doctor cannot judge this.
-3. Add one report line: documents updated, changes proposed, or none needed; name findings left open.
+1. Run the kit's \`bin/flucastr-archive\` on the project root: it moves sheets of archived entries and fixes links; no approval needed.
+2. Run the kit's \`bin/flucastr-doctor --docs\` on the project root.
+3. Ask what the task changed (commands, paths, behaviour, setup, decisions); read only the sections about it and fix what is no longer true. The doctor cannot judge this.
+4. Add one report line: documents updated, changes proposed, or none needed; name findings left open.
 
 Update the backlog, task sheets and confirmed facts in \`docs/project.md\` without asking. For \`README.md\`, \`AGENTS.md\` and declared documents, show the change and wait for a yes. Never delete information: move history verbatim to \`docs/archive/\`, asking first (\`Done\` overflow follows \`budget.md\`). Rewrite status sections; do not append. Findings are hints: an optional or planned file is not a fault.
 `;

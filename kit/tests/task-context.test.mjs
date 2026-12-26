@@ -22,9 +22,8 @@ for (const phrase of [
   'propose durable context for `docs/project.md`',
   'memory under `directives/memory.md` (optional)',
   'Record preservation outcome and limits in `Done`',
-  'Propose archiving to `docs/archive/tasks/<ID>.md`',
-  'move only after concrete approval, otherwise leave in place',
-  'None is automatic',
+  'When its entry reaches `docs/backlog-archive.md`, `bin/flucastr-archive` moves it to `docs/archive/tasks/` without further approval',
+  'preserving context is never automatic.',
 ]) assert.ok(backlog.includes(phrase), `task-context guidance missing: ${phrase}`);
 assert.match(backlog, /ask which tasks, scope, section and position to approve/i);
 

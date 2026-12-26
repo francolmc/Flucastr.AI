@@ -1,0 +1,45 @@
+#!/usr/bin/env node
+// Moves the task sheets of archived backlog entries to docs/archive/tasks/ and keeps their references working.
+//
+// Usage:
+//   flucastr-archive [--dry-run] [folder]   folder defaults to the current directory
+//
+// --dry-run lists the moves, skips and rewrites and writes nothing. Running it again does nothing.
+// Exit codes: 0 done (or nothing to do); 2 bad usage or missing folder. The logic is in sheets.mjs.
+import { statSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { archiveSheets } from './sheets.mjs';
+
+const usage = 'usage: flucastr-archive [--dry-run] [folder]\n';
+const args = process.argv.slice(2);
+const dryRun = args.includes('--dry-run');
+const positional = args.filter((arg) => arg !== '--dry-run');
+
+if (positional.some((arg) => arg.startsWith('-')) || positional.length > 1) {
+  process.stderr.write(usage);
+  process.exit(2);
+}
+
+const root = resolve(positional[0] ?? '.');
+let isDirectory = false;
+try {
+  isDirectory = statSync(root).isDirectory();
+} catch {
+  isDirectory = false;
+}
+if (!isDirectory) {
+  process.stderr.write(`missing folder: ${root}\n${usage}`);
+  process.exit(2);
+}
+
+const report = archiveSheets(root, { dryRun });
+const lines = [];
+for (const move of report.moves) lines.push(`move ${move.from} -> ${move.to}`);
+for (const skip of report.skipped) lines.push(`skip ${skip}: destination exists, nothing overwritten`);
+for (const id of report.kept) lines.push(`keep docs/tasks/${id}.md and docs/tasks/${id}/: the folder holds more than documents`);
+for (const rewrite of report.rewrites) {
+  lines.push(rewrite.from === rewrite.to ? `rewrite ${rewrite.from}` : `rewrite ${rewrite.from} (now ${rewrite.to})`);
+}
+if (lines.length === 0) lines.push('nothing to archive');
+if (dryRun) lines.push('dry run: nothing written');
+process.stdout.write(`${lines.join('\n')}\n`);

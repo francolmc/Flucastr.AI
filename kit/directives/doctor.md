@@ -20,6 +20,8 @@ Load with `health.md`. The kit's `bin/flucastr-doctor [--json] [folder]` is read
 | broken-link | Fix the target or remove the link; list links affected by any move first. |
 | missing-path | Ask whether the path was renamed, is not created yet or is stale; fix the reference. Optional documents never raise it. |
 | doc-stale | Review the document with `directives/documents.md`; informational. |
+| sheet-not-archived | Run `bin/flucastr-archive` (no approval). |
+| large-file | Before commit, ignore it or keep it out; never rewrite history. |
 | kit-missing, no-git, workspace-children | Report; confirm membership and roles before recording them (see `health.md`). |
 
 ## Applying
