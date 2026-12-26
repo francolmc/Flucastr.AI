@@ -4,9 +4,6 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Must
 
-- [ ] B120 Las tareas se abren en partes pequeñas visibles en el backlog, no en encargos sin fin; docs/tasks/B120.md
-  - [ ] B120.1 Un encargo solo usa un ID que está en el backlog, con un máximo de reintentos; al pasarse, la subtarea se abre y la ficha dice por qué → prueba de `flucastr-handoff` con proyecto ficticio
-  - [ ] B120.2 El triage deja las subtareas y su comprobación escritas antes del primer encargo → pruebas del kit
 - [ ] B121 Al cerrar una tarea sus encargos se eliminan y su ficha se archiva; docs/tasks/B121.md
   - [ ] B121.1 Las directivas dicen lo mismo: los encargos son temporales, se borran en `Done` o `Won't` y no se archivan → pruebas del kit
   - [ ] B121.2 Un comando del kit borra los encargos e informes de una tarea cerrada, dice cuáles y conserva la evidencia → prueba con proyecto ficticio
@@ -40,6 +37,7 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Done
 
+- [x] B120 Partes pequeñas visibles en el backlog: un encargo solo usa un ID abierto, máximo 3 por subtarea (sustituye el freno de 3 sin validar) y subtareas escritas antes del primero (B120.1–B120.3) → 57 pruebas del kit y 11 roturas deliberadas; sin modelo real ni reinstalar; docs/tasks/B120.md
 - [x] B117 Tope de 8 encargos por tarea; solo la persona lo amplía, desde su terminal (B117.1–B117.3) → 55 pruebas del kit y 5 roturas deliberadas; sin modelo real ni reinstalar; docs/tasks/B117.md
 - [x] B116 Reinstalar borra lo que dejó la v2 fuera del kit (enlaces, agentes y comandos sin editar) → previous-version.test y ensayo sobre una copia
 - [x] B115 El builder corre con el modelo y nivel de `models.conf` en Claude Code y Codex → builder-launch.test y ambas herramientas con modelo simulado
