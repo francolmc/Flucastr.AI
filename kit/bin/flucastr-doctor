@@ -4,7 +4,7 @@
 // Usage:
 //   flucastr-doctor [--json] [--docs] [folder]   folder defaults to the current directory
 //   --docs keeps only the document findings (control-missing, control-size, done-overflow,
-//   task-sheet-open, broken-link, missing-path, doc-stale).
+//   task-sheet-open, broken-link, missing-path, doc-stale, sheet-not-archived, large-file).
 //
 // Exit codes: 0 when the check ran (findings do not change it); 2 for invalid usage,
 // a missing folder, or an internal error. Never reads .env files or credentials.
@@ -17,11 +17,15 @@ import { existsSync, lstatSync, readFileSync, readdirSync, statSync } from 'node
 import { homedir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { pendingSheets } from './sheets.mjs';
 
 const LIMITS = { 'BACKLOG.md': 6144, 'AGENTS.md': 3000, 'docs/project.md': 12000 };
 const DOC_DEFAULTS = ['AGENTS.md', 'BACKLOG.md', 'README.md', 'docs/project.md'];
-const DOCS_IDS = new Set(['control-missing', 'control-size', 'done-overflow', 'task-sheet-open', 'broken-link', 'missing-path', 'doc-stale']);
+const DOCS_IDS = new Set(['control-missing', 'control-size', 'done-overflow', 'task-sheet-open', 'broken-link', 'missing-path', 'doc-stale', 'sheet-not-archived', 'large-file']);
 const DONE_LIMIT = 15;
+const SHEETS_SHOWN = 8;
+const LARGE_FILE = 5 * 1024 * 1024;
+const LARGE_FILES_LIMIT = 8;
 // Optional documents: a mention never counts as missing-path.
 const OPTIONAL_PATHS = ['docs/memory.md', 'docs/backlog-archive.md'];
 const DOC_STALE_COMMITS = 20;
@@ -535,6 +539,56 @@ function checkDocStale({ root }) {
   return findings;
 }
 
+// Task sheets of archived entries still in docs/tasks/: flucastr-archive moves them.
+function checkSheetsArchive({ root }) {
+  const names = pendingSheets(root);
+  if (names.length === 0) return [];
+  const shown = names.slice(0, SHEETS_SHOWN).join(', ');
+  const more = names.length > SHEETS_SHOWN ? `, +${names.length - SHEETS_SHOWN} more` : '';
+  return [{
+    id: 'sheet-not-archived',
+    severity: 'media',
+    path: 'docs/tasks',
+    evidence: `${shown}${more}; run bin/flucastr-archive`,
+    action: 'mover',
+  }];
+}
+
+// Files over LARGE_FILE that git would take in: untracked and not ignored, or added/modified (staged or not).
+// Read-only git status in the root repository and each child repository; no git, no findings.
+function checkLargeFiles({ root }) {
+  const repos = [...(isRepo(root) ? [''] : []), ...childRepos(root)];
+  const findings = [];
+  for (const repo of repos) {
+    const out = git(join(root, repo), ['status', '--porcelain=v1', '-z', '--untracked-files=all']);
+    if (out === null) continue;
+    const entries = out.split('\0').filter(Boolean);
+    for (let i = 0; i < entries.length; i++) {
+      const code = entries[i].slice(0, 2);
+      const name = entries[i].slice(3);
+      if (code[0] === 'R' || code[0] === 'C') i++; // the next entry is the rename origin
+      const kind = code === '??' ? 'untracked' : code[0] === 'A' ? 'added' : (code.includes('M') ? 'modified' : null);
+      if (!kind || name.endsWith('/')) continue;
+      const rel = repo ? `${repo}/${name}` : name;
+      let size;
+      try {
+        size = statSync(join(root, rel)).size;
+      } catch {
+        continue;
+      }
+      if (size <= LARGE_FILE) continue;
+      findings.push({
+        id: 'large-file',
+        severity: 'media',
+        path: rel,
+        evidence: `${(size / (1024 * 1024)).toFixed(1)} MB, ${kind}`,
+        action: 'corregir',
+      });
+    }
+  }
+  return findings.slice(0, LARGE_FILES_LIMIT);
+}
+
 const CHECKS = [
   checkControlMissing,
   checkControlSize,
@@ -555,6 +609,8 @@ const CHECKS = [
   checkBrokenLinks,
   checkMissingPaths,
   checkDocStale,
+  checkSheetsArchive,
+  checkLargeFiles,
 ];
 
 const diagnose = (root) => CHECKS.flatMap((check) => check({ root }));

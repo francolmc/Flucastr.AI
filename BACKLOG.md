@@ -30,6 +30,7 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Done
 
+- [x] B108 Fichas archivadas con `flucastr-archive` (18 movidas aquí) y aviso de archivos grandes antes de que entren en git; docs/tasks/B108.md
 - [x] B107 Al cerrar cada tarea el planner detecta qué documentos quedaron atrasados (`flucastr-doctor --docs`); docs/tasks/B107.md
 - [x] B106 «Dónde estamos» de `docs/workflow.md` en pocas líneas; historial íntegro en `docs/archive/workflow-history.md`
 - [x] B105 El freno de handoffs cuenta solo los que no quedaron validados (`flucastr-scope validated <ID>`); docs/tasks/B105.md

@@ -8,7 +8,7 @@ Mapa de trabajo para mantener la visión general del diseño. Los diagramas son 
 
 *Última actualización: 2026-12-25.* Este proyecto desarrolla el kit **usando** el kit. Las prioridades vigentes están en `BACKLOG.md`; el historial hasta B105, en [`archive/workflow-history.md`](archive/workflow-history.md).
 
-- El kit instalado llega hasta B105; B107 (documentos al día al cerrar cada tarea) falta reinstalar.
+- El kit incluye los cambios hasta B108 (archivado de fichas y aviso de archivos grandes).
 - Must y Should vacíos; B94 (Could) espera un caso real.
 - En observación en Don Financio (Pi): cierre claro y una aprobación por tarea (B104) y freno de handoffs (B105).
 
@@ -62,7 +62,7 @@ Verde: existe y se mantiene. Amarillo: existe y lo estamos mejorando. Azul: nuev
 | 8 Bloqueo e interrupción | mejora | B68 (cerrada) | `builder-blockers.md` define que handoff e informe interrumpidos se quedan mientras la tarea siga abierta, que un reintento usa ID nuevo, que se borran al pasar a `Done` o `Won't` (nunca en automático) y que tras 2 handoffs sin validar se replantea antes del tercero. Es texto, no una barrera técnica; sin sesión real. |
 | 9 Instalación y lanzadores | mejora | B70, B66, B65 y B67 (cerradas); B64 y B74 (cerradas) | Fallos reproducidos con destinos ficticios (B62; revisados el 23-12-2026; B66 y B65 corregidos el 24-12-2026, B67 corregido el 24-12-2026, B74 ya se cumple); no tocan la causa del problema del flujo. |
 | 10 Comprobar el flujo | nuevo | B75 (cerrada), B69 (cerrada), B81 | `flow-walkthrough` recorre el lanzador real con herramientas falsas en los tres arneses y el caso del header. B69 tiene proyecto ficticio, T1, verificador y autoprueba en `docs/tasks/B69/`; 10 sesiones reales con T1 v2 (Claude+haiku 2/3, Codex+luna 3/4, Pi+luna 3/3 aceptadas); los rechazos vinieron del kit y de un permiso, no del modelo. Un posible T2 sería una tarea nueva, solo con tu aprobación. |
-| Guard técnico del builder | nuevo | B78 (cerrada) | «Escribir solo en Areas» es hoy una instrucción en los tres arneses; B77 lo detecta al validar y B78 lo evitaría. Estudio y guard de archivos hechos (`docs/tasks/B78.md`): registrado para el builder de Claude y Pi (B78.1–B78.4, probado sin modelo); Codex incierto; el shell no se cierra por texto en ninguno. Comprobado en sesión real con una petición directa (E1 Claude, E2 Pi); falta decidir Codex. |
+| Guard técnico del builder | nuevo | B78 (cerrada) | «Escribir solo en Areas» es hoy una instrucción en los tres arneses; B77 lo detecta al validar y B78 lo evitaría. Estudio y guard de archivos hechos (`docs/archive/tasks/B78.md`): registrado para el builder de Claude y Pi (B78.1–B78.4, probado sin modelo); Codex incierto; el shell no se cierra por texto en ninguno. Comprobado en sesión real con una petición directa (E1 Claude, E2 Pi); falta decidir Codex. |
 
 ### Cierre de la evolución (24-12-2026)
 
@@ -181,7 +181,7 @@ El builder tiene el contexto de su ejecución, sujeto a sus límites; **no hay q
 
 La memoria de proyecto es opcional y corresponde al planner; el builder no lee `docs/memory.md` independientemente. Como punto de partida para B71, la persona confirmó que el planner seleccione y transmita el contexto pertinente por handoff y referencias permitidas, sin asumir recuerdos entre builders. Una memoria persistente propia del builder queda como opción futura, no autorizada ni descartada.
 
-Las instrucciones actuales también restringen la lectura del backlog, documentos de proyecto y otros handoffs por el builder: nombrar un archivo no elimina esas restricciones. Si un contexto no cabe en el handoff o hay dudas sobre una referencia, hay que resolverlo sin ampliar permisos por suposición. El contrato aprobado y validado como diseño está en [`docs/tasks/B71.md`](tasks/B71.md); esa validación no demuestra que el flujo ya esté implementado.
+Las instrucciones actuales también restringen la lectura del backlog, documentos de proyecto y otros handoffs por el builder: nombrar un archivo no elimina esas restricciones. Si un contexto no cabe en el handoff o hay dudas sobre una referencia, hay que resolverlo sin ampliar permisos por suposición. El contrato aprobado y validado como diseño está en [`docs/archive/tasks/B71.md`](archive/tasks/B71.md); esa validación no demuestra que el flujo ya esté implementado.
 
 **Ejemplo ficticio:** una aplicación ya tiene un botón compartido y un formulario. Se pide agregar un paso al formulario. El planner identifica los archivos y decisiones pertinentes y los traslada dentro de los límites autorizados. El builder los revisa antes de proponer otro botón o formulario; reutiliza cuando corresponda o explica la diferencia. El planner comprueba el resultado contra el encargo y lo existente.
 
