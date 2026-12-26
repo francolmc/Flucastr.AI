@@ -4,6 +4,13 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Must
 
+- [ ] B117 Tope de 8 encargos por tarea, en código, que el planner no pueda reiniciar; al llegar muestra qué funciona y qué falta, y la persona elige cerrar, recortar o seguir → pruebas del kit; docs/tasks/B117.md
+  - [ ] B117.1 El encargo nueve se rechaza aunque se reescriba el enfoque o se borren encargos → prueba con repositorio temporal
+  - [ ] B117.2 Solo la persona amplía el tope; el guard del planner se lo impide a este → pruebas de guard
+  - [ ] B117.3 Al llegar al tope el planner entrega el balance y puede detenerse con la tarea abierta → pruebas de las directivas
+- [ ] B118 Un problema ajeno a la comprobación de la tarea se anota aparte y no se persigue dentro de ella
+- [ ] B119 No empezar la siguiente subtarea con la anterior sin commit
+
 ## Should
 
 ## Could
