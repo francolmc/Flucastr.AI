@@ -9,7 +9,7 @@ const triage = read(triagePath);
 
 // The planner must send task approval through triage, right before the first builder execution.
 const planner = read('kit/agents/planner.md');
-const pointer = 'Before asking the person to approve a task, follow `{{KIT}}/directives/triage.md`.';
+const pointer = 'Before asking approval of a task, and before its first builder, follow `{{KIT}}/directives/triage.md`. Before writing a handoff, follow `{{KIT}}/directives/delegating.md`.';
 const paragraphs = planner.split('\n\n');
 const next = paragraphs.findIndex((p) => p.startsWith("Before a task's first builder execution"));
 assert.ok(next > 0, "planner.md lacks the paragraph starting «Before a task's first builder execution»");
@@ -22,6 +22,17 @@ for (const label of ['**Result:**', '**Done when:**', '**Could block closing:**'
   assert.ok(triage.includes(label), `triage directive lacks the label ${label}`);
 }
 assert.ok(triage.includes('Never attach a condition'), 'triage directive lacks the sentence starting «Never attach a condition»');
+assert.ok(triage.includes('before the first builder'), 'triage directive lacks the untriaged-task rule «before the first builder»');
+assert.ok(triage.includes('proposed as its own task'), 'triage directive lacks the rule on work outside the check («proposed as its own task»)');
+
+// The delegation directive: planner pointer target, size cap, and the rules it must keep.
+const delegatingPath = 'kit/directives/delegating.md';
+const delegating = read(delegatingPath);
+const delegatingSize = statSync(resolve(root, delegatingPath)).size;
+assert.ok(delegatingSize <= 4000, `${delegatingPath} is ${delegatingSize} bytes, above 4000`);
+for (const phrase of ['make it yourself', 'One problem per handoff', 'exact command']) {
+  assert.ok(delegating.includes(phrase), `delegating directive lacks «${phrase}»`);
+}
 
 // The task template: the Check placeholder names whole-task verification, and a closing section follows it.
 const template = read('kit/templates/task.md');

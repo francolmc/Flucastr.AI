@@ -12,4 +12,4 @@
 
 ## How it is checked
 
-<!-- Only after the person approves, add below a line with: Approved by the person, a colon and the date. -->
+<!-- Add below one line: "Set by the planner", a colon and the date. Use "Approved by the person" instead when the approach changes what was asked or follows three failed fixes. -->

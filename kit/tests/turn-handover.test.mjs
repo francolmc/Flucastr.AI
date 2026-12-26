@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -76,6 +76,67 @@ try {
   await startAgent({}, ui);
   const trailing = contextWith(assistant('Report with evidence.'), { role: 'toolResult', content: [{ type: 'text', text: '✅ tool output' }] });
   assert.equal((await settle(event(trailing), ui))?.continue, true, 'only assistant messages count as the reply');
+
+  // B111: builder work. `flucastr-scope before` leaves a marker; the hook sends WORK_MESSAGE once and removes it.
+  const work = await import(pathToFileURL(hook));
+  const WORK = work.WORK_MESSAGE;
+  const gitEnv = { ...process.env, HOME: temp, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' };
+  const gitRepo = (name) => {
+    const repo = join(temp, name);
+    mkdirSync(join(repo, 'docs/handoffs'), { recursive: true });
+    for (const args of [['init', '-q'], ['config', 'user.email', 'fixture@example.invalid'], ['config', 'user.name', 'fixture'], ['commit', '-q', '--allow-empty', '-m', 'fixture']]) {
+      assert.equal(run('git', args, { cwd: repo, env: gitEnv }).status, 0);
+    }
+    writeFileSync(join(repo, 'docs/handoffs/T1.md'), '# T1 fixture\n\n## Goal\nWork.\n\n## Areas\n- `src/a.txt`\n\n## Scenarios\n- none\n');
+    return repo;
+  };
+  const marker = (repo) => join(repo, '.git', 'flucastr-work');
+  const scopeScript = join(kit, 'bin/flucastr-scope');
+  const scopeBefore = (repo) => run('bash', [scopeScript, 'before', 'T1'], { cwd: repo, env: gitEnv, encoding: 'utf8' });
+  const hookAt = (repo, input) => run(process.execPath, [hook], { input: JSON.stringify({ cwd: repo, ...input }), encoding: 'utf8' });
+
+  const builderRepo = gitRepo('builder-work');
+  assert.equal(scopeBefore(builderRepo).status, 0, 'before succeeds in a fresh repository');
+  assert.equal(existsSync(marker(builderRepo)), true, 'a successful before leaves the marker');
+  const refused = gitRepo('refused-before');
+  assert.equal(scopeBefore(refused).status, 0);
+  rmSync(marker(refused));
+  assert.notEqual(scopeBefore(refused).status, 0, 'a second before for the same ID is refused');
+  assert.equal(existsSync(marker(refused)), false, 'a refused before leaves no marker');
+
+  const finished = JSON.parse(hookAt(builderRepo, { last_assistant_message: 'Done.\n✅ ok' }).stdout);
+  assert.deepEqual(finished, { decision: 'block', reason: WORK }, 'first stop after builder work sends WORK_MESSAGE');
+  assert.equal(existsSync(marker(builderRepo)), false, 'the marker is removed when sent');
+  assert.equal(hookAt(builderRepo, { last_assistant_message: 'Done.\n✅ ok' }).stdout, '', 'the second stop is silent');
+
+  writeFileSync(marker(builderRepo), '');
+  assert.equal(hookAt(builderRepo, { last_assistant_message: 'Waiting.\n⏳ builder' }).stdout, '', '⏳ without background_tasks keeps the marker');
+  assert.equal(existsSync(marker(builderRepo)), true);
+  assert.equal(hookAt(builderRepo, { last_assistant_message: 'Waiting.\n⏳ builder', background_tasks: ['x'] }).stdout, '', 'a running task keeps the marker');
+  assert.equal(hookAt(builderRepo, { last_assistant_message: 'Done.\n✅ ok', background_tasks: ['x'] }).stdout, '', 'a running task keeps the marker even after ✅');
+  assert.equal(existsSync(marker(builderRepo)), true);
+  assert.deepEqual(JSON.parse(hookAt(builderRepo, { last_assistant_message: 'Waiting.\n⏳ builder', background_tasks: [] }).stdout), { decision: 'block', reason: WORK }, '⏳ with an empty list sends WORK_MESSAGE');
+  assert.equal(existsSync(marker(builderRepo)), false);
+
+  writeFileSync(marker(builderRepo), '');
+  assert.equal(hookAt(builderRepo, { last_assistant_message: 'Done.', stop_hook_active: true }).stdout, '', 'stop_hook_active keeps the marker');
+  assert.equal(existsSync(marker(builderRepo)), true);
+  assert.equal(run(process.execPath, [hook], { input: JSON.stringify({ last_assistant_message: 'Done.\n✅ ok' }), encoding: 'utf8' }).stdout, '', 'no cwd: silent');
+  assert.equal(existsSync(marker(builderRepo)), true, 'no cwd keeps the marker');
+  assert.equal(work.takeBuilderWork(undefined), false);
+  assert.equal(work.takeBuilderWork(join(temp, 'missing-folder')), false, 'a missing folder is not a repository');
+  assert.equal(work.takeBuilderWork(temp), false, 'a folder without a marker returns false');
+  assert.equal(work.takeBuilderWork(builderRepo), true, 'takeBuilderWork removes the marker');
+  assert.equal(existsSync(marker(builderRepo)), false);
+
+  // Pi: the same once-per-start check sends WORK_MESSAGE in place of the fixed text.
+  writeFileSync(marker(builderRepo), '');
+  await startAgent({}, ui);
+  const piWork = await settle(event(contextWith(assistant('Report.\n✅ Done.'))), { hasUI: true, cwd: builderRepo });
+  assert.equal(piWork?.continue, true);
+  assert.equal(piWork.entries.at(-1).content, WORK, 'Pi sends WORK_MESSAGE when builder work ran');
+  assert.equal(existsSync(marker(builderRepo)), false);
+  assert.equal(await settle(event(contextWith(assistant('Report.\n✅ Done.'))), { hasUI: true, cwd: builderRepo }), undefined, 'Pi insists once per start');
 
   // Launcher wiring with fake binaries: planners get the handover check, builders do not.
   const fakeBin = join(temp, 'fake bin');

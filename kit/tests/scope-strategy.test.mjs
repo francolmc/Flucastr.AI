@@ -4,7 +4,7 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, ut
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 
-// B97: `flucastr-scope before` stops a task with three unvalidated handoffs unless the person approved a strategy.
+// B97: `flucastr-scope before` stops a task with three unvalidated handoffs until an approach is written (B111: by the planner).
 const kit = resolve(new URL('..', import.meta.url).pathname);
 const script = join(kit, 'bin/flucastr-scope');
 chmodSync(script, 0o755);
@@ -62,6 +62,8 @@ try {
     assert.ok(r.out.includes('B35.2'), r.out);
     assert.ok(r.out.includes('without validation'), r.out);
     assert.ok(r.out.includes('docs/handoffs/B35.2.approach.md'), r.out);
+    assert.ok(r.out.includes('Set by the planner:'), r.out);
+    assert.ok(r.out.includes('do not ask the person'), r.out);
     assert.ok(r.out.includes('Approved by the person:'), r.out);
     assert.ok(r.out.includes('flucastr-scope validated'), r.out);
     assert.equal(recordExists(repo, 'B35.2c'), false, 'a refused before must not record');
@@ -107,6 +109,36 @@ try {
     approve(repo, 2);
     const r = before(repo, 'B35.2c');
     assert.equal(r.code, 0, r.out);
+    rmSync(repo, { recursive: true, force: true });
+  }
+
+  // B111: the planner's own line lets it go on without the person, and only newer handoffs count after it.
+  {
+    const repo = newRepo('planner-set');
+    handoff(repo, 'B35.2', 1);
+    handoff(repo, 'B35.2a', 2);
+    handoff(repo, 'B35.2b', 3);
+    handoff(repo, 'B35.2c', 4);
+    approve(repo, 3, 'Set by the planner: 2026-12-26\n');
+    assert.equal(before(repo, 'B35.2c').code, 0);
+    handoff(repo, 'B35.2d', 5);
+    handoff(repo, 'B35.2e', 6);
+    handoff(repo, 'B35.2f', 7);
+    const r = before(repo, 'B35.2f');
+    assert.equal(r.code, 2, r.out);
+    rmSync(repo, { recursive: true, force: true });
+  }
+
+  // The template's own comment is not an approval line.
+  {
+    const repo = newRepo('template');
+    handoff(repo, 'B35.2', 1);
+    handoff(repo, 'B35.2a', 2);
+    handoff(repo, 'B35.2b', 3);
+    handoff(repo, 'B35.2c', 4);
+    approve(repo, 5, readFileSync(join(kit, 'templates/approach.md'), 'utf8'));
+    const r = before(repo, 'B35.2c');
+    assert.equal(r.code, 2, r.out);
     rmSync(repo, { recursive: true, force: true });
   }
 

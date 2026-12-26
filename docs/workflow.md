@@ -6,11 +6,11 @@ Mapa de trabajo para mantener la visión general del diseño. Los diagramas son 
 
 ## Dónde estamos (leer primero)
 
-*Última actualización: 2026-12-25.* Este proyecto desarrolla el kit **usando** el kit. Las prioridades vigentes están en `BACKLOG.md`; el historial hasta B105, en [`archive/workflow-history.md`](archive/workflow-history.md).
+*Última actualización: 2026-12-26.* Este proyecto desarrolla el kit **usando** el kit. Las prioridades vigentes están en `BACKLOG.md`; el historial hasta B105, en [`archive/workflow-history.md`](archive/workflow-history.md).
 
-- El kit incluye los cambios hasta B110 (triage antes de aprobar una tarea).
+- El kit incluye los cambios hasta B111 (el planner se detiene menos).
 - Must y Should vacíos; B94 (Could) espera un caso real.
-- En observación en Don Financio (Pi): cierre claro y una aprobación por tarea (B104), freno de handoffs (B105) y triage antes de aprobar (B110).
+- En observación en Don Financio (Pi): cierre claro y una aprobación por tarea (B104), triage (B110), freno sin aprobación y devolución única del cierre (B111).
 
 ### El kit se desarrolla con el kit
 

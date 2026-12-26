@@ -1,5 +1,5 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { HANDOVER_MESSAGE, handoverMissing } from "../hooks/turn-handover.mjs";
+import { handoverReply } from "../hooks/turn-handover.mjs";
 
 /** Text of the last assistant message in the proposed context, or undefined when there is none. */
 export function lastAssistantText(contextMessages: unknown): string | undefined {
@@ -26,12 +26,14 @@ export default function (pi: ExtensionAPI) {
   pi.on("agent_before_settle", async (event, ctx) => {
     if (!ctx.hasUI || insisted || event.outcome !== "completed") return undefined;
     const text = lastAssistantText((event as { context?: { contextMessages?: unknown } }).context?.contextMessages);
-    if (text === undefined || !handoverMissing(text)) return undefined;
+    if (text === undefined) return undefined;
+    const content = handoverReply(text, undefined, ctx.cwd);
+    if (content === undefined) return undefined;
     insisted = true;
     return {
       entries: [
         ...(event.entries ?? []),
-        { type: "custom_message", customType: "flucastr-turn-handover", content: HANDOVER_MESSAGE, display: false },
+        { type: "custom_message", customType: "flucastr-turn-handover", content, display: false },
       ],
       continue: true,
     };

@@ -30,6 +30,10 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Done
 
+- [x] B111 El planner se detiene menos: tras tres encargos sin validar cambia de enfoque solo, arregla lo pequeño y el kit le devuelve una vez el cierre si hubo trabajo del builder (falta verlo con un modelo real); docs/tasks/B111.md
+  - [x] B111.1 Freno sin aprobación de la persona → scope-strategy.test
+  - [x] B111.2 `directives/delegating.md` y triage antes del primer encargo → pruebas del kit
+  - [x] B111.3 Devolución única tras trabajo del builder → turn-handover.test y herramientas reales con modelo simulado
 - [x] B110 Antes de aprobar una tarea, el planner dice qué se podrá probar, cuándo está terminada y qué puede impedir cerrarla (`directives/triage.md`; falta verlo con un modelo real); docs/tasks/B110.md
 - [x] B109 La ficha es obligatoria con subtareas, segundo handoff o decisiones que conservar; el doctor avisa (`task-without-sheet`); docs/tasks/B109.md
 - [x] B108 Fichas archivadas con `flucastr-archive` (18 movidas aquí) y aviso de archivos grandes antes de que entren en git; docs/tasks/B108.md

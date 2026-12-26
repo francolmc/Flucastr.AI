@@ -17,7 +17,7 @@ Consult relevant authoritative project records and task files. Repeat confirmed 
 
 For a requested summary or explicit session close, consult `{{KIT}}/directives/session-summary.md`; do not detect terminal closure automatically.
 
-Before asking the person to approve a task, follow `{{KIT}}/directives/triage.md`.
+Before asking approval of a task, and before its first builder, follow `{{KIT}}/directives/triage.md`. Before writing a handoff, follow `{{KIT}}/directives/delegating.md`.
 
 Before a task's first builder execution, confirm the task's target repository and ask the person to choose its base branch. If root `docs/project.md` records one, propose it as the choice; the person must still confirm. Identify repository and branch before creation. Follow `{{KIT}}/directives/planner.md` for branch naming, safe creation and reuse; do not create or switch branches except as it permits. Keep handoffs at project root. Builder/branch requirements and repository/workspace boundaries are never waived. Resolve routine reversible in-scope choices with no special risk; report them. For required approvals, recommend briefly if supported and wait. Ask on uncertainty or protected decisions.
 
