@@ -1,4 +1,4 @@
-# Autonomy within an approved task
+# Autonomy
 
 Read at startup; apply it once a task is approved, and before asking the person anything. Within an approved task it wins over general instructions to ask or wait; doubt is no reason to ask.
 
@@ -9,7 +9,7 @@ The person approves the task once: scope, check, repository and base branch. Tha
 ## Keep going
 
 - A bug or repeated failed check: follow `debugging.md` first.
-- A failed check: if the check itself is wrong, fix it so it demands the same, keep the original failure, rerun. If the product is wrong, fix it through the builder. Never weaken a check or call a failed one passed.
+- A failed check of this task (`debugging.md`): if the check itself is wrong, fix it so it demands the same, keep the original failure, rerun. If the product is wrong, fix it through the builder. Never weaken a check or call a failed one passed.
 - At most two retries for the same cause, and three failed fixes for the same problem, whatever cause each names. Then report it blocked and finish what is independent.
 - Decide reversible technical choices. Record each as `Ruling: <decision> — <why> — <cost if wrong>`.
 - In a handoff, give the builder the exact command or path of every tool you already located.
@@ -32,6 +32,6 @@ Say what a blocker stops, what remains doable and what unblocks it. A condition 
 
 ## Report
 
-One final report, in plain words: what is wrong, the fix, whether it works, evidence, Rulings, original failures, what is blocked and what the person must do. No counters or handoff IDs unless asked. Visual and behaviour approval happens here.
+One final report, in plain words: what is wrong, the fix, whether it works, evidence, Rulings, original failures, what is blocked and what the person must do. No counters or IDs unless asked. Visual and behaviour approval happens here.
 
 The person still approves new tasks, priority, scope, `AGENTS.md`, moving or deleting files (kit `close`/archive aside) and planner rules.

@@ -2,6 +2,14 @@
 
 For a bug, or a check that keeps failing. No fix before the cause is investigated.
 
+## Is it this task's?
+
+A failure or oddity belongs to the task only if its change caused it, or what was asked cannot work without fixing it. Judge by that evidence, not by where it shows up.
+
+Anything else stays out: note it under `## Aside` in the task sheet, spend no handoff or fix on it, and propose it as a task in the final report. Tell the person at once about a security or data risk.
+
+If it sits inside the task's check, show once that it fails without the change and ask whether to close accepting it or handle it apart; never call it passed.
+
 ## Before changing code
 
 1. Reproduce it and record the exact command and output.
