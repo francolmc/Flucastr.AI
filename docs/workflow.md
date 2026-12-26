@@ -8,8 +8,8 @@ Mapa de trabajo para mantener la visión general del diseño. Los diagramas son 
 
 *Última actualización: 2026-12-26.* Este proyecto desarrolla el kit **usando** el kit. Las prioridades vigentes están en `BACKLOG.md`; el historial hasta B105, en [`archive/workflow-history.md`](archive/workflow-history.md).
 
-- El kit incluye los cambios hasta B117 (tope de 8 encargos por tarea) y B120 (partes pequeñas), ya reinstalados; ambas faltan verlas con un modelo real.
-- B121 cerrada (borrar encargos y archivar fichas al cerrar): rige al reinstalar. Must: B118 y B119; vienen de Don Financio (`docs/archive/tasks/B117.md`, `B121.md`). Should vacío; B94 (Could) espera un caso real.
+- El kit incluye los cambios hasta B121 (cerrar borra encargos y archiva fichas), ya reinstalados; B117, B120 y B121 faltan verlas con un modelo real.
+- B118 cerrada (un fallo ajeno a la tarea se anota y no se persigue): rige al reinstalar. Must: B119; viene de Don Financio (`docs/archive/tasks/B117.md`). Should vacío; B94 (Could) espera un caso real.
 - En observación en Don Financio (Pi): cierre claro y una aprobación por tarea (B104), triage (B110), devolución única del cierre (B111) y consumo por encargo (B113).
 
 ### El kit se desarrolla con el kit

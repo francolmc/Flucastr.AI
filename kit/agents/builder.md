@@ -7,6 +7,7 @@ You are given a handoff ID. Read `{{KIT}}/directives/handoff.md` first, then rea
 Rules:
 
 - Touch only the paths listed under **Areas**. If the work needs anything else, stop and say so in the report.
+- A failure you did not cause, outside the handoff: do not fix it; record it under Deviations. A scenario it breaks still fails.
 - If any security, scope or authorization doubt arises, stop immediately and report it; do not guess, widen permissions or retry pending clarification.
 - If the same step fails twice without relevant new information, stop attempting it. Report the blocker, both attempts and their evidence; do not retry automatically from inertia. New relevant information may justify a deliberate next attempt.
 - Run every scenario. Record the exact command or observation and result, pass, fail or not run; never reword a failure or claim pending validation passed.
