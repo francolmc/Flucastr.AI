@@ -8,8 +8,8 @@ Mapa de trabajo para mantener la visión general del diseño. Los diagramas son 
 
 *Última actualización: 2026-12-26.* Este proyecto desarrolla el kit **usando** el kit. Las prioridades vigentes están en `BACKLOG.md`; el historial hasta B105, en [`archive/workflow-history.md`](archive/workflow-history.md).
 
-- El kit incluye los cambios hasta B121 (cerrar borra encargos y archiva fichas), ya reinstalados; B117, B120 y B121 faltan verlas con un modelo real.
-- B118 cerrada (un fallo ajeno a la tarea se anota y no se persigue): rige al reinstalar. Must: B119; viene de Don Financio (`docs/archive/tasks/B117.md`). Should vacío; B94 (Could) espera un caso real.
+- El kit instalado incluye los cambios hasta B121 y B118; B117, B118, B120 y B121 faltan verlas con un modelo real.
+- B119 cerrada (no se empieza otra tarea con código sin commit): rige al reinstalar. En un proyecto con código sin commit, la siguiente tarea nueva pedirá ese commit. Must y Should vacíos; B94 (Could) espera un caso real.
 - En observación en Don Financio (Pi): cierre claro y una aprobación por tarea (B104), triage (B110), devolución única del cierre (B111) y consumo por encargo (B113).
 
 ### El kit se desarrolla con el kit
@@ -53,7 +53,7 @@ Verde: existe y se mantiene. Amarillo: existe y lo estamos mejorando. Azul: nuev
 | Etapa | Estado | Tareas | Evidencia y límite |
 | --- | --- | --- | --- |
 | 1 Entender y acordar | existe | — | Instrucciones y pruebas textuales; no demuestran que un modelo las cumpla. |
-| 2 Repo, base y rama | existe | — | Pruebas con Git ficticio. |
+| 2 Repo, base y rama | existe | B119 (cerrada) | Pruebas con Git ficticio. `prepare` rechaza otra tarea con código sin commit; los cambios pequeños no pasan por ese freno; sin modelo real. |
 | 3 Handoff | mejora | B72 (cerrada) | Areas = lo único que se escribe; lo existente a respetar va en Notes. Tope del handoff 3 KB; la directiva, 4 KB (sin margen). |
 | 4 Builder ejecuta | mejora | B72 y B73 (cerradas) | Lee el repo salvo secretos, backlog y otros handoffs, y declara en el informe qué miró, reutilizó y preservó. |
 | 5 Informe | mejora | B73 (cerrada; B76 cerrada) | La plantilla define los campos, incluida la sección Existing obligatoria; límite de 2.500 bytes medido por builder y planner. El planner no valida sin Existing, pero no comprueba que sea veraz. |

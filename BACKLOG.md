@@ -4,7 +4,6 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Must
 
-- [ ] B119 No empezar la siguiente subtarea con la anterior sin commit
 
 ## Should
 
@@ -32,6 +31,7 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Done
 
+- [x] B119 No empezar otra tarea con código sin commit de la anterior (`prepare` lo rechaza) → 61 pruebas del kit y 7 roturas deliberadas; sin modelo real, mutación automática ni reinstalar; los cambios pequeños no pasan por el freno; docs/archive/tasks/B119.md
 - [x] B118 Un fallo ajeno a la tarea se anota aparte, no se persigue y se propone como tarea → 60 archivos de prueba del kit; solo texto, sin freno en código ni modelo real; docs/archive/tasks/B118.md
 - [x] B121 Al cerrar una tarea sus encargos se borran (`flucastr-handoff close`) y su ficha se archiva (B121.1–B121.3) → 59 pruebas del kit y roturas deliberadas; sin modelo real ni reinstalar; que el planner lo ejecute sigue siendo texto; docs/archive/tasks/B121.md
 - [x] B120 Partes pequeñas visibles en el backlog: un encargo solo usa un ID abierto, máximo 3 por subtarea (sustituye el freno de 3 sin validar) y subtareas escritas antes del primero (B120.1–B120.3) → 57 pruebas del kit y 11 roturas deliberadas; sin modelo real ni reinstalar; docs/archive/tasks/B120.md
