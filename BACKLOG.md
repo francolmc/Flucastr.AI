@@ -30,6 +30,7 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Done
 
+- [x] B110 Antes de aprobar una tarea, el planner dice qué se podrá probar, cuándo está terminada y qué puede impedir cerrarla (`directives/triage.md`; falta verlo con un modelo real); docs/tasks/B110.md
 - [x] B109 La ficha es obligatoria con subtareas, segundo handoff o decisiones que conservar; el doctor avisa (`task-without-sheet`); docs/tasks/B109.md
 - [x] B108 Fichas archivadas con `flucastr-archive` (18 movidas aquí) y aviso de archivos grandes antes de que entren en git; docs/tasks/B108.md
 - [x] B107 Al cerrar cada tarea el planner detecta qué documentos quedaron atrasados (`flucastr-doctor --docs`); docs/tasks/B107.md
