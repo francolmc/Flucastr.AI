@@ -10,7 +10,11 @@ Read before writing a handoff. The planner thinks; the builder applies.
 
 ## Running one
 
-1. `bin/flucastr-handoff prepare <ID>`.
+`flucastr-handoff` belongs to the kit, not to the project: run it by the kit's `bin/` path, from the project folder.
+
+1. Run the kit's `bin/flucastr-handoff prepare <ID>`.
 2. Launch the builder in the foreground and wait in that same call; never poll it.
-3. `bin/flucastr-handoff collect <ID>`: review report, scope and diff there, without reading them again.
-4. Once checks pass, and before editing backlog or sheets: `bin/flucastr-handoff accept <ID>`.
+3. Run the kit's `bin/flucastr-handoff collect <ID>`: review report, scope and diff there, without reading them again.
+4. Once checks pass, and before editing backlog or sheets: the kit's `bin/flucastr-handoff accept <ID>`.
+
+A change outside Areas that you made yourself (a note, tool settings): undo it and run `collect` again; do not ask for an exception. Never undo the builder's.
