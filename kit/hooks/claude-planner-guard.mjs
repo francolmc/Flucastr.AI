@@ -9,6 +9,10 @@ const denied = (reason) => {
   process.stderr.write(`${reason}\n`);
   process.exit(2);
 };
+// B117: only the person raises a task's handoff cap, in a terminal; the planner does not name its files or extend it.
+const capNames = /flucastr-(?:cap|handoffs)\b/;
+const capExtend = /flucastr-(?:handoff|scope)["']?\s+extend\b/;
+const capReason = 'Flucastr Claude planner guard: the handoff cap is set by the person only (flucastr-cap, flucastr-handoffs and extend are denied)';
 
 let event;
 try {
@@ -26,6 +30,9 @@ if (tool === 'Read') {
   if (typeof filePath === 'string' && isSecretEnvFile(filePath)) {
     denied('Flucastr Claude planner guard: reading environment secret files is denied');
   }
+} else if (['Edit', 'MultiEdit', 'Write', 'NotebookEdit'].includes(tool)) {
+  const target = input.file_path ?? input.notebook_path;
+  if (typeof target === 'string' && capNames.test(target)) denied(capReason);
 } else if (tool === 'Bash') {
   const command = input.command;
   if (typeof command !== 'string') process.exit(0);
@@ -33,6 +40,7 @@ if (tool === 'Read') {
   if (/^(?:\/\S*\/)?git\s+(?:commit|push)(?:\s|$)/.test(trimmed)) {
     denied('Flucastr Claude planner guard: git commit and push are denied');
   }
+  if (capNames.test(command) || capExtend.test(command)) denied(capReason);
   // Inspect only a direct cat invocation and its simple shell-tokenized arguments.
   const match = trimmed.match(/^(?:(?:command\s+)?(?:\/\S*\/)?cat)(?:\s+|$)(.*)$/);
   if (match) {
