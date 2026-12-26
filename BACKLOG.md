@@ -4,6 +4,13 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Must
 
+- [ ] B120 Las tareas se abren en partes pequeñas visibles en el backlog, no en encargos sin fin; docs/tasks/B120.md
+  - [ ] B120.1 Un encargo solo usa un ID que está en el backlog, con un máximo de reintentos; al pasarse, la subtarea se abre y la ficha dice por qué → prueba de `flucastr-handoff` con proyecto ficticio
+  - [ ] B120.2 El triage deja las subtareas y su comprobación escritas antes del primer encargo → pruebas del kit
+- [ ] B121 Al cerrar una tarea sus encargos se eliminan y su ficha se archiva; docs/tasks/B121.md
+  - [ ] B121.1 Las directivas dicen lo mismo: los encargos son temporales, se borran en `Done` o `Won't` y no se archivan → pruebas del kit
+  - [ ] B121.2 Un comando del kit borra los encargos e informes de una tarea cerrada, dice cuáles y conserva la evidencia → prueba con proyecto ficticio
+  - [ ] B121.3 La ficha de una tarea cerrada se archiva al cerrarla → prueba de `flucastr-archive`
 - [ ] B118 Un problema ajeno a la comprobación de la tarea se anota aparte y no se persigue dentro de ella
 - [ ] B119 No empezar la siguiente subtarea con la anterior sin commit
 
