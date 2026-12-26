@@ -4,10 +4,6 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Must
 
-- [ ] B117 Tope de 8 encargos por tarea, en código, que el planner no pueda reiniciar; al llegar muestra qué funciona y qué falta, y la persona elige cerrar, recortar o seguir → pruebas del kit; docs/tasks/B117.md
-  - [ ] B117.1 El encargo nueve se rechaza aunque se reescriba el enfoque o se borren encargos → prueba con repositorio temporal
-  - [ ] B117.2 Solo la persona amplía el tope; el guard del planner se lo impide a este → pruebas de guard
-  - [ ] B117.3 Al llegar al tope el planner entrega el balance y puede detenerse con la tarea abierta → pruebas de las directivas
 - [ ] B118 Un problema ajeno a la comprobación de la tarea se anota aparte y no se persigue dentro de ella
 - [ ] B119 No empezar la siguiente subtarea con la anterior sin commit
 
@@ -37,6 +33,7 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Done
 
+- [x] B117 Tope de 8 encargos por tarea; solo la persona lo amplía, desde su terminal (B117.1–B117.3) → 55 pruebas del kit y 5 roturas deliberadas; sin modelo real ni reinstalar; docs/tasks/B117.md
 - [x] B116 Reinstalar borra lo que dejó la v2 fuera del kit (enlaces, agentes y comandos sin editar) → previous-version.test y ensayo sobre una copia
 - [x] B115 El builder corre con el modelo y nivel de `models.conf` en Claude Code y Codex → builder-launch.test y ambas herramientas con modelo simulado
 - [x] B114 En Pi el builder corre con el nivel configurado, el comando de encargos se encuentra y un cambio propio fuera de alcance no se consulta → handoff-command.test

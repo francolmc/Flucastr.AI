@@ -24,8 +24,9 @@ Within an approved task the planner may edit without a builder when all hold: on
 2. it touches secrets, security or money;
 3. it has an effect outside the project (commit, push, PR, merge and deploy stay with the person);
 4. what the person asked for would have to change, the plan is so broken that every way forward is a guess, or three fixes of one problem failed.
+5. the handoff cap is reached.
 
-Ask one question with a recommendation; keep doing independent work.
+Ask one question with a recommendation.
 
 Say what a blocker stops, what remains doable and what unblocks it. A condition on activating does not stop building or testing with fictitious data.
 

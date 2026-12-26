@@ -6,6 +6,7 @@
 #   flucastr-scope after <ID>    compare with that record; fail on changes outside Areas
 #   flucastr-scope clear <ID>    remove that record so the planner can take it again
 #   flucastr-scope validated <ID> mark a completed handoff whose checks passed; the mark stores its .md hash
+#   flucastr-scope extend <TASK>  the person's terminal only: raise the task's handoff cap by 8 from what is counted (B117)
 #
 # `after` also prints flucastr-quality advisories after a 0 verdict; the exit codes are unchanged.
 #
@@ -25,15 +26,20 @@
 # symlink) are recorded; a child git does not resolve on its own, or a nested repository git lists as a folder, exits 2.
 # Limits: a repository nested deeper and ignored by git is not seen; files ignored by git and transient writes
 # are not seen; a file rewritten with identical content is not a change; Areas must list one plain path per line, without labels.
+# `before` also enforces the handoff cap of a task (B117): the task is the leading letters and digits of the ID (B1.1a -> B1).
+# Each handoff recorded by `before` adds one line `<ID> <state of its .md>` to the task's ledger in the git directory
+# (flucastr-handoffs/<task>); a handoff file of the task whose ID is not in the ledger counts once more. At 8 counted
+# (or the number in flucastr-cap/<task>), `before` exits 2 and records nothing. A recorded ID with an unchanged .md passes.
+# Only the person raises the cap, in a terminal: `extend <task>` sets it to the counted handoffs plus 8.
 
 fail() { echo "flucastr-scope: not verified: $*" >&2; exit 2; }
 # Resolved before `cd`, so a relative $0 still works; a symlink resolves to the folder of its target.
 self=$(readlink -f -- "$0" 2>/dev/null) || self=$0
 
-[ $# -eq 2 ] || fail "usage: flucastr-scope before|after|clear|validated <ID>"
+[ $# -eq 2 ] || fail "usage: flucastr-scope before|after|clear|validated|extend <ID>"
 mode=$1
 id=$2
-case "$mode" in before|after|clear|validated) ;; *) fail "usage: flucastr-scope before|after|clear|validated <ID>" ;; esac
+case "$mode" in before|after|clear|validated|extend) ;; *) fail "usage: flucastr-scope before|after|clear|validated|extend <ID>" ;; esac
 [[ $id =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || fail "invalid handoff ID: $id"
 
 top=$(git rev-parse --show-toplevel 2>/dev/null) || fail "not a git repository"
@@ -41,6 +47,9 @@ cd "$top" || fail "cannot enter $top"
 snapdir=$(git rev-parse --git-path flucastr-scope) || fail "cannot locate the git directory"
 snap="$snapdir/$id"
 markdir=$(git rev-parse --git-path flucastr-validated) || fail "cannot locate the git directory"
+ledgerdir=$(git rev-parse --git-path flucastr-handoffs) || fail "cannot locate the git directory"
+capdir=$(git rev-parse --git-path flucastr-cap) || fail "cannot locate the git directory"
+self_dir=$(dirname -- "$self")
 
 # State of one path: content hash, link target hash, or "absent".
 state_of() {
@@ -56,6 +65,42 @@ state_of() {
 # B97: the task of an ID is the ID without the letters after its last digit (B35.2b -> B35.2).
 task_of() {
   if [[ $1 =~ ^(.*[0-9])[A-Za-z]+$ ]]; then printf '%s' "${BASH_REMATCH[1]}"; else printf '%s' "$1"; fi
+}
+
+# B117: the task that the handoff cap counts: the leading letters and digits (B1.1a -> B1; B113.2 -> B113).
+cap_task_of() {
+  if [[ $1 =~ ^([A-Za-z]+[0-9]+) ]]; then printf '%s' "${BASH_REMATCH[1]}"; else printf '%s' "$1"; fi
+}
+
+# B117: counts the handoffs of task $1 for the cap, leaving out ID $2 when it is not empty. Sets cap_count_n and cap_max.
+# One ledger line per handoff recorded by `before`, plus each handoff file of the task whose ID is not in the ledger.
+cap_count() {
+  local ctask=$1 cur=$2 ledger=$ledgerdir/$1 line lid f base known=" "
+  cap_count_n=0
+  if [ -f "$ledger" ]; then
+    while IFS= read -r line || [ -n "$line" ]; do
+      [ -n "$line" ] || continue
+      lid=${line%% *}
+      known+="$lid "
+      cap_count_n=$((cap_count_n + 1))
+    done < "$ledger"
+  fi
+  shopt -s nullglob
+  for f in docs/handoffs/*.md; do
+    base=${f##*/}
+    case "$base" in *.report.md|*.approach.md) continue ;; esac
+    base=${base%.md}
+    if [ -n "$cur" ] && [ "$base" = "$cur" ]; then continue; fi
+    [ "$(cap_task_of "$base")" = "$ctask" ] || continue
+    case "$known" in *" $base "*) continue ;; esac
+    cap_count_n=$((cap_count_n + 1))
+  done
+  shopt -u nullglob
+  cap_max=8
+  if [ -f "$capdir/$ctask" ]; then
+    cap_max=$(cat -- "$capdir/$ctask") || fail "cannot read $capdir/$ctask"
+    [[ $cap_max =~ ^[0-9]+$ ]] || fail "$capdir/$ctask does not hold a number"
+  fi
 }
 
 # Reads a report: sets report_status to completed (or empty) and report_fails to the count of Result: fail lines.
@@ -105,6 +150,18 @@ stop_if_no_strategy() {
 if [ "$mode" = clear ]; then
   rm -f -- "$snap" || fail "cannot remove the snapshot for $id"
   echo "flucastr-scope: cleared the record for $id"
+  exit 0
+fi
+
+# extend: only the person, at a terminal, raises the cap of a task to what is counted plus 8 (B117).
+if [ "$mode" = extend ]; then
+  [ -t 0 ] && [ -t 1 ] || fail "extend needs a terminal of the person; an agent cannot raise the handoff cap of $id"
+  [ "$(cap_task_of "$id")" = "$id" ] || fail "extend takes a task such as B1, not $id"
+  cap_count "$id" ""
+  new_cap=$((cap_count_n + 8))
+  mkdir -p "$capdir" || fail "cannot create $capdir"
+  printf '%s\n' "$new_cap" > "$capdir/$id" || fail "cannot write the cap of $id"
+  echo "flucastr-scope: task $id may take $new_cap handoffs ($cap_count_n counted + 8)"
   exit 0
 fi
 
@@ -162,6 +219,15 @@ gather_files() {
 
 if [ "$mode" = before ]; then
   [ -e "$snap" ] && fail "a record for $id already exists; only the planner can retake it with 'flucastr-scope clear $id'"
+  # B117: an ID already in the ledger with the same .md passes; any other ID counts against the task's cap.
+  ctask=$(cap_task_of "$id")
+  now=$(state_of "docs/handoffs/$id.md")
+  if [ ! -f "$ledgerdir/$ctask" ] || ! grep -qxF -- "$id $now" "$ledgerdir/$ctask"; then
+    cap_count "$ctask" "$id"
+    if [ "$cap_count_n" -ge "$cap_max" ]; then
+      fail "task $ctask reached its handoff cap ($cap_count_n of $cap_max handoffs, subtasks and retries counted); $id is refused and nothing is recorded. Say what works and what is missing. No more handoffs, new IDs or small changes for this task: the person chooses to close with what works, cut scope or continue. Only the person extends the cap, in a terminal: $self_dir/flucastr-handoff extend $ctask"
+    fi
+  fi
   stop_if_no_strategy
   gather_files
   mkdir -p "$snapdir" || fail "cannot create $snapdir"
@@ -176,6 +242,10 @@ if [ "$mode" = before ]; then
     count=$((count + 1))
   done
   mv -f "$tmp" "$snap" || fail "cannot save the snapshot"
+  # B117: the handoff joins its task's ledger once for this state of its .md.
+  if [ ! -f "$ledgerdir/$ctask" ] || ! grep -qxF -- "$id $now" "$ledgerdir/$ctask"; then
+    mkdir -p "$ledgerdir" && printf '%s %s\n' "$id" "$now" >> "$ledgerdir/$ctask" || fail "cannot record $id in the handoff ledger of $ctask"
+  fi
   # B111: the planner's handover check sends back, once, a turn that ends after builder work.
   work=$(git rev-parse --git-path flucastr-work) && : > "$work" || true
   # A new record retakes the handoff: its earlier validated mark no longer applies.

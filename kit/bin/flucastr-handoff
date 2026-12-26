@@ -5,6 +5,7 @@
 #   flucastr-handoff prepare <ID>   check the handoff size and record its Areas (flucastr-scope before)
 #   flucastr-handoff collect <ID>   show the report, the scope result, and git status and diff per repository
 #   flucastr-handoff accept <ID>    after a 0 scope result, run flucastr-scope validated, then clear
+#   flucastr-handoff extend <TASK>  the person's terminal only: raise the task's handoff cap by 8 (flucastr-scope extend; B117)
 #
 # Exit codes: 2 for bad usage or a handoff not ready (no record is written); otherwise the exit of the
 # flucastr-scope step that decided it. Never a pass for a failing step.
@@ -14,10 +15,10 @@ fail() { echo "flucastr-handoff: not ready: $*" >&2; exit 2; }
 self=$(readlink -f -- "$0" 2>/dev/null) || self=$0
 scope="$(dirname -- "$self")/flucastr-scope"
 
-[ $# -eq 2 ] || fail "usage: flucastr-handoff prepare|collect|accept <ID>"
+[ $# -eq 2 ] || fail "usage: flucastr-handoff prepare|collect|accept|extend <ID>"
 mode=$1
 id=$2
-case "$mode" in prepare | collect | accept) ;; *) fail "usage: flucastr-handoff prepare|collect|accept <ID>" ;; esac
+case "$mode" in prepare | collect | accept | extend) ;; *) fail "usage: flucastr-handoff prepare|collect|accept|extend <ID>" ;; esac
 [[ $id =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || fail "invalid handoff ID: $id"
 [ -x "$scope" ] || fail "flucastr-scope not found next to this script"
 
@@ -106,4 +107,6 @@ case "$mode" in
   prepare) prepare ;;
   collect) collect ;;
   accept) accept ;;
+  extend) "$scope" extend "$id" || exit $? ;;
 esac
+exit 0
