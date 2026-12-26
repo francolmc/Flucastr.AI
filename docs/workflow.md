@@ -8,8 +8,8 @@ Mapa de trabajo para mantener la visión general del diseño. Los diagramas son 
 
 *Última actualización: 2026-12-26.* Este proyecto desarrolla el kit **usando** el kit. Las prioridades vigentes están en `BACKLOG.md`; el historial hasta B105, en [`archive/workflow-history.md`](archive/workflow-history.md).
 
-- El kit incluye los cambios hasta B117 (tope de 8 encargos por tarea) y B120 (partes pequeñas). B120 rige al reinstalar; ambas faltan verlas con un modelo real.
-- Must: B121 (eliminar encargos y archivar fichas al cerrar), luego B118 y B119; vienen de Don Financio (`docs/tasks/B117.md`, `B121.md`). Should vacío; B94 (Could) espera un caso real.
+- El kit incluye los cambios hasta B117 (tope de 8 encargos por tarea) y B120 (partes pequeñas), ya reinstalados; ambas faltan verlas con un modelo real.
+- B121 cerrada (borrar encargos y archivar fichas al cerrar): rige al reinstalar. Must: B118 y B119; vienen de Don Financio (`docs/archive/tasks/B117.md`, `B121.md`). Should vacío; B94 (Could) espera un caso real.
 - En observación en Don Financio (Pi): cierre claro y una aprobación por tarea (B104), triage (B110), devolución única del cierre (B111) y consumo por encargo (B113).
 
 ### El kit se desarrolla con el kit
@@ -59,7 +59,7 @@ Verde: existe y se mantiene. Amarillo: existe y lo estamos mejorando. Azul: nuev
 | 5 Informe | mejora | B73 (cerrada; B76 cerrada) | La plantilla define los campos, incluida la sección Existing obligatoria; límite de 2.500 bytes medido por builder y planner. El planner no valida sin Existing, pero no comprueba que sea veraz. |
 | 6 Validación del planner | mejora | B77 (cerrada), B83 (cerrada), B89 (cerrada) | `flucastr-scope` comprueba por git que los cambios caen en Areas; el planner debe ejecutarlo antes y después del builder. No revisa vecinos ni el contenido dentro de Areas. En workspaces lee la raíz y cada repo hijo directo (B89). |
 | 7 Cierre y contexto | existe | — | El destino de lo interrumpido está en la etapa 8. |
-| 8 Bloqueo e interrupción | mejora | B68 (cerrada) | `builder-blockers.md` define que handoff e informe interrumpidos se quedan mientras la tarea siga abierta, que un reintento usa ID nuevo, que se borran al pasar a `Done` o `Won't` (nunca en automático) y que tras 2 handoffs sin validar se replantea antes del tercero. Es texto, no una barrera técnica; sin sesión real. |
+| 8 Bloqueo e interrupción | mejora | B68 (cerrada) | `builder-blockers.md` define que handoff e informe interrumpidos se quedan mientras la tarea siga abierta, que un reintento usa ID nuevo, que se borran con `flucastr-handoff close` al pasar a `Done` o `Won't` (B121) y que tras 2 handoffs sin validar se replantea antes del tercero. Es texto, no una barrera técnica; sin sesión real. |
 | 9 Instalación y lanzadores | mejora | B70, B66, B65 y B67 (cerradas); B64 y B74 (cerradas) | Fallos reproducidos con destinos ficticios (B62; revisados el 23-12-2026; B66 y B65 corregidos el 24-12-2026, B67 corregido el 24-12-2026, B74 ya se cumple); no tocan la causa del problema del flujo. |
 | 10 Comprobar el flujo | nuevo | B75 (cerrada), B69 (cerrada), B81 | `flow-walkthrough` recorre el lanzador real con herramientas falsas en los tres arneses y el caso del header. B69 tiene proyecto ficticio, T1, verificador y autoprueba en `docs/tasks/B69/`; 10 sesiones reales con T1 v2 (Claude+haiku 2/3, Codex+luna 3/4, Pi+luna 3/3 aceptadas); los rechazos vinieron del kit y de un permiso, no del modelo. Un posible T2 sería una tarea nueva, solo con tu aprobación. |
 | Guard técnico del builder | nuevo | B78 (cerrada) | «Escribir solo en Areas» es hoy una instrucción en los tres arneses; B77 lo detecta al validar y B78 lo evitaría. Estudio y guard de archivos hechos (`docs/archive/tasks/B78.md`): registrado para el builder de Claude y Pi (B78.1–B78.4, probado sin modelo); Codex incierto; el shell no se cierra por texto en ninguno. Comprobado en sesión real con una petición directa (E1 Claude, E2 Pi); falta decidir Codex. |
@@ -132,7 +132,7 @@ flowchart TD
 - El alcance y la comprensión se confirman **antes de escribir el handoff**. Antes del primer builder se confirman también repositorio y base; no se delega sin las aprobaciones exigidas.
 - Un informe `completed` es lo declarado por el builder, no una validación independiente. Si no hay informe tras una interrupción, el planner sigue el procedimiento correspondiente; no presupone que el builder pudo escribirlo.
 - Los reintentos, cambios de alcance y decisiones protegidas siguen sus reglas y aprobaciones. Un bloqueo no autoriza a continuar automáticamente ni a borrar evidencia.
-- La directiva dispone preservar la información duradera al cerrar y retirar los archivos de handoff e informe tras la validación. El destino de los artefactos **interrumpidos** lo define `builder-blockers.md` (B68): se quedan mientras la tarea siga abierta y se borran al pasar a `Done` o `Won't`, nunca en automático.
+- La directiva dispone preservar la información duradera al cerrar y retirar los archivos de handoff e informe tras la validación. El destino de los artefactos **interrumpidos** lo define `builder-blockers.md` (B68): se quedan mientras la tarea siga abierta; al pasar a `Done` o `Won't` los borra `flucastr-handoff close` (B121).
 
 ## 3. Contexto del planner y «memoria» del builder
 
@@ -248,4 +248,4 @@ Si el primer trabajo está bloqueado, el planner conserva su estado y sigue el p
 
 ### Estado de esta idea
 
-El intercambio por archivos y la frontera de lectura del builder están en la directiva actual. La selección completa del contexto y la revisión de lo reutilizable representan el objetivo de continuidad que motivó B61; las instrucciones experimentales de B61 no se incorporaron al kit de `main`. En el ejercicio se observó un relevo con un planner Pi reanudado y builders nuevos, con los límites de [`docs/tasks/B61.md`](tasks/B61.md). No demuestra continuidad general ni con un planner de sesión nueva; B69 se cerró después ([`docs/tasks/B69.md`](tasks/B69.md)).
+El intercambio por archivos y la frontera de lectura del builder están en la directiva actual. La selección completa del contexto y la revisión de lo reutilizable representan el objetivo de continuidad que motivó B61; las instrucciones experimentales de B61 no se incorporaron al kit de `main`. En el ejercicio se observó un relevo con un planner Pi reanudado y builders nuevos, con los límites de [`docs/archive/tasks/B61.md`](archive/tasks/B61.md). No demuestra continuidad general ni con un planner de sesión nueva; B69 se cerró después ([`docs/tasks/B69.md`](tasks/B69.md)).

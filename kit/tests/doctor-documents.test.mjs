@@ -124,7 +124,7 @@ const CASES = [
       'BACKLOG.md': '# B\n\n## Done\n\n- [x] B7 algo; docs/tasks/B7.md\n',
       'docs/tasks/B7.md': '# B7\n\n## Estado\n\n- En curso\n',
     }),
-    expected: ['task-sheet-open docs/tasks/B7.md'],
+    expected: ['sheet-not-archived docs/tasks', 'task-sheet-open docs/tasks/B7.md'],
   },
   {
     name: 'done task sheet closed',
@@ -133,7 +133,7 @@ const CASES = [
       'BACKLOG.md': '# B\n\n## Done\n\n- [x] B7 algo; docs/tasks/B7.md\n',
       'docs/tasks/B7.md': '# B7\n\n## State\n**Cerrada el 25-12-2026.**\n',
     }),
-    expected: [],
+    expected: ['sheet-not-archived docs/tasks'],
   },
   {
     name: 'open Must entry with a done subtask and no sheet',
@@ -310,10 +310,20 @@ const CASES = [
     expected: ['sheet-not-archived docs/tasks'],
   },
   {
-    name: 'task sheet whose entry is still in BACKLOG',
+    name: 'task sheet whose entry is still in BACKLOG under Done',
     build: (root) => put(root, {
       ...OK,
       'BACKLOG.md': '# B\n\n## Done\n\n- [x] B1 uno; docs/tasks/B1.md\n',
+      'docs/backlog-archive.md': '# Archivo\n\n- [x] B1 uno; docs/tasks/B1.md\n',
+      'docs/tasks/B1.md': '# B1\n',
+    }),
+    expected: ['sheet-not-archived docs/tasks'],
+  },
+  {
+    name: 'task sheet kept quiet by an open line in BACKLOG',
+    build: (root) => put(root, {
+      ...OK,
+      'BACKLOG.md': '# B\n\n## Must\n\n- [ ] B1 uno; docs/tasks/B1.md\n',
       'docs/backlog-archive.md': '# Archivo\n\n- [x] B1 uno; docs/tasks/B1.md\n',
       'docs/tasks/B1.md': '# B1\n',
     }),
@@ -404,13 +414,13 @@ Read when closing a task or when the person asks about outdated documents. Not a
 Documents: \`BACKLOG.md\`, \`docs/tasks/\`, \`docs/project.md\`, \`README.md\`, \`AGENTS.md\` and those on an \`AGENTS.md\` line \`Docs: <path>, <path>\`.
 
 Before a task's final report:
-1. Run the kit's \`bin/flucastr-archive\` on the project root: it moves sheets of archived entries and fixes links; no approval needed.
+1. For each task now in \`Done\` or \`Won't\`, run the kit's \`bin/flucastr-handoff close <TASK>\` from the project folder: it deletes its handoffs and reports, keeps other files and archives closed sheets; no approval needed. With none, run \`bin/flucastr-archive\`.
 2. Run the kit's \`bin/flucastr-doctor --docs\` on the project root.
 3. Ask what the task changed (commands, paths, behaviour, setup, decisions); read only the sections about it and fix what is no longer true. The doctor cannot judge this.
 4. Add one report line: documents updated, changes proposed, or none needed; name findings left open.
 5. In the handover line, recommend a new session for the next task: the backlog and sheet carry the state.
 
-Update the backlog, task sheets and confirmed facts in \`docs/project.md\` without asking. For \`README.md\`, \`AGENTS.md\` and declared documents, show the change and wait for a yes. Never delete information: move history verbatim to \`docs/archive/\`, asking first (\`Done\` overflow follows \`budget.md\`). Rewrite status sections; do not append. Findings are hints: an optional or planned file is not a fault.
+Update the backlog, task sheets and confirmed facts in \`docs/project.md\` without asking. For \`README.md\`, \`AGENTS.md\` and declared documents, show the change and wait for a yes. Never delete information: move history verbatim to \`docs/archive/\`, asking first (\`Done\` overflow follows \`budget.md\`). Handoffs and reports are not history: \`close\` deletes them; never archive them. Rewrite status sections; do not append. Findings are hints: an optional or planned file is not a fault.
 `;
   assert.equal(kitFile('directives/documents.md'), documentsBlock, 'documents.md holds exactly the block');
   const planner = kitFile('directives/planner.md');

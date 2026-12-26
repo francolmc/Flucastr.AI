@@ -213,6 +213,46 @@ const read = (root, rel) => readFileSync(join(root, rel), 'utf8');
   assert.ok(existsSync(join(root, 'docs/archive/tasks/B1.md')), 'other sheets still move');
 }
 
+// A folder with only the given files, for cases that need their own BACKLOG.md.
+const bare = (files) => {
+  const root = join(temp, `case-${counter++}`);
+  for (const [rel, content] of Object.entries(files)) write(root, rel, content);
+  return root;
+};
+
+// Closed by BACKLOG.md alone: a line under Done or Won't, with or without [ ], and no archive file.
+{
+  const backlogText = '# Backlog\n\n## Must\n\n## Done\n\n- [x] C1 hecha; docs/tasks/C1.md\n\n## Won\'t\n\n- [ ] C2 descartada; docs/tasks/C2.md\n';
+  const root = bare({ 'BACKLOG.md': backlogText, 'docs/tasks/C1.md': '# C1\n', 'docs/tasks/C2.md': '# C2\n' });
+  assert.deepEqual(pendingSheets(root), ['C1.md', 'C2.md']);
+  const result = run([root]);
+  assert.equal(result.status, 0, result.stderr);
+  assert.ok(existsSync(join(root, 'docs/archive/tasks/C1.md')), 'C1 is archived');
+  assert.ok(existsSync(join(root, 'docs/archive/tasks/C2.md')), 'C2 is archived');
+  assert.ok(!existsSync(join(root, 'docs/tasks/C1.md')) && !existsSync(join(root, 'docs/tasks/C2.md')));
+  assert.equal(read(root, 'BACKLOG.md'), backlogText.replace(/docs\/tasks\//g, 'docs/archive/tasks/'));
+}
+
+// Kept: an open line outside Done and Won't keeps its sheet, even [x]; so do a subtask line, a sheet named by
+// an open line, and a line before any heading.
+for (const [label, backlogText, archive] of [
+  ['open [x] line under Must', '# Backlog\n\n## Must\n\n- [x] C3 abierta; docs/tasks/C3.md\n', '# Archive\n\n- [x] C3 abierta; docs/tasks/C3.md\n'],
+  ['subtask line outside Done', '# Backlog\n\n## Done\n\n- [x] C4 cerrada; docs/tasks/C4.md\n\n## Should\n\n- [ ] C4.1 subtarea abierta\n', undefined],
+  ['open line names a closed sheet', '# Backlog\n\n## Done\n\n- [x] C5 cerrada\n\n## Could\n\n- [ ] C6 abierta; docs/tasks/C5.md\n', undefined],
+  ['line before any heading', '# Backlog\n\n- [ ] C7 antes de secciones\n\n## Done\n\n- [x] C7 cerrada; docs/tasks/C7.md\n', undefined],
+]) {
+  const sheet = backlogText.match(/docs\/tasks\/(C\d)\.md/)[1];
+  const files = { 'BACKLOG.md': backlogText, [`docs/tasks/${sheet}.md`]: `# ${sheet}\n` };
+  if (archive !== undefined) files['docs/backlog-archive.md'] = archive;
+  const root = bare(files);
+  assert.deepEqual(pendingSheets(root), [], `${label}: nothing pending`);
+  const result = run([root]);
+  assert.equal(result.status, 0, `${label}: ${result.stderr}`);
+  assert.equal(result.stdout.trim(), 'nothing to archive', label);
+  assert.ok(existsSync(join(root, `docs/tasks/${sheet}.md`)), `${label}: the sheet stays`);
+  assert.equal(read(root, 'BACKLOG.md'), backlogText, `${label}: BACKLOG.md unchanged`);
+}
+
 // Bad usage and a missing folder exit 2.
 {
   const root = freshFixture();

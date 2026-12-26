@@ -593,7 +593,7 @@ function checkDocStale({ root }) {
   return findings;
 }
 
-// Task sheets of archived entries still in docs/tasks/: flucastr-archive moves them.
+// Task sheets of closed entries (Done, Won't, or archived) still in docs/tasks/: flucastr-archive moves them.
 function checkSheetsArchive({ root }) {
   const names = pendingSheets(root);
   if (names.length === 0) return [];

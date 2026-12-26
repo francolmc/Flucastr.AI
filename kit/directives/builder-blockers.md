@@ -18,5 +18,5 @@ Textual reports/tests are evidence only for what they check; do not claim real-s
 ## Handoff files and retries
 
 - While the task stays open, keep its handoff and report in `docs/handoffs/` as evidence and a resume point. A retry gets a new ID (`B12.1b`); never overwrite the evidence.
-- When the task moves to `Done` or `Won't`, delete both files after recording what is durable in the task sheet or backlog. Never delete evidence automatically: tell the person which files go. If they were committed, git history keeps them.
+- When the task moves to `Done` or `Won't`, record what is durable in the task sheet or backlog, then run the kit's `bin/flucastr-handoff close <TASK>`: handoffs and reports are temporary, deleted and never archived. Never delete evidence automatically: captures and other files stay and the person decides.
 - When two handoffs of one task end without validation for the same cause, do not write a third as it is: change the approach or report it as blocked, and record that in the task sheet or backlog.
