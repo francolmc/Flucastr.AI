@@ -136,6 +136,59 @@ const CASES = [
     expected: [],
   },
   {
+    name: 'open Must entry with a done subtask and no sheet',
+    build: (root) => put(root, { ...OK, 'BACKLOG.md': '# B\n\n## Must\n\n- [ ] B1 algo\n  - [x] B1.1 primer paso\n' }),
+    expected: ['task-without-sheet docs/tasks/B1.md'],
+  },
+  {
+    name: 'open Should entry with a done subtask and a sheet',
+    build: (root) => put(root, {
+      ...OK,
+      'BACKLOG.md': '# B\n\n## Should\n\n- [ ] B1 algo\n  - [X] B1.1 primer paso\n',
+      'docs/tasks/B1.md': '# B1\n',
+    }),
+    expected: [],
+  },
+  {
+    name: 'open Could entry with two handoffs and no sheet',
+    build: (root) => put(root, {
+      ...OK,
+      'BACKLOG.md': '# B\n\n## Could\n\n- [ ] B1 algo\n',
+      'docs/handoffs/B1.md': '# B1\n',
+      'docs/handoffs/B1.2a.md': '# B1 segundo\n',
+    }),
+    expected: ['task-without-sheet docs/tasks/B1.md'],
+  },
+  {
+    name: 'one handoff, reports and approach files do not count as handoffs',
+    build: (root) => put(root, {
+      ...OK,
+      'BACKLOG.md': '# B\n\n## Must\n\n- [ ] B1 algo\n',
+      'docs/handoffs/B1.md': '# B1\n',
+      'docs/handoffs/B1.report.md': '# B1 informe\n',
+      'docs/handoffs/B1.approach.md': '# B1 enfoque\n',
+    }),
+    expected: [],
+  },
+  {
+    name: 'other tasks do not count: B1x entry, B10.1 subtask',
+    build: (root) => put(root, {
+      ...OK,
+      'BACKLOG.md': '# B\n\n## Must\n\n- [ ] B1 algo\n  - [ ] B1.1 pendiente\n- [ ] B10 otro\n  - [x] B10.1 hecho\n- [ ] B1x aparte\n',
+      'docs/handoffs/B1.md': '# B1\n',
+      'docs/handoffs/B1x.md': '# B1x\n',
+    }),
+    expected: ['task-without-sheet docs/tasks/B10.md'],
+  },
+  {
+    name: 'done subtask of an entry in Won\'t or Done, and an entry without a done subtask',
+    build: (root) => put(root, {
+      ...OK,
+      'BACKLOG.md': "# B\n\n## Must\n\n- [ ] B2 sin avance\n  - [ ] B2.1 pendiente\n\n## Won't\n\n- [ ] B3 descartada\n  - [x] B3.1 hecho\n\n## Done\n\n- [x] B4 cerrada\n  - [x] B4.1 hecho\n",
+    }),
+    expected: [],
+  },
+  {
     name: 'broken relative link in README',
     build: (root) => put(root, { ...OK, 'README.md': '# R\n\nVer [guía](docs/falta.md).\n' }),
     expected: ['broken-link README.md'],
@@ -341,7 +394,7 @@ try {
   // Directive wiring: the doctor table lists the document ids, documents.md holds its block, the planner points to it.
   const kitFile = (rel) => readFileSync(join(kit, rel), 'utf8');
   const doctorTable = kitFile('directives/doctor.md');
-  for (const id of ['done-overflow', 'task-sheet-open', 'broken-link', 'missing-path', 'doc-stale', 'sheet-not-archived', 'large-file']) {
+  for (const id of ['done-overflow', 'task-sheet-open', 'task-without-sheet', 'broken-link', 'missing-path', 'doc-stale', 'sheet-not-archived', 'large-file']) {
     assert.match(doctorTable, new RegExp(`^\\| ${id} \\|`, 'm'), `doctor.md lists ${id}`);
   }
   const documentsBlock = `# Document upkeep

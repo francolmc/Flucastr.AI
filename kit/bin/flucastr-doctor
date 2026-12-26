@@ -4,7 +4,7 @@
 // Usage:
 //   flucastr-doctor [--json] [--docs] [folder]   folder defaults to the current directory
 //   --docs keeps only the document findings (control-missing, control-size, done-overflow,
-//   task-sheet-open, broken-link, missing-path, doc-stale, sheet-not-archived, large-file).
+//   task-sheet-open, task-without-sheet, broken-link, missing-path, doc-stale, sheet-not-archived, large-file).
 //
 // Exit codes: 0 when the check ran (findings do not change it); 2 for invalid usage,
 // a missing folder, or an internal error. Never reads .env files or credentials.
@@ -21,7 +21,7 @@ import { pendingSheets } from './sheets.mjs';
 
 const LIMITS = { 'BACKLOG.md': 6144, 'AGENTS.md': 3000, 'docs/project.md': 12000 };
 const DOC_DEFAULTS = ['AGENTS.md', 'BACKLOG.md', 'README.md', 'docs/project.md'];
-const DOCS_IDS = new Set(['control-missing', 'control-size', 'done-overflow', 'task-sheet-open', 'broken-link', 'missing-path', 'doc-stale', 'sheet-not-archived', 'large-file']);
+const DOCS_IDS = new Set(['control-missing', 'control-size', 'done-overflow', 'task-sheet-open', 'task-without-sheet', 'broken-link', 'missing-path', 'doc-stale', 'sheet-not-archived', 'large-file']);
 const DONE_LIMIT = 15;
 const SHEETS_SHOWN = 8;
 const LARGE_FILE = 5 * 1024 * 1024;
@@ -435,6 +435,60 @@ function checkTaskSheetOpen({ root }) {
   return findings;
 }
 
+const TASK_SECTIONS = ['Must', 'Should', 'Could'];
+const escapeRe = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+// Handoffs of one task in docs/handoffs/: T.md, T.N.md, T.Na.md (N digits, a optional letter) and Ta.md
+// (one lowercase letter, unless the backlog has an entry named Ta). Reports and approach files are not handoffs.
+function handoffCount(root, id, backlog) {
+  const rel = 'docs/handoffs';
+  if (!realDir(root, rel)) return 0;
+  let entries;
+  try {
+    entries = readdirSync(join(root, rel), { withFileTypes: true });
+  } catch {
+    return 0;
+  }
+  const isHandoff = (stem) => {
+    if (stem === id) return true;
+    if (stem.startsWith(`${id}.`)) return /^\d+[a-z]?$/.test(stem.slice(id.length + 1));
+    const letter = stem.slice(id.length);
+    return stem.startsWith(id) && /^[a-z]$/.test(letter)
+      && !new RegExp(`^\\s*[-*]\\s+\\[[^\\]]\\]\\s+${escapeRe(stem)}(?![\\w.-])`, 'm').test(backlog);
+  };
+  return entries
+    .filter((entry) => entry.isFile() && entry.name.endsWith('.md') && !/\.(report|approach)\.md$/.test(entry.name))
+    .filter((entry) => isHandoff(entry.name.slice(0, -3)))
+    .length;
+}
+
+// Open entries in Must, Should or Could with a done subtask (T.n) or 2+ handoffs, and no task sheet.
+function checkTaskWithoutSheet({ root }) {
+  const text = readText(root, 'BACKLOG.md');
+  if (text === null) return [];
+  const findings = [];
+  for (const title of TASK_SECTIONS) {
+    const lines = sectionOf(text, [title]);
+    lines.forEach((line, start) => {
+      const id = line.match(/^- \[ \] ([\w.-]+)(?=\s|$)/)?.[1];
+      if (!id || exists(root, `docs/tasks/${id}.md`)) return;
+      const next = lines.findIndex((other, index) => index > start && /^\S/.test(other));
+      const block = lines.slice(start + 1, next === -1 ? undefined : next);
+      const done = block.filter((other) => new RegExp(`^\\s+- \\[[xX]\\] ${escapeRe(id)}\\.\\S`).test(other)).length;
+      const handoffs = handoffCount(root, id, text);
+      if (done === 0 && handoffs < 2) return;
+      findings.push({
+        id: 'task-without-sheet',
+        severity: 'media',
+        path: `docs/tasks/${id}.md`,
+        evidence: `${id} is open in ## ${title} with ${done} done subtask(s) and ${handoffs} handoff(s) in docs/handoffs/; no sheet`,
+        action: 'crear',
+      });
+    });
+  }
+  return findings;
+}
+
 function checkBrokenLinks({ root }) {
   const findings = [];
   for (const doc of documentList(root)) {
@@ -606,6 +660,7 @@ const CHECKS = [
   checkDuplicateDocs,
   checkDoneOverflow,
   checkTaskSheetOpen,
+  checkTaskWithoutSheet,
   checkBrokenLinks,
   checkMissingPaths,
   checkDocStale,

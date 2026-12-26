@@ -24,6 +24,8 @@ for (const phrase of [
   'Record preservation outcome and limits in `Done`',
   'When its entry reaches `docs/backlog-archive.md`, `bin/flucastr-archive` moves it to `docs/archive/tasks/` without further approval',
   'preserving context is never automatic.',
+  'the planner maintains `docs/tasks/<ID>.md`', 'it needs a second handoff',
+  'a decision or condition of the person must outlive the conversation',
 ]) assert.ok(backlog.includes(phrase), `task-context guidance missing: ${phrase}`);
 assert.match(backlog, /ask which tasks, scope, section and position to approve/i);
 
@@ -32,6 +34,6 @@ assert.match(backlog, /preserve uncertainty and invent no facts/i);
 assert.match(backlog, /confirmed decisions and pending questions/i);
 assert.doesNotMatch(backlog, /per-project configuration and YOLO/i);
 assert.doesNotMatch(backlog, /docs\/tasks\/B47\.md/i);
-assert.match(planner, /Edit only[^\n]*approved `docs\/tasks\/<ID>\.md`/i);
+assert.match(planner, /Edit only[^\n]*and `docs\/tasks\/<ID>\.md`; others:/);
 assert.ok(statSync(resolve(root, 'kit/directives/planner.md')).size <= 4_000, 'planner directive exceeds 4000 bytes');
 console.log('task-context guidance, explicit edit authorization, and B47-like uncertainty safeguards passed (not a real model session)');
