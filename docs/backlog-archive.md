@@ -20,7 +20,7 @@
 - [x] B66 Conservar el kit previo si falla la reinstalación → `install.sh` arma `kit.new.$$`, intercambia solo si todo salió bien y restaura el viejo si falla el segundo `mv`; `install-failure.test.mjs` (fallos de `sed`, `cp` y `mv`, y reinstalación buena; mutaciones muertas salvo una equivalente); no atómico entre los dos `mv`, agente Pi y enlaces después del intercambio, kit real sin reinstalar con el instalador nuevo; docs/archive/tasks/B66.md
 - [x] B68 Destino de handoffs interrumpidos y tope de reintentos → sección `Handoff files and retries` en `builder-blockers.md` (se quedan mientras la tarea siga abierta, reintento con ID nuevo, se borran al pasar a `Done` o `Won't`, nunca en automático; tras 2 handoffs sin validar se replantea) y 3 frases pinchadas en `planner-blockers.test.mjs`; es una regla escrita, no una barrera técnica ni se probó con un modelo; los `B61.*` se borran en un `chore/` aparte; docs/archive/tasks/B68.md
 - [x] B84 Reutilización en cadenas de handoffs → 4 cadenas de 4 turnos con Claude+haiku (mudo e interfaces): 16 de 16 reutilizan; verificador con sonda, `chain.mjs` y autoprueba de 84 casos (117 mutaciones, solo equivalentes sobreviven); no se reprodujo el estudio; sin medir Pi y Codex, repos grandes ni más de 4 turnos; docs/tasks/B84.md
-- [x] B82 Reglas de reutilización → solo B82.1 (el builder declara en `Deviations` el conflicto diseño↔código; Claude y Codex declaran, Pi 2 de 3); triage y búsqueda previa pasan a B82.2 en Won't; docs/tasks/B82.md
+- [x] B82 Reglas de reutilización → solo B82.1 (el builder declara en `Deviations` el conflicto diseño↔código; Claude y Codex declaran, Pi 2 de 3); triage y búsqueda previa pasan a B82.2 en Won't; docs/archive/tasks/B82.md
 - [x] B81 Medición de reutilización con un turno (T2 a T5) → Claude+haiku, Pi+luna y Codex+luna: 18 de 18 reutilizan; no se reprodujo el fallo; el hallazgo útil fue que Pi y Codex no declaraban el conflicto con el diseño (B82.1); límite: un solo turno, y la literatura ve el fallo en varios (B84); docs/tasks/B81.md
 - [x] B83 Chequeo de calidad sin herramientas del stack → `flucastr-quality` (`duplicates`, `mutate`) enganchado como aviso en `flucastr-scope after`; línea `Tests:` en `AGENTS.md`; 54 y 126 mutaciones (solo equivalentes sobreviven), prueba real sobre B79; falta medir su efecto en el builder (T5, B81); límites: docs/archive/tasks/B83.md
 - [x] B74 Agente Pi sin sobrescribir ajenos → ya lo hace el instalador (aviso y se deja intacto); cubierto por `install-tmpdir`; comprobado a mano 23-12
@@ -33,7 +33,7 @@
 - [x] B72 Frontera de lectura del builder: lee el repo, escribe solo en Areas → docs/archive/tasks/B77.md
 - [x] B77 Alcance con git (`flucastr-scope`) → 4 tests y pruebas propias; límites: docs/archive/tasks/B77.md
 - [x] B76 Plantilla y medición de informes → informe <2.000 B con wc -c; 3 tests; sin sesión real
-- [x] B64 Aislar pruebas de instalación (incl. B64.1) → 6 tests pasan con destinos ficticios; solo aquí; docs/tasks/B64.md
+- [x] B64 Aislar pruebas de instalación (incl. B64.1) → 6 tests pasan con destinos ficticios; solo aquí; docs/archive/tasks/B64.md
 - [x] B71 Contrato común → diseño validado; brechas: docs/archive/tasks/B71.md
 - [x] B63 Preservar B61 → WIP 469530b; docs/archive/tasks/B63.md
 - [x] B62 Auditar el proceso → diagnóstico en docs/archive/tasks/B62.md; sistema sin validar

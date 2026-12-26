@@ -22,7 +22,7 @@ for (const phrase of [
   'propose durable context for `docs/project.md`',
   'memory under `directives/memory.md` (optional)',
   'Record preservation outcome and limits in `Done`',
-  'When its entry reaches `docs/backlog-archive.md`, `bin/flucastr-archive` moves it to `docs/archive/tasks/` without further approval',
+  'At closing, `bin/flucastr-handoff close <ID>` moves it to `docs/archive/tasks/` without further approval',
   'preserving context is never automatic.',
   'the planner maintains `docs/tasks/<ID>.md`', 'it needs a second handoff',
   'a decision or condition of the person must outlive the conversation',

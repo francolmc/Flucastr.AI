@@ -34,4 +34,4 @@ Say what a blocker stops, what remains doable and what unblocks it. A condition 
 
 One final report, in plain words: what is wrong, the fix, whether it works, evidence, Rulings, original failures, what is blocked and what the person must do. No counters or handoff IDs unless asked. Visual and behaviour approval happens here.
 
-The person still approves new tasks, priority, scope, `AGENTS.md`, moving or deleting files (`flucastr-archive` aside) and planner rules.
+The person still approves new tasks, priority, scope, `AGENTS.md`, moving or deleting files (kit `close`/archive aside) and planner rules.

@@ -1,9 +1,10 @@
 // Logic of flucastr-archive: moves the task sheets of archived backlog entries to docs/archive/tasks/
 // and rewrites the references that point at them. Only fs and path; no git, no dependencies.
 //
-// A sheet docs/tasks/N.md is archived when docs/backlog-archive.md has a done entry `- [x] N ...`
-// or names docs/tasks/N.md, and BACKLOG.md neither names docs/tasks/N.md nor has an entry N.
-// A folder docs/tasks/N/ moves with its sheet. When it holds more than documents and images, sheet and folder
+// A sheet docs/tasks/N.md is archived when N has an entry under `## Done` or `## Won't` in BACKLOG.md
+// (any checkbox), or docs/backlog-archive.md has a done entry `- [x] N ...` or names docs/tasks/N.md; and no line
+// outside those two sections of BACKLOG.md names docs/tasks/N.md, has an entry N, or has a subtask entry N.n.
+// Lines before any `## ` heading count as outside. A folder docs/tasks/N/ moves with its sheet. When it holds more than documents and images, sheet and folder
 // both stay: code uses relative paths this command cannot rewrite. Existing destinations are never overwritten.
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
@@ -17,7 +18,21 @@ const escapeRe = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const hasDoneEntry = (text, id) => new RegExp(`^\\s*[-*]\\s+\\[x\\]\\s+${escapeRe(id)}(?![\\w.])`, 'm').test(text);
 const hasEntry = (text, id) => new RegExp(`^\\s*[-*]\\s+\\[[^\\]]\\]\\s+${escapeRe(id)}(?![\\w.])`, 'm').test(text);
+const hasSubtask = (text, id) => new RegExp(`^\\s*[-*]\\s+\\[[^\\]]\\]\\s+${escapeRe(id)}(?:\\.\\d+)+(?![\\w.])`, 'm').test(text);
 const namesSheet = (text, id) => new RegExp(`docs/tasks/${escapeRe(id)}\\.md(?![\\w-])`).test(text);
+
+// BACKLOG.md split by its `## ` sections: the lines under `## Done` or `## Won't` (closed), and all others (open).
+// Lines before any heading are open.
+function splitBacklog(text) {
+  const closed = [];
+  const open = [];
+  let inClosed = false;
+  for (const line of text.split('\n')) {
+    if (/^##\s/.test(line)) inClosed = /^##\s+(Done|Won't)\s*$/.test(line);
+    (inClosed ? closed : open).push(line);
+  }
+  return { closed: closed.join('\n'), open: open.join('\n') };
+}
 
 function sheetIds(root) {
   const dir = join(root, TASKS);
@@ -30,11 +45,11 @@ function sheetIds(root) {
 
 // Sheets of archived entries, whether or not they can move.
 function candidates(root) {
-  const backlog = read(join(root, 'BACKLOG.md'));
+  const { closed, open } = splitBacklog(read(join(root, 'BACKLOG.md')));
   const archive = read(join(root, 'docs/backlog-archive.md'));
   return sheetIds(root)
-    .filter((id) => (hasDoneEntry(archive, id) || namesSheet(archive, id))
-      && !(namesSheet(backlog, id) || hasEntry(backlog, id)));
+    .filter((id) => (hasEntry(closed, id) || hasDoneEntry(archive, id) || namesSheet(archive, id))
+      && !(namesSheet(open, id) || hasEntry(open, id) || hasSubtask(open, id)));
 }
 
 const DOCUMENT_RE = /\.(md|txt|png|jpe?g|gif|svg|webp|pdf)$/i;

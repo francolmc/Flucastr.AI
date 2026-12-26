@@ -6,7 +6,7 @@ How work passes between the planner and the builder. Both directions are files, 
 
 - Handoff: `docs/handoffs/<ID>.md`. Report: `docs/handoffs/<ID>.report.md`. `<ID>` is the backlog task or subtask ID (e.g. `B12.1`).
 - The planner writes the handoff. The builder writes the report.
-- When the task is validated and moved to `Done`, both files are deleted. Durable facts go to the backlog or project memory first.
+- Both are temporary, never archived. Once the task is in `Done` or `Won't` and durable facts are saved, run the kit's `bin/flucastr-handoff close <TASK>`.
 
 ## Handoff (planner → builder)
 
