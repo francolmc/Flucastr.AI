@@ -8,7 +8,10 @@
 <What will be done and what stays out.>
 
 ## Check
-<How it is verified.>
+<How the whole task is verified, and whether with test data or real use.>
+
+## Could block closing
+<Each item: how it was resolved or which task holds it.>
 
 ## Decisions and open questions
 <Confirmed decisions, `Ruling:` lines, pending questions.>
