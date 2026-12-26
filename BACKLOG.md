@@ -4,30 +4,26 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Must
 
+- [ ] B122 El kit ejecuta las comprobaciones antes de aceptar un encargo → un informe `completed` con comprobación que falla es rechazado (repo ficticio) y pasan las pruebas del kit; docs/tasks/B122.md
+  - [ ] B122.1 `prepare` exige `## Check` y la congela junto con `Tests:` → prueba con repo ficticio
+  - [ ] B122.2 `validated` ejecuta lo congelado y no marca si falla → pruebas: pasa, falla, orden cambiada después, `Tests:` que ya fallaba
+  - [ ] B122.3 Plantilla y directivas piden `## Check` → todas las pruebas del kit
 
 ## Should
 
+- [ ] B123 `flucastr-usage` muestra el costo por tarea aceptada, con los intentos fallidos → registros ficticios dan la cifra esperada
+- [ ] B124 Tope de contexto por modelo, una sesión de planner por tarea y lecturas juntas en un paso → el aviso salta con cada tope (pruebas) y menos contexto por llamada en uso real
+- [ ] B125 Tras un fallo comprobado, reintentar con más esfuerzo o un modelo mayor (después de B122) → lanzador simulado
+- [ ] B126 Banco de 3–5 casos con modelo real (incluye dato faltante y contexto de sobra): éxito, costo y vueltas, para comparar esfuerzos y quitar reglas → informe; gasta tokens
+
 ## Could
 
-- [ ] B94 Escenarios de aceptación ejecutables cuando haya comando de pruebas; docs/tasks/B90.md
+- [ ] B127 Compactar `docs/workflow.md` y archivar fichas cerradas → `flucastr-doctor --docs` sin hallazgos
+- [ ] B128 GitHub corre las pruebas del kit en cada PR → una prueba rota sale en rojo
+- [ ] B129 Evaluar el aislamiento de la terminal del builder → informe con intento de escritura fuera de Areas
+- [ ] B130 Nota de tropiezos al cerrar cada tarea → prueba del kit
 
 ## Won't
-
-- [ ] B82.2 Triage del planner y búsqueda previa del builder («el código es memoria») — sin evidencia (18 de 18 en un turno, 16 de 16 en cadena); se reabre con un caso real del fallo (handoff, repo y modelo); docs/archive/tasks/B82.md
-- [ ] B61 Continuidad planner–builders — interrumpida sin validar; superada por B72–B78; evidencia: docs/archive/tasks/B61.md (subtareas B61.1–B61.9 allí)
-- [ ] B64.2–B64.5 Regresión por trazas y mutaciones — sobredimensionada; ver docs/archive/tasks/B64.md
-- [ ] B56 Registrar consumo/costo de sesiones y builders de Claude: datos reales, estimados y ausentes — sin necesidad concreta; el consumo no importa por ahora (decisión de la persona, 24-12-2026)
-- [ ] B57 Evaluar consumo y costo disponibles en Codex e incorporar registro equivalente si es posible — sin necesidad concreta; el consumo no importa por ahora (decisión de la persona, 24-12-2026)
-- [ ] B58 Atribuir consumo con precisión a tareas y calcular diferencias entre referencias (antes B51.3) — sin necesidad concreta; el consumo no importa por ahora (decisión de la persona, 24-12-2026)
-- [ ] B14 Planner: builders en paralelo — sin necesidad concreta; se reactiva si aparece
-- [ ] B59 Resumen diario de consumo (antes B51.4) — sin necesidad concreta
-- [ ] B9 Reintentos automáticos del builder — contradice builder-blockers
-- [ ] B10 Verificación integral y observabilidad: fuera del mínimo por ahora (validación por tarea B18; memoria B19)
-- [ ] B31 Resolver el aviso de Codex — cancelada por la persona
-  - [x] B31.1 Roles y guard en servidor temporal compartido → comprobado con proveedor y Git simulados
-  - [ ] B31.2 Conectar interfaz al servidor compartido → cancelada por la persona
-- [ ] B32 Delegación del builder como subagente en Codex — cancelada por la persona
-- [ ] B33 Investigar la baja productividad de Codex — cancelada por la persona
 
 ## Done
 

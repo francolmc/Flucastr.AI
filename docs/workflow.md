@@ -8,8 +8,8 @@ Mapa de trabajo para mantener la visión general del diseño. Los diagramas son 
 
 *Última actualización: 2026-12-26.* Este proyecto desarrolla el kit **usando** el kit. Las prioridades vigentes están en `BACKLOG.md`; el historial hasta B105, en [`archive/workflow-history.md`](archive/workflow-history.md).
 
-- El kit instalado incluye los cambios hasta B121 y B118; B117, B118, B120 y B121 faltan verlas con un modelo real.
-- B119 cerrada (no se empieza otra tarea con código sin commit): rige al reinstalar. En un proyecto con código sin commit, la siguiente tarea nueva pedirá ese commit. Must y Should vacíos; B94 (Could) espera un caso real.
+- El kit instalado incluye los cambios hasta B121; B117–B121 faltan verlas con un modelo real.
+- Siguiente: B122 (el kit ejecuta las comprobaciones antes de aceptar); luego B123–B126 (costo y contexto). Ver `BACKLOG.md`.
 - En observación en Don Financio (Pi): cierre claro y una aprobación por tarea (B104), triage (B110), devolución única del cierre (B111) y consumo por encargo (B113).
 
 ### El kit se desarrolla con el kit
@@ -75,7 +75,7 @@ La segunda evolución del kit (reinicio v3, etapas 3 a 10) se da por cerrada con
 
 **Abierto sin tarea:** el agente `~/.claude/agents/builder.md` viejo de la v2; el enlace roto `~/.local/bin/flucastr-check`. `docs/project.md` se compactó (B88).
 
-Fuera del flujo: el flujo de bugs (B41) quedó cubierto por B96; en `Won't`, paralelismo (B14), consumo (B56–B59) y verificación integral (B10).
+Fuera del flujo: el flujo de bugs (B41) quedó cubierto por B96; en `Won't`, paralelismo (B14), consumo (B56–B59) y verificación integral (B10). Esas líneas se archivaron el 26-12-2026 en [`backlog-archive.md`](backlog-archive.md).
 
 **Mantenimiento:** «Dónde estamos» se reescribe, no se acumula (lo cerrado queda en `BACKLOG.md` y las fichas). Al cambiar el estado de una tarea que aparece aquí, o al validar/cerrar una, el planner actualiza la tabla, los colores y la fecha, y avisa que el archivo quedó sin commit. El mapa describe el estado real: si algo no se verificó, se dice.
 

@@ -55,7 +55,7 @@ Dos agentes con rol acotado, con skills de apoyo (`kit/skills/`, hoy la referenc
 
 ## Costos y contexto
 
-El kit no debe disparar el consumo de tokens ni llenar las ventanas de contexto. Cargar poco al inicio y leer lo demás bajo demanda; el builder recibe solo el traspaso y los archivos nombrados. Modelos y esfuerzo por herramienta y rol en `kit/models.conf` (el planner decide con un modelo mayor, el builder ejecuta con uno más barato); topes y archivado de *Done* en `kit/directives/budget.md`. El consumo por sesión no se mide por ahora (decisión de la persona).
+El kit no debe disparar el consumo de tokens ni llenar las ventanas de contexto. Cargar poco al inicio y leer lo demás bajo demanda; el builder recibe solo el traspaso y los archivos nombrados. Modelos y esfuerzo por herramienta y rol en `kit/models.conf` (el planner decide con un modelo mayor, el builder ejecuta con uno más barato); topes y archivado de *Done* en `kit/directives/budget.md`. El costo importa (26-12-2026): se medirá por tarea aceptada (B123).
 
 ## Herramientas
 
