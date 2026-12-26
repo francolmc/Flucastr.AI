@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 
@@ -18,10 +18,15 @@ assert.ok(!delegating.includes('One problem per handoff'), 'delegating.md still 
 const runningOne = delegating.indexOf('\n## Running one\n');
 assert.ok(runningOne > 0, 'delegating.md lacks the section ## Running one');
 assert.equal(delegating.indexOf('\n## ', runningOne + 1), -1, '## Running one must be the last section');
-assert.ok(delegating.slice(runningOne).includes('4. Once checks pass, and before editing backlog or sheets: `bin/flucastr-handoff accept <ID>`.'), 'Running one lacks step 4');
+assert.ok(delegating.slice(runningOne).includes("4. Once checks pass, and before editing backlog or sheets: the kit's `bin/flucastr-handoff accept <ID>`."), 'Running one lacks step 4');
 
 const handoffDirective = read('kit/directives/handoff.md');
-const scopeBullet = '- Scope: only the planner runs `bin/flucastr-handoff` (`delegating.md`), which wraps `flucastr-scope`. Any result but 0 blocks validation; `flucastr-scope clear <ID>` retakes it. Never accept a failing fix.';
+assert.ok(delegating.includes("`flucastr-handoff` belongs to the kit, not to the project: run it by the kit's `bin/` path, from the project folder."), 'Running one lacks the kit-path line');
+assert.ok(delegating.includes("1. Run the kit's `bin/flucastr-handoff prepare <ID>`."), 'Running one step 1 lacks the kit path');
+assert.ok(delegating.includes("3. Run the kit's `bin/flucastr-handoff collect <ID>`"), 'Running one step 3 lacks the kit path');
+assert.ok(delegating.includes("4. Once checks pass, and before editing backlog or sheets: the kit's `bin/flucastr-handoff accept <ID>`."), 'Running one step 4 lacks the kit path');
+assert.ok(delegating.includes("A change outside Areas that you made yourself (a note, tool settings): undo it and run `collect` again; do not ask for an exception. Never undo the builder's."), 'Running one lacks the undo line');
+const scopeBullet = '- Scope: only the planner runs the kit\'s `bin/flucastr-handoff` (`delegating.md`), which wraps `flucastr-scope`. Any result but 0 blocks validation; `flucastr-scope clear <ID>` retakes it. Never accept a failing fix.';
 assert.ok(handoffDirective.includes(scopeBullet), 'handoff.md lacks the new Scope bullet');
 assert.ok(statSync(resolve(root, 'kit/directives/handoff.md')).size <= 4000, 'handoff.md exceeds 4000 bytes');
 assert.ok(read('kit/bin/flucastr').includes('Call it with async: false so that same call returns the result.'), 'Pi planner prompt lacks the async sentence');
@@ -214,4 +219,48 @@ try {
   rmSync(sandbox, { recursive: true, force: true });
 }
 
-console.log('handoff command: prepare, collect and accept in temporary repositories, and the textual contract passed');
+// Pi planner prompt: the builder's pi-subagents line carries model and level only as "model M:E", using a fake pi on PATH.
+const launcherSandbox = mkdtempSync(join(tmpdir(), 'flucastr-launcher-test-'));
+try {
+  const fakeBin = join(launcherSandbox, 'bin');
+  mkdirSync(fakeBin);
+  const capture = join(launcherSandbox, 'argv.json');
+  writeFileSync(join(fakeBin, 'pi'), `#!/usr/bin/env node\nrequire('node:fs').writeFileSync(${JSON.stringify(capture)}, JSON.stringify(process.argv.slice(2)));\n`);
+  spawnSync('chmod', ['+x', join(fakeBin, 'pi')]);
+  const launch = (kitDir) => {
+    const r = spawnSync('bash', [join(kitDir, 'bin/flucastr'), 'pi'], {
+      cwd: launcherSandbox,
+      env: { ...env, PATH: `${fakeBin}:${process.env.PATH}` },
+      encoding: 'utf8',
+    });
+    assert.equal(r.status, 0, r.stderr);
+    const args = JSON.parse(readFileSync(capture, 'utf8'));
+    return args[args.indexOf('--append-system-prompt') + 1];
+  };
+  const pinLine = (prompt) => prompt.split('\n').find((line) => line.includes('invoke pi-subagents')) ?? '';
+
+  // Real kit: gpt-6-luna:high.
+  const real = launch(join(root, 'kit'));
+  assert.ok(pinLine(real).includes('agent name flucastr-builder and model gpt-6-luna:high.'), `real line: ${pinLine(real)}`);
+  assert.ok(pinLine(real).includes('The thinking level travels only in the model suffix after the colon; neither a thinking option nor pi-subagents settings files set it.'), 'suffix sentence missing');
+  assert.ok(!real.includes('thinking level gpt') && !real.includes('thinking level the Pi default'), 'the thinking-level wording must be gone');
+  assert.ok(real.includes('Start a fresh subagent context') && real.includes('Call it with async: false so that same call returns the result.'), 'fresh-context and async sentences must stay');
+
+  // Copies of the kit with other builder fields: no effort gives "model M"; no model gives the Pi default model.
+  const variants = [
+    ['gpt-6-luna -', 'model gpt-6-luna.'],
+    ['- -', 'model the Pi default model.'],
+  ];
+  for (const [fields, expected] of variants) {
+    const copy = join(launcherSandbox, `kit-${fields.replace(/[^a-z0-9]/g, '_')}`);
+    cpSync(join(root, 'kit'), copy, { recursive: true });
+    const conf = readFileSync(join(copy, 'models.conf'), 'utf8').replace(/^pi\s+builder\s+.*$/m, `pi builder ${fields}`);
+    writeFileSync(join(copy, 'models.conf'), conf);
+    const prompt = launch(copy);
+    assert.ok(pinLine(prompt).includes(`agent name flucastr-builder and ${expected}`), `${fields}: ${pinLine(prompt)}`);
+  }
+} finally {
+  rmSync(launcherSandbox, { recursive: true, force: true });
+}
+
+console.log('handoff command: prepare, collect and accept in temporary repositories, the textual contract, and the Pi builder line passed');

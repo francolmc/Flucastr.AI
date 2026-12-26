@@ -121,3 +121,14 @@
 - [x] B8 `pi-flucastr` en `kit/bin/`; comprobado con `pi` real: usa el modelo por defecto de Pi (B21)
 - [x] B7 `codex-flucastr` en `kit/bin/`; comprobado con `codex` real: recibe el agente por `developer_instructions`, lee las directivas del kit y ofrece crear `BACKLOG.md`. Modelo y razonamiento de las tres herramientas en `models.conf` (4.ª columna) y el agente sabe con cuál corre
 - [x] B6 Instalador `kit/install.sh`; comprobado en carpetas temporales. La reinstalación reemplaza `models.conf` desde el repositorio, comprobado en B20
+- [x] B109 La ficha es obligatoria con subtareas, segundo handoff o decisiones que conservar; el doctor avisa (`task-without-sheet`); docs/archive/tasks/B109.md
+- [x] B108 Fichas archivadas con `flucastr-archive` (18 movidas aquí) y aviso de archivos grandes antes de que entren en git; docs/archive/tasks/B108.md
+- [x] B107 Al cerrar cada tarea el planner detecta qué documentos quedaron atrasados (`flucastr-doctor --docs`); docs/archive/tasks/B107.md
+- [x] B106 «Dónde estamos» de `docs/workflow.md` en pocas líneas; historial íntegro en `docs/archive/workflow-history.md`
+- [x] B105 El freno de handoffs cuenta solo los que no quedaron validados (`flucastr-scope validated <ID>`); docs/archive/tasks/B105.md
+- [x] B104 El planner no cierra con `✅` una tarea abierta, pide aprobar la tarea completa y explica qué frena cada bloqueo (falta verlo con un modelo real); docs/archive/tasks/B104.md
+- [x] B103 `node kit/tests/harness-check.mjs` comprueba a mano la entrega de turno con Claude Code, Pi y Codex reales y un modelo simulado; docs/archive/tasks/B103.md
+- [x] B102 Cada respuesta del planner dice quién sigue, comprobado por el kit en Claude Code, Codex y Pi; docs/archive/tasks/B102.md
+- [x] B101 Claude lee el kit sin pedir confianza en cada sesión; comprobado por la persona; docs/archive/tasks/B101.md
+- [x] B100 El instalador actualiza su builder de Pi si nadie lo editó (el instalado llevaba desde el 15-12 sin actualizarse); docs/archive/tasks/B100.md
+- [x] B99 Todo documento del kit parte de una plantilla; corregida la de handoff; docs/archive/tasks/B99.md
