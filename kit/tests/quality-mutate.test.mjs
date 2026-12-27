@@ -906,7 +906,126 @@ try {
     }
   }
 
-  console.log('flucastr-quality mutate checks passed: killed and survived mutants reported, families and priority, invalid counted apart, repository and temporary directory untouched, unverified exits 2');
+  // B135: the frozen check of the handoff runs before the suite. check.js and suite.js log each run to CHECK_LOG and
+  // SUITE_LOG; `before` runs suite.js too, but the variables are not set then, so nothing is logged.
+  const checkLog = (name) => join(sandbox, `b135-check-${name}.log`);
+  const suiteLog = (name) => join(sandbox, `b135-suite-${name}.log`);
+  const logging = "require('fs').appendFileSync(process.env.SUITE_LOG, 's\\n');\n";
+  const checkLogs = "require('fs').appendFileSync(process.env.CHECK_LOG, 'c\\n');\n";
+  // A handoff whose `## Check` section lists `lines` (each one bullet); committed so that `before` freezes it.
+  const handoffWithCheck = (repo, lines) => {
+    write(repo, 'docs/handoffs/T1.md', `# T1 Fixture\n\n## Check\n${lines.map((l) => `- ${l}`).join('\n')}\n`);
+    commit(repo);
+  };
+
+  // Scenario 1: the check detects the mutant of line 1 and not the one of line 2. The first mutant never runs the suite;
+  // the second runs the check, then the suite.
+  {
+    const repo = makeRepo('Tests: node suite.js\n');
+    write(repo, 'check.js', `${checkLogs}if (require('fs').readFileSync('src/x.js', 'utf8').includes('!==')) process.exit(1);\n`);
+    write(repo, 'suite.js', logging);
+    commit(repo);
+    handoffWithCheck(repo, ['`node check.js`']);
+    scope(repo, 'before');
+    write(repo, 'src/x.js', 'const same = a === b;\nconst gap = c + d;\n');
+    const logs = { CHECK_LOG: checkLog('one'), SUITE_LOG: suiteLog('one') };
+    assert.equal(runMutate(repo, logs), 'quality mutate: 2 mutant(s): 1 killed, 1 survived, 0 invalid (score 50%)\n  check first: 1 of 2 mutant(s) decided without the full suite\n  survived src/x.js:2: const gap = c + d; -> const gap = c - d;\n');
+    assert.equal(readFileSync(checkLog('one'), 'utf8'), 'c\nc\nc\n', 'baseline check, then the check of each mutant');
+    assert.equal(readFileSync(suiteLog('one'), 'utf8'), 's\ns\n', 'full baseline, then the suite of the second mutant only');
+  }
+
+  // Scenario 2: the check fails on the unmutated copy, so it is not used and the suite runs for every mutant.
+  {
+    const repo = makeRepo('Tests: node suite.js\n');
+    write(repo, 'check.js', `${checkLogs}process.exit(1);\n`);
+    write(repo, 'suite.js', logging);
+    commit(repo);
+    handoffWithCheck(repo, ['`node check.js`']);
+    scope(repo, 'before');
+    write(repo, 'src/fam.js', 'const n = 5;\n');
+    const logs = { CHECK_LOG: checkLog('fail'), SUITE_LOG: suiteLog('fail') };
+    assert.equal(runMutate(repo, logs), 'quality mutate: 1 mutant(s): 0 killed, 1 survived, 0 invalid (score 0%)\n  check first: not used (the check fails before any change); full suite for every mutant\n  survived src/fam.js:1: const n = 5; -> const n = 6;\n');
+    assert.equal(readFileSync(checkLog('fail'), 'utf8'), 'c\n', 'only the baseline check ran');
+    assert.equal(readFileSync(suiteLog('fail'), 'utf8'), 's\ns\n', 'full baseline and the suite of the mutant');
+  }
+  // The same when the check times out on the unmutated copy (1 s limit, the check waits 5 s).
+  {
+    const repo = makeRepo('Tests: node suite.js\n');
+    write(repo, 'check.js', 'Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5000);\n');
+    write(repo, 'suite.js', logging);
+    commit(repo);
+    handoffWithCheck(repo, ['`node check.js`']);
+    scope(repo, 'before');
+    write(repo, 'src/fam.js', 'const n = 5;\n');
+    assert.equal(runMutate(repo, { FLUCASTR_QUALITY_TIMEOUT: '1', SUITE_LOG: suiteLog('timeout') }), 'quality mutate: 1 mutant(s): 0 killed, 1 survived, 0 invalid (score 0%)\n  check first: not used (the check fails before any change); full suite for every mutant\n  survived src/fam.js:1: const n = 5; -> const n = 6;\n');
+  }
+
+  // Scenario 3: a `none` check, or a single check equal to the Tests: command, gives output and runs as today.
+  {
+    const repo = makeRepo('Tests: node suite.js\n');
+    write(repo, 'check.js', `${checkLogs}process.exit(1);\n`);
+    write(repo, 'suite.js', logging);
+    commit(repo);
+    handoffWithCheck(repo, ['none — docs only']);
+    scope(repo, 'before');
+    write(repo, 'src/fam.js', 'const n = 5;\n');
+    assert.equal(runMutate(repo, { CHECK_LOG: checkLog('none'), SUITE_LOG: suiteLog('none') }), 'quality mutate: 1 mutant(s): 0 killed, 1 survived, 0 invalid (score 0%)\n  survived src/fam.js:1: const n = 5; -> const n = 6;\n');
+    assert.ok(!existsSync(checkLog('none')), 'a none check ran');
+  }
+  {
+    const repo = makeRepo('Tests: node suite.js\n');
+    write(repo, 'suite.js', logging);
+    commit(repo);
+    handoffWithCheck(repo, ['`node suite.js`']);
+    scope(repo, 'before');
+    write(repo, 'src/fam.js', 'const n = 5;\n');
+    assert.equal(runMutate(repo, { SUITE_LOG: suiteLog('same') }), 'quality mutate: 1 mutant(s): 0 killed, 1 survived, 0 invalid (score 0%)\n  survived src/fam.js:1: const n = 5; -> const n = 6;\n');
+    assert.equal(readFileSync(suiteLog('same'), 'utf8'), 's\ns\n', 'the suite ran other than for the baseline and the mutant');
+  }
+
+  // A check equal to the Tests: command is left out also when the check has other commands.
+  {
+    const repo = makeRepo('Tests: node suite.js\n');
+    write(repo, 'suite.js', logging);
+    commit(repo);
+    handoffWithCheck(repo, ['`true`', '`node suite.js`']);
+    scope(repo, 'before');
+    write(repo, 'src/fam.js', 'const n = 5;\n');
+    assert.equal(runMutate(repo, { SUITE_LOG: suiteLog('mixed') }), 'quality mutate: 1 mutant(s): 0 killed, 1 survived, 0 invalid (score 0%)\n  check first: 0 of 1 mutant(s) decided without the full suite\n  survived src/fam.js:1: const n = 5; -> const n = 6;\n');
+    assert.equal(readFileSync(suiteLog('mixed'), 'utf8'), 's\ns\n', 'the suite ran other than for the baseline and the mutant');
+  }
+
+  // Scenario 4: SIGTERM while the check of a mutant runs (2 s): exit 143, no suite run for it, no copy left, repository unchanged.
+  {
+    const repo = makeRepo('Tests: node suite.js\n');
+    const marker = join(sandbox, 'b135-check-started');
+    write(repo, 'check.js', [
+      "const { readFileSync, writeFileSync } = require('fs');",
+      checkLogs.trim(),
+      "if (readFileSync('src/x.js', 'utf8').includes('!==')) {",
+      '  writeFileSync(process.env.MARK, "started");',
+      '  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 2000);',
+      '}',
+    ].join('\n') + '\n');
+    write(repo, 'suite.js', logging);
+    commit(repo);
+    handoffWithCheck(repo, ['`node check.js`']);
+    scope(repo, 'before');
+    write(repo, 'src/x.js', 'const same = a === b;\n');
+    const before = snapshot(repo);
+    const run = startQuality(repo, { MARK: marker, CHECK_LOG: checkLog('sigterm'), SUITE_LOG: suiteLog('sigterm') }, 'mutate', 'T1');
+    await waitForFile(marker);
+    run.child.kill('SIGTERM');
+    const r = await run.done;
+    assert.equal(r.code, 143, r.err);
+    assert.equal(r.out, '', 'stdout is not empty');
+    assert.deepEqual(leftovers(), [], 'a flucastr-quality-* directory was left behind');
+    assert.deepEqual(snapshot(repo), before, 'the repository changed');
+    assert.equal(readFileSync(checkLog('sigterm'), 'utf8'), 'c\nc\n', 'baseline check and the check of the mutant');
+    assert.equal(readFileSync(suiteLog('sigterm'), 'utf8'), 's\n', 'the suite ran for the mutant');
+  }
+
+  console.log('flucastr-quality mutate checks passed: killed and survived mutants reported, families and priority, invalid counted apart, repository and temporary directory untouched, unverified exits 2, frozen check first');
 } finally {
   rmSync(sandbox, { recursive: true, force: true });
 }

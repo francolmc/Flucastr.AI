@@ -19,6 +19,14 @@
 // 1500) limits all mutants. SIGINT, SIGTERM and SIGHUP are passed to the group, remove the copy after the run in
 // progress and exit 130, 143 and 129.
 //
+// check first (B135): when the record has a frozen check (the handoff's `## Check`, frozen by `flucastr-scope before`)
+// with `check` commands other than the Tests: command (that one is left out), those commands run in order
+// with `bash -o pipefail -c`, stopping at the first that fails. On the unmutated copy they run once after the full
+// baseline; if one fails or times out, the check is not used and every mutant runs the full suite. Otherwise each mutant
+// runs them first, and the full suite only when they all pass on it. A nonzero exit or a timeout at the check stage
+// decides the mutant (killed, invalid or timeout) without the suite; the header is followed by
+// `  check first: N of M mutant(s) decided without the full suite`. Neither baseline counts in the budget.
+//
 // Exit codes: 0 when verified (duplicates and survivors are warnings, not failures), 2 not verified. mutate is not
 // verified (2) when no mutant ran: no test command, a failing or timed-out baseline, or a budget of 0. It is 0 when
 // no line is mutable, and when at least one mutant ran, even if the time limit stopped the run.
@@ -53,6 +61,7 @@ const MAX_TIMER = 2147483647;
 const SIGNAL_EXIT = { SIGINT: 130, SIGTERM: 143, SIGHUP: 129 };
 const RUN_SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'];
 const SIGNAL_GRACE = 2000;
+const CHECK_FLAGS = ['-o', 'pipefail', '-c'];
 const TEST_DIR = /(^|\/)(test|tests|__tests__|spec)\//;
 const TEST_NAME = /^test_|_test\.|\.(test|spec)\./;
 const CODE_EXT = new Set(['js', 'mjs', 'cjs', 'ts', 'tsx', 'jsx', 'py', 'rb', 'go', 'java', 'kt', 'rs', 'c', 'h', 'cpp', 'cs', 'php', 'sh', 'bash']);
@@ -377,20 +386,20 @@ function signalGroup(child, signal) {
   }
 }
 
-// Runs the test command with bash -c in `cwd`, in its own process group, so that every process the suite started
+// Runs `command` with bash and `flags` (`-c` for the test command, CHECK_FLAGS for the check) in `cwd`, in its own process group, so that every process it started
 // is in that group. After `seconds` the group is killed with SIGKILL and counted as timed out; 0 seconds times out at
 // once, without running it. SIGINT, SIGTERM and SIGHUP to this tool go to the group, since a detached group gets no
 // terminal signals; SIGNAL_GRACE ms later, or when the run ends, what is left of the group is killed. On a kill the
 // output pipes are closed, so a process outside the group that keeps them does not hold the tool.
 // Asynchronous, so signals are seen while it runs.
-function runIn(cwd, command, seconds) {
+function runIn(cwd, command, seconds, flags = ['-c']) {
   return new Promise((resolve, reject) => {
     const ms = seconds * 1000;
     if (ms === 0) {
       resolve({ status: null, output: '', timedOut: true });
       return;
     }
-    const child = spawn('bash', ['-c', command], { cwd, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn('bash', [...flags, command], { cwd, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
     let output = '';
     let settled = false;
     let timer = null;
@@ -469,6 +478,38 @@ function pickMutants(mutants) {
   return Array.from({ length: MUTANT_CAP }, (_, i) => mutants[Math.floor((i * mutants.length) / MUTANT_CAP)]);
 }
 
+// Outcome of one run: timeout, survived (exit 0), invalid (a SyntaxError in its output) or killed.
+function outcomeOf(result) {
+  if (result.timedOut) return 'timeout';
+  if (result.status === 0) return 'survived';
+  return SYNTAX.test(result.output) ? 'invalid' : 'killed';
+}
+
+// The frozen check of `id` (written by `flucastr-scope before`): its `check` commands. None when there is no frozen
+// check or its line is `none`. A command equal to the Tests: command is left out: the suite already runs it.
+function frozenChecks(top, id, command) {
+  const dir = git(top, ['rev-parse', '--git-path', 'flucastr-check']).replace(/\n$/, '');
+  const file = path.resolve(top, dir, id);
+  if (!fs.existsSync(file)) return [];
+  const checks = [];
+  for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
+    const tab = line.indexOf('\t');
+    if (tab > 0 && line.slice(0, tab) === 'check') checks.push(line.slice(tab + 1));
+  }
+  return checks.filter((check) => check !== command);
+}
+
+// The check commands in order in `cwd`, stopping at the first that does not exit 0. Returns that command's outcome, or
+// null when all pass or when `stop()` is true before the next command starts.
+async function runChecks(cwd, checks, seconds, stop) {
+  for (const command of checks) {
+    if (stop()) return null;
+    const result = await runIn(cwd, command, seconds, CHECK_FLAGS);
+    if (result.timedOut || result.status !== 0) return outcomeOf(result);
+  }
+  return null;
+}
+
 async function mutate(id) {
   const { top, files, children } = scan(id);
 
@@ -494,6 +535,7 @@ async function mutate(id) {
   const planned = pickMutants(mutants);
   const timeout = limit('FLUCASTR_QUALITY_TIMEOUT', DEFAULT_TIMEOUT);
   const budget = limit('FLUCASTR_QUALITY_BUDGET', DEFAULT_BUDGET);
+  const checks = frozenChecks(top, id, command);
 
   // A signal only sets the flag; the run in progress ends (its group got the signal), then the copy is removed and the tool exits.
   let interrupted = null;
@@ -516,6 +558,10 @@ async function mutate(id) {
       return 2;
     }
 
+    // Check first: its commands run once on the unmutated copy (not counted in the budget); it is used only if they all pass.
+    const checkUsable = checks.length > 0 && (await runChecks(copy, checks, timeout, () => interrupted)) === null;
+    if (interrupted) return SIGNAL_EXIT[interrupted];
+
     const started = Date.now();
     let stopped = false;
     const results = [];
@@ -529,17 +575,20 @@ async function mutate(id) {
       const [start, end] = lineSpan(buf, m.line);
       const target = path.join(copy, m.file.path);
       fs.writeFileSync(target, Buffer.concat([buf.subarray(0, start), Buffer.from(m.after, 'utf8'), buf.subarray(end)]));
-      let result;
+      let outcome;
+      let atCheck = false;
       try {
-        result = await runIn(copy, command, timeout);
+        const verdict = checkUsable ? await runChecks(copy, checks, timeout, () => interrupted) : null;
+        if (verdict !== null) {
+          outcome = verdict;
+          atCheck = true;
+        } else if (!interrupted) {
+          outcome = outcomeOf(await runIn(copy, command, timeout));
+        }
       } finally {
         fs.writeFileSync(target, buf);
       }
-      let outcome = 'killed';
-      if (result.timedOut) outcome = 'timeout';
-      else if (result.status === 0) outcome = 'survived';
-      else if (SYNTAX.test(result.output)) outcome = 'invalid';
-      results.push({ m, outcome });
+      if (outcome !== undefined) results.push({ m, outcome, atCheck });
     }
     if (interrupted) return SIGNAL_EXIT[interrupted];
 
@@ -553,6 +602,11 @@ async function mutate(id) {
     if (killed + survived > 0) head += ` (score ${Math.round((100 * killed) / (killed + survived))}%)`;
     if (stopped) head += `; stopped at the time limit (${results.length} of ${planned.length} run)`;
     process.stdout.write(`${head}\n`);
+    if (checks.length > 0) {
+      process.stdout.write(checkUsable
+        ? `  check first: ${results.filter((r) => r.atCheck).length} of ${results.length} mutant(s) decided without the full suite\n`
+        : '  check first: not used (the check fails before any change); full suite for every mutant\n');
+    }
     for (const r of results.filter((x) => x.outcome === 'survived').slice(0, SHOW_SURVIVED)) {
       process.stdout.write(`  survived ${r.m.file.path}:${r.m.line}: ${shorten(r.m.before)} -> ${shorten(r.m.after)}\n`);
     }
