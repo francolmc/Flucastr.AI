@@ -81,10 +81,10 @@ const makeRepo = (agents = 'Tests: true\n') => {
   return repo;
 };
 
-// Runs mutate for T1 and checks the common contract: exit 0 and no copy left in the temporary directory.
-const runMutate = (repo, extra = {}) => {
+// Runs mutate for T1 and checks the common contract: the exit code (0 unless a case expects 2) and no copy left in the temporary directory.
+const runMutate = (repo, extra = {}, code = 0) => {
   const r = qualityWith(extra, repo, 'mutate', 'T1');
-  assert.equal(r.code, 0, r.err);
+  assert.equal(r.code, code, r.err);
   assert.deepEqual(leftovers(), [], 'a flucastr-quality-* directory was left behind');
   return r.out;
 };
@@ -137,18 +137,18 @@ try {
     assert.ok(r.err.includes('no record for'), r.err);
   }
 
-  // No AGENTS.md, or AGENTS.md without a test line: not run, exit 0.
+  // No AGENTS.md, or AGENTS.md without a test line: not run, exit 2.
   {
     const repo = makeRepo(null);
     scope(repo, 'before');
     write(repo, 'src/fam.js', 'const n = 5;\n');
-    assert.equal(runMutate(repo), NO_COMMAND);
+    assert.equal(runMutate(repo, {}, 2), NO_COMMAND);
   }
   {
     const repo = makeRepo('# Project\n\nNo test line is written here.\n');
     scope(repo, 'before');
     write(repo, 'src/fam.js', 'const n = 5;\n');
-    assert.equal(runMutate(repo), NO_COMMAND);
+    assert.equal(runMutate(repo, {}, 2), NO_COMMAND);
   }
 
   // The Spanish word is accepted too.
@@ -167,12 +167,12 @@ try {
     assert.equal(runMutate(repo), 'quality mutate: 1 mutant(s): 0 killed, 1 survived, 0 invalid (score 0%)\n  survived src/fam.js:1: const n = 5; -> const n = 6;\n');
   }
 
-  // A baseline that fails: not run, exit 0, no mutant.
+  // A baseline that fails: not run, exit 2, no mutant.
   {
     const repo = makeRepo('Tests: false\n');
     scope(repo, 'before');
     write(repo, 'src/fam.js', 'const n = 5;\n');
-    assert.equal(runMutate(repo), 'quality mutate: not run (baseline fails)\n');
+    assert.equal(runMutate(repo, {}, 2), 'quality mutate: not run (baseline fails)\n');
   }
 
   // One killed mutant and one survived mutant: the survivor has its path and line; the score is 50%.
@@ -383,13 +383,13 @@ try {
     const repo = makeRepo(' Tests: node check.js\n');
     scope(repo, 'before');
     write(repo, 'src/fam.js', 'const n = 5;\n');
-    assert.equal(runMutate(repo), NO_COMMAND);
+    assert.equal(runMutate(repo, {}, 2), NO_COMMAND);
   }
   {
     const repo = makeRepo('Run Tests: node check.js\n');
     scope(repo, 'before');
     write(repo, 'src/fam.js', 'const n = 5;\n');
-    assert.equal(runMutate(repo), NO_COMMAND);
+    assert.equal(runMutate(repo, {}, 2), NO_COMMAND);
   }
 
   // A CRLF AGENTS.md: the command runs without its carriage return.
@@ -407,7 +407,7 @@ try {
     const repo = makeRepo('Tests: ` `\n');
     scope(repo, 'before');
     write(repo, 'src/fam.js', 'const n = 5;\n');
-    assert.equal(runMutate(repo), NO_COMMAND);
+    assert.equal(runMutate(repo, {}, 2), NO_COMMAND);
   }
 
   // Only the first `Tests:` line counts: an empty one between backticks gives no command, even when a later line has one.
@@ -415,7 +415,7 @@ try {
     const repo = makeRepo('Tests: ` `\nTests: node check.js\n');
     scope(repo, 'before');
     write(repo, 'src/fam.js', 'const n = 5;\n');
-    assert.equal(runMutate(repo), NO_COMMAND);
+    assert.equal(runMutate(repo, {}, 2), NO_COMMAND);
   }
 
   // Two killed and one survived mutant: the score is 67%.
@@ -609,14 +609,14 @@ try {
     scope(repo, 'before');
     write(repo, 'src/p.js', 'const n = 5;\n');
     write(repo, 'src/q.js', 'const n = 5;\n');
-    assert.equal(runMutate(repo, { FLUCASTR_QUALITY_BUDGET: '0' }), 'quality mutate: 0 mutant(s): 0 killed, 0 survived, 0 invalid; stopped at the time limit (0 of 2 run)\n');
+    assert.equal(runMutate(repo, { FLUCASTR_QUALITY_BUDGET: '0' }, 2), 'quality mutate: 0 mutant(s): 0 killed, 0 survived, 0 invalid; stopped at the time limit (0 of 2 run)\n');
   }
   // Budget 0 with more than 20 candidates: the cap applies first, so the planned count is 20.
   {
     const repo = makeRepo();
     scope(repo, 'before');
     write(repo, 'src/many.js', `${Array.from({ length: 25 }, (_, i) => `const v${i} = ${i + 1};`).join('\n')}\n`);
-    assert.equal(runMutate(repo, { FLUCASTR_QUALITY_BUDGET: '0' }), 'quality mutate: 0 mutant(s): 0 killed, 0 survived, 0 invalid; stopped at the time limit (0 of 20 run)\n');
+    assert.equal(runMutate(repo, { FLUCASTR_QUALITY_BUDGET: '0' }, 2), 'quality mutate: 0 mutant(s): 0 killed, 0 survived, 0 invalid; stopped at the time limit (0 of 20 run)\n');
   }
   // Budget 1 s with three candidates: the baseline takes 1.5 s, which is not counted; the first mutant takes 1.5 s and ends the budget.
   {
@@ -657,7 +657,7 @@ try {
     commit(repo);
     scope(repo, 'before');
     write(repo, 'src/fam.js', 'const n = 5;\n');
-    assert.equal(runMutate(repo, { FLUCASTR_QUALITY_TIMEOUT: '1' }), 'quality mutate: not run (baseline timed out)\n');
+    assert.equal(runMutate(repo, { FLUCASTR_QUALITY_TIMEOUT: '1' }, 2), 'quality mutate: not run (baseline timed out)\n');
   }
   // A huge limit (beyond the longest timer) does not time out: the mutant is killed.
   {
@@ -674,7 +674,7 @@ try {
     scope(repo, 'before');
     write(repo, 'src/fam.js', 'const n = 5;\n');
     const marker = join(sandbox, 'ran');
-    assert.equal(runMutate(repo, { FLUCASTR_QUALITY_TIMEOUT: '0', MARK: marker }), 'quality mutate: not run (baseline timed out)\n');
+    assert.equal(runMutate(repo, { FLUCASTR_QUALITY_TIMEOUT: '0', MARK: marker }, 2), 'quality mutate: not run (baseline timed out)\n');
     assert.ok(!existsSync(marker), 'the baseline ran');
   }
 

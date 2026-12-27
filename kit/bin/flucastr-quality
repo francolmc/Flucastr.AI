@@ -15,10 +15,12 @@
 // are made in a temporary copy of the working tree outside the repository, which is removed afterwards;
 // the repository itself is never written. Test files, non-code files, comment and import lines are not
 // mutated; at most 20 mutants run, spread over the sorted candidates. FLUCASTR_QUALITY_TIMEOUT (seconds,
-// default 60) limits each run; FLUCASTR_QUALITY_BUDGET (seconds, default 300) limits all mutants. SIGINT and
+// default 600) limits each run; FLUCASTR_QUALITY_BUDGET (seconds, default 1500) limits all mutants. SIGINT and
 // SIGTERM remove the copy after the run in progress and exit 130 and 143.
 //
-// Exit codes: 0 when verified (duplicates and survivors are warnings, not failures), 2 not verified.
+// Exit codes: 0 when verified (duplicates and survivors are warnings, not failures), 2 not verified. mutate is not
+// verified (2) when no mutant ran: no test command, a failing or timed-out baseline, or a budget of 0. It is 0 when
+// no line is mutable, and when at least one mutant ran, even if the time limit stopped the run.
 // Repositories: the root and each child repository that `flucastr-scope before <ID>` recorded or that has its
 // own .git now (the same children as flucastr-scope). A child that no longer resolves as its own repository, or
 // whose listing fails in git, exits 2. Child files are shown as `child/path`; their added lines and their
@@ -43,8 +45,8 @@ const MAX_OUTPUT = 512 * 1024 * 1024;
 const SKIP_DIR = 'docs/handoffs/';
 const SKIP_NAME = [/\.lock$/, /^package-lock\.json$/, /\.min\./];
 const SYNTAX = /SyntaxError|syntax error|unexpected token|parse error|compile error|IndentationError/i;
-const DEFAULT_TIMEOUT = 60;
-const DEFAULT_BUDGET = 300;
+const DEFAULT_TIMEOUT = 600;
+const DEFAULT_BUDGET = 1500;
 const MUTANT_CAP = 20;
 const MAX_TIMER = 2147483647;
 const SIGNAL_EXIT = { SIGINT: 130, SIGTERM: 143 };
@@ -433,7 +435,7 @@ async function mutate(id) {
   const command = testCommand(top);
   if (command === null) {
     process.stdout.write('quality mutate: not run (no test command in AGENTS.md; add a line "Tests: <command>")\n');
-    return 0;
+    return 2;
   }
 
   const mutants = [];
@@ -466,11 +468,11 @@ async function mutate(id) {
     if (interrupted) return SIGNAL_EXIT[interrupted];
     if (baseline.timedOut) {
       process.stdout.write('quality mutate: not run (baseline timed out)\n');
-      return 0;
+      return 2;
     }
     if (baseline.status !== 0) {
       process.stdout.write('quality mutate: not run (baseline fails)\n');
-      return 0;
+      return 2;
     }
 
     const started = Date.now();
@@ -513,7 +515,7 @@ async function mutate(id) {
     for (const r of results.filter((x) => x.outcome === 'survived').slice(0, SHOW_SURVIVED)) {
       process.stdout.write(`  survived ${r.m.file.path}:${r.m.line}: ${shorten(r.m.before)} -> ${shorten(r.m.after)}\n`);
     }
-    return 0;
+    return results.length === 0 ? 2 : 0;
   } finally {
     process.off('SIGINT', onInt);
     process.off('SIGTERM', onTerm);

@@ -38,5 +38,5 @@ Security, scope or authorization doubt: stop immediately; do not guess or widen 
 
 - Do only what the handoff asks, nothing more. If unclear or wrong, stop and report; do not guess.
 - Scope: only the planner runs the kit's `bin/flucastr-handoff` (`delegating.md`), which wraps `flucastr-scope`. Any result but 0 blocks validation; `flucastr-scope clear <ID>` retakes it. Never accept a failing fix.
-- Quality: after a 0 scope result, run `bin/flucastr-quality mutate <ID>`; cover each survivor or record why.
+- Quality: after a 0 scope result, run `bin/flucastr-quality mutate <ID>`; cover each survivor or record why. Run it in background.
 - The planner validates one task at a time: it checks the report's evidence against the scenarios, then moves the task to `Done`.
