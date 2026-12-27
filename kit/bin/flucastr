@@ -110,7 +110,8 @@ case "$tool" in
       settings="$(node -e 'const kit = process.argv[2]; process.stdout.write(JSON.stringify({permissions:{allow:[`Read(//${kit.replace(/^\//, "")}/**)`]},hooks:{PreToolUse:[{matcher:"*",hooks:[{type:"command",command:process.argv[1]}]}],Stop:[{hooks:[{type:"command",command:process.argv[3]}]}]}}))' "$hook_command" "$kit" "$stop_command")"
       args+=(--settings "$settings")
       # The builder as an agent of this session: the only way Claude gets its configured effort (B115).
-      agents="$(node -e 'const [kit, model, effort] = process.argv.slice(1); const prompt = require("fs").readFileSync(`${kit}/agents/builder.md`, "utf8").replaceAll("{{KIT}}", () => kit); process.stdout.write(JSON.stringify({"flucastr-builder": {description: "Build one Flucastr handoff.", prompt, model: model || undefined, effort: effort || undefined}}))' "$kit" "$builder_model" "$builder_effort")"
+      # Caps: 80 turns here (Claude) and 30 minutes in flucastr-builder.md (Pi, timeoutMs); Codex has none.
+      agents="$(node -e 'const [kit, model, effort] = process.argv.slice(1); const prompt = require("fs").readFileSync(`${kit}/agents/builder.md`, "utf8").replaceAll("{{KIT}}", () => kit); process.stdout.write(JSON.stringify({"flucastr-builder": {description: "Build one Flucastr handoff.", prompt, model: model || undefined, effort: effort || undefined, maxTurns: 80}}))' "$kit" "$builder_model" "$builder_effort")"
       args+=(--agents "$agents")
     fi
     if [ "$role" = builder ]; then

@@ -32,6 +32,7 @@ try {
   const agent = agentOf(claude);
   assert.equal(agent.model, 'haiku');
   assert.equal(agent.effort, 'high');
+  assert.equal(agent.maxTurns, 80, 'B131.4: Claude builder turn cap');
   assert.ok(agent.prompt.startsWith('# Flucastr builder') && !agent.prompt.includes('{{KIT}}') && agent.prompt.includes(`${kit}/directives/handoff.md`));
   assert.match(claude[claude.indexOf('--append-system-prompt') + 1], /subagent_type flucastr-builder and no model override/);
 
@@ -46,6 +47,7 @@ try {
   const unset = withConf('unset', 'claude builder - -\ncodex builder - -\n');
   const bare = agentOf(launch(unset, 'claude'));
   assert.ok(!('model' in bare) && !('effort' in bare), 'no configuration leaves the tool defaults');
+  assert.equal(bare.maxTurns, 80, 'B131.4: the turn cap holds with rows of "-"');
   assert.ok(launch(unset, 'codex').join('\n').includes('call spawn_agent with fork_turns "none" ('));
 } finally {
   rmSync(temp, { recursive: true, force: true });
