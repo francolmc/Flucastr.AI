@@ -11,8 +11,12 @@
 // input = uncached input + cache writes; cached = cache reads. Cost is the log's figure when it has one; otherwise
 // an estimate at standard rates from kit/prices.conf (FLUCASTR_PRICES overrides the file). A model with no row, or
 // a bad line for it, has no estimate. Pi subagent records are run totals and are never estimated.
-// A handoff is an ID in a planner tool call of `flucastr-scope before <ID>` or `flucastr-handoff prepare <ID>`.
-// The task is the leading letters and digits of the ID (B25.1a -> B25). Builder use goes to the planner's last task.
+// Work signals set the planner's task: the leading letters and digits of the ID (B25.1a -> B25). Only planner tool calls count:
+// a real `flucastr-handoff prepare|collect|accept|recheck <ID>` or `flucastr-scope before <ID>` command (at a command start,
+// after && || ; | a newline, do or then; behind bash/node, a path or a quoted executable); a Write/Edit of docs/handoffs/<ID>.md
+// (Codex: apply_patch Add/Update File); `git switch -c` or `checkout -b` to fix|feature|chore|docs/<id>-... Reads, quoted text,
+// heredoc bodies and tool output do not. `flucastr-handoff close <ID>` ends its task after its own step, when it is the current one.
+// Builder use goes to the planner's last task. handoffs counts prepare and before only.
 
 import { readdirSync, readFileSync } from 'node:fs';
 import os from 'node:os';
@@ -21,8 +25,13 @@ import { fileURLToPath } from 'node:url';
 
 const DAY = 86400000;
 const USAGE = 'usage: flucastr-usage [--since YYYY-MM-DD] [folder]';
-const SCOPE_RE = /flucastr-(?:scope before|handoff prepare) ([A-Za-z0-9][A-Za-z0-9._-]*)/g;
-const DOC_RE = /docs\/handoffs\/([A-Za-z0-9][A-Za-z0-9._-]*)/g;
+const ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+const HANDOFF_VERBS = new Set(['prepare', 'collect', 'accept', 'recheck']);
+const SHELL_TOOLS = new Set(['Bash', 'bash', 'shell', 'exec_command']);
+const WRITE_TOOLS = new Set(['Write', 'Edit', 'write', 'edit']);
+const HEREDOC_RE = /^<<-?[ \t]*(['"]?)([A-Za-z_][A-Za-z0-9_]*)\1/;
+const BRANCH_RE = /^(?:fix|feature|chore|docs)\/([a-z]+\d+)(?![A-Za-z0-9])/;
+const HANDOFF_FILE_RE = /(?:^|\/)docs\/handoffs\/([A-Za-z]+\d[A-Za-z0-9._-]*)\.md$/;
 
 function fail(message) {
   process.stderr.write(`flucastr-usage: ${message}\n${USAGE}\n`);
@@ -57,6 +66,14 @@ function parseArgs(argv) {
 }
 
 const num = (value) => (Number.isFinite(value) ? value : 0);
+const toolArgs = (text) => {
+  try {
+    const value = JSON.parse(text);
+    return value && typeof value === 'object' ? value : null;
+  } catch {
+    return null;
+  }
+};
 const toMs = (value) => {
   if (typeof value === 'number' && Number.isFinite(value)) return value < 1e12 ? value * 1000 : value;
   if (typeof value === 'string') {
@@ -66,6 +83,202 @@ const toMs = (value) => {
   return null;
 };
 const taskOf = (id) => /^[A-Za-z]+\d+/.exec(id)?.[0] ?? id;
+
+// Splits shell text into simple commands at && || ; | and newlines outside quotes; heredoc bodies are skipped.
+function simpleCommands(text) {
+  const commands = [];
+  const heredocs = [];
+  let current = '';
+  let quote = null;
+  let i = 0;
+  const end = () => {
+    if (current.trim()) commands.push(current.trim());
+    current = '';
+  };
+  while (i < text.length) {
+    const c = text[i];
+    if (quote) {
+      if (c === '\\' && quote === '"') {
+        current += text.slice(i, i + 2);
+        i += 2;
+        continue;
+      }
+      if (c === quote) quote = null;
+      current += c;
+      i++;
+      continue;
+    }
+    if (c === '\\') {
+      current += text.slice(i, i + 2);
+      i += 2;
+      continue;
+    }
+    if (c === '"' || c === "'") {
+      quote = c;
+      current += c;
+      i++;
+      continue;
+    }
+    // a comment runs to the end of its line, so a quote inside it opens nothing
+    if (c === '#' && /(^|[\s;&|(])$/.test(text.slice(Math.max(0, i - 1), i))) {
+      while (i < text.length && text[i] !== '\n') i++;
+      continue;
+    }
+    if (c === '\n') {
+      end();
+      i++;
+      for (const delimiter of heredocs.splice(0)) i = skipHeredoc(text, i, delimiter);
+      continue;
+    }
+    if ((c === '&' || c === '|') && text[i + 1] === c) {
+      end();
+      i += 2;
+      continue;
+    }
+    if (c === ';' || c === '|') {
+      end();
+      i++;
+      continue;
+    }
+    if (c === '<') {
+      const m = HEREDOC_RE.exec(text.slice(i));
+      if (m) {
+        heredocs.push(m[2]);
+        current += m[0];
+        i += m[0].length;
+        continue;
+      }
+    }
+    current += c;
+    i++;
+  }
+  end();
+  return commands;
+}
+
+// Index after the body of a heredoc whose body starts at `i`: the lines up to the one that is only the delimiter.
+function skipHeredoc(text, i, delimiter) {
+  while (i < text.length) {
+    const eol = text.indexOf('\n', i);
+    const line = text.slice(i, eol === -1 ? text.length : eol);
+    i = eol === -1 ? text.length : eol + 1;
+    if (line.trim() === delimiter) break;
+  }
+  return i;
+}
+
+// Words of one simple command, with quotes removed.
+function words(command) {
+  const out = [];
+  let word = null;
+  let quote = null;
+  for (let i = 0; i < command.length; i++) {
+    const c = command[i];
+    if (quote) {
+      if (c === quote) quote = null;
+      else if (c === '\\' && quote === '"' && i + 1 < command.length) word += command[++i];
+      else word += c;
+    } else if (c === '"' || c === "'") {
+      quote = c;
+      word ??= '';
+    } else if (c === '\\' && command[i + 1] === '\n') {
+      i++;
+    } else if (c === '\\' && i + 1 < command.length) {
+      word = (word ?? '') + command[++i];
+    } else if (/\s/.test(c)) {
+      if (word !== null) out.push(word);
+      word = null;
+    } else {
+      word = (word ?? '') + c;
+    }
+  }
+  if (word !== null) out.push(word);
+  return out;
+}
+
+// Script of a command given as an argv list: the text after -c (bash -lc), else the words joined.
+function scriptOf(argv) {
+  const k = argv.findIndex((arg) => typeof arg === 'string' && /^-[a-zA-Z]*c/.test(arg));
+  if (k >= 0 && typeof argv[k + 1] === 'string') return argv[k + 1];
+  return argv.filter((arg) => typeof arg === 'string').join(' ');
+}
+
+// The command texts of a shell tool call: args.cmd, or args.command as text or as an argv list.
+function shellTexts(args) {
+  if (!args) return [];
+  const texts = [];
+  if (typeof args.cmd === 'string') texts.push(args.cmd);
+  if (typeof args.command === 'string') texts.push(args.command);
+  else if (Array.isArray(args.command)) texts.push(scriptOf(args.command));
+  return texts;
+}
+
+// The cmd literals ("...", '...' or `...`; the key may be quoted) of exec_command calls in Codex exec code.
+function execCommands(code) {
+  const out = [];
+  for (const [, literal] of code.matchAll(/\bcmd["']?\s*:\s*("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`)/g)) {
+    if (literal[0] === '"') {
+      try {
+        out.push(JSON.parse(literal));
+      } catch {
+        // not a string literal
+      }
+    } else out.push(literal.slice(1, -1).replace(/\\(.)/g, (_, c) => (c === 'n' ? '\n' : c)));
+  }
+  return out;
+}
+
+// Task of a handoff file path (docs/handoffs/<ID>.md; never the .report.md one), or null.
+function handoffPathTask(file) {
+  const m = HANDOFF_FILE_RE.exec(file);
+  return m && !m[1].endsWith('.report') ? taskOf(m[1]) : null;
+}
+
+const pathSignals = (file) => {
+  const task = typeof file === 'string' ? handoffPathTask(file.trim()) : null;
+  return task ? [{ task }] : [];
+};
+
+// Handoffs added or updated by a patch inside Codex exec code: header lines, after a real or an escaped newline.
+const execPatches = (code) => [...code.matchAll(/(?:\n|\\n)\*\*\* (?:Add|Update) File: ([^\\\n"'`]+)/g)]
+  .flatMap(([, file]) => pathSignals(file));
+
+// Signals of one simple command: a flucastr-handoff/flucastr-scope call, or a git branch switch to a task branch.
+function commandSignals(command) {
+  const w = words(command);
+  while (w[0] === 'do' || w[0] === 'then') w.shift();
+  if (w[0] === 'bash' || w[0] === 'node') {
+    const interpreter = w.shift();
+    let inline = false;
+    while (w[0]?.startsWith('-')) inline = /^-[a-zA-Z]*c/.test(w.shift()) || inline;
+    if (interpreter === 'bash' && inline && w[0] !== undefined) return shellSignals(w[0]);
+  }
+  const [head, verb, arg] = w;
+  const exe = (head ?? '').split('/').pop();
+  if (exe === 'flucastr-handoff' && verb === 'close' && ID_RE.test(arg ?? '')) return [{ task: taskOf(arg), close: true }];
+  if (((exe === 'flucastr-handoff' && HANDOFF_VERBS.has(verb)) || (exe === 'flucastr-scope' && verb === 'before'))
+    && ID_RE.test(arg ?? '')) {
+    return [{ task: taskOf(arg), handoff: verb === 'prepare' || verb === 'before' ? arg : undefined }];
+  }
+  if (head === 'git' && ((verb === 'switch' && arg === '-c') || (verb === 'checkout' && arg === '-b'))) {
+    const m = BRANCH_RE.exec(w[3] ?? '');
+    return m ? [{ task: m[1].toUpperCase() }] : [];
+  }
+  return [];
+}
+
+const shellSignals = (text) => simpleCommands(text).flatMap(commandSignals);
+
+// Signals of one planner tool call: args are its arguments; input is the text of a Codex custom tool call.
+function callSignals(name, args, input) {
+  if (typeof input === 'string') {
+    if (name === 'exec') return [...execPatches(input), ...execCommands(input).flatMap(shellSignals)];
+    return [...input.matchAll(/^\*\*\* (?:Add|Update) File: (.+)$/gm)].flatMap(([, file]) => pathSignals(file));
+  }
+  if (SHELL_TOOLS.has(name)) return shellTexts(args).flatMap(shellSignals);
+  if (WRITE_TOOLS.has(name)) return pathSignals(args?.file_path ?? args?.path);
+  return [];
+}
 
 // Top-level backlog line `- [ ] <ID> ` or `- [x] <ID> `. Each task: yes when [x] under ## Done in either file (yes wins),
 // no when listed otherwise, absent when not listed.
@@ -183,10 +396,16 @@ function collect(folder, env) {
   const prices = loadPrices(env);
   const events = [];
   const add = (event) => events.push({ ...event, seq: events.length });
-  const mention = (text, t) => {
-    for (const m of text.matchAll(SCOPE_RE)) add({ kind: 'mention', t, handoff: m[1], task: taskOf(m[1]) });
-    // Only names that look like a task ID: other files and folders under docs/handoffs are not tasks.
-    for (const m of text.matchAll(DOC_RE)) if (/^[A-Za-z]+\d/.test(m[1])) add({ kind: 'mention', t, task: taskOf(m[1]) });
+  // A close ends its task after its own step, so it waits for the usage of the record that holds it (flushClose).
+  const pendingClose = [];
+  const signal = (found, t) => {
+    for (const s of found) {
+      if (s.close) pendingClose.push({ ...s, t });
+      else add({ kind: 'mention', t, ...s });
+    }
+  };
+  const flushClose = () => {
+    for (const s of pendingClose.splice(0)) add({ kind: 'mention', ...s });
   };
   // fields: plain (uncached input), write5m, write1h, cached (reads), output; cost null when the log has none.
   // Pi subagent records are run totals: priced is false for them.
@@ -203,6 +422,7 @@ function collect(folder, env) {
     let lastT = null;
     let model = '-';
     for (const rec of readJsonl(file)) {
+      flushClose();
       const own = toMs(rec.timestamp ?? rec.message?.timestamp);
       if (own !== null) lastT = own;
       const t = lastT ?? 0;
@@ -210,7 +430,7 @@ function collect(folder, env) {
       if (rec.type === 'message' && msg?.role === 'assistant') {
         if (msg.model) model = msg.model;
         for (const block of Array.isArray(msg.content) ? msg.content : []) {
-          if (block?.type === 'toolCall') mention(JSON.stringify(block.arguments ?? {}), t);
+          if (block?.type === 'toolCall') signal(callSignals(block.name, block.arguments), t);
         }
         const u = msg.usage;
         if (u) {
@@ -230,6 +450,7 @@ function collect(folder, env) {
           cost: costOf(u) });
       }
     }
+    flushClose();
   }
 
   // Claude Code: projects/<folder with every non-alphanumeric as ->/*.jsonl (planner),
@@ -249,6 +470,7 @@ function collect(folder, env) {
   for (const { file, role } of claudeFiles) {
     let lastT = null;
     for (const rec of readJsonl(file)) {
+      flushClose();
       const own = toMs(rec.timestamp);
       if (own !== null) lastT = own;
       const t = lastT ?? 0;
@@ -256,7 +478,7 @@ function collect(folder, env) {
       if (rec.type !== 'assistant' || !msg) continue;
       if (role === 'planner') {
         for (const block of Array.isArray(msg.content) ? msg.content : []) {
-          if (block?.type === 'tool_use') mention(JSON.stringify(block.input ?? {}), t);
+          if (block?.type === 'tool_use') signal(callSignals(block.name, block.input), t);
         }
       }
       const u = msg.usage;
@@ -272,6 +494,7 @@ function collect(folder, env) {
         plain: num(u.input_tokens), write5m: creation - write1h, write1h, cached: num(u.cache_read_input_tokens),
         output: num(u.output_tokens), cost: null });
     }
+    flushClose();
   }
 
   // Codex: sessions/**/rollout-*.jsonl, kept when session_meta cwd is the folder; thread_source subagent = builder
@@ -289,18 +512,24 @@ function collect(folder, env) {
       const t = lastT ?? 0;
       const payload = rec.payload ?? {};
       if (rec.type === 'turn_context' && payload.model) model = payload.model;
-      if (rec.type === 'response_item' && role === 'planner') mention(JSON.stringify(payload), t);
+      if (rec.type === 'response_item' && role === 'planner') {
+        if (payload.type === 'function_call') signal(callSignals(payload.name, toolArgs(payload.arguments)), t);
+        else if (payload.type === 'custom_tool_call') signal(callSignals(payload.name, null, payload.input), t);
+      }
       if (payload.type !== 'token_count' || !payload.info) continue;
       const total = payload.info.total_token_usage?.total_tokens;
-      if (total !== undefined && total === lastTotal) continue;
+      const duplicate = total !== undefined && total === lastTotal;
       lastTotal = total ?? lastTotal;
       const u = payload.info.last_token_usage;
-      if (!u) continue;
-      const cached = num(u.cached_input_tokens);
-      usage({ tool: 'Codex', role, step: true, model, t,
-        plain: Math.max(0, num(u.input_tokens) - cached), write5m: 0, write1h: 0, cached, output: num(u.output_tokens),
-        cost: null });
+      if (u && !duplicate) {
+        const cached = num(u.cached_input_tokens);
+        usage({ tool: 'Codex', role, step: true, model, t,
+          plain: Math.max(0, num(u.input_tokens) - cached), write5m: 0, write1h: 0, cached, output: num(u.output_tokens),
+          cost: null });
+      }
+      flushClose();
     }
+    flushClose();
   }
   return events;
 }
@@ -339,6 +568,10 @@ function report(events, folder, since, sinceLabel) {
   let estimated = false;
   for (const e of events) {
     if (e.kind === 'mention') {
+      if (e.close) {
+        if (e.task === current) current = '-';
+        continue;
+      }
       if (e.task) current = e.task;
       if (e.handoff && e.t >= since) handoffs.set(e.handoff, e.task);
       continue;

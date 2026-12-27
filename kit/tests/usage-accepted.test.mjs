@@ -31,7 +31,7 @@ const run = (home, folder) => spawnSync(script, ['--since', '2026-01-01', folder
 
 // Claude Code planner log of the folder: a handoff mention, and a message costing 0.006 at claude-x prices
 const claudeLog = (home, folder, records) => writeJsonl(join(home, '.claude/projects', folder.replace(/[^A-Za-z0-9]/g, '-'), 'c1.jsonl'), records);
-const mention = (timestamp, id) => ({ type: 'assistant', timestamp, message: { content: [{ type: 'tool_use', input: { command: `flucastr-handoff prepare ${id}` } }] } });
+const mention = (timestamp, id) => ({ type: 'assistant', timestamp, message: { content: [{ type: 'tool_use', name: 'Bash', input: { command: `flucastr-handoff prepare ${id}` } }] } });
 const claudeUse = (timestamp, id) => ({ type: 'assistant', timestamp, message: { id, model: 'claude-x',
   usage: { input_tokens: 1000, output_tokens: 500 }, content: [] } });
 // Codex rollout whose session_meta cwd is the folder
@@ -43,7 +43,7 @@ const tokenCount = (timestamp, total) => ({ type: 'event_msg', timestamp, payloa
 const piLog = (home, folder, records) => writeJsonl(join(home, '.pi/agent/sessions', `--${folder.slice(1).replaceAll('/', '-')}--`, 's1.jsonl'), records);
 const piMessage = (timestamp, content = []) => ({ type: 'message', timestamp, message: { role: 'assistant', model: 'pi-x',
   usage: { input: 1000, output: 500, cacheRead: 0, cacheWrite: 0, cost: { total: 0.006 } }, content } });
-const piMention = (id) => [{ type: 'toolCall', arguments: { command: `flucastr-handoff prepare ${id}` } }];
+const piMention = (id) => [{ type: 'toolCall', name: 'bash', arguments: { command: `flucastr-handoff prepare ${id}` } }];
 
 test('a task with two handoffs in three tools shows its cost summed and accepted yes when [x] under ## Done', () => {
   const { folder, home } = project();
