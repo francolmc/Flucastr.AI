@@ -6,14 +6,18 @@
 //   Exit 0 with the report, or "no usage found"; exit 2 on a usage error (unknown option, bad date, extra folder).
 //
 // Only the session folders of the three tools are read (PI_CODING_AGENT_DIR, CLAUDE_CONFIG_DIR, CODEX_HOME, or
-// their defaults under HOME). A bad line is skipped. Claude messages and Codex token counts are counted once.
-// input = uncached input + cache writes; cached = cache reads; cost is shown only when the log reports it.
+// their defaults under HOME), and the folder's BACKLOG.md and docs/backlog-archive.md for the accepted column
+// (yes: [x] under ## Done; no: listed otherwise; -: not listed). A bad line is skipped. Claude messages and Codex token counts are counted once.
+// input = uncached input + cache writes; cached = cache reads. Cost is the log's figure when it has one; otherwise
+// an estimate at standard rates from kit/prices.conf (FLUCASTR_PRICES overrides the file). A model with no row, or
+// a bad line for it, has no estimate. Pi subagent records are run totals and are never estimated.
 // A handoff is an ID in a planner tool call of `flucastr-scope before <ID>` or `flucastr-handoff prepare <ID>`.
 // The task is the leading letters and digits of the ID (B25.1a -> B25). Builder use goes to the planner's last task.
 
 import { readdirSync, readFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const DAY = 86400000;
 const USAGE = 'usage: flucastr-usage [--since YYYY-MM-DD] [folder]';
@@ -63,6 +67,30 @@ const toMs = (value) => {
 };
 const taskOf = (id) => /^[A-Za-z]+\d+/.exec(id)?.[0] ?? id;
 
+// Top-level backlog line `- [ ] <ID> ` or `- [x] <ID> `. Each task: yes when [x] under ## Done in either file (yes wins),
+// no when listed otherwise, absent when not listed.
+const BACKLOG_LINE_RE = /^- \[( |x)\] ([A-Za-z]+\d+) /;
+function acceptedStates(folder) {
+  const states = new Map();
+  for (const file of [path.join(folder, 'BACKLOG.md'), path.join(folder, 'docs', 'backlog-archive.md')]) {
+    let text;
+    try {
+      text = readFileSync(file, 'utf8');
+    } catch {
+      continue;
+    }
+    let section = '';
+    for (const line of text.split('\n')) {
+      if (line.startsWith('# ') || line.startsWith('## ')) section = line.replace(/^#+ /, '').trim();
+      const m = BACKLOG_LINE_RE.exec(line);
+      if (!m) continue;
+      if (m[1] === 'x' && section === 'Done') states.set(m[2], 'yes');
+      else if (states.get(m[2]) !== 'yes') states.set(m[2], 'no');
+    }
+  }
+  return states;
+}
+
 function readJsonl(file) {
   let text;
   try {
@@ -105,8 +133,54 @@ function listRollouts(dir, out = []) {
   return out.sort();
 }
 
+// Price table: `model over input write5m write1h cached output`, USD per million tokens. A model with a bad line has no price.
+function loadPrices(env) {
+  const prices = new Map();
+  const file = env.FLUCASTR_PRICES || fileURLToPath(new URL('../prices.conf', import.meta.url));
+  let text;
+  try {
+    text = readFileSync(file, 'utf8');
+  } catch {
+    return prices;
+  }
+  for (const raw of text.split('\n')) {
+    const line = raw.trim();
+    if (!line || line.startsWith('#')) continue;
+    const parts = line.split(/\s+/);
+    const values = parts.slice(1).map(Number);
+    const entry = prices.get(parts[0]) ?? { rows: [], bad: false };
+    if (parts.length !== 7 || !values.every((n) => Number.isFinite(n) && n >= 0)) entry.bad = true;
+    else {
+      const [over, input, write5m, write1h, cached, output] = values;
+      entry.rows.push({ over, input, write5m, write1h, cached, output });
+    }
+    prices.set(parts[0], entry);
+  }
+  return prices;
+}
+
+// The model name exactly, else without a trailing -YYYYMMDD. A row applies when the prompt is over its `over`; 0 always applies.
+function rowFor(prices, model, prompt) {
+  const entry = prices.get(model) ?? prices.get(model.replace(/-\d{8}$/, ''));
+  if (!entry || entry.bad) return null;
+  let best = null;
+  for (const row of entry.rows) {
+    if ((row.over === 0 || prompt > row.over) && (best === null || row.over > best.over)) best = row;
+  }
+  return best;
+}
+
+function estimateCost(prices, e) {
+  const row = rowFor(prices, e.model, e.plain + e.write5m + e.write1h + e.cached);
+  if (!row) return null;
+  const tokens = e.plain * row.input + e.write5m * row.write5m + e.write1h * row.write1h
+    + e.cached * row.cached + e.output * row.output;
+  return tokens / 1e6;
+}
+
 function collect(folder, env) {
   const home = os.homedir();
+  const prices = loadPrices(env);
   const events = [];
   const add = (event) => events.push({ ...event, seq: events.length });
   const mention = (text, t) => {
@@ -114,7 +188,13 @@ function collect(folder, env) {
     // Only names that look like a task ID: other files and folders under docs/handoffs are not tasks.
     for (const m of text.matchAll(DOC_RE)) if (/^[A-Za-z]+\d/.test(m[1])) add({ kind: 'mention', t, task: taskOf(m[1]) });
   };
-  const usage = (fields) => add({ kind: 'usage', ...fields });
+  // fields: plain (uncached input), write5m, write1h, cached (reads), output; cost null when the log has none.
+  // Pi subagent records are run totals: priced is false for them.
+  const usage = ({ priced = true, ...fields }) => {
+    const estimate = priced && fields.cost === null ? estimateCost(prices, fields) : null;
+    add({ kind: 'usage', ...fields, input: fields.plain + fields.write5m + fields.write1h,
+      cost: fields.cost ?? estimate, estimated: estimate !== null });
+  };
   const costOf = (u) => (typeof u.cost?.total === 'number' ? u.cost.total : null);
 
   // Pi: sessions/--<folder without leading / and / as ->--/*.jsonl
@@ -135,16 +215,19 @@ function collect(folder, env) {
         const u = msg.usage;
         if (u) {
           usage({ tool: 'Pi', role: 'planner', step: true, model: msg.model ?? model, t,
-            input: num(u.input) + num(u.cacheWrite), cached: num(u.cacheRead), output: num(u.output), cost: costOf(u) });
+            plain: num(u.input), write5m: num(u.cacheWrite), write1h: 0, cached: num(u.cacheRead), output: num(u.output),
+            cost: costOf(u) });
         }
       } else if (rec.type === 'usage' && rec.kind === 'subagent' && rec.usage) {
         const u = rec.usage;
-        usage({ tool: 'Pi', role: 'builder', step: true, model: rec.model ?? model, t,
-          input: num(u.input) + num(u.cacheWrite), cached: num(u.cacheRead), output: num(u.output), cost: costOf(u) });
+        usage({ priced: false, tool: 'Pi', role: 'builder', step: true, model: rec.model ?? model, t,
+          plain: num(u.input), write5m: num(u.cacheWrite), write1h: 0, cached: num(u.cacheRead), output: num(u.output),
+          cost: costOf(u) });
       } else if (rec.type === 'compaction' && rec.usage) {
         const u = rec.usage;
         usage({ tool: 'Pi', role: 'planner', step: false, model, t,
-          input: num(u.input) + num(u.cacheWrite), cached: num(u.cacheRead), output: num(u.output), cost: costOf(u) });
+          plain: num(u.input), write5m: num(u.cacheWrite), write1h: 0, cached: num(u.cacheRead), output: num(u.output),
+          cost: costOf(u) });
       }
     }
   }
@@ -182,8 +265,11 @@ function collect(folder, env) {
         if (seenMessages.has(msg.id)) continue;
         seenMessages.add(msg.id);
       }
+      // cache writes: the 1h part from the breakdown, the rest (no breakdown means 5m)
+      const creation = num(u.cache_creation_input_tokens);
+      const write1h = Math.min(creation, num(u.cache_creation?.ephemeral_1h_input_tokens));
       usage({ tool: 'Claude Code', role, step: true, model: msg.model ?? '-', t,
-        input: num(u.input_tokens) + num(u.cache_creation_input_tokens), cached: num(u.cache_read_input_tokens),
+        plain: num(u.input_tokens), write5m: creation - write1h, write1h, cached: num(u.cache_read_input_tokens),
         output: num(u.output_tokens), cost: null });
     }
   }
@@ -212,7 +298,8 @@ function collect(folder, env) {
       if (!u) continue;
       const cached = num(u.cached_input_tokens);
       usage({ tool: 'Codex', role, step: true, model, t,
-        input: Math.max(0, num(u.input_tokens) - cached), cached, output: num(u.output_tokens), cost: null });
+        plain: Math.max(0, num(u.input_tokens) - cached), write5m: 0, write1h: 0, cached, output: num(u.output_tokens),
+        cost: null });
     }
   }
   return events;
@@ -237,6 +324,7 @@ function table(header, rows) {
 
 function report(events, folder, since, sinceLabel) {
   events.sort((a, b) => (a.t - b.t) || (a.seq - b.seq));
+  const accepted = acceptedStates(folder);
   const rows = new Map();
   const tasks = new Map();
   const handoffs = new Map();
@@ -248,6 +336,7 @@ function report(events, folder, since, sinceLabel) {
   let plannerSteps = 0;
   let contextSum = 0;
   let usageCount = 0;
+  let estimated = false;
   for (const e of events) {
     if (e.kind === 'mention') {
       if (e.task) current = e.task;
@@ -256,6 +345,7 @@ function report(events, folder, since, sinceLabel) {
     }
     if (e.t < since) continue;
     usageCount += 1;
+    estimated = estimated || e.estimated;
     const key = `${e.tool}\u0000${e.role}\u0000${e.model}`;
     if (!rows.has(key)) rows.set(key, { tool: e.tool, role: e.role, model: e.model, steps: 0, input: 0, cached: 0, output: 0, cost: newCost() });
     const row = rows.get(key);
@@ -287,17 +377,18 @@ function report(events, folder, since, sinceLabel) {
     .map((r) => [r.tool, r.role, r.model, r.steps, k(r.input), k(r.cached), k(r.output), costText(r.cost)]);
   const taskLines = [...tasks.entries()]
     .sort((a, b) => byKey(a[0], b[0]))
-    .map(([task, t]) => [task, t.handoffs, t.steps, k(t.plannerTokens), k(t.builderTokens), costText(t.cost)]);
+    .map(([task, t]) => [task, t.handoffs, t.steps, k(t.plannerTokens), k(t.builderTokens), costText(t.cost), accepted.get(task) ?? '-']);
   return [
     `Usage for ${folder}, since ${sinceLabel}`,
     '',
     table(['tool', 'role', 'model', 'steps', 'input', 'cached', 'output', 'cost'], rowLines),
     '',
-    table(['task', 'handoffs', 'planner steps', 'planner tokens', 'builder tokens', 'cost'], taskLines),
+    table(['task', 'handoffs', 'planner steps', 'planner tokens', 'builder tokens', 'cost', 'accepted'], taskLines),
     '',
     `planner steps per handoff: ${handoffs.size ? (plannerSteps / handoffs.size).toFixed(2) : '-'}`,
     `average context per planner step: ${plannerSteps ? k(contextSum / plannerSteps) : '-'}`,
     'note: a Pi builder row counts one per run, not per model call.',
+    ...(estimated ? ['note: cost without a log figure is an estimate at standard rates, not an invoice.'] : []),
   ].join('\n');
 }
 
