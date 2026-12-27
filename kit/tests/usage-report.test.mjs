@@ -24,16 +24,16 @@ const pi = join(home, '.pi/agent/sessions/--work-synthetic-project--');
 write(join(pi, 's1.jsonl'), [
   { type: 'message', timestamp: '2026-12-20T10:00:00Z', message: { role: 'assistant', model: 'pi-model-a',
     usage: { input: 100, output: 20, cacheRead: 50, cacheWrite: 10, cost: { total: 0.01 } },
-    content: [{ type: 'toolCall', arguments: { command: 'cat docs/handoffs/evidence/x.png; flucastr-scope before B5.1a' } }] } },
+    content: [{ type: 'toolCall', name: 'bash', arguments: { command: 'cat docs/handoffs/evidence/x.png; flucastr-scope before B5.1a' } }] } },
   { type: 'compaction', timestamp: '2026-12-20T10:05:00Z', usage: { input: 40, output: 5, cacheRead: 0, cacheWrite: 0, cost: { total: 0.002 } } },
   { type: 'message', timestamp: '2026-12-20T10:10:00Z', message: { role: 'assistant', model: 'pi-model-a',
     usage: { input: 200, output: 40, cacheRead: 110, cacheWrite: 0, cost: { total: 0.02 } },
-    content: [{ type: 'toolCall', arguments: { path: 'docs/handoffs/B5.1a.md' } }] } },
+    content: [{ type: 'toolCall', name: 'read', arguments: { path: 'docs/handoffs/B5.1a.md' } }] } },
   { type: 'usage', kind: 'subagent', model: 'pi-model-b', usage: { input: 300, output: 60, cacheRead: 0, cacheWrite: 0, cost: { total: 0.03 } } },
   'this line is not json',
   { type: 'message', timestamp: '2026-12-20T11:00:00Z', message: { role: 'assistant', model: 'pi-model-a',
     usage: { input: 10, output: 1, cacheRead: 0, cacheWrite: 0, cost: { total: 0.001 } },
-    content: [{ type: 'toolCall', arguments: { command: 'flucastr-handoff prepare B6.2' } }] } },
+    content: [{ type: 'toolCall', name: 'bash', arguments: { command: 'flucastr-handoff prepare B6.2' } }] } },
 ]);
 
 // Claude Code: projects/-work-synthetic-project/c1.jsonl and c1/subagents/a1.jsonl
@@ -42,9 +42,9 @@ const usageOf = (input, creation, read, output) => ({ input_tokens: input, cache
   cache_read_input_tokens: read, output_tokens: output });
 write(join(claude, 'c1.jsonl'), [
   { type: 'assistant', timestamp: '2026-12-21T09:00:00Z', message: { id: 'm1', model: 'claude-x', usage: usageOf(1000, 200, 5000, 300),
-    content: [{ type: 'tool_use', input: { command: 'flucastr-scope before B7.1' } }] } },
+    content: [{ type: 'tool_use', name: 'Bash', input: { command: 'flucastr-scope before B7.1' } }] } },
   { type: 'assistant', timestamp: '2026-12-21T09:00:01Z', message: { id: 'm1', model: 'claude-x', usage: usageOf(1000, 200, 5000, 300),
-    content: [{ type: 'tool_use', input: { command: 'ls' } }] } },
+    content: [{ type: 'tool_use', name: 'Bash', input: { command: 'ls' } }] } },
   { type: 'assistant', timestamp: '2026-12-21T09:01:00Z', message: { id: 'm2', model: '<synthetic>', usage: usageOf(999, 0, 0, 0), content: [] } },
   { type: 'assistant', timestamp: '2026-12-21T09:05:00Z', message: { id: 'm3', model: 'claude-x', usage: usageOf(500, 0, 1000, 100), content: [] } },
 ]);
@@ -60,7 +60,7 @@ const tokens = (ts, total, last) => ({ type: 'event_msg', timestamp: ts, payload
 write(join(codex, 'rollout-planner.jsonl'), [
   meta(folder),
   { type: 'turn_context', timestamp: '2026-12-22T12:00:01Z', payload: { model: 'gpt-x' } },
-  { type: 'response_item', timestamp: '2026-12-22T12:00:02Z', payload: { type: 'function_call', arguments: '{"cmd":"flucastr-handoff prepare B8.1"}' } },
+  { type: 'response_item', timestamp: '2026-12-22T12:00:02Z', payload: { type: 'function_call', name: 'exec_command', arguments: '{"cmd":"flucastr-handoff prepare B8.1"}' } },
   tokens('2026-12-22T12:00:03Z', 1100, { input_tokens: 1000, cached_input_tokens: 400, output_tokens: 100 }),
   tokens('2026-12-22T12:00:04Z', 1100, { input_tokens: 1000, cached_input_tokens: 400, output_tokens: 100 }),
   tokens('2026-12-22T12:01:00Z', 1960, { input_tokens: 800, cached_input_tokens: 0, output_tokens: 60 }),

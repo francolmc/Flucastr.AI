@@ -93,7 +93,7 @@ test('a model with no price shows "-" in its row and its task', () => {
   const home = freshHome();
   codexLog(home, 'gpt-unpriced', { input_tokens: 1000, cached_input_tokens: 0, output_tokens: 100 },
     [{ type: 'response_item', timestamp: '2026-12-22T12:00:02Z',
-      payload: { type: 'function_call', arguments: '{"cmd":"flucastr-handoff prepare B10.1"}' } }]);
+      payload: { type: 'function_call', name: 'exec_command', arguments: '{"cmd":"flucastr-handoff prepare B10.1"}' } }]);
   const r = run(home);
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.stdout, /^Codex\s+planner\s+gpt-unpriced\s.*\s-$/m);
