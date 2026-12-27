@@ -20,7 +20,7 @@ Mapa de trabajo para mantener la visión general del diseño. Los diagramas son 
 - B136 cerrada (Claude arranca sin lista de skills ni conectores; `FLUCASTR_FULL=1` los recupera) e instalada.
 - B125 cerrada (tras un fallo comprobado el reintento usa un builder más capaz) e instalada.
 - B126 cerrada (banco de 4 casos con modelo real: 24/24 en `medium` y `high`; casos fáciles; el builder sigue en `high`).
-- B138 cerrada (el planner dice si conviene repriorizar tras cada cambio del backlog); falta reinstalar.
+- B138 cerrada (el planner dice si conviene repriorizar tras cada cambio del backlog) e instalada.
 - Siguiente: B128. B137 espera 3 tareas reales medidas. Ver `BACKLOG.md`.
 - En observación en Don Financio (Pi): cierre claro y una aprobación por tarea (B104), triage (B110), devolución única del cierre (B111) y consumo por encargo (B113).
 

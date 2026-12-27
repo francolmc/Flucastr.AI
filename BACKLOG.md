@@ -6,7 +6,7 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Should
 
-- [ ] B128 GitHub corre las pruebas del kit en cada PR → una prueba rota sale en rojo
+- [ ] B128 GitHub corre las pruebas del kit en cada PR → PR en verde en GitHub, y el mismo comando falla en local con una prueba rota
 - [ ] B137 Medir el efecto de B124 → `flucastr-usage` tras reinstalar y 3 tareas reales, contra 1,5–4M tokens del planner por tarea
 
 ## Could
