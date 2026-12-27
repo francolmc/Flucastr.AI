@@ -6,12 +6,10 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Should
 
-- [ ] B128 GitHub corre las pruebas del kit en cada PR → PR en verde en GitHub, y el mismo comando falla en local con una prueba rota
-- [ ] B137 Medir el efecto de B124 → `flucastr-usage` tras reinstalar y 3 tareas reales, contra 1,5–4M tokens del planner por tarea
+- [ ] B127 Compactar `docs/workflow.md` y archivar fichas cerradas → `flucastr-doctor --docs` sin hallazgos
 
 ## Could
 
-- [ ] B127 Compactar `docs/workflow.md` y archivar fichas cerradas → `flucastr-doctor --docs` sin hallazgos
 - [ ] B129 Evaluar el aislamiento de la terminal del builder → informe con intento de escritura fuera de Areas
 - [ ] B130 Nota de tropiezos al cerrar cada tarea → prueba del kit
 
@@ -19,6 +17,8 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Done
 
+- [x] B137 Medir el efecto de B124 → sin ahorro demostrado: planner 2,9M (B125), 4,4M (B126), 0,3M (B138) y 1,0M (B128), contra 1,5–4M; tareas de tamaños distintos; por llamada, de ~112k a ~92k, pero el arranque bajó 18k por B136
+- [x] B128 GitHub corre las pruebas del kit en cada PR → corrida en verde en la PR #341 (2 min; terminó después del merge) y en local el mismo comando falla con una prueba rota; en GitHub no se probó el rojo y nada impide mergear sin esperar la corrida
 - [x] B138 Al agregar, cambiar o cerrar una tarea, el planner dice si conviene repriorizar (con propuesta) o si el orden queda igual, sin moverlo sin un sí → regla en la directiva de backlog, prueba nueva y 73 pruebas del kit; comprueba el texto, no que un modelo lo cumpla; rige al reinstalar
 - [x] B126 Banco de 4 casos con modelo real para el builder de Claude, `medium` contra `high` (B126.1–B126.3) → 24 de 24 aceptadas, 0,15 USD; `medium` ~15 % más barato; casos demasiado fáciles para distinguirlos; el builder sigue en `high`; docs/tasks/B126.md
 - [x] B125 Tras un fallo comprobado, `prepare` avisa y el reintento usa un builder más capaz: Sonnet en Claude, `gpt-6.1-terra` en Codex y Pi (B125.1, B125.2) → lanzadores y repositorios simulados, pruebas del kit; sin modelo real ni efecto medido en éxito o costo; rige al reinstalar; docs/archive/tasks/B125.md
