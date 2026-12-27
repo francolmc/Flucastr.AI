@@ -49,6 +49,12 @@ conf_field() {
 model="$(conf_field "$tool" "$role" 3)"
 effort="$(conf_field "$tool" "$role" 4)"
 
+# B124.1: the planner's long-session notice limit from models.conf (fifth column). The person's own value wins.
+if [ "$role" = planner ] && [ -z "${FLUCASTR_CONTEXT_WARN:-}" ]; then
+  context_warn="$(conf_field "$tool" planner 5)"
+  if [ -n "$context_warn" ]; then export FLUCASTR_CONTEXT_WARN="$context_warn"; fi
+fi
+
 describe() {
   local m="${1:-}" e="${2:-}"
   echo "${m:-the default model}, effort ${e:-default}"

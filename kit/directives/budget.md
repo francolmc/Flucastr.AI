@@ -28,6 +28,7 @@ The builder receives its handoff and may read the repository, but never secrets,
 - The planner uses a large model; the builder uses a smaller, cheaper one.
 - Models and reasoning effort are declared in one place, `kit/models.conf`, one line per tool and role: `<tool> <role> <model> <effort>`. Launchers read it; agent files and directives never name a model. `-` or a missing line means the tool's own default.
 - Changing a model or effort means editing that file only.
+- A planner row may add a fifth column, the token limit of the long-session notice (`context_warn`, B124.1). The launcher passes it as `FLUCASTR_CONTEXT_WARN` unless the person already set that variable.
 - The launcher tells each agent which model and effort it runs on, and tells the planner which model the builder runs on, so the planner sizes handoffs for it.
 - The kit supports Claude Code, Codex and Pi.
 

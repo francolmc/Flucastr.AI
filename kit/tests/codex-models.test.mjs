@@ -11,11 +11,11 @@ try {
   const sourceConfig = readFileSync(join(sourceKit, 'models.conf'), 'utf8');
   const configRows = sourceConfig.split(/\r?\n/).filter((line) => line && !line.trimStart().startsWith('#'));
   const row = (tool, role) => configRows.find((line) => line.trim().split(/\s+/)[0] === tool && line.trim().split(/\s+/)[1] === role)?.trim().split(/\s+/);
-  assert.deepEqual(row('codex', 'planner'), ['codex', 'planner', 'gpt-6.1-terra', 'high']);
+  assert.deepEqual(row('codex', 'planner'), ['codex', 'planner', 'gpt-6.1-terra', 'high', '100000']);
   assert.deepEqual(row('codex', 'builder'), ['codex', 'builder', 'gpt-6-luna', 'high']);
-  assert.deepEqual(row('claude', 'planner'), ['claude', 'planner', 'sonnet', 'high']);
+  assert.deepEqual(row('claude', 'planner'), ['claude', 'planner', 'sonnet', 'high', '150000']);
   assert.deepEqual(row('claude', 'builder'), ['claude', 'builder', 'haiku', 'high']);
-  assert.deepEqual(row('pi', 'planner'), ['pi', 'planner', 'gpt-6.1-terra', 'high']);
+  assert.deepEqual(row('pi', 'planner'), ['pi', 'planner', 'gpt-6.1-terra', 'high', '100000']);
   assert.deepEqual(row('pi', 'builder'), ['pi', 'builder', 'gpt-6-luna', 'high']);
 
   const fakeBin = join(temp, 'fake-bin');
