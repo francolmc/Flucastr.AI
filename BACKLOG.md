@@ -6,13 +6,13 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Should
 
-- [ ] B137 Medir el efecto de B124 → `flucastr-usage` tras reinstalar y 3 tareas reales, contra 1,5–4M tokens del planner por tarea
 - [ ] B126 Banco de 3–5 casos con modelo real (incluye dato faltante y contexto de sobra): éxito, costo y vueltas, para comparar esfuerzos y quitar reglas → informe; gasta tokens
+- [ ] B128 GitHub corre las pruebas del kit en cada PR → una prueba rota sale en rojo
+- [ ] B137 Medir el efecto de B124 → `flucastr-usage` tras reinstalar y 3 tareas reales, contra 1,5–4M tokens del planner por tarea
 
 ## Could
 
 - [ ] B127 Compactar `docs/workflow.md` y archivar fichas cerradas → `flucastr-doctor --docs` sin hallazgos
-- [ ] B128 GitHub corre las pruebas del kit en cada PR → una prueba rota sale en rojo
 - [ ] B129 Evaluar el aislamiento de la terminal del builder → informe con intento de escritura fuera de Areas
 - [ ] B130 Nota de tropiezos al cerrar cada tarea → prueba del kit
 
