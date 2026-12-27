@@ -1,6 +1,6 @@
 # Handoff directive
 
-How work passes between the planner and the builder. Both directions are files, never conversation. The builder reads the repository, never the planner's conversation, and writes only in Areas.
+Work passes between planner and builder only as files. The builder reads the repository, never the planner's conversation, and writes only in Areas.
 
 ## Location and lifecycle
 
@@ -18,9 +18,10 @@ Sections, in this order. Keep it under 3 KB.
 - **Scenarios:** one or more, each in this form:
   - **Given** the starting state, **When** the action, **Then** the observable result.
   - Each scenario must be checkable by running something or reading a file; a scenario that cannot be checked is rewritten.
+- **`## Check`:** one ``- `<command>` `` per line, or one ``- none — <reason>``; `prepare` refuses it when missing, empty or malformed.
 - **Notes:** constraints, risks, existing files to match or preserve, and anything the builder must not decide alone.
 
-For a single-repository project, keep Areas paths relative to the main project root. For a confirmed multi-repository workspace, keep the handoff and report in the main root's `docs/handoffs/`. Areas use the same format: paths relative to the main root, so a child repository's path starts with its folder; no labels. Name repositories and roles in Notes. In scenarios, write repository-specific commands with an explicit working directory (for example, `cd child-repo && npm test`), never as if the main root were that repository. The builder stays launched from the main root and targets repositories only as specified by the handoff.
+For a single-repository project, keep Areas paths relative to the main project root. For a confirmed multi-repository workspace, keep the handoff and report in the main root's `docs/handoffs/`. Areas use the same format: paths relative to the main root, so a child repository's path starts with its folder; no labels. Name repositories and roles in Notes. In scenarios, write repository-specific commands with an explicit working directory (for example, `cd child-repo && npm test`), never as if the main root were that repository.
 
 The handoff exists only within a task the person approved (see `autonomy.md`). Immediately before delegating, measure handoff bytes; after any edit, measure again immediately before delegation. If measurement fails or size is at least 3,000 decimal bytes, do not delegate. Count bytes, not characters. Reduce without losing requirements, approval or scope, or propose a split; never truncate automatically. This is guidance, not an automatic barrier.
 

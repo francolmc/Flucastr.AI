@@ -37,7 +37,7 @@ const newRepo = (name, backlog) => {
 const handoff = (repo, id) => {
   const path = join(repo, 'docs/handoffs', `${id}.md`);
   mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(path, `# ${id} fixture\n\n## Areas\n- \`src/a.txt\`\n`);
+  writeFileSync(path, `# ${id} fixture\n\n## Areas\n- \`src/a.txt\`\n\n## Check\n- none — docs only\n`);
 };
 const recordExists = (repo, id) => existsSync(join(repo, '.git/flucastr-scope', id));
 const ledgerExists = (repo) => existsSync(join(repo, '.git/flucastr-handoffs'));

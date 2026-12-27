@@ -2,24 +2,27 @@
 # The planner's wrapper around flucastr-scope for one handoff (B113.2).
 #
 # Usage:
-#   flucastr-handoff prepare <ID>   check the handoff size and record its Areas (flucastr-scope before)
+#   flucastr-handoff prepare <ID>   check the handoff size, require its ## Check section, and record its Areas and check (flucastr-scope before; B122.1)
 #   flucastr-handoff collect <ID>   show the report, the scope result, and git status and diff per repository
-#   flucastr-handoff accept <ID>    after a 0 scope result, run flucastr-scope validated, then clear
+#   flucastr-handoff accept <ID>    after a 0 scope result, run flucastr-scope validated (it runs the frozen check, B122.2), then clear; a failing check keeps the record
+#   flucastr-handoff recheck <ID>   replace the frozen ## Check with the handoff's current one; the same as flucastr-scope recheck (B122.3)
 #   flucastr-handoff extend <TASK>  the person's terminal only: raise the task's handoff cap by 8 (flucastr-scope extend; B117)
 #   flucastr-handoff close <TASK>   delete the handoffs and reports of a closed task, say which, keep the rest, then archive closed sheets (B121.2, B121.3)
 #
 # Exit codes: 2 for bad usage or a handoff not ready (no record is written); otherwise the exit of the
 # flucastr-scope step that decided it. Never a pass for a failing step.
+# Limits: prepare refuses a handoff of 3000 bytes or more, and one without a `## Check` heading (B122.1); flucastr-scope
+# before refuses an empty or malformed one. A failing Tests: baseline is recorded, not refused.
 
 fail() { echo "flucastr-handoff: not ready: $*" >&2; exit 2; }
 # Resolved before `cd`, so a relative $0 still works; the scope script is the one next to this file.
 self=$(readlink -f -- "$0" 2>/dev/null) || self=$0
 scope="$(dirname -- "$self")/flucastr-scope"
 
-[ $# -eq 2 ] || fail "usage: flucastr-handoff prepare|collect|accept|extend|close <ID>"
+[ $# -eq 2 ] || fail "usage: flucastr-handoff prepare|collect|accept|extend|close <ID>, or recheck <ID>"
 mode=$1
 id=$2
-case "$mode" in prepare | collect | accept | extend | close) ;; *) fail "usage: flucastr-handoff prepare|collect|accept|extend|close <ID>" ;; esac
+case "$mode" in prepare | collect | accept | recheck | extend | close) ;; *) fail "usage: flucastr-handoff prepare|collect|accept|extend|close <ID>, or recheck <ID>" ;; esac
 [[ $id =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || fail "invalid handoff ID: $id"
 [ -x "$scope" ] || fail "flucastr-scope not found next to this script"
 
@@ -46,6 +49,9 @@ prepare() {
   if [ "$size" -ge 3000 ]; then
     fail "$handoff is $size bytes; at least 3000 bytes is not delegated. Reduce it or propose a split."
   fi
+  # B122.1: every delegated handoff names its check; flucastr-scope before reads and freezes it.
+  grep -Eq '^##[[:space:]]+Check[[:space:]]*$' "$handoff" ||
+    fail "$handoff has no ## Check section; add it: lines - \`<command>\` for each check, or - none — <reason>. Nothing is recorded."
   # The task of an ID: its leading letters and digits (B113.2 -> B113).
   if [[ $id =~ ^([A-Za-z]+[0-9]+) ]]; then task=${BASH_REMATCH[1]}; else task=$id; fi
   taskfile="docs/tasks/$task.md"
@@ -168,6 +174,7 @@ case "$mode" in
   prepare) prepare ;;
   collect) collect ;;
   accept) accept ;;
+  recheck) "$scope" recheck "$id" || exit $? ;;
   extend) "$scope" extend "$id" || exit $? ;;
   close) close ;;
 esac

@@ -2,13 +2,25 @@
 # Check that what a builder changed stays inside its handoff's Areas.
 #
 # Usage:
-#   flucastr-scope before <ID>   record the state of every file in the repository
+#   flucastr-scope before <ID>   record the state of every file in the repository, and freeze the handoff's ## Check (B122.1)
 #   flucastr-scope after <ID>    compare with that record; fail on changes outside Areas
-#   flucastr-scope clear <ID>    remove that record so the planner can take it again
-#   flucastr-scope validated <ID> mark a completed handoff whose checks passed; the mark stores its .md hash
+#   flucastr-scope clear <ID>    remove that record (and its frozen check and check-run files) so the planner can take it again
+#   flucastr-scope validated <ID> run the frozen check and mark a completed handoff only if it passes (B122.2); the mark stores its .md hash
+#   flucastr-scope recheck <ID>  replace the frozen ## Check with the handoff's current one; the baseline stays, and only the handoff's snapshot line follows (B122.2, B122.3a)
+#
+# B122.3: each check that `recheck` replaces is kept in flucastr-check/<ID>.replaced; `validated` (so `accept`) lists all of them
+# before it runs the frozen check. `clear` and a new `before` remove that list.
+# B122.3a: `before` keeps a copy of the handoff in flucastr-check/<ID>.handoff. `recheck` compares it with the current handoff
+# without their ## Check sections; any other difference, or no copy, exits 2 and freezes nothing new. On success it updates
+# that copy and only the handoff's line in the snapshot, so `after` (and so `accept`) accepts the corrected ## Check.
 #   flucastr-scope extend <TASK>  the person's terminal only: raise the task's handoff cap by 8 from what is counted (B117)
 #
 # `after` also prints flucastr-quality advisories after a 0 verdict; the exit codes are unchanged.
+# B122.2: `validated` runs the frozen check from the root, stopping at the first failing command; it refuses (exit 2, no mark,
+# record kept) with the command, its exit status and the last 20 output lines. A `tests` line whose baseline was 0 must pass now;
+# a nonzero baseline does not block. A `none` line is printed as not verified and marks the handoff. A handoff with `## Check`
+# and no frozen file is refused. Files the runs change are recorded in flucastr-check/<ID>.files with their state; `after`
+# ignores a change to one of them only while its state still matches.
 #
 # `before` refuses to overwrite an existing record (exit 2), so a builder that runs it
 # after editing cannot hide its changes. `clear` is not a barrier against a deliberate
@@ -33,15 +45,21 @@
 # Only the person raises the cap, in a terminal: `extend <task>` sets it to the counted handoffs plus 8.
 # B119: `before` refuses an ID of another task (not the last task recorded, in flucastr-last-task) while product changes are
 # uncommitted in the root or a child repository (exit 2, nothing recorded). Root BACKLOG.md, AGENTS.md and docs/** do not count.
+# B122.1: a handoff with a `## Check` section is frozen by `before` under the git directory (flucastr-check/<ID>) with the
+# Tests: command of AGENTS.md and its baseline. Lines: ``- `<command>` `` (one or more), or one `- none — <reason>`; an empty
+# or malformed section, or `- none` without a reason, exits 2 and records nothing. The Tests: command runs from the root with
+# `bash -o pipefail -c`, limited by FLUCASTR_CHECK_TIMEOUT seconds (default 600) through `timeout` when present, with stdin closed.
+# Its exit code is the baseline; it never refuses, and it runs before the files are recorded, so files it writes are not changes.
+# Without a `## Check` section, `before` freezes nothing and runs no tests (today's behavior). `clear` removes the frozen check too.
 
 fail() { echo "flucastr-scope: not verified: $*" >&2; exit 2; }
 # Resolved before `cd`, so a relative $0 still works; a symlink resolves to the folder of its target.
 self=$(readlink -f -- "$0" 2>/dev/null) || self=$0
 
-[ $# -eq 2 ] || fail "usage: flucastr-scope before|after|clear|validated|extend <ID>"
+[ $# -eq 2 ] || fail "usage: flucastr-scope before|after|clear|validated|recheck|extend <ID>"
 mode=$1
 id=$2
-case "$mode" in before|after|clear|validated|extend) ;; *) fail "usage: flucastr-scope before|after|clear|validated|extend <ID>" ;; esac
+case "$mode" in before|after|clear|validated|recheck|extend) ;; *) fail "usage: flucastr-scope before|after|clear|validated|recheck|extend <ID>" ;; esac
 [[ $id =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || fail "invalid handoff ID: $id"
 
 top=$(git rev-parse --show-toplevel 2>/dev/null) || fail "not a git repository"
@@ -51,6 +69,7 @@ snap="$snapdir/$id"
 markdir=$(git rev-parse --git-path flucastr-validated) || fail "cannot locate the git directory"
 ledgerdir=$(git rev-parse --git-path flucastr-handoffs) || fail "cannot locate the git directory"
 capdir=$(git rev-parse --git-path flucastr-cap) || fail "cannot locate the git directory"
+checkdir=$(git rev-parse --git-path flucastr-check) || fail "cannot locate the git directory"
 self_dir=$(dirname -- "$self")
 
 # State of one path: content hash, link target hash, or "absent".
@@ -187,8 +206,109 @@ subtask_limit() {
   fi
 }
 
+# B122.3a: prints the handoff file $1 without its ## Check sections, as check_parse finds them; a failing awk fails.
+strip_check() {
+  awk '/^#/ { insec = ($0 ~ /^##[[:space:]]+Check[[:space:]]*$/); if (insec) next } !insec { print }' "$1"
+}
+
+# B122.1: reads the `## Check` section of the handoff $1. Sets check_present (1 when the heading exists) and check_lines,
+# one `kind<TAB>value` per line: check, none, tests, baseline. A section that is empty or malformed fails with exit 2.
+check_parse() {
+  local file=$1 line insec=0 cmd reason nb=0 n_cmd=0 n_none=0
+  local re_cmd='^-[[:space:]]+`([^`]+)`[[:space:]]*$' re_none='^-[[:space:]]+none[[:space:]]+—[[:space:]]*([^[:space:]].*)$'
+  check_present=0
+  check_lines=()
+  [ -f "$file" ] || return 0
+  while IFS= read -r line || [ -n "$line" ]; do
+    line=${line%$'\r'}
+    if [[ $line == "#"* ]]; then
+      insec=0
+      if [[ $line =~ ^##[[:space:]]+Check[[:space:]]*$ ]]; then insec=1; check_present=1; fi
+      continue
+    fi
+    [ "$insec" = 1 ] || continue
+    [[ -n ${line//[[:space:]]/} ]] || continue
+    nb=$((nb + 1))
+    if [[ $line =~ $re_cmd ]] && [[ -n ${BASH_REMATCH[1]//[[:space:]]/} ]]; then
+      cmd=${BASH_REMATCH[1]}
+      [ "$n_none" = 0 ] || fail "## Check of $file mixes a command with none; list commands, or one none line. Nothing is recorded."
+      check_lines+=("check"$'\t'"$cmd")
+      n_cmd=$((n_cmd + 1))
+    elif [[ $line =~ $re_none ]]; then
+      reason=${BASH_REMATCH[1]}
+      [ "$n_cmd" = 0 ] && [ "$n_none" = 0 ] || fail "## Check of $file: none must be the only line. Nothing is recorded."
+      check_lines+=("none"$'\t'"$reason")
+      n_none=1
+    else
+      fail "## Check of $file has a line that is neither - \`<command>\` nor - none — <reason>: $line. Nothing is recorded."
+    fi
+  done < "$file"
+  [ "$check_present" = 1 ] || return 0
+  [ "$nb" -gt 0 ] || fail "## Check of $file is empty: list - \`<command>\` lines, or - none — <reason>. Nothing is recorded."
+}
+
+# B122.1: the project test command: the first `Tests:` or `Pruebas:` line of AGENTS.md at the root, read as flucastr-quality reads it.
+# Sets tests_cmd (empty when there is none).
+tests_command() {
+  local line cmd re='^(Pruebas|Tests):[[:space:]]*(.+)$'
+  tests_cmd=""
+  [ -f AGENTS.md ] || return 0
+  while IFS= read -r line || [ -n "$line" ]; do
+    line=${line%$'\r'}
+    if [[ $line =~ $re ]]; then
+      cmd=${BASH_REMATCH[2]}
+      cmd=${cmd#"${cmd%%[![:space:]]*}"}
+      cmd=${cmd%"${cmd##*[![:space:]]}"}
+      if [ "${#cmd}" -ge 2 ] && [ "${cmd:0:1}" = '`' ] && [ "${cmd: -1}" = '`' ]; then
+        cmd=${cmd:1:${#cmd}-2}
+        cmd=${cmd#"${cmd%%[![:space:]]*}"}
+        cmd=${cmd%"${cmd##*[![:space:]]}"}
+      fi
+      tests_cmd=$cmd
+      return 0
+    fi
+  done < AGENTS.md
+}
+
+# B122.1: runs tests_cmd from the root with bash -o pipefail, limited by FLUCASTR_CHECK_TIMEOUT seconds (default 600)
+# through timeout when it exists. Never refuses. Sets baseline_code to its exit status; its output is not kept.
+run_baseline() {
+  run_command "$tests_cmd" /dev/null
+  baseline_code=$run_code
+}
+
+# B122.2: runs one command $1 from the root with bash -o pipefail, stdin closed, output to file $2, limited like run_baseline.
+# Sets run_code to its exit status.
+run_command() {
+  local limit=${FLUCASTR_CHECK_TIMEOUT:-600}
+  if command -v timeout > /dev/null 2>&1; then
+    timeout "$limit" bash -o pipefail -c "$1" < /dev/null > "$2" 2>&1
+  else
+    bash -o pipefail -c "$1" < /dev/null > "$2" 2>&1
+  fi
+  run_code=$?
+}
+
+# B122.1: writes the frozen check of $id: check_lines, then tests and baseline when a Tests: command exists. Returns 1 on failure.
+freeze_check() {
+  local tmpc="$checkdir/$id.tmp.$$" line
+  mkdir -p "$checkdir" || return 1
+  : > "$tmpc" || return 1
+  for line in "${check_lines[@]}"; do
+    printf '%s\n' "$line" >> "$tmpc" || return 1
+  done
+  if [ -n "$tests_cmd" ]; then
+    printf 'tests\t%s\nbaseline\t%s\n' "$tests_cmd" "$baseline_code" >> "$tmpc" || return 1
+  fi
+  mv -f "$tmpc" "$checkdir/$id" || return 1
+}
+
 if [ "$mode" = clear ]; then
   rm -f -- "$snap" || fail "cannot remove the snapshot for $id"
+  rm -f -- "$checkdir/$id" || fail "cannot remove the frozen check of $id"
+  rm -f -- "$checkdir/$id.files" || fail "cannot remove the check-run files of $id"
+  rm -f -- "$checkdir/$id.replaced" || fail "cannot remove the replaced checks of $id"
+  rm -f -- "$checkdir/$id.handoff" || fail "cannot remove the handoff copy of $id"
   echo "flucastr-scope: cleared the record for $id"
   exit 0
 fi
@@ -205,18 +325,43 @@ if [ "$mode" = extend ]; then
   exit 0
 fi
 
-# validated: only a completed report with no Result: fail marks the handoff; the record of Areas is not needed.
-if [ "$mode" = validated ]; then
-  handoff="docs/handoffs/$id.md"
-  report="docs/handoffs/$id.report.md"
-  [ -f "$handoff" ] || fail "$handoff not found"
-  [ -f "$report" ] || fail "$report not found"
-  parse_report "$report"
-  [ "$report_fails" -eq 0 ] || fail "$report has $report_fails scenario(s) with Result: fail; it is not marked"
-  [ "$report_status" = completed ] || fail "$report does not say completed; it is not marked"
-  mkdir -p "$markdir" || fail "cannot create $markdir"
-  printf '%s\n' "$(state_of "$handoff")" > "$markdir/$id" || fail "cannot write the mark for $id"
-  echo "flucastr-scope: marked $id as validated"
+# B122.2 recheck: replaces the frozen ## Check of $id with the handoff's current one, keeping the frozen tests and baseline lines.
+# The snapshot stays; any validated mark is removed, since it stored the old handoff. Same parsing and refusals as before.
+if [ "$mode" = recheck ]; then
+  [ -e "$snap" ] || fail "no record for $id; run 'flucastr-scope before $id' first"
+  [ -f "$checkdir/$id" ] || fail "no frozen check for $id to replace; run 'flucastr-scope before $id' first"
+  [ -f "$checkdir/$id.handoff" ] || fail "no copy of the handoff for $id to compare with; run 'flucastr-scope before $id' first"
+  check_parse "docs/handoffs/$id.md"
+  [ "$check_present" = 1 ] || fail "docs/handoffs/$id.md has no ## Check section; the frozen check of $id stays"
+  # B122.3a: only a ## Check change is retaken; any other difference from the record's copy is refused before anything changes.
+  old_sans=$(strip_check "$checkdir/$id.handoff" && printf x) || fail "cannot read the handoff copy of $id; the frozen check stays"
+  new_sans=$(strip_check "docs/handoffs/$id.md" && printf x) || fail "cannot read docs/handoffs/$id.md; the frozen check of $id stays"
+  [ "$old_sans" = "$new_sans" ] || fail "docs/handoffs/$id.md changed outside ## Check since the record; only a ## Check change can be rechecked. The frozen check of $id stays and nothing is recorded."
+  old_checks=$(grep -E "^(check|none)"$'\t' "$checkdir/$id" || true)
+  kept=$(grep -E "^(tests|baseline)"$'\t' "$checkdir/$id" || true)
+  # B122.3: the replaced checks are kept before the frozen check changes; if that fails, nothing changes.
+  if [ -n "$old_checks" ]; then
+    printf '%s\n' "$old_checks" >> "$checkdir/$id.replaced" || fail "cannot record the replaced check of $id; the frozen check stays"
+  fi
+  tmpc="$checkdir/$id.tmp.$$"
+  : > "$tmpc" || fail "cannot write the frozen check of $id"
+  for line in "${check_lines[@]}"; do printf '%s\n' "$line" >> "$tmpc" || fail "cannot write the frozen check of $id"; done
+  [ -z "$kept" ] || printf '%s\n' "$kept" >> "$tmpc" || fail "cannot write the frozen check of $id"
+  mv -f "$tmpc" "$checkdir/$id" || fail "cannot replace the frozen check of $id"
+  rm -f -- "$markdir/$id" || fail "cannot remove the validated mark for $id"
+  # B122.3a: the copy becomes the corrected handoff, and only the handoff's line of the snapshot follows it.
+  cp -- "docs/handoffs/$id.md" "$checkdir/$id.handoff.tmp.$$" && mv -f -- "$checkdir/$id.handoff.tmp.$$" "$checkdir/$id.handoff" || fail "cannot update the handoff copy of $id"
+  if [ -f "$snap" ]; then
+    hp="docs/handoffs/$id.md"
+    newst=$(state_of "$hp")
+    while IFS= read -r line || [ -n "$line" ]; do
+      if [ "${line#*$'\t'}" = "$hp" ]; then printf '%s\t%s\n' "$newst" "$hp"; else printf '%s\n' "$line"; fi
+    done < "$snap" > "$snap.tmp.$$" && mv -f -- "$snap.tmp.$$" "$snap" || fail "cannot update the snapshot line of $id"
+  fi
+  echo "flucastr-scope: rechecked $id; the frozen check was:"
+  [ -z "$old_checks" ] || while IFS= read -r line; do echo "  ${line/$'\t'/ }"; done <<< "$old_checks"
+  echo "flucastr-scope: and is now:"
+  for line in "${check_lines[@]}"; do echo "  ${line/$'\t'/ }"; done
   exit 0
 fi
 
@@ -252,6 +397,7 @@ collect_paths() {  # $1 folder relative to the root ("." for the root), $2 prefi
 }
 gather_files() {
   local name
+  children=(); files=(); child_set=()
   gather_children
   collect_paths . ""
   for name in "${children[@]}"; do collect_paths "$name" "$name/"; done
@@ -282,9 +428,102 @@ dirty_check() {
   fail "uncommitted changes that are not of task $ctask: $shown ($n path(s)); $id is refused and nothing is recorded. Name these paths to the person and ask them to commit; never commit, stash or restore them yourself."
 }
 
+# B122.2: runs the frozen check file $1 from the root, one command at a time, and stops at the first failing one. The files
+# the runs change are recorded with their state in flucastr-check/<ID>.files (earlier runs' entries stay unless changed again).
+# Refuses (exit 2, nothing marked) on a failing command or on the tests when their baseline was 0; a nonzero baseline does not block.
+run_frozen() {
+  local frozen=$1 kind val tests="" base="" none="" p st rst rp i line tmpout tmprec failed=""
+  local -a cmds=() labels=() changes=()
+  local -A pre=() touched=() seen=()
+  while IFS=$'\t' read -r kind val || [ -n "$kind" ]; do
+    case "$kind" in
+      check) cmds+=("$val"); labels+=("check") ;;
+      none) none=$val ;;
+      tests) tests=$val ;;
+      baseline) base=$val ;;
+      *) fail "the frozen check of $id is malformed; it is not marked" ;;
+    esac
+  done < "$frozen"
+  if [ -n "$none" ]; then echo "flucastr-scope: not verified: $id has no check: $none"; fi
+  if [ -n "$tests" ]; then
+    if [ "$base" = 0 ]; then
+      cmds+=("$tests"); labels+=("tests")
+    else
+      echo "flucastr-scope: the tests already failed before the change (exit $base); they do not block $id"
+    fi
+  fi
+  [ ${#cmds[@]} -gt 0 ] || return 0
+
+  gather_files
+  for p in "${files[@]}"; do pre["$p"]=$(state_of "$p") || fail "cannot read $p"; done
+  tmpout=$(mktemp) || fail "cannot create a temporary file for the check output"
+  for ((i = 0; i < ${#cmds[@]}; i++)); do
+    run_command "${cmds[i]}" "$tmpout"
+    if [ "$run_code" = 0 ]; then
+      echo "flucastr-scope: ${labels[i]} \`${cmds[i]}\` exit 0"
+    else
+      echo "flucastr-scope: ${labels[i]} \`${cmds[i]}\` exit $run_code; last output:"
+      tail -n 20 "$tmpout"
+      failed=1
+      break
+    fi
+  done
+
+  gather_files
+  for p in "${!pre[@]}" "${files[@]}"; do
+    [ -n "${seen[$p]:-}" ] && continue
+    seen["$p"]=1
+    st=$(state_of "$p") || fail "cannot read $p"
+    if [ "$st" != "${pre[$p]:-absent}" ]; then
+      touched["$p"]=1
+      changes+=("$st"$'\t'"$p")
+    fi
+  done
+  tmprec="$checkdir/$id.files.tmp.$$"
+  mkdir -p "$checkdir" && : > "$tmprec" || fail "cannot write the check-run files of $id"
+  if [ -f "$checkdir/$id.files" ]; then
+    while IFS=$'\t' read -r rst rp; do
+      [ -n "$rp" ] && [ -z "${touched[$rp]:-}" ] && printf '%s\t%s\n' "$rst" "$rp" >> "$tmprec"
+    done < "$checkdir/$id.files"
+  fi
+  for line in "${changes[@]}"; do printf '%s\n' "$line" >> "$tmprec" || fail "cannot write the check-run files of $id"; done
+  mv -f "$tmprec" "$checkdir/$id.files" || fail "cannot save the check-run files of $id"
+  rm -f -- "$tmpout"
+  [ -z "$failed" ] || fail "the check of $id failed, so it is not marked; the record is kept"
+}
+
+# B122.2 validated: marks a completed handoff only when its frozen check passes. Refused: exit 2, no mark, the record kept.
+# A handoff with ## Check and no frozen file is refused; without ## Check, today's behavior (the report alone decides).
+if [ "$mode" = validated ]; then
+  handoff="docs/handoffs/$id.md"
+  report="docs/handoffs/$id.report.md"
+  rm -f -- "$markdir/$id" || fail "cannot remove the validated mark for $id"
+  [ -f "$handoff" ] || fail "$handoff not found"
+  [ -f "$report" ] || fail "$report not found"
+  parse_report "$report"
+  [ "$report_fails" -eq 0 ] || fail "$report has $report_fails scenario(s) with Result: fail; it is not marked"
+  [ "$report_status" = completed ] || fail "$report does not say completed; it is not marked"
+  if [ -f "$checkdir/$id" ]; then
+    # B122.3: every check that recheck replaced is listed first, so a replaced check stays visible at accept.
+    if [ -s "$checkdir/$id.replaced" ]; then
+      echo "flucastr-scope: $id replaced these checks by recheck (listed, not run):"
+      while IFS= read -r line; do echo "  ${line/$'\t'/ }"; done < "$checkdir/$id.replaced"
+    fi
+    run_frozen "$checkdir/$id"
+  else
+    check_parse "$handoff"
+    [ "$check_present" = 0 ] || fail "$handoff has a ## Check that before did not freeze; it is not marked. Run flucastr-scope before $id first"
+  fi
+  mkdir -p "$markdir" || fail "cannot create $markdir"
+  printf '%s\n' "$(state_of "$handoff")" > "$markdir/$id" || fail "cannot write the mark for $id"
+  echo "flucastr-scope: marked $id as validated"
+  exit 0
+fi
+
 if [ "$mode" = before ]; then
   [ -e "$snap" ] && fail "a record for $id already exists; only the planner can retake it with 'flucastr-scope clear $id'"
   backlog_check
+  check_parse "docs/handoffs/$id.md"
   # B117: an ID already in the ledger with the same .md passes; any other ID counts against the task's cap.
   ctask=$(cap_task_of "$id")
   now=$(state_of "docs/handoffs/$id.md")
@@ -302,6 +541,14 @@ if [ "$mode" = before ]; then
   if [ "$last" != "$ctask" ] && { [ -n "$last" ] || [ ! -s "$ledgerdir/$ctask" ]; }; then
     dirty_check
   fi
+  # B122.1: the Tests: baseline runs before the files are recorded, so the files it writes are recorded too, not changes.
+  if [ "$check_present" = 1 ]; then
+    tests_command
+    if [ -n "$tests_cmd" ]; then
+      run_baseline
+      gather_files
+    fi
+  fi
   mkdir -p "$snapdir" || fail "cannot create $snapdir"
   tmp="$snap.tmp.$$"
   : > "$tmp" || fail "cannot write the snapshot"
@@ -314,6 +561,22 @@ if [ "$mode" = before ]; then
     count=$((count + 1))
   done
   mv -f "$tmp" "$snap" || fail "cannot save the snapshot"
+  # B122.1: the frozen check is written only once the record is saved; if it cannot be, the record is removed.
+  if [ "$check_present" = 1 ]; then
+    freeze_check || { rm -f -- "$snap"; fail "cannot freeze the check of $id; nothing is recorded"; }
+    if [ -n "$tests_cmd" ]; then
+      if [ "$baseline_code" = 0 ]; then
+        echo "flucastr-scope: the tests pass before the change (exit 0)"
+      else
+        echo "flucastr-scope: the tests already fail before the change (exit $baseline_code); this is not caused by $id: record it in Deviations"
+      fi
+    fi
+  fi
+  # B122.3a: the copy recheck compares with; if it cannot be saved, nothing is recorded.
+  rm -f -- "$checkdir/$id.handoff"
+  if [ -f "docs/handoffs/$id.md" ]; then
+    mkdir -p "$checkdir" && cp -- "docs/handoffs/$id.md" "$checkdir/$id.handoff" || { rm -f -- "$snap" "$checkdir/$id"; fail "cannot save the handoff copy of $id; nothing is recorded"; }
+  fi
   printf '%s\n' "$ctask" > "$lastfile" || fail "cannot record the last task in $lastfile"
   # B117: the handoff joins its task's ledger once for this state of its .md.
   if [ ! -f "$ledgerdir/$ctask" ] || ! grep -qxF -- "$id $now" "$ledgerdir/$ctask"; then
@@ -323,6 +586,8 @@ if [ "$mode" = before ]; then
   work=$(git rev-parse --git-path flucastr-work) && : > "$work" || true
   # A new record retakes the handoff: its earlier validated mark no longer applies.
   rm -f -- "$markdir/$id" || fail "cannot remove the validated mark for $id"
+  rm -f -- "$checkdir/$id.files" || fail "cannot remove the check-run files of $id"
+  rm -f -- "$checkdir/$id.replaced" || fail "cannot remove the replaced checks of $id"
   echo "flucastr-scope: recorded $count path(s) for $id"
   exit 0
 fi
@@ -373,21 +638,31 @@ while IFS=$'\t' read -r st p; do
   [ -n "$p" ] && old["$p"]=$st
 done < "$snap"
 
-declare -A seen=()
+declare -A seen=() cur=() ran=()
 changed=()
 consider() {
   local p=$1 st
   [ -n "${seen[$p]:-}" ] && return 0
   seen["$p"]=1
   st=$(state_of "$p") || fail "cannot read $p"
+  cur["$p"]=$st
   [ "$st" = "${old[$p]:-absent}" ] || changed+=("$p")
 }
 for p in "${!old[@]}"; do consider "$p"; done
 for p in "${files[@]}"; do consider "$p"; done
 
+# B122.2: changes that a check run made (flucastr-check/<ID>.files) are ignored while their state still matches the recorded one.
+if [ -f "$checkdir/$id.files" ]; then
+  while IFS=$'\t' read -r rst rp; do
+    [ -n "$rp" ] && ran["$rp"]=$rst
+  done < "$checkdir/$id.files"
+fi
+
 violations=()
 for p in "${changed[@]}"; do
-  allowed "$p" || violations+=("$p")
+  allowed "$p" && continue
+  [ -n "${ran[$p]:-}" ] && [ "${ran[$p]}" = "${cur[$p]:-}" ] && continue
+  violations+=("$p")
 done
 
 if [ ${#violations[@]} -gt 0 ]; then
