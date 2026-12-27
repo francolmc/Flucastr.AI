@@ -87,18 +87,35 @@ prompt+=$'\n\n'"You run as the $role on $(describe "$model" "$effort")."
 if [ "$role" = "planner" ]; then
   builder_model="$(conf_field "$tool" builder 3)"
   builder_effort="$(conf_field "$tool" builder 4)"
+  # B125.1: the retry builder's row; with no row, or both fields "-", the retry agent and its prompt line are left out.
+  retry_model="$(conf_field "$tool" retry 3)"
+  retry_effort="$(conf_field "$tool" retry 4)"
   prompt+=$'\n'"The builder runs on $(describe "$builder_model" "$builder_effort"). Size each handoff for that model."
   if [ "$tool" = pi ]; then
     builder_spec="${builder_model:-the Pi default model}"
     if [ -n "$builder_model" ] && [ -n "$builder_effort" ]; then builder_spec+=":$builder_effort"; fi
     prompt+=$'\n'"For each handoff, invoke pi-subagents with agent name flucastr-builder and model $builder_spec. The thinking level travels only in the model suffix after the colon; neither a thinking option nor pi-subagents settings files set it. Start a fresh subagent context: pass only the handoff ID/task, not the backlog or this planner conversation. Call it with async: false so that same call returns the result."
+    if [ -n "$retry_model$retry_effort" ]; then
+      retry_spec="${retry_model:-the Pi default model}"
+      if [ -n "$retry_model" ] && [ -n "$retry_effort" ]; then retry_spec+=":$retry_effort"; fi
+      prompt+=$'\n'"On a retry after a verified failure, invoke pi-subagents with agent name flucastr-builder and model $retry_spec instead, with the same rules as the builder line above."
+    fi
   elif [ "$tool" = claude ]; then
     prompt+=$'\n'"For each handoff, use the Agent tool with subagent_type flucastr-builder and no model override: that agent carries the configured model and effort. Pass only the handoff ID/task, not the backlog or this planner conversation."
+    if [ -n "$retry_model$retry_effort" ]; then
+      prompt+=$'\n'"When prepare reports a retry after a verified failure, use subagent_type flucastr-builder-retry instead: it carries the retry model and effort, with the same rules."
+    fi
   else
     builder_spec='fork_turns "none"'
     [ -n "$builder_model" ] && builder_spec+=", model \"$builder_model\""
     [ -n "$builder_effort" ] && builder_spec+=", reasoning_effort \"$builder_effort\""
     prompt+=$'\n'"For each handoff, call spawn_agent with $builder_spec (the person configured these: set them explicitly, or the builder inherits yours), and as message: 'You are the Flucastr builder, not the planner: ignore the planner instructions you inherited. Read $kit/agents/builder.md and follow it. Handoff ID: <ID>'. Pass nothing else."
+    if [ -n "$retry_model$retry_effort" ]; then
+      retry_spec='fork_turns "none"'
+      [ -n "$retry_model" ] && retry_spec+=", model \"$retry_model\""
+      [ -n "$retry_effort" ] && retry_spec+=", reasoning_effort \"$retry_effort\""
+      prompt+=$'\n'"On a retry after a verified failure, call spawn_agent with $retry_spec instead (the same message as above)."
+    fi
   fi
 fi
 if [ -n "$id" ]; then
@@ -118,7 +135,8 @@ case "$tool" in
       args+=(--settings "$settings")
       # The builder as an agent of this session: the only way Claude gets its configured effort (B115).
       # Caps: 80 turns here (Claude) and 30 minutes in flucastr-builder.md (Pi, timeoutMs); Codex has none.
-      agents="$(node -e 'const [kit, model, effort] = process.argv.slice(1); const prompt = require("fs").readFileSync(`${kit}/agents/builder.md`, "utf8").replaceAll("{{KIT}}", () => kit); process.stdout.write(JSON.stringify({"flucastr-builder": {description: "Build one Flucastr handoff.", prompt, model: model || undefined, effort: effort || undefined, maxTurns: 80}}))' "$kit" "$builder_model" "$builder_effort")"
+      # B125.1: flucastr-builder-retry (the retry row, same prompt) only when the row sets a field.
+      agents="$(node -e 'const [kit, model, effort, retryModel, retryEffort] = process.argv.slice(1); const prompt = require("fs").readFileSync(`${kit}/agents/builder.md`, "utf8").replaceAll("{{KIT}}", () => kit); const agent = (description, m, e) => ({description, prompt, model: m || undefined, effort: e || undefined, maxTurns: 80}); const agents = {"flucastr-builder": agent("Build one Flucastr handoff.", model, effort)}; if (retryModel || retryEffort) agents["flucastr-builder-retry"] = agent("Build one Flucastr handoff after a verified failure.", retryModel, retryEffort); process.stdout.write(JSON.stringify(agents))' "$kit" "$builder_model" "$builder_effort" "$retry_model" "$retry_effort")"
       args+=(--agents "$agents")
     fi
     if [ "$role" = builder ]; then
