@@ -12,6 +12,7 @@ Read before writing a handoff. The planner thinks; the builder applies.
 - A subtask takes at most 3 handoffs, retries included; prepare refuses the next. Then split what is missing into new subtasks, each with its check, note why in the task sheet and report it; within the approved scope do not ask.
 - A task takes at most 8 handoffs, subtasks and retries included; prepare refuses the next. Then say what works and what is missing, and let the person close with what works, cut scope or continue; only they extend it. The task may stay open; no handoff or small change for it meanwhile.
 - prepare refuses another task while product changes are uncommitted: name the files, ask the person to commit; no handoff or small change for it meanwhile.
+- `prepare` and `accept` run the project's tests: give their tool call a long timeout. A wrong check is fixed in the handoff and retaken with the kit's `bin/flucastr-handoff recheck <ID>`, by the planner only; `accept` lists every check it replaced.
 
 ## Running one
 

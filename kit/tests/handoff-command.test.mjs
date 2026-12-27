@@ -54,11 +54,12 @@ const run = (repo, ...args) => {
 const gitPath = (repo, path) => resolve(repo, git(repo, 'rev-parse', '--git-path', path).trim());
 
 const defaultAreas = '- `src/a.txt`';
-const handoffText = (areas) => `# T1.2 fixture\n\n## Goal\nWork.\n\n## Areas\n${areas}\n\n## Scenarios\n- none\n`;
+// B122.1: prepare requires a ## Check section; `- none — docs only` needs no test command and runs none.
+const handoffText = (areas) => `# T1.2 fixture\n\n## Goal\nWork.\n\n## Areas\n${areas}\n\n## Check\n- none — docs only\n\n## Scenarios\n- none\n`;
 // Exactly n bytes (ASCII): the base text plus filler.
 const sized = (n, areas = defaultAreas) => {
   const base = handoffText(areas);
-  return base + 'x'.repeat(n - base.length);
+  return base + 'x'.repeat(n - Buffer.byteLength(base)); // bytes, not characters: the ## Check line has an em dash (B122.1)
 };
 const reportText = (status, result = 'pass', pad = 0) =>
   `# T1.2 Report\n\n**Status:** ${status}\n\n## Evidence\n- Scenario: fixture\n  - Command or observation: \`fixture\`\n  - Result: ${result} - fixture ok\n${'y'.repeat(pad)}\n`;

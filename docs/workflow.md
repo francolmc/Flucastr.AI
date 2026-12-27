@@ -9,7 +9,8 @@ Mapa de trabajo para mantener la visión general del diseño. Los diagramas son 
 *Última actualización: 2026-12-26.* Este proyecto desarrolla el kit **usando** el kit. Las prioridades vigentes están en `BACKLOG.md`; el historial hasta B105, en [`archive/workflow-history.md`](archive/workflow-history.md).
 
 - El kit instalado incluye los cambios hasta B121; B117–B121 faltan verlas con un modelo real.
-- Siguiente: B122 (el kit ejecuta las comprobaciones antes de aceptar); luego B123–B126 (costo y contexto). Ver `BACKLOG.md`.
+- B122 cerrada: el kit ejecuta las comprobaciones antes de aceptar un encargo; rige al reinstalar.
+- Siguiente: B131 (límites de alcance); luego B123–B126 (costo y contexto). Ver `BACKLOG.md`.
 - En observación en Don Financio (Pi): cierre claro y una aprobación por tarea (B104), triage (B110), devolución única del cierre (B111) y consumo por encargo (B113).
 
 ### El kit se desarrolla con el kit
