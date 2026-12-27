@@ -51,6 +51,9 @@ for (const phrase of [
   'Leave a task before `Done` only if asked or externally blocked, noting in its sheet what is left.',
 ]) assert.ok(read('kit/directives/planner.md').includes(phrase), `planner directive lacks: ${phrase}`);
 
+// B124.2: fewer steps and one session per task, so less context is resent.
+assert.ok(read('kit/agents/planner.md').includes('Batch independent reads and commands in one step. When a task closes, suggest a new session.'), 'planner.md lacks the context cost line');
+
 // Retired phrases must not survive anywhere in the directives.
 const directiveDir = resolve(root, 'kit/directives');
 for (const file of readdirSync(directiveDir)) {
