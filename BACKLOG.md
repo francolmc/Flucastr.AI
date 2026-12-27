@@ -6,7 +6,7 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Should
 
-- [ ] B126 Banco de 3–5 casos con modelo real (incluye dato faltante y contexto de sobra): éxito, costo y vueltas, para comparar esfuerzos y quitar reglas → informe; gasta tokens
+- [ ] B138 Al agregar, cambiar o cerrar una tarea, el planner revisa el orden del backlog y dice si conviene repriorizar (con su propuesta) o si queda igual → prueba del kit
 - [ ] B128 GitHub corre las pruebas del kit en cada PR → una prueba rota sale en rojo
 - [ ] B137 Medir el efecto de B124 → `flucastr-usage` tras reinstalar y 3 tareas reales, contra 1,5–4M tokens del planner por tarea
 
@@ -20,6 +20,7 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Done
 
+- [x] B126 Banco de 4 casos con modelo real para el builder de Claude, `medium` contra `high` (B126.1–B126.3) → 24 de 24 aceptadas, 0,15 USD; `medium` ~15 % más barato; casos demasiado fáciles para distinguirlos; el builder sigue en `high`; docs/tasks/B126.md
 - [x] B125 Tras un fallo comprobado, `prepare` avisa y el reintento usa un builder más capaz: Sonnet en Claude, `gpt-6.1-terra` en Codex y Pi (B125.1, B125.2) → lanzadores y repositorios simulados, pruebas del kit; sin modelo real ni efecto medido en éxito o costo; rige al reinstalar; docs/archive/tasks/B125.md
 - [x] B136 Planner y builder de Claude arrancan sin la lista de skills ni los conectores (`FLUCASTR_FULL=1` los recupera) → 70 pruebas del kit y sesión real: primera llamada del planner de 32.520 a 17.729 tokens; una medición, sin encargo real a un builder; también quedan fuera los MCP del proyecto; rige al reinstalar; docs/archive/tasks/B136.md
 - [x] B124 El aviso de contexto usa un tope por modelo y el planner recibe la instrucción de juntar lecturas y sugerir sesión nueva (B124.1, B124.2) → pruebas del kit (69 archivos) y mutaciones 2 de 2; sin modelo real; ahorro sin medir (B137); rige al reinstalar; docs/archive/tasks/B124.md
