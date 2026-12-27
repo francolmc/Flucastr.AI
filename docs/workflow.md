@@ -8,7 +8,7 @@ Mapa de trabajo para mantener la visión general del diseño. Los diagramas son 
 
 *Última actualización: 2026-12-27.* Este proyecto desarrolla el kit **usando** el kit. Las prioridades vigentes están en `BACKLOG.md`; el historial hasta B105, en [`archive/workflow-history.md`](archive/workflow-history.md).
 
-- El kit instalado incluye los cambios hasta B136 (comparado con el repo el 2026-12-27); B117–B121 faltan verlas con un modelo real.
+- El kit instalado incluye los cambios hasta B125 (comparado con el repo el 2026-12-27); B117–B121 faltan verlas con un modelo real.
 - B122 cerrada e instalada: el kit ejecuta las comprobaciones antes de aceptar un encargo.
 - B131 cerrada e instalada (límites de alcance).
 - B132 cerrada e instalada (la revisión de mutaciones avisa si no corre y admite suites lentas).
@@ -18,8 +18,8 @@ Mapa de trabajo para mantener la visión general del diseño. Los diagramas son 
 - B134 cerrada e instalada (el consumo va a la tarea en la que se trabaja).
 - B124 cerrada (tope de aviso por modelo y lecturas juntas) e instalada; ahorro sin medir (B137).
 - B136 cerrada (Claude arranca sin lista de skills ni conectores; `FLUCASTR_FULL=1` los recupera) e instalada.
-- B125 cerrada (tras un fallo comprobado el reintento usa un builder más capaz); rige al reinstalar.
-- Siguiente: B137 y B126. Ver `BACKLOG.md`.
+- B125 cerrada (tras un fallo comprobado el reintento usa un builder más capaz) e instalada.
+- Siguiente: B126 (gasta tokens: pide aprobación antes de empezar) y B128. B137 espera 3 tareas reales medidas. Ver `BACKLOG.md`.
 - En observación en Don Financio (Pi): cierre claro y una aprobación por tarea (B104), triage (B110), devolución única del cierre (B111) y consumo por encargo (B113).
 
 ### El kit se desarrolla con el kit
@@ -83,7 +83,7 @@ La segunda evolución del kit (reinicio v3, etapas 3 a 10) se da por cerrada con
 - La equivalencia entre arneses: el guard del planner de Codex no se verificó con una sesión real; Codex no tiene guard de archivos para el builder y el shell no está cubierto.
 - El doctor se probó en dos proyectos propios con la v2 detrás: no hay proyectos ajenos, sin Git ni Windows. Aplicar sus arreglos sobre un proyecto real no se ha hecho.
 
-**Abierto sin tarea:** el agente `~/.claude/agents/builder.md` viejo de la v2; el enlace roto `~/.local/bin/flucastr-check`. `docs/project.md` se compactó (B88).
+**Abierto sin tarea:** nada; `docs/project.md` se compactó (B88).
 
 Fuera del flujo: el flujo de bugs (B41) quedó cubierto por B96; en `Won't`, paralelismo (B14), consumo (B56–B59) y verificación integral (B10). Esas líneas se archivaron el 26-12-2026 en [`backlog-archive.md`](backlog-archive.md).
 
