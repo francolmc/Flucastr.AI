@@ -10,8 +10,9 @@ Mapa de trabajo para mantener la visión general del diseño. Los diagramas son 
 
 - El kit instalado incluye los cambios hasta B121; B117–B121 faltan verlas con un modelo real.
 - B122 cerrada e instalada: el kit ejecuta las comprobaciones antes de aceptar un encargo.
-- B131 cerrada (límites de alcance); rige al reinstalar.
-- Siguiente: B132 (revisión de mutaciones) y luego B123–B126 (costo y contexto). Ver `BACKLOG.md`.
+- B131 cerrada e instalada (límites de alcance).
+- B132 cerrada (la revisión de mutaciones avisa si no corre y admite suites lentas); rige al reinstalar.
+- Siguiente: B123–B126 (costo y contexto). Ver `BACKLOG.md`.
 - En observación en Don Financio (Pi): cierre claro y una aprobación por tarea (B104), triage (B110), devolución única del cierre (B111) y consumo por encargo (B113).
 
 ### El kit se desarrolla con el kit

@@ -6,7 +6,7 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Should
 
-- [ ] B132 La revisión de mutaciones que no llega a correr se avisa como fallo y admite suites de más de 60 s → repo ficticio con una suite lenta
+- [ ] B133 Al vencer el tiempo, la revisión de mutaciones corta también los procesos de la suite → suite ficticia con un proceso hijo: termina en el límite y no quedan procesos
 - [ ] B123 `flucastr-usage` muestra el costo por tarea aceptada, con los intentos fallidos → registros ficticios dan la cifra esperada
 - [ ] B124 Tope de contexto por modelo, una sesión de planner por tarea y lecturas juntas en un paso → el aviso salta con cada tope (pruebas) y menos contexto por llamada en uso real
 - [ ] B125 Tras un fallo comprobado, reintentar con más esfuerzo o un modelo mayor (después de B122) → lanzador simulado
@@ -23,6 +23,7 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Done
 
+- [x] B132 La revisión de mutaciones sale con 2 si no corre ninguna y admite suites lentas, con 10 min por pasada y 25 en total (B132.1, B132.2) → suite ficticia de 70 s puntuada sin variables, suite rota con 2 y 65 pruebas del kit; sin modelo real; rige al reinstalar; el límite por pasada no corta los procesos hijos; docs/archive/tasks/B132.md
 - [x] B131 Límites de alcance que el kit hace cumplir: `## Areas` fija tras `prepare`, 8 archivos y 300 líneas por encargo, subtareas nuevas visibles y tope del builder (B131.1–B131.4) → 65 pruebas del kit y mutaciones (16 de 20); sin modelo real; rige al reinstalar; Codex sin tope; docs/archive/tasks/B131.md
 - [x] B122 El kit ejecuta las comprobaciones antes de aceptar un encargo y lo rechaza si fallan (B122.1–B122.3) → 62 pruebas del kit, mutación y un caso de punta a punta; sin modelo real; rige al reinstalar; un builder con terminal aún podría tocar `.git`; docs/archive/tasks/B122.md
 - [x] B119 No empezar otra tarea con código sin commit de la anterior (`prepare` lo rechaza) → 61 pruebas del kit y 7 roturas deliberadas; sin modelo real, mutación automática ni reinstalar; los cambios pequeños no pasan por el freno; docs/archive/tasks/B119.md
