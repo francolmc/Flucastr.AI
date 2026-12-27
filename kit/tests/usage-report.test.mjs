@@ -92,10 +92,10 @@ test('reports tokens per tool, role and model, and per task, counting repeated m
   assert.match(out, /^Codex\s+builder\s+gpt-x\s+1\s+0\.1k\s+0\.1k\s+0\.0k\s+-$/m);
   assert.doesNotMatch(out, /999/);
   // per task: handoffs, planner steps, planner tokens, builder tokens, cost
-  assert.match(out, /^B5\s+1\s+2\s+0\.6k\s+0\.4k\s+0\.0620$/m);
-  assert.match(out, /^B6\s+1\s+1\s+0\.0k\s+0\.0k\s+0\.0010$/m);
-  assert.match(out, /^B7\s+1\s+2\s+8\.1k\s+0\.6k\s+-$/m);
-  assert.match(out, /^B8\s+1\s+2\s+2\.0k\s+0\.2k\s+-$/m);
+  assert.match(out, /^B5\s+1\s+2\s+0\.6k\s+0\.4k\s+0\.0620\s+-$/m);
+  assert.match(out, /^B6\s+1\s+1\s+0\.0k\s+0\.0k\s+0\.0010\s+-$/m);
+  assert.match(out, /^B7\s+1\s+2\s+8\.1k\s+0\.6k\s+-\s+-$/m);
+  assert.match(out, /^B8\s+1\s+2\s+2\.0k\s+0\.2k\s+-\s+-$/m);
   assert.match(out, /^planner steps per handoff: 1\.75$/m);
   assert.match(out, /^average context per planner step: 1\.4k$/m);
 });

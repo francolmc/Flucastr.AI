@@ -6,7 +6,8 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Should
 
-- [ ] B123 `flucastr-usage` muestra el costo por tarea aceptada, con los intentos fallidos → registros ficticios dan la cifra esperada
+- [ ] B135 La revisión de mutaciones prueba cada cambio con las pruebas del encargo y usa la batería completa solo para los que sobreviven → batería ficticia que registra qué se ejecutó, y el tiempo medido en este proyecto
+- [ ] B134 `flucastr-usage` asigna el consumo a la tarea en la que se trabaja, no a la última mencionada → registros ficticios donde el planner solo menciona otra tarea: esa no recibe consumo
 - [ ] B124 Tope de contexto por modelo, una sesión de planner por tarea y lecturas juntas en un paso → el aviso salta con cada tope (pruebas) y menos contexto por llamada en uso real
 - [ ] B125 Tras un fallo comprobado, reintentar con más esfuerzo o un modelo mayor (después de B122) → lanzador simulado
 - [ ] B126 Banco de 3–5 casos con modelo real (incluye dato faltante y contexto de sobra): éxito, costo y vueltas, para comparar esfuerzos y quitar reglas → informe; gasta tokens
@@ -22,6 +23,7 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Done
 
+- [x] B123 `flucastr-usage` muestra el costo por tarea, con los intentos fallidos, y si quedó aceptada (B123.1, B123.2) → registros ficticios en los tres arneses y suite del kit; estimación a tarifa estándar, no factura; el reparto por tarea sigue las menciones; sin contraste con una factura; rige al reinstalar; docs/archive/tasks/B123.md
 - [x] B133 Al vencer el tiempo o recibir Ctrl+C, SIGTERM o cierre de terminal, la revisión de mutaciones corta todo el grupo de procesos de la suite (2 s de margen ante señales) → suites ficticias y pruebas del kit; mutantes 4 de 7 y luego un caso más; sin suite real colgada ni macOS; quedan vivos lo que la suite separe en otra sesión y, si termina bien, un proceso con la salida redirigida; rige al reinstalar
 - [x] B132 La revisión de mutaciones sale con 2 si no corre ninguna y admite suites lentas, con 10 min por pasada y 25 en total (B132.1, B132.2) → suite ficticia de 70 s puntuada sin variables, suite rota con 2 y 65 pruebas del kit; sin modelo real; rige al reinstalar; el límite por pasada no corta los procesos hijos; docs/archive/tasks/B132.md
 - [x] B131 Límites de alcance que el kit hace cumplir: `## Areas` fija tras `prepare`, 8 archivos y 300 líneas por encargo, subtareas nuevas visibles y tope del builder (B131.1–B131.4) → 65 pruebas del kit y mutaciones (16 de 20); sin modelo real; rige al reinstalar; Codex sin tope; docs/archive/tasks/B131.md
