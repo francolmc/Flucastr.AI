@@ -15,8 +15,9 @@
 // are made in a temporary copy of the working tree outside the repository, which is removed afterwards;
 // the repository itself is never written. Test files, non-code files, comment and import lines are not
 // mutated; at most 20 mutants run, spread over the sorted candidates. FLUCASTR_QUALITY_TIMEOUT (seconds,
-// default 600) limits each run; FLUCASTR_QUALITY_BUDGET (seconds, default 1500) limits all mutants. SIGINT and
-// SIGTERM remove the copy after the run in progress and exit 130 and 143.
+// default 600) limits each run, and the run kills its whole process group; FLUCASTR_QUALITY_BUDGET (seconds, default
+// 1500) limits all mutants. SIGINT, SIGTERM and SIGHUP are passed to the group, remove the copy after the run in
+// progress and exit 130, 143 and 129.
 //
 // Exit codes: 0 when verified (duplicates and survivors are warnings, not failures), 2 not verified. mutate is not
 // verified (2) when no mutant ran: no test command, a failing or timed-out baseline, or a budget of 0. It is 0 when
@@ -49,7 +50,9 @@ const DEFAULT_TIMEOUT = 600;
 const DEFAULT_BUDGET = 1500;
 const MUTANT_CAP = 20;
 const MAX_TIMER = 2147483647;
-const SIGNAL_EXIT = { SIGINT: 130, SIGTERM: 143 };
+const SIGNAL_EXIT = { SIGINT: 130, SIGTERM: 143, SIGHUP: 129 };
+const RUN_SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'];
+const SIGNAL_GRACE = 2000;
 const TEST_DIR = /(^|\/)(test|tests|__tests__|spec)\//;
 const TEST_NAME = /^test_|_test\.|\.(test|spec)\./;
 const CODE_EXT = new Set(['js', 'mjs', 'cjs', 'ts', 'tsx', 'jsx', 'py', 'rb', 'go', 'java', 'kt', 'rs', 'c', 'h', 'cpp', 'cs', 'php', 'sh', 'bash']);
@@ -364,8 +367,22 @@ function lineSpan(buf, number) {
   return [start, end];
 }
 
-// Runs the test command with bash -c in `cwd`. After `seconds` it is killed with SIGKILL and counted as timed
-// out; 0 seconds times out at once, without running it. Asynchronous, so signals are seen while it runs.
+// Sends `signal` to the process group that `child` leads (spawned detached, its pid is the group id). When the group
+// is already gone, only the child is signalled.
+function signalGroup(child, signal) {
+  try {
+    process.kill(-child.pid, signal);
+  } catch {
+    child.kill(signal);
+  }
+}
+
+// Runs the test command with bash -c in `cwd`, in its own process group, so that every process the suite started
+// is in that group. After `seconds` the group is killed with SIGKILL and counted as timed out; 0 seconds times out at
+// once, without running it. SIGINT, SIGTERM and SIGHUP to this tool go to the group, since a detached group gets no
+// terminal signals; SIGNAL_GRACE ms later, or when the run ends, what is left of the group is killed. On a kill the
+// output pipes are closed, so a process outside the group that keeps them does not hold the tool.
+// Asynchronous, so signals are seen while it runs.
 function runIn(cwd, command, seconds) {
   return new Promise((resolve, reject) => {
     const ms = seconds * 1000;
@@ -373,18 +390,41 @@ function runIn(cwd, command, seconds) {
       resolve({ status: null, output: '', timedOut: true });
       return;
     }
-    const child = spawn('bash', ['-c', command], { cwd, stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn('bash', ['-c', command], { cwd, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
     let output = '';
     let settled = false;
+    let timer = null;
+    let grace = null;
+    let signalled = false;
+    const stop = () => {
+      signalGroup(child, 'SIGKILL');
+      child.stdout.destroy();
+      child.stderr.destroy();
+    };
     const add = (chunk) => { if (output.length < MAX_OUTPUT) output += chunk; };
+    const forwarders = RUN_SIGNALS.map((signal) => {
+      const forward = () => {
+        signalled = true;
+        signalGroup(child, signal);
+        if (grace === null) grace = setTimeout(stop, SIGNAL_GRACE);
+      };
+      process.on(signal, forward);
+      return [signal, forward];
+    });
+    const release = () => {
+      clearTimeout(timer);
+      clearTimeout(grace);
+      if (signalled) signalGroup(child, 'SIGKILL');
+      for (const [signal, forward] of forwarders) process.off(signal, forward);
+    };
     const finish = (value) => {
       if (settled) return;
       settled = true;
-      clearTimeout(timer);
+      release();
       resolve(value);
     };
-    const timer = setTimeout(() => {
-      child.kill('SIGKILL');
+    timer = setTimeout(() => {
+      stop();
       finish({ status: null, output, timedOut: true });
     }, Math.min(ms, MAX_TIMER));
     child.stdout.setEncoding('utf8');
@@ -394,7 +434,7 @@ function runIn(cwd, command, seconds) {
     child.on('error', (error) => {
       if (settled) return;
       settled = true;
-      clearTimeout(timer);
+      release();
       reject(new NotVerified(`could not run the test command: ${error.message}`));
     });
     child.on('close', (status) => finish({ status, output, timedOut: false }));
@@ -455,13 +495,14 @@ async function mutate(id) {
   const timeout = limit('FLUCASTR_QUALITY_TIMEOUT', DEFAULT_TIMEOUT);
   const budget = limit('FLUCASTR_QUALITY_BUDGET', DEFAULT_BUDGET);
 
-  // A signal only sets the flag; the run in progress ends, then the copy is removed and the tool exits.
+  // A signal only sets the flag; the run in progress ends (its group got the signal), then the copy is removed and the tool exits.
   let interrupted = null;
-  const onInt = () => { interrupted = interrupted || 'SIGINT'; };
-  const onTerm = () => { interrupted = interrupted || 'SIGTERM'; };
+  const handlers = RUN_SIGNALS.map((signal) => {
+    const handler = () => { interrupted = interrupted || signal; };
+    process.on(signal, handler);
+    return [signal, handler];
+  });
   const copy = fs.mkdtempSync(path.join(os.tmpdir(), 'flucastr-quality-'));
-  process.on('SIGINT', onInt);
-  process.on('SIGTERM', onTerm);
   try {
     copyTree(top, copy, children);
     const baseline = await runIn(copy, command, timeout);
@@ -517,8 +558,7 @@ async function mutate(id) {
     }
     return results.length === 0 ? 2 : 0;
   } finally {
-    process.off('SIGINT', onInt);
-    process.off('SIGTERM', onTerm);
+    for (const [signal, handler] of handlers) process.off(signal, handler);
     fs.rmSync(copy, { recursive: true, force: true });
   }
 }

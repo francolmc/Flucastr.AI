@@ -770,6 +770,142 @@ try {
     assert.equal(readFileSync(counter, 'utf8'), 'bm');
   }
 
+  // B133: a suite whose child holds the output pipes. The child is a node process that sleeps 30 s; its pid goes to MARK.
+  // At the time limit (or on a signal to the tool) the whole group ends, so the child is dead and the tool returns
+  // under 10 s; without that, the tool waits for the pipes the child holds.
+  const holdingSuite = (detached) => [
+    "const { spawn } = require('child_process');",
+    "const fs = require('fs');",
+    `const child = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 30000)'], { stdio: 'inherit', detached: ${detached} });`,
+    'fs.writeFileSync(process.env.MARK, String(child.pid));',
+    'setTimeout(() => {}, 30000);',
+  ].join('\n') + '\n';
+  const alive = (pid) => {
+    try {
+      process.kill(pid, 0);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  // Polls for up to 3 s; true when the pid is gone.
+  const gone = async (pid) => {
+    for (let i = 0; i < 300 && alive(pid); i++) await new Promise((r) => setTimeout(r, 10));
+    return !alive(pid);
+  };
+  const childPid = (marker) => Number(readFileSync(marker, 'utf8'));
+  // Kills the child left by a failed case, if it wrote its pid.
+  const killLeftover = (marker) => {
+    if (!existsSync(marker)) return;
+    try {
+      process.kill(childPid(marker), 'SIGKILL');
+    } catch {
+      // already gone
+    }
+  };
+
+  // Time limit of 1 s: the tool returns under 10 s with the baseline timed out, and the child in the group is dead.
+  {
+    const repo = makeRepo('Tests: node check.js\n');
+    const marker = join(sandbox, 'child-timeout');
+    write(repo, 'check.js', holdingSuite(false));
+    commit(repo);
+    scope(repo, 'before');
+    write(repo, 'src/fam.js', 'const n = 5;\n');
+    try {
+      const started = Date.now();
+      const r = await startQuality(repo, { FLUCASTR_QUALITY_TIMEOUT: '1', MARK: marker }, 'mutate', 'T1').done;
+      const elapsed = Date.now() - started;
+      assert.equal(r.code, 2, r.err);
+      assert.equal(r.out, 'quality mutate: not run (baseline timed out)\n');
+      assert.ok(elapsed < 10000, `the tool took ${elapsed} ms`);
+      assert.deepEqual(leftovers(), [], 'a flucastr-quality-* directory was left behind');
+      assert.ok(await gone(childPid(marker)), 'the child is alive after the time limit');
+    } finally {
+      killLeftover(marker);
+    }
+  }
+  // The same, with the child in its own group: the tool still returns under 10 s. The child is not in the killed group, so the test kills it.
+  {
+    const repo = makeRepo('Tests: node check.js\n');
+    const marker = join(sandbox, 'child-detached');
+    write(repo, 'check.js', holdingSuite(true));
+    commit(repo);
+    scope(repo, 'before');
+    write(repo, 'src/fam.js', 'const n = 5;\n');
+    try {
+      const started = Date.now();
+      const r = await startQuality(repo, { FLUCASTR_QUALITY_TIMEOUT: '1', MARK: marker }, 'mutate', 'T1').done;
+      const elapsed = Date.now() - started;
+      assert.equal(r.code, 2, r.err);
+      assert.equal(r.out, 'quality mutate: not run (baseline timed out)\n');
+      assert.ok(elapsed < 10000, `the tool took ${elapsed} ms`);
+      assert.deepEqual(leftovers(), [], 'a flucastr-quality-* directory was left behind');
+    } finally {
+      killLeftover(marker);
+    }
+  }
+  // SIGINT, SIGTERM and SIGHUP while the suite runs: exit 130, 143 or 129 under 10 s, the child dead, no copy left, repository unchanged.
+  for (const [sig, code] of [['SIGINT', 130], ['SIGTERM', 143], ['SIGHUP', 129]]) {
+    const repo = makeRepo('Tests: node check.js\n');
+    const marker = join(sandbox, `child-${sig}`);
+    write(repo, 'check.js', holdingSuite(false));
+    commit(repo);
+    scope(repo, 'before');
+    write(repo, 'src/fam.js', 'const n = 5;\n');
+    const before = snapshot(repo);
+    try {
+      const run = startQuality(repo, { MARK: marker }, 'mutate', 'T1');
+      await waitForFile(marker);
+      const started = Date.now();
+      run.child.kill(sig);
+      const r = await run.done;
+      const elapsed = Date.now() - started;
+      assert.equal(r.code, code, `${sig}: ${r.err}`);
+      assert.equal(r.out, '', `${sig}: stdout is not empty`);
+      assert.ok(elapsed < 10000, `${sig}: the tool took ${elapsed} ms`);
+      assert.deepEqual(leftovers(), [], `${sig}: a flucastr-quality-* directory was left behind`);
+      assert.deepEqual(snapshot(repo), before, `${sig}: the repository changed`);
+      assert.ok(await gone(childPid(marker)), `${sig}: the child is alive`);
+    } finally {
+      killLeftover(marker);
+    }
+  }
+
+  // A child that ignores the signals does not outlive the tool. Holding the pipes, the group is killed after a grace
+  // period; with its output elsewhere, the run ends with bash and the group is killed then.
+  for (const [sig, code, stdio] of [['SIGINT', 130, 'inherit'], ['SIGTERM', 143, 'inherit'], ['SIGTERM', 143, 'ignore']]) {
+    const repo = makeRepo('Tests: node check.js\n');
+    const marker = join(sandbox, `stubborn-${sig}-${stdio}`);
+    write(repo, 'stubborn.js', [
+      "for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, () => {});",
+      "require('fs').writeFileSync(process.env.MARK, String(process.pid));",
+      'setTimeout(() => {}, 30000);',
+    ].join('\n') + '\n');
+    write(repo, 'check.js', [
+      `require('child_process').spawn(process.execPath, ['stubborn.js'], { stdio: '${stdio}' });`,
+      'setTimeout(() => {}, 30000);',
+    ].join('\n') + '\n');
+    commit(repo);
+    scope(repo, 'before');
+    write(repo, 'src/fam.js', 'const n = 5;\n');
+    try {
+      const run = startQuality(repo, { MARK: marker }, 'mutate', 'T1');
+      await waitForFile(marker);
+      await new Promise((r) => setTimeout(r, 100));
+      const started = Date.now();
+      run.child.kill(sig);
+      const r = await run.done;
+      const elapsed = Date.now() - started;
+      assert.equal(r.code, code, `${sig}: ${r.err}`);
+      assert.ok(elapsed < 10000, `${sig}: the tool took ${elapsed} ms`);
+      assert.deepEqual(leftovers(), [], `${sig}: a flucastr-quality-* directory was left behind`);
+      assert.ok(await gone(childPid(marker)), `${sig}: the child that ignores the signal is alive`);
+    } finally {
+      killLeftover(marker);
+    }
+  }
+
   console.log('flucastr-quality mutate checks passed: killed and survived mutants reported, families and priority, invalid counted apart, repository and temporary directory untouched, unverified exits 2');
 } finally {
   rmSync(sandbox, { recursive: true, force: true });
