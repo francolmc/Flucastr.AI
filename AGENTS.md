@@ -1,6 +1,6 @@
 # Flucastr.AI
 
-Harness que corre sobre Claude Code, Codex y Pi. Reinicio desde cero (v3); la v2 está en `main` y en el tag `kit-v1`. Detalle y decisiones: `docs/project.md`.
+Harness que corre sobre Claude Code, Codex y Pi. Reinicio desde cero (v3); la v2 está en el tag `kit-v1`. Detalle y decisiones: `docs/project.md`.
 
 ## Reglas
 

@@ -43,14 +43,13 @@ Dos agentes con rol acotado, con skills de apoyo (`kit/skills/`, hoy la referenc
 - **Entrega de turno (B102):** cada respuesta del planner termina en `✅`, `❓` o `⏳`; lo comprueba el kit (`hooks/turn-handover.mjs`, extensión de Pi) e insiste una vez. Desde B111 también devuelve una vez el cierre si hubo trabajo del builder y no queda nada corriendo. `node kit/tests/harness-check.mjs` lo verifica a mano con las tres herramientas reales y un modelo simulado. Lo que deba valer con cualquier modelo se comprueba con código, no solo con texto.
 - **Protecciones:** guards del planner (Pi, Claude, Codex) y del builder (Claude y Pi, solo escrituras de archivos) contra errores accidentales, comprobados con pruebas deterministas sin validar el despacho real de los hooks. **No son un sandbox**: no cubren el shell ni todas las formas de acceder a secretos. Codex puede omitir el hook hasta que la persona lo confíe. En proyectos sensibles se requieren permisos y aislamiento externos.
 - **Contexto y memoria:** el contexto central va en `docs/project.md`; las reglas, en `AGENTS.md` con confirmación; `docs/memory.md` solo cuando hace falta (entradas breves y fechadas, máximo 6.000 bytes, `kit/directives/memory.md`). El builder recibe lo relevante por el handoff; no tiene memoria propia aprobada.
-- **Menos paradas (B111):** el planner piensa la solución y arregla lo pequeño (`kit/directives/delegating.md`); se pregunta si cambia lo pedido o tras tres arreglos fallidos.
 - **Partes pequeñas (B120):** un encargo solo usa un ID abierto del backlog y cada subtarea admite 3 (reintentos incluidos); al pasarse, el planner abre lo que falta en subtareas sin preguntar, dentro de lo aprobado. Sustituye el freno de 3 sin validar.
 - **Tope por tarea (B117):** 8 encargos registrados por tarea (subtareas y reintentos), guardados en `.git`; borrar encargos o reescribir el enfoque no lo reinicia. Solo la persona lo amplía, con `flucastr-handoff extend <tarea>` en su terminal. Al llegar, el planner da el balance y la persona cierra, recorta o sigue.
 - **Cierre (B121):** los encargos e informes son temporales: `flucastr-handoff close <tarea>` los borra cuando la tarea está en `Done` o `Won't` (nunca se archivan) y archiva las fichas cerradas, sin esperar a que `Done` se desborde; capturas y otros archivos se listan y se quedan.
 - **Consumo (B113):** `bin/flucastr-usage [--since fecha] [carpeta]` muestra tokens, costo y estado por tarea (Pi, Claude Code, Codex; estima con `kit/prices.conf`, B123). `bin/flucastr-handoff prepare|collect|accept <ID>` junta los pasos de un encargo; el aviso de sesión larga usa el tope de `models.conf` (`FLUCASTR_CONTEXT_WARN`). Con caché barata no conviene podar ni resumir historial antes.
 - **Modelo del builder (B114–B115):** `bin/flucastr` entrega lo de `kit/models.conf`: en Claude Code con un agente `flucastr-builder` (`--agents`); en Codex con `model` y `reasoning_effort` de `spawn_agent` (sin ellos hereda los del planner); en Pi con `modelo:nivel`. En Codex y Pi depende de que el planner siga la instrucción. Tras un fallo comprobado de una subtarea (comprobación, cambios fuera de Areas o informe `blocked`), `prepare` lo avisa y el planner usa la fila `retry` de `models.conf` (B125).
 - **Restos de la v2 (B116):** `kit/install.sh` borra, según `~/.flucastr-ai/manifiesto.txt`, los enlaces, agentes y comandos que la v2 instaló y nadie editó. No toca `~/.flucastr-ai`, la compactación de Pi ni ajustes dentro de proyectos.
-- **Cambios del kit:** se encargan al builder mediante un traspaso, salvo pedido explícito o un cambio pequeño.
+- **Cambios del kit:** el planner piensa la solución y la encarga al builder (`kit/directives/delegating.md`), salvo pedido explícito o un cambio pequeño.
 - **Diseño bajo demanda:** con una referencia aprobada, el planner fija criterios y exige comparación visual con evidencia; las diferencias requieren aprobación. No validado en sesión real; CLI y escritorio nativo sin verificar.
 
 ## Costos y contexto
@@ -60,22 +59,22 @@ El kit no debe disparar el consumo de tokens ni llenar las ventanas de contexto.
 ## Herramientas
 
 - Claude Code: `--append-system-prompt`, `--model`, `--effort`. Pi: `--append-system-prompt`, `--model`, `--thinking`, subagentes por extensión. Codex: `-c clave=valor` (`developer_instructions`, `model_reasoning_effort`).
-- **Codex:** se cancelaron sus tareas específicas (B21, B28); sigue soportado en la lógica común con Pi y Claude. Falta su uso real comprobado (límite de servidor compartido, B30–B31, en el archivo).
+- **Codex:** sigue soportado en la lógica común; sus tareas específicas se cancelaron (B21, B28). Con modelo real solo lo declarado (B69, B81).
 
 ## Instalación y uso
 
 - `kit/install.sh` copia el kit a `~/.flucastr/kit` y enlaza `claude-flucastr`, `codex-flucastr` y `pi-flucastr` en `~/.local/bin` (`FLUCASTR_HOME` y `FLUCASTR_BIN` cambian los destinos). Reinstalar reemplaza el kit completo: se edita en el repo y se reinstala.
 - `claude-flucastr` o `pi-flucastr` abre el planner en el proyecto actual; `… builder <ID>` abre el builder del traspaso. Una sesión abierta antes de reinstalar conserva las reglas viejas.
-- En Claude Code arranca sin la lista de skills ni conectores (tampoco los MCP del proyecto); lo escrito a mano (`/…`) funciona y `FLUCASTR_FULL=1` recupera todo (B136). Base de trabajo: `main`.
+- En Claude Code arranca sin la lista de skills ni conectores (tampoco los MCP del proyecto); lo escrito a mano (`/…`) funciona y `FLUCASTR_FULL=1` recupera todo (B136).
 - El lanzador sustituye `{{KIT}}` por la ruta del kit; `-` o línea ausente en `models.conf` usa el valor por defecto de la herramienta.
 
 ## Decisiones
 
 - **Comandos:** `claude-flucastr`, `codex-flucastr`, `pi-flucastr`, envoltorios delgados sobre un núcleo compartido.
 - **Lenguaje:** shell mínimo (bash) y scripts Node sin dependencias; los agentes son Markdown.
-- **Reinicio histórico:** se borró el contenido del repo v2; el historial lo conserva. El alcance inicial fue solo el planner; hoy hay builder, validación por tarea y memoria opcional.
+- **Reinicio histórico:** se borró el contenido del repo v2; queda en el tag `kit-v1`.
 
 ## Pendiente
 
-- La segunda evolución del kit se cerró el 24-12-2026; lo que sigue está en `BACKLOG.md` y los límites en «Cierre de la evolución» de `docs/workflow.md`.
+- Lo que sigue está en `BACKLOG.md`; lo no demostrado, en `docs/workflow.md`.
 - **Experimento local de eventos (B50):** solo Pi y este equipo; desactivado por defecto (`FLUCASTR_DEV_EVENTS=1` para el planner Pi). Eventos en `~/.flucastr/dev-events/`, privados, máximo 1 MB y 14 días, sin texto libre ni envío externo. Límite aceptado: no garantiza protección ante sustitución concurrente de rutas ni frente a procesos con los mismos permisos. No borrar bloqueos obsoletos; detener e informar. Detalle en el archivo.
