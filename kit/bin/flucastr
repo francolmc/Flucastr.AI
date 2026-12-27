@@ -7,6 +7,7 @@
 #
 # Extra arguments after the role are passed to the tool.
 # Model and reasoning effort per tool and role come from models.conf.
+# Claude starts without the model's skills list and without connectors; FLUCASTR_FULL=1 restores both.
 set -euo pipefail
 
 here="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
@@ -126,6 +127,11 @@ case "$tool" in
       settings="$(node -e 'const kit = process.argv[2]; process.stdout.write(JSON.stringify({permissions:{allow:[`Read(//${kit.replace(/^\//, "")}/**)`]},hooks:{PreToolUse:[{matcher:"Edit|MultiEdit|Write|NotebookEdit",hooks:[{type:"command",command:process.argv[1]}]}]}}))' "$hook_command" "$kit")"
       args+=(--settings "$settings")
       export FLUCASTR_BUILDER_ID="$id"
+    fi
+    # B136: without the Skill tool the model gets no skills list; typed commands keep working
+    # (--disable-slash-commands would also remove /clear and /model).
+    if [ "${FLUCASTR_FULL:-}" != "1" ]; then
+      args+=(--disallowedTools=Skill --strict-mcp-config)
     fi
     [ -n "$model" ] && args+=(--model "$model")
     [ -n "$effort" ] && args+=(--effort "$effort")
