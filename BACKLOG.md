@@ -6,7 +6,6 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Should
 
-- [ ] B136 Planner y builder de Claude arrancan sin skills ni conectores ajenos, recuperables → prueba del lanzador y menos tokens en la primera llamada de una sesión real
 - [ ] B137 Medir el efecto de B124 → `flucastr-usage` tras reinstalar y 3 tareas reales, contra 1,5–4M tokens del planner por tarea
 - [ ] B125 Tras un fallo comprobado, reintentar con más esfuerzo o un modelo mayor (después de B122) → lanzador simulado
 - [ ] B126 Banco de 3–5 casos con modelo real (incluye dato faltante y contexto de sobra): éxito, costo y vueltas, para comparar esfuerzos y quitar reglas → informe; gasta tokens
@@ -22,6 +21,7 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Done
 
+- [x] B136 Planner y builder de Claude arrancan sin la lista de skills ni los conectores (`FLUCASTR_FULL=1` los recupera) → 70 pruebas del kit y sesión real: primera llamada del planner de 32.520 a 17.729 tokens; una medición, sin encargo real a un builder; también quedan fuera los MCP del proyecto; rige al reinstalar; docs/archive/tasks/B136.md
 - [x] B124 El aviso de contexto usa un tope por modelo y el planner recibe la instrucción de juntar lecturas y sugerir sesión nueva (B124.1, B124.2) → pruebas del kit (69 archivos) y mutaciones 2 de 2; sin modelo real; ahorro sin medir (B137); rige al reinstalar; docs/archive/tasks/B124.md
 - [x] B134 `flucastr-usage` cambia de tarea solo con señales de trabajo (comandos del encargo, escribir el handoff, crear la rama) → registros ficticios en los tres arneses, suite del kit e informe real sin `T1`–`T9`; la exploración previa al encargo queda en `-` o en la tarea anterior; comandos del kit en carpetas de prueba sí cuentan; rige al reinstalar; docs/archive/tasks/B134.md
 - [x] B135 La revisión de mutaciones prueba cada cambio con el `## Check` del encargo y usa la batería completa solo para los que sobreviven → batería ficticia y revisión real de este cambio: 11 de 11 detectados en 299 s, todos sin la batería completa (caso favorable: cada sobreviviente suma unos 2 min); instalada; docs/archive/tasks/B135.md

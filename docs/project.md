@@ -66,6 +66,7 @@ El kit no debe disparar el consumo de tokens ni llenar las ventanas de contexto.
 
 - `kit/install.sh` copia el kit a `~/.flucastr/kit` y enlaza `claude-flucastr`, `codex-flucastr` y `pi-flucastr` en `~/.local/bin` (`FLUCASTR_HOME` y `FLUCASTR_BIN` cambian los destinos). Reinstalar reemplaza el kit completo: se edita en el repo y se reinstala.
 - `claude-flucastr` o `pi-flucastr` abre el planner en el proyecto actual; `… builder <ID>` abre el builder del traspaso. Una sesión abierta antes de reinstalar conserva las reglas viejas.
+- En Claude Code arranca sin la lista de skills ni conectores (tampoco los MCP del proyecto); lo escrito a mano (`/…`) funciona y `FLUCASTR_FULL=1` recupera todo (B136). Base de trabajo: `main`.
 - El lanzador sustituye `{{KIT}}` por la ruta del kit; `-` o línea ausente en `models.conf` usa el valor por defecto de la herramienta.
 
 ## Decisiones
