@@ -4,10 +4,9 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Must
 
-
 ## Should
 
-- [ ] B131 Límites de alcance que el kit hace cumplir: vueltas o tiempo del builder, archivos y líneas por encargo, subtareas aprobadas fijadas y `## Areas` sin cambios tras `prepare` (aunque `docs/handoffs/` se ignore) → lo que pasa un límite se rechaza (repo ficticio); docs/archive/tasks/B122.md
+- [ ] B132 La revisión de mutaciones que no llega a correr se avisa como fallo y admite suites de más de 60 s → repo ficticio con una suite lenta
 - [ ] B123 `flucastr-usage` muestra el costo por tarea aceptada, con los intentos fallidos → registros ficticios dan la cifra esperada
 - [ ] B124 Tope de contexto por modelo, una sesión de planner por tarea y lecturas juntas en un paso → el aviso salta con cada tope (pruebas) y menos contexto por llamada en uso real
 - [ ] B125 Tras un fallo comprobado, reintentar con más esfuerzo o un modelo mayor (después de B122) → lanzador simulado
@@ -24,6 +23,7 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Done
 
+- [x] B131 Límites de alcance que el kit hace cumplir: `## Areas` fija tras `prepare`, 8 archivos y 300 líneas por encargo, subtareas nuevas visibles y tope del builder (B131.1–B131.4) → 65 pruebas del kit y mutaciones (16 de 20); sin modelo real; rige al reinstalar; Codex sin tope; docs/archive/tasks/B131.md
 - [x] B122 El kit ejecuta las comprobaciones antes de aceptar un encargo y lo rechaza si fallan (B122.1–B122.3) → 62 pruebas del kit, mutación y un caso de punta a punta; sin modelo real; rige al reinstalar; un builder con terminal aún podría tocar `.git`; docs/archive/tasks/B122.md
 - [x] B119 No empezar otra tarea con código sin commit de la anterior (`prepare` lo rechaza) → 61 pruebas del kit y 7 roturas deliberadas; sin modelo real, mutación automática ni reinstalar; los cambios pequeños no pasan por el freno; docs/archive/tasks/B119.md
 - [x] B118 Un fallo ajeno a la tarea se anota aparte, no se persigue y se propone como tarea → 60 archivos de prueba del kit; solo texto, sin freno en código ni modelo real; docs/archive/tasks/B118.md

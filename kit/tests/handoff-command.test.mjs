@@ -170,6 +170,9 @@ try {
   {
     const repo = makeRepo();
     assert.equal(run(repo, 'prepare', 'T1.2').code, 0);
+    // B131.2: the person's allowance (written by `allow` in a terminal) lets the 500-line change pass the size limit.
+    mkdirSync(dirname(gitPath(repo, 'flucastr-size/T1.2')), { recursive: true });
+    writeFileSync(gitPath(repo, 'flucastr-size/T1.2'), 'allowed\n');
     write(repo, 'src/a.txt', Array.from({ length: 500 }, (_, i) => `line ${i}`).join('\n') + '\n');
     write(repo, 'docs/handoffs/T1.2.report.md', reportText('completed'));
     const r = run(repo, 'collect', 'T1.2');

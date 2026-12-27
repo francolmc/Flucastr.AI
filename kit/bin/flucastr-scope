@@ -13,7 +13,17 @@
 # B122.3a: `before` keeps a copy of the handoff in flucastr-check/<ID>.handoff. `recheck` compares it with the current handoff
 # without their ## Check sections; any other difference, or no copy, exits 2 and freezes nothing new. On success it updates
 # that copy and only the handoff's line in the snapshot, so `after` (and so `accept`) accepts the corrected ## Check.
+# B131.1: `after` exits 2 when the ## Areas of the handoff differ from those of the copy `before` kept (as sets, order ignored),
+# since git ignoring docs/handoffs/ leaves such an edit unrecorded. Without a copy, nothing is compared.
 #   flucastr-scope extend <TASK>  the person's terminal only: raise the task's handoff cap by 8 from what is counted (B117)
+#   flucastr-scope allow <ID>     the person's terminal only, with a record: let this handoff pass the size limit below (B131.2)
+# B131.3: `before` writes the subtask IDs of BACKLOG.md (`<task>.`) once to flucastr-subtasks/<task>; `validated` lists those added since, never refuses.
+#
+# B131.2: `before` keeps the contents of every file (git objects, so the record can be compared later). `after` counts the product
+# files and added+deleted lines changed since then (git diff --numstat between the recorded and the current blobs; a binary or a
+# symlink is 0 lines; a secret-named path, *.env, *.env.*, *.pem or *.key, is 0 lines and its contents are never stored in git). Product files are not tests (flucastr-quality's TEST_DIR and TEST_NAME), *.md, files in a docs/ folder,
+# *.lock, package-lock.json or *.min.*. More than 8 files or 300 lines exits 1 with both counts and the `allow` command, unless
+# `allow` was run. A recorded blob missing from git exits 2. `before` and `clear` remove the allowance.
 #
 # `after` also prints flucastr-quality advisories after a 0 verdict; the exit codes are unchanged.
 # B122.2: `validated` runs the frozen check from the root, stopping at the first failing command; it refuses (exit 2, no mark,
@@ -56,10 +66,10 @@ fail() { echo "flucastr-scope: not verified: $*" >&2; exit 2; }
 # Resolved before `cd`, so a relative $0 still works; a symlink resolves to the folder of its target.
 self=$(readlink -f -- "$0" 2>/dev/null) || self=$0
 
-[ $# -eq 2 ] || fail "usage: flucastr-scope before|after|clear|validated|recheck|extend <ID>"
+[ $# -eq 2 ] || fail "usage: flucastr-scope before|after|clear|validated|recheck|extend|allow <ID>"
 mode=$1
 id=$2
-case "$mode" in before|after|clear|validated|recheck|extend) ;; *) fail "usage: flucastr-scope before|after|clear|validated|recheck|extend <ID>" ;; esac
+case "$mode" in before|after|clear|validated|recheck|extend|allow) ;; *) fail "usage: flucastr-scope before|after|clear|validated|recheck|extend|allow <ID>" ;; esac
 [[ $id =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || fail "invalid handoff ID: $id"
 
 top=$(git rev-parse --show-toplevel 2>/dev/null) || fail "not a git repository"
@@ -70,14 +80,27 @@ markdir=$(git rev-parse --git-path flucastr-validated) || fail "cannot locate th
 ledgerdir=$(git rev-parse --git-path flucastr-handoffs) || fail "cannot locate the git directory"
 capdir=$(git rev-parse --git-path flucastr-cap) || fail "cannot locate the git directory"
 checkdir=$(git rev-parse --git-path flucastr-check) || fail "cannot locate the git directory"
+sizedir=$(git rev-parse --git-path flucastr-size) || fail "cannot locate the git directory"
+subdir=$(git rev-parse --git-path flucastr-subtasks) || fail "cannot locate the git directory"
 self_dir=$(dirname -- "$self")
 
-# State of one path: content hash, link target hash, or "absent".
+# B131.2: a secret-named path (*.env, *.env.*, *.pem, *.key) is never stored in git objects; its hash is computed without -w.
+is_secret() {
+  local base=${1##*/}
+  case "$base" in *.env|*.env.*|*.pem|*.key) return 0 ;; esac
+  return 1
+}
+
+# State of one path: content hash, "link:" and the hash of the link target, or "absent". B131.2: the hash is written to the git
+# objects (-w), so the contents `before` saw stay available to `after`, except for secret-named paths; the hash is the same either way.
 state_of() {
+  local lh hw=-w
+  is_secret "$1" && hw=
   if [ -f "$1" ] && [ ! -L "$1" ]; then
-    git hash-object --no-filters -- "$1"
+    git hash-object $hw --no-filters -- "$1"
   elif [ -L "$1" ]; then
-    printf '%s' "$(readlink -- "$1")" | git hash-object --stdin
+    lh=$(printf '%s' "$(readlink -- "$1")" | git hash-object $hw --stdin) || return 1
+    printf 'link:%s\n' "$lh"
   else
     echo absent
   fi
@@ -91,6 +114,19 @@ task_of() {
 # B117: the task that the handoff cap counts: the leading letters and digits (B1.1a -> B1; B113.2 -> B113).
 cap_task_of() {
   if [[ $1 =~ ^([A-Za-z]+[0-9]+) ]]; then printf '%s' "${BASH_REMATCH[1]}"; else printf '%s' "$1"; fi
+}
+
+# B131.3: prints the checkbox item IDs of BACKLOG.md that start with "$1." (the task's subtasks), one per line; nothing without BACKLOG.md.
+backlog_subtask_ids() {
+  local prefix=$1 line item re_item='^[[:space:]]*-[[:space:]]+\[[[:space:]xX]\][[:space:]]+([^[:space:]]+)'
+  [ -f BACKLOG.md ] || return 0
+  while IFS= read -r line || [ -n "$line" ]; do
+    line=${line%$'\r'}
+    [[ $line =~ $re_item ]] || continue
+    item=${BASH_REMATCH[1]}
+    if [[ $item == "$prefix."* ]]; then printf '%s\n' "$item"; fi
+  done < BACKLOG.md
+  return 0
 }
 
 # B117: counts the handoffs of task $1 for the cap, leaving out ID $2 when it is not empty. Sets cap_count_n and cap_max.
@@ -309,6 +345,7 @@ if [ "$mode" = clear ]; then
   rm -f -- "$checkdir/$id.files" || fail "cannot remove the check-run files of $id"
   rm -f -- "$checkdir/$id.replaced" || fail "cannot remove the replaced checks of $id"
   rm -f -- "$checkdir/$id.handoff" || fail "cannot remove the handoff copy of $id"
+  rm -f -- "$sizedir/$id" || fail "cannot remove the size allowance of $id"
   echo "flucastr-scope: cleared the record for $id"
   exit 0
 fi
@@ -322,6 +359,16 @@ if [ "$mode" = extend ]; then
   mkdir -p "$capdir" || fail "cannot create $capdir"
   printf '%s\n' "$new_cap" > "$capdir/$id" || fail "cannot write the cap of $id"
   echo "flucastr-scope: task $id may take $new_cap handoffs ($cap_count_n counted + 8)"
+  exit 0
+fi
+
+# B131.2 allow: only the person, at a terminal, lets this handoff's product changes pass the size limit; needs a record.
+if [ "$mode" = allow ]; then
+  [ -t 0 ] && [ -t 1 ] || fail "allow needs a terminal of the person; an agent cannot allow the size of $id"
+  [ -e "$snap" ] || fail "no record for $id; run 'flucastr-scope before $id' first"
+  mkdir -p "$sizedir" || fail "cannot create $sizedir"
+  printf '%s\n' allowed > "$sizedir/$id" || fail "cannot write the size allowance of $id"
+  echo "flucastr-scope: the person allows $id past the size limit (8 product files, 300 product lines)"
   exit 0
 fi
 
@@ -503,6 +550,21 @@ if [ "$mode" = validated ]; then
   parse_report "$report"
   [ "$report_fails" -eq 0 ] || fail "$report has $report_fails scenario(s) with Result: fail; it is not marked"
   [ "$report_status" = completed ] || fail "$report does not say completed; it is not marked"
+  # B131.3: the task's subtasks that BACKLOG.md has now and the record of its first handoff does not; listed, never refused.
+  vtask=$(cap_task_of "$id")
+  if [ -f BACKLOG.md ] && [ -f "$subdir/$vtask" ]; then
+    declare -A recorded_sub=()
+    added_sub=()
+    while IFS= read -r line || [ -n "$line" ]; do recorded_sub["$line"]=1; done < "$subdir/$vtask"
+    while IFS= read -r line; do
+      [ -n "${recorded_sub[$line]:-}" ] || added_sub+=("$line")
+    done < <(backlog_subtask_ids "$vtask")
+    if [ ${#added_sub[@]} -gt 0 ]; then
+      added_list=""
+      for s in "${added_sub[@]}"; do added_list+="${added_list:+, }$s"; done
+      echo "flucastr-scope: subtasks of $vtask added since its first handoff: $added_list"
+    fi
+  fi
   if [ -f "$checkdir/$id" ]; then
     # B122.3: every check that recheck replaced is listed first, so a replaced check stays visible at accept.
     if [ -s "$checkdir/$id.replaced" ]; then
@@ -582,12 +644,17 @@ if [ "$mode" = before ]; then
   if [ ! -f "$ledgerdir/$ctask" ] || ! grep -qxF -- "$id $now" "$ledgerdir/$ctask"; then
     mkdir -p "$ledgerdir" && printf '%s %s\n' "$id" "$now" >> "$ledgerdir/$ctask" || fail "cannot record $id in the handoff ledger of $ctask"
   fi
+  # B131.3: the subtask IDs of the task as BACKLOG.md has them at its first recorded handoff; an existing file is never rewritten.
+  if [ -f BACKLOG.md ] && [ ! -f "$subdir/$ctask" ]; then
+    mkdir -p "$subdir" && backlog_subtask_ids "$ctask" > "$subdir/$ctask.tmp.$$" && mv -f -- "$subdir/$ctask.tmp.$$" "$subdir/$ctask" || fail "cannot record the subtasks of $ctask in $subdir"
+  fi
   # B111: the planner's handover check sends back, once, a turn that ends after builder work.
   work=$(git rev-parse --git-path flucastr-work) && : > "$work" || true
   # A new record retakes the handoff: its earlier validated mark no longer applies.
   rm -f -- "$markdir/$id" || fail "cannot remove the validated mark for $id"
   rm -f -- "$checkdir/$id.files" || fail "cannot remove the check-run files of $id"
   rm -f -- "$checkdir/$id.replaced" || fail "cannot remove the replaced checks of $id"
+  rm -f -- "$sizedir/$id" || fail "cannot remove the size allowance of $id"
   echo "flucastr-scope: recorded $count path(s) for $id"
   exit 0
 fi
@@ -597,23 +664,35 @@ fi
 handoff="docs/handoffs/$id.md"
 [ -f "$handoff" ] || fail "$handoff not found"
 
-re_path='^- `([^`]+)`[[:space:]]*$'
-areas=()
-in_areas=0
-while IFS= read -r line || [ -n "$line" ]; do
-  case "$line" in
-    '## Areas'*) in_areas=1; continue ;;
-    '#'*) in_areas=0; continue ;;
-  esac
-  [ "$in_areas" = 1 ] || continue
-  case "$line" in '- '*) ;; *) continue ;; esac
-  [[ $line =~ $re_path ]] || fail "Areas must list one plain path per line, without labels: $line"
-  a=${BASH_REMATCH[1]}
-  a=${a#./}
-  a=${a%/}
-  case "$a" in ''|/*|*..*) fail "Areas path must be repository-relative: ${BASH_REMATCH[1]}" ;; esac
-  areas+=("$a")
-done < "$handoff"
+# B131.1: reads the paths of the ## Areas of file $1 into parsed_areas, one per element, as written (malformed lines exit 2).
+read_areas() {
+  local file=$1 line a in_areas=0 re_path='^- `([^`]+)`[[:space:]]*$'
+  parsed_areas=()
+  while IFS= read -r line || [ -n "$line" ]; do
+    case "$line" in
+      '## Areas'*) in_areas=1; continue ;;
+      '#'*) in_areas=0; continue ;;
+    esac
+    [ "$in_areas" = 1 ] || continue
+    case "$line" in '- '*) ;; *) continue ;; esac
+    [[ $line =~ $re_path ]] || fail "Areas must list one plain path per line, without labels: $line"
+    a=${BASH_REMATCH[1]}
+    a=${a#./}
+    a=${a%/}
+    case "$a" in ''|/*|*..*) fail "Areas path must be repository-relative: ${BASH_REMATCH[1]}" ;; esac
+    parsed_areas+=("$a")
+  done < "$file"
+}
+
+# B131.1: the paths of a list as one line for a message ("none" when empty).
+join_paths() {
+  local out="" p
+  for p in "$@"; do out+="${out:+, }$p"; done
+  printf '%s' "${out:-none}"
+}
+
+read_areas "$handoff"
+areas=("${parsed_areas[@]}")
 [ ${#areas[@]} -gt 0 ] || fail "Areas lists no path in $handoff"
 
 report="docs/handoffs/$id.report.md"
@@ -671,12 +750,90 @@ if [ ${#violations[@]} -gt 0 ]; then
   exit 1
 fi
 
+# B131.1: after the out-of-scope check, the Areas must be those `before` recorded (its copy of the handoff): docs/handoffs/ may be
+# ignored by git, so an edit to them is not a recorded change. Compared as sets: order and repeated lines do not count.
+if [ -f "$checkdir/$id.handoff" ]; then
+  read_areas "$checkdir/$id.handoff"
+  recorded_areas=("${parsed_areas[@]}")
+  declare -A in_now=() in_then=()
+  added=(); removed=()
+  for p in "${areas[@]}"; do in_now["$p"]=1; done
+  for p in "${recorded_areas[@]}"; do in_then["$p"]=1; done
+  for p in "${areas[@]}"; do [ -n "${in_then[$p]:-}" ] || added+=("$p"); done
+  for p in "${recorded_areas[@]}"; do [ -n "${in_now[$p]:-}" ] || removed+=("$p"); done
+  if [ ${#added[@]} -gt 0 ] || [ ${#removed[@]} -gt 0 ]; then
+    fail "the Areas of $id changed since flucastr-scope before (added: $(join_paths "${added[@]}"); removed: $(join_paths "${removed[@]}")): restore them; to change Areas, clear and prepare again only before the builder has run. Nothing is accepted."
+  fi
+fi
+
 # A report that says completed while a scenario has Result: fail is not a pass: not verified.
 parse_report "$report"
 if [ "$report_status" = completed ] && [ "$report_fails" -gt 0 ]; then
   fail "$report says completed but has $report_fails scenario(s) with Result: fail; its Status must be blocked"
 fi
 echo "flucastr-scope: ${#changed[@]} change(s), all within Areas for $id"
+
+# B131.2: the size of one handoff's product changes. More than 8 files or 300 lines is refused, unless `allow` ran for this ID.
+size_files_max=8
+size_lines_max=300
+re_test_dir='(^|/)(test|tests|__tests__|spec)/'
+re_test_name='^test_|_test\.|\.(test|spec)\.'
+
+# B131.2: succeeds for a product path: not a test (flucastr-quality's TEST_DIR and TEST_NAME), *.md, *.lock, package-lock.json,
+# *.min.*, or a file in a docs/ folder.
+is_product() {
+  local p=$1 base=${1##*/}
+  case "$p" in *.md|*.lock) return 1 ;; esac
+  case "$base" in package-lock.json|*.min.*) return 1 ;; esac
+  [[ /$p =~ $re_test_dir ]] && return 1
+  [[ /$p == */docs/* ]] && return 1
+  [[ $base =~ $re_test_name ]] && return 1
+  return 0
+}
+
+# B131.2: counts the product files of the changes (not check-run files) and their added and deleted lines, from the recorded
+# contents to the current ones. A symlink on either side and a binary file are 0 lines. Exits 2 when a recorded blob is missing.
+# Sets size_files and size_lines.
+product_size() {
+  local p ost nst a d b num empty=""
+  size_files=0
+  size_lines=0
+  for p in "${changed[@]}"; do
+    [ -n "${ran[$p]:-}" ] && [ "${ran[$p]}" = "${cur[$p]:-}" ] && continue
+    is_product "$p" || continue
+    size_files=$((size_files + 1))
+    # B131.2: a secret-named path counts as a file with 0 lines and its blob is never required (none was stored).
+    is_secret "$p" && continue
+    ost=${old[$p]:-absent}
+    nst=${cur[$p]:-absent}
+    case "$ost $nst" in link:*|*" link:"*) continue ;; esac
+    if [ -z "$empty" ]; then empty=$(git hash-object -w --stdin < /dev/null) || fail "cannot write the empty blob"; fi
+    for b in "$ost" "$nst"; do
+      [ "$b" = absent ] && continue
+      git cat-file -e "$b" 2> /dev/null || fail "the recorded contents of $p are not in git; nothing is accepted"
+    done
+    [ "$ost" = absent ] && ost=$empty
+    [ "$nst" = absent ] && nst=$empty
+    num=$(git diff --numstat --no-ext-diff --no-textconv "$ost" "$nst") || fail "cannot compare the contents of $p"
+    a=""
+    d=""
+    read -r a d _ <<< "$num"
+    [[ $a =~ ^[0-9]+$ ]] || a=0
+    [[ $d =~ ^[0-9]+$ ]] || d=0
+    size_lines=$((size_lines + a + d))
+  done
+}
+
+# B131.2: after a 0 verdict, more than the limit exits 1 unless `allow` ran for this ID; the report keeps its record.
+product_size
+if [ "$size_files" -gt "$size_files_max" ] || [ "$size_lines" -gt "$size_lines_max" ]; then
+  if [ -f "$sizedir/$id" ]; then
+    echo "flucastr-scope: allowed by the person: $size_files product file(s) and $size_lines product line(s) changed for $id (limit $size_files_max files and $size_lines_max lines)"
+  else
+    echo "flucastr-scope: over the limit: $size_files product file(s) and $size_lines product line(s) changed for $id; the limit is $size_files_max files and $size_lines_max lines. Split the rest into handoffs before delegating. Only the person allows more, in a terminal: $self_dir/flucastr-handoff allow $id. Nothing is accepted."
+    exit 1
+  fi
+fi
 
 # Advisory only, after a 0 verdict: flucastr-quality output; its exit status is ignored.
 quality_advisories() {

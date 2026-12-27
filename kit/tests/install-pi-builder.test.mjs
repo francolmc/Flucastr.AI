@@ -23,6 +23,9 @@ const fingerprint = (text) => {
   return result.stdout.trim().split(/\s+/).slice(0, 2).join(' ');
 };
 
+// B131.4: the Pi builder carries the 30-minute cap as pi-subagents frontmatter (milliseconds).
+assert.match(current, /^---\n(?:.*\n)*?timeoutMs: 1800000\n(?:.*\n)*?---\n/, 'flucastr-builder.md frontmatter must set timeoutMs: 1800000');
+
 // 1. The shipped list holds the current fingerprint and the published ones.
 assert.ok(shipped.every((line) => /^\d+ \d+$/.test(line)), 'every shipped line must be "cksum size"');
 assert.ok(shipped.includes(fingerprint(current)), 'kit/agents/flucastr-builder.shipped lacks the current flucastr-builder.md fingerprint');
