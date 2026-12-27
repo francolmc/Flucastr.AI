@@ -18,6 +18,10 @@
 #   flucastr-scope extend <TASK>  the person's terminal only: raise the task's handoff cap by 8 from what is counted (B117)
 #   flucastr-scope allow <ID>     the person's terminal only, with a record: let this handoff pass the size limit below (B131.2)
 # B131.3: `before` writes the subtask IDs of BACKLOG.md (`<task>.`) once to flucastr-subtasks/<task>; `validated` lists those added since, never refuses.
+# B125.1: a verified failure of a subtask (task_of) is marked in flucastr-failed/<task>: a failing frozen check in `validated` and an
+# out-of-Areas change in `after` write it; a validated mark of the task removes it; `clear` keeps it. After the record is saved, `before`
+# prints `retry after a verified failure of <task>` when that mark exists or a report of the task (docs/handoffs/*.report.md) says
+# `Status: blocked` or has a `Result: fail` line. The planner then uses the retry builder from its instructions. Exit codes are unchanged.
 #
 # B131.2: `before` keeps the contents of every file (git objects, so the record can be compared later). `after` counts the product
 # files and added+deleted lines changed since then (git diff --numstat between the recorded and the current blobs; a binary or a
@@ -82,6 +86,7 @@ capdir=$(git rev-parse --git-path flucastr-cap) || fail "cannot locate the git d
 checkdir=$(git rev-parse --git-path flucastr-check) || fail "cannot locate the git directory"
 sizedir=$(git rev-parse --git-path flucastr-size) || fail "cannot locate the git directory"
 subdir=$(git rev-parse --git-path flucastr-subtasks) || fail "cannot locate the git directory"
+failedir=$(git rev-parse --git-path flucastr-failed) || fail "cannot locate the git directory"
 self_dir=$(dirname -- "$self")
 
 # B131.2: a secret-named path (*.env, *.env.*, *.pem, *.key) is never stored in git objects; its hash is computed without -w.
@@ -160,13 +165,13 @@ cap_count() {
   fi
 }
 
-# Reads a report: sets report_status to completed (or empty) and report_fails to the count of Result: fail lines.
+# Reads a report: sets report_status to completed or blocked (or empty) and report_fails to the count of Result: fail lines.
 # Markup (**, case) is ignored first. The template's own line `Result: pass | fail | not run` does not match,
 # nor does its Status line `completed | blocked | interrupted`.
 # Any note after the word counts; the unfilled template line has `|` and does not match.
 parse_report() {
   local file=$1 line
-  local status_re='^status:[[:space:]]+(completed)([^a-z|][^|]*)?$'
+  local status_re='^status:[[:space:]]+(completed|blocked)([^a-z|][^|]*)?$'
   local fail_re='^[[:space:]]*(-[[:space:]]+)?result:[[:space:]]+fail(ed)?([^a-z]|$)'
   report_status=""
   report_fails=0
@@ -475,6 +480,12 @@ dirty_check() {
   fail "uncommitted changes that are not of task $ctask: $shown ($n path(s)); $id is refused and nothing is recorded. Name these paths to the person and ask them to commit; never commit, stash or restore them yourself."
 }
 
+# B125.1: marks the subtask of $id as failed verifiably (flucastr-failed/<task>, the failing ID inside). A failure to write only
+# loses the retry hint, so it is reported and the caller's exit code stands.
+mark_failed() {
+  mkdir -p "$failedir" && printf '%s\n' "$id" > "$failedir/$(task_of "$id")" || echo "flucastr-scope: cannot record the failure of $id for the retry hint" >&2
+}
+
 # B122.2: runs the frozen check file $1 from the root, one command at a time, and stops at the first failing one. The files
 # the runs change are recorded with their state in flucastr-check/<ID>.files (earlier runs' entries stay unless changed again).
 # Refuses (exit 2, nothing marked) on a failing command or on the tests when their baseline was 0; a nonzero baseline does not block.
@@ -536,7 +547,10 @@ run_frozen() {
   for line in "${changes[@]}"; do printf '%s\n' "$line" >> "$tmprec" || fail "cannot write the check-run files of $id"; done
   mv -f "$tmprec" "$checkdir/$id.files" || fail "cannot save the check-run files of $id"
   rm -f -- "$tmpout"
-  [ -z "$failed" ] || fail "the check of $id failed, so it is not marked; the record is kept"
+  if [ -n "$failed" ]; then
+    mark_failed
+    fail "the check of $id failed, so it is not marked; the record is kept"
+  fi
 }
 
 # B122.2 validated: marks a completed handoff only when its frozen check passes. Refused: exit 2, no mark, the record kept.
@@ -578,6 +592,8 @@ if [ "$mode" = validated ]; then
   fi
   mkdir -p "$markdir" || fail "cannot create $markdir"
   printf '%s\n' "$(state_of "$handoff")" > "$markdir/$id" || fail "cannot write the mark for $id"
+  # B125.1: a validated mark of the subtask ends its verified failure.
+  rm -f -- "$failedir/$(task_of "$id")" || fail "cannot remove the failure of $(task_of "$id")"
   echo "flucastr-scope: marked $id as validated"
   exit 0
 fi
@@ -656,6 +672,21 @@ if [ "$mode" = before ]; then
   rm -f -- "$checkdir/$id.replaced" || fail "cannot remove the replaced checks of $id"
   rm -f -- "$sizedir/$id" || fail "cannot remove the size allowance of $id"
   echo "flucastr-scope: recorded $count path(s) for $id"
+  # B125.1: after the record is saved, a verified failure of this subtask (its mark, or a report of it that is blocked or has a
+  # Result: fail) makes the next builder the retry one. Only prints; the exit code stays 0.
+  retry_key=$(task_of "$id")
+  retry_seen=""
+  [ -e "$failedir/$retry_key" ] && retry_seen=1
+  shopt -s nullglob
+  for f in docs/handoffs/*.report.md; do
+    rbase=${f##*/}
+    rbase=${rbase%.report.md}
+    [ "$(task_of "$rbase")" = "$retry_key" ] || continue
+    parse_report "$f"
+    if [ "$report_status" = blocked ] || [ "$report_fails" -gt 0 ]; then retry_seen=1; fi
+  done
+  shopt -u nullglob
+  [ -z "$retry_seen" ] || echo "flucastr-scope: retry after a verified failure of $retry_key: $id uses the retry builder from the planner's instructions"
   exit 0
 fi
 
@@ -747,6 +778,7 @@ done
 if [ ${#violations[@]} -gt 0 ]; then
   for p in "${violations[@]}"; do echo "out of scope: $p"; done
   echo "flucastr-scope: ${#violations[@]} change(s) outside Areas for $id"
+  mark_failed
   exit 1
 fi
 
