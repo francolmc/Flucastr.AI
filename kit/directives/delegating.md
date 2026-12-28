@@ -11,6 +11,8 @@
 - §D20 Areas holds no unauthorized path.
 - §D21 E2E handoffs specify components, mocks, fictitious data, an isolated DB if needed, and preparation, execution and cleanup.
 - §D5 Find the solution before delegating: the handoff says what to change, where, and the exact command that checks it.
+- §D32 When a result needs something only the person can approve (a visual difference, wording, a behaviour choice), compare once, changing no product; show the differences and ask what to fix or accept.
+  - §D33 Delegate corrections only after that answer, as concrete changes; no scenario of theirs depends on an approval still pending.
 - §D6 Make sure that command can run here.
   - §D25 If dependencies, services, ports or configuration are missing, solve that first or say so in the handoff; do not spend a builder run finding out.
 - §D7 Before a task's first handoff, run its check and note in the sheet what already fails (`debugging.md`).

@@ -53,6 +53,7 @@
   - §H44 **Existing** (what was read, reused and preserved, or why nothing applied) is required: the planner does not validate a report without it.
 - §H18 **Attempts:** blocked step, count, exact commands/observations and results; rerun after fixing the cause, at most twice for the same cause.
   - §H45 Never reword failures.
+  - §H52 A scenario with a difference pending the person's approval, or only partly checked, is never `pass`: write `fail`, or `not run` if it was not checked.
 
 §H19 Security, scope or authorization doubt: stop immediately; do not guess or widen permissions.
 - §H46 If interrupted and able, distinguish completed/pending work and why.

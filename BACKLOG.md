@@ -4,16 +4,26 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Must
 
+- [ ] B145 El tope de encargos por tarea cuenta solo los fallidos, para que dividir no penalice → pruebas del kit con repositorios temporales
+- [ ] B146 La revisión de calidad corre antes de que aceptar un encargo borre su registro → prueba del kit que acepta y revisa en ese orden
 
 ## Should
 
+- [ ] B147 Relevo del builder: al llenarse frena, deja hecho y pendiente, y sigue uno limpio
+- [ ] B148 Bajar el contexto del planner en sesiones largas (110k–127k por llamada)
+- [ ] B149 Codex: freno de escritura del builder y prueba real del freno del planner
+
 ## Could
 
+- [ ] B150 Contener la terminal del builder al repositorio (ver B129)
+- [ ] B151 Comprobar con modelo real lo probado solo como texto (B117–B121, B140–B144)
+- [ ] B152 GitHub: impedir el merge sin las pruebas en verde (ajuste que hace la persona)
 
 ## Won't
 
 ## Done
 
+- [x] B144 Lo que solo aprueba la persona se decide antes de delegar (B144.1–B144.3) → una comparación y consulta antes de corregir, subtareas de una sola comprobación y nunca `pass` con diferencias pendientes; 75 pruebas del kit y borrar cada regla nueva hace fallar la prueba; no prueba que un modelo cumpla; rige al reinstalar; docs/archive/tasks/B144.md
 - [x] B143 Órdenes claras para los agentes (B143.1–B143.7) → reglas con identificador (reescribirlas no rompe pruebas, borrar una sí), una frase por regla, agente del planner como índice, arranque de 19.700 a 16.746 bytes y topes en una sola prueba; 75 pruebas del kit y las tres herramientas con modelo simulado; no prueba que un modelo cumpla; plantillas sin identificador; rige al reinstalar; contexto en `docs/project.md` y `docs/memory.md`; docs/archive/tasks/B143.md
 - [x] B142 Retomar y ordenar un flujo desordenado (B142.1–B142.2) → la rama se crea antes de cualquier cambio y se lleva lo pendiente sin ofrecer descartarlo; el planner recibe al arrancar el estado de Git y el paso siguiente; tope de `directives/planner.md` a 6 KB; 75 pruebas del kit y, en un repo ficticio, el caso reportado; no prueba que un modelo lo cumpla ni reconoce integraciones por squash; rige al reinstalar; docs/archive/tasks/B142.md
 - [x] B141 El planner no se pausa en falso ni deja tareas a medias (B141.1–B141.4) → 76 pruebas del kit, el caso de memory-ai rechazado (ficticio y, en lectura, en el proyecto real) y las tres herramientas cargan el kit con modelo simulado; no prueba que un modelo cumpla ni el rechazo en sesión real; en Codex `⏳` sigue sin comprobarse; rige al reinstalar; docs/archive/tasks/B141.md
