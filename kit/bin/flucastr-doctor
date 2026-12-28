@@ -17,6 +17,7 @@ import { existsSync, lstatSync, readFileSync, readdirSync, statSync } from 'node
 import { homedir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { pendingSheets } from './sheets.mjs';
 
 const LIMITS = { 'BACKLOG.md': 6144, 'AGENTS.md': 3000, 'docs/project.md': 12000 };
@@ -675,6 +676,42 @@ const toText = (findings) => {
   return findings.map((f) => `${f.severity} ${f.id} ${f.path}: ${f.evidence} -> ${f.action}`).join('\n') + '\n';
 };
 
+// Planner block after the finding lines. Instructions come from directives/doctor.md (single source), found next to this script.
+const DIRECTIVES = resolve(dirname(fileURLToPath(import.meta.url)), '../directives');
+const HEALTH_PATH = join(DIRECTIVES, 'health.md');
+const DOCTOR_PATH = join(DIRECTIVES, 'doctor.md');
+
+const plannerBlock = (findings) => {
+  const text = readText(DIRECTIVES, 'doctor.md');
+  if (text === null) return `instructions unavailable: ${DOCTOR_PATH}\n`;
+  const doWhat = new Map();
+  for (const line of sectionOf(text, ['Findings and what to do'])) {
+    if (!line.startsWith('|')) continue;
+    const cells = line.split('|').slice(1, -1).map((cell) => cell.trim());
+    if (cells.length !== 2 || cells[0] === 'id' || /^-+$/.test(cells[0])) continue;
+    for (const id of cells[0].split(',').map((part) => part.trim())) {
+      if (id && !doWhat.has(id)) doWhat.set(id, cells[1]);
+    }
+  }
+  const rows = [];
+  const seen = new Set();
+  for (const finding of findings) {
+    if (seen.has(finding.id)) continue;
+    seen.add(finding.id);
+    rows.push(`${finding.id}: ${doWhat.get(finding.id) ?? `no instruction in ${DOCTOR_PATH}`}`);
+  }
+  const steps = sectionOf(text, ['Steps']).filter((line) => line.trim() !== '');
+  return [
+    '',
+    'What to do (planner): carry these out yourself; they are not a report for the person.',
+    `Read first: ${HEALTH_PATH} and ${DOCTOR_PATH}`,
+    ...rows,
+    '',
+    'Steps:',
+    ...steps,
+  ].join('\n') + '\n';
+};
+
 const fail = (message) => {
   process.stderr.write(`flucastr-doctor: ${message}\n`);
   process.exit(2);
@@ -704,7 +741,11 @@ const main = () => {
   if (!isDirectory) fail(`folder not found: ${folder}`);
 
   const findings = diagnose(root).filter((f) => !docsOnly || DOCS_IDS.has(f.id));
-  process.stdout.write(json ? JSON.stringify(findings, null, 2) + '\n' : toText(findings));
+  let output;
+  if (json) output = JSON.stringify(findings, null, 2) + '\n';
+  else if (docsOnly || findings.length === 0) output = toText(findings);
+  else output = toText(findings) + plannerBlock(findings);
+  process.stdout.write(output);
   process.exitCode = 0;
 };
 

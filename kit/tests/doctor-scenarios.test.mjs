@@ -70,7 +70,8 @@ const diagnose = (root, label) => {
   const text = run([root]);
   assert.equal(text.status, 0, `${label}: text run exit code ${text.status}: ${text.stderr}`);
   const findings = JSON.parse(first.stdout);
-  const lines = text.stdout === 'no findings\n' ? 0 : text.stdout.trimEnd().split('\n').length;
+  // Finding lines end at the first blank line; the planner block follows them (B140.2).
+  const lines = text.stdout === 'no findings\n' ? 0 : text.stdout.split('\n').indexOf('');
   assert.equal(lines, findings.length, `${label}: text and --json finding counts differ`);
   assert.deepEqual(snapshot(root), before, `${label}: the doctor wrote to the folder`);
   return findings;
@@ -271,6 +272,42 @@ try {
       assert.deepEqual(pairs(after), [...sc.after].sort(), `${sc.name}: hallazgos tras el arreglo`);
     }
   }
+  // B140.2: a project with planner-facing findings gets one instruction per id, and the fixes clear every action to carry out.
+  {
+    const root = freshFolder();
+    put(root, {
+      'AGENTS.md': '# Agentes\n\nReglas.\n',
+      'BACKLOG.md': '# B\n',
+      'docs/project.md': '# P\n' + 'x'.repeat(12001),
+      'old/a.md': '# a\n',
+      '.flucastr/lock.json': '{"version":"4cc3fe3"}\n',
+      '.cache/data': 'x\n',
+      '.claude/settings.local.json': JSON.stringify({
+        hooks: { PreToolUse: [{ hooks: [{ type: 'command', command: "node '/nope/gone-hook.mjs' x" }] }] },
+      }),
+    });
+    gitInit(root);
+    const found = diagnose(root, 'plan (inicial)');
+    const expectedIds = ['cache-unignored', 'control-size', 'legacy-dir', 'stale-hook', 'tests-line', 'v2-lock'];
+    assert.deepEqual([...new Set(found.map((f) => f.id))].sort(), expectedIds, 'plan: hallazgos iniciales');
+    const out = run([root]).stdout.split('\n');
+    for (const id of expectedIds) {
+      assert.equal(out.filter((line) => line.startsWith(`${id}: `)).length, 1, `plan: instruction for ${id}`);
+    }
+    assert.ok(out.includes('Steps:'), 'plan: Steps block');
+
+    write(root, '.claude/settings.local.json', JSON.stringify({ hooks: { PreToolUse: [] } }));
+    write(root, 'AGENTS.md', '# Agentes\n\nReglas.\nTests: node --test\n');
+    rmSync(join(root, '.flucastr/lock.json'));
+    mkdirSync(join(root, 'docs/archive'), { recursive: true });
+    renameSync(join(root, 'old'), join(root, 'docs/archive/old'));
+    write(root, '.gitignore', '.cache/\n');
+    write(root, 'docs/project.md', '# P\n');
+    const after = diagnose(root, 'plan (tras el arreglo)');
+    const pending = after.filter((f) => ['corregir', 'mover', 'crear'].includes(f.action));
+    assert.deepEqual(pending, [], 'plan: no finding left to carry out after the fixes');
+  }
+
   console.log(`flucastr-doctor scenarios ok: ${SCENARIOS.length} scenarios`);
 } finally {
   rmSync(temp, { recursive: true, force: true });
