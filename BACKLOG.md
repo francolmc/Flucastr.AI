@@ -6,19 +6,19 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Should
 
-- [ ] B149 Codex: freno de escritura del builder y prueba real del freno del planner
-
 ## Could
 
 - [ ] B147 Relevo del builder: al llenarse frena, deja hecho y pendiente, y sigue uno limpio
 - [ ] B150 Contener la terminal del builder al repositorio (ver B129)
 - [ ] B151 Comprobar con modelo real lo probado solo como texto (B117–B121, B140–B144)
 - [ ] B152 GitHub: impedir el merge sin las pruebas en verde (ajuste que hace la persona)
+- [ ] B153 El freno del planner no rechaza comandos que solo excluyen los `.env` y su aviso no dice «Claude» en Codex
 
 ## Won't
 
 ## Done
 
+- [x] B149 Freno de escritura del builder en Codex y prueba real del freno del planner (B149.1–B149.4) → pruebas del kit, 7 de 7 mutaciones y sesiones reales con los hooks aprobados: rechaza lo prohibido y permite lo autorizado; no cubre la terminal ni el builder lanzado a mano; contexto en `docs/project.md`; [ficha](docs/archive/tasks/B149.md)
 - [x] B148 El planner reenvía menos (B148.1–B148.2): Claude arranca sin artifacts y no relee entera una salida guardada → pruebas del kit; primera llamada de ~23,9k a 19k (una medición); ahorro en uso real y la regla en sesión real sin comprobar; rige al reinstalar; docs/archive/tasks/B148.md
 - [x] B146 `accept` exige la revisión de mutaciones antes de borrar el registro (B146.1–B146.2) → 76 archivos de prueba del kit, en repositorios temporales; los sobrevivientes no bloquean, "not run" cuenta como corrida y llamar a `flucastr-scope` a mano la salta; sin uso real; rige al reinstalar; contexto en `docs/project.md`; [ficha](docs/archive/tasks/B146.md)
 - [x] B145 El tope de 8 encargos por tarea cuenta solo los no aceptados → comprobaciones del encargo y todas las pruebas del kit, en repositorios temporales; sin uso real; los aceptados antes de reinstalar siguen contando; el máximo de 3 por subtarea no cambia; rige al reinstalar; contexto en `docs/project.md`; [ficha](docs/archive/tasks/B145.md)

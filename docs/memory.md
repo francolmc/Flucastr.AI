@@ -11,3 +11,4 @@
 - 2026-12-28 [friction] [learning] El guard del planner rechaza cualquier comando que nombre los archivos del tope de encargos, aunque solo busque en el código: leer los scripts en vez de buscar ese nombre (B145).
 - 2026-12-28 [friction] [learning] En una prueba, exigir el mensaje propio y no una palabra suelta: el aviso de otro paso nombraba el mismo comando y la prueba pasaba sin el rechazo (B146).
 - 2026-12-28 [friction] [learning] `claude -p` no carga artifacts: medir el arranque de Claude pide una sesión interactiva. Denegar solo su conector cargó la herramienta `Artifact` propia (+13k).
+- 2026-12-28 [friction] [learning] Probar un freno en sesión real: el planner de prueba necesita backlog con tarea aprobada y no cambia el mensaje del builder; pedir el intento prohibido en el encargo (B149).

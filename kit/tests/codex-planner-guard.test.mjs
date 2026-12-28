@@ -50,6 +50,17 @@ try {
   const commandParts = run('python3', ['-c', 'import json, shlex, sys; print(json.dumps(shlex.split(sys.argv[1])))', configuredCommand]);
   assert.equal(commandParts.status, 0, commandParts.stderr);
   assert.deepEqual(JSON.parse(commandParts.stdout), ['node', installedHook]);
+  // B149.3: the apply_patch guard of the builder subagents, registered after the Bash hook, with --subagent.
+  const patchRegistration = parsedHooks.PreToolUse[1];
+  assert.equal(patchRegistration.matcher, 'apply_patch');
+  assert.equal(patchRegistration.hooks[0].type, 'command');
+  const patchParts = run('python3', ['-c', 'import json, shlex, sys; print(json.dumps(shlex.split(sys.argv[1])))', patchRegistration.hooks[0].command]);
+  assert.equal(patchParts.status, 0, patchParts.stderr);
+  const patchArgv = JSON.parse(patchParts.stdout);
+  assert.deepEqual(patchArgv, ['node', join(installedKit, 'hooks/builder-write-guard.mjs'), '--subagent']);
+  assert.equal(parsedHooks.PreToolUse.length, 2, 'only the Bash and apply_patch entries');
+  assert.ok(plannerArgs.includes('-c') && plannerArgs.includes('agents.flucastr-builder.description="Build one Flucastr handoff."'));
+  assert.ok(plannerArgs.includes('agents.flucastr-builder-retry.description="Build one Flucastr handoff after a verified failure."'));
   assert.ok(plannerArgs.includes('--model') && plannerArgs.includes('model-x'));
   assert.ok(plannerArgs.some((arg) => arg.includes('model_reasoning_effort="high"')));
   assert.ok(plannerArgs.some((arg) => arg.includes('developer_instructions=')));
@@ -63,6 +74,32 @@ try {
   assert.ok(builderArgs.includes('--extra') && builderArgs.includes('builder-value'));
   assert.equal(existsSync(join(home, '.codex/config.toml')), false);
   assert.equal(existsSync(join(installedKit, '.codex/config.toml')), false);
+  assert.equal(builderArgs.some((arg) => arg.startsWith('agents.')), false, 'Codex builder defines no agent descriptions');
+
+  // B149.3: the apply_patch hook from the launcher, run as Codex runs it, in a temporary repository with a builder
+  // record and handoff. Outside the Areas it exits 2; inside it exits 0; a planner event (no agent_type) exits 0.
+  const patchRepo = join(temp, 'patch repo');
+  mkdirSync(join(patchRepo, 'src'), { recursive: true });
+  mkdirSync(join(patchRepo, 'docs/handoffs'), { recursive: true });
+  assert.equal(run('git', ['init', '-q'], { cwd: patchRepo }).status, 0);
+  writeFileSync(join(patchRepo, 'docs/handoffs/B149.3.md'), '# B149.3 fixture\n\n## Areas\n- `src/a.txt`\n');
+  const recordPath = join(patchRepo, run('git', ['rev-parse', '--git-path', 'flucastr-builder'], { cwd: patchRepo }).stdout.trim());
+  writeFileSync(recordPath, 'B149.3\n');
+  const patchEnv = { ...env };
+  delete patchEnv.CLAUDE_PROJECT_DIR;
+  delete patchEnv.FLUCASTR_BUILDER_ID;
+  const patchCli = (command, agentType = 'flucastr-builder') => {
+    const event = { tool_name: 'apply_patch', tool_input: { command }, cwd: patchRepo };
+    if (agentType !== null) event.agent_type = agentType;
+    return run(patchArgv[0], patchArgv.slice(1), { input: JSON.stringify(event), env: patchEnv });
+  };
+  const insidePatch = '*** Begin Patch\n*** Update File: src/a.txt\n@@\n-a\n+b\n*** End Patch';
+  const outsidePatch = '*** Begin Patch\n*** Add File: README.md\n+ok\n*** End Patch';
+  assert.equal(patchCli(insidePatch).status, 0, 'inside the Areas must be allowed');
+  const patchDenied = patchCli(outsidePatch);
+  assert.equal(patchDenied.status, 2, patchDenied.stderr);
+  assert.match(patchDenied.stderr, /outside the Areas of B149\.3/);
+  assert.equal(patchCli(outsidePatch, null).status, 0, 'the planner (no agent_type) is not judged');
 
   const noNodeBin = join(temp, 'without node');
   mkdirSync(noNodeBin);
