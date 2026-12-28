@@ -4,7 +4,6 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Must
 
-- [ ] B145 El tope de encargos por tarea cuenta solo los fallidos, para que dividir no penalice → pruebas del kit con repositorios temporales
 - [ ] B146 La revisión de calidad corre antes de que aceptar un encargo borre su registro → prueba del kit que acepta y revisa en ese orden
 
 ## Should
@@ -23,6 +22,7 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Done
 
+- [x] B145 El tope de 8 encargos por tarea cuenta solo los no aceptados → comprobaciones del encargo y todas las pruebas del kit, en repositorios temporales; sin uso real; los aceptados antes de reinstalar siguen contando; el máximo de 3 por subtarea no cambia; rige al reinstalar; contexto en `docs/project.md`; [ficha](docs/archive/tasks/B145.md)
 - [x] B144 Lo que solo aprueba la persona se decide antes de delegar (B144.1–B144.3) → una comparación y consulta antes de corregir, subtareas de una sola comprobación y nunca `pass` con diferencias pendientes; 75 pruebas del kit y borrar cada regla nueva hace fallar la prueba; no prueba que un modelo cumpla; rige al reinstalar; docs/archive/tasks/B144.md
 - [x] B143 Órdenes claras para los agentes (B143.1–B143.7) → reglas con identificador (reescribirlas no rompe pruebas, borrar una sí), una frase por regla, agente del planner como índice, arranque de 19.700 a 16.746 bytes y topes en una sola prueba; 75 pruebas del kit y las tres herramientas con modelo simulado; no prueba que un modelo cumpla; plantillas sin identificador; rige al reinstalar; contexto en `docs/project.md` y `docs/memory.md`; docs/archive/tasks/B143.md
 - [x] B142 Retomar y ordenar un flujo desordenado (B142.1–B142.2) → la rama se crea antes de cualquier cambio y se lleva lo pendiente sin ofrecer descartarlo; el planner recibe al arrancar el estado de Git y el paso siguiente; tope de `directives/planner.md` a 6 KB; 75 pruebas del kit y, en un repo ficticio, el caso reportado; no prueba que un modelo lo cumpla ni reconoce integraciones por squash; rige al reinstalar; docs/archive/tasks/B142.md

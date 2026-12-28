@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-// B117: a task takes at most 8 handoffs (cap); only the person raises it, in a terminal. Temporary repositories only.
+// B117: a task takes at most 8 handoffs not accepted (cap, B145); only the person raises it, in a terminal. Temporary repositories only.
 const kit = resolve(new URL('..', import.meta.url).pathname);
 const scriptPath = join(kit, 'bin/flucastr-scope');
 const wrapperPath = join(kit, 'bin/flucastr-handoff');
@@ -145,6 +145,82 @@ try {
   handoff(old, 'B1.9a');
   assertCapRefusal(before(old, 'B1.9a'));
   rmSync(old, { recursive: true, force: true });
+
+  // B145: an accepted handoff (flucastr-handoff accept: validated marks its ledger line with " ok") does not count against the cap;
+  // a handoff not accepted still does. Each accept needs a completed report, written after its record.
+  const recordOk = (repo, id) => {
+    handoff(repo, id);
+    const r = before(repo, id);
+    assert.equal(r.code, 0, `recording ${id} must pass: ${r.out}`);
+  };
+  const accept = (repo, id) => {
+    writeFileSync(join(repo, 'docs/handoffs', `${id}.report.md`), `# ${id} Report\n\n**Status:** completed\n`);
+    const r = wrapperRun(repo, 'accept', id);
+    assert.equal(r.code, 0, `accepting ${id} must pass: ${r.out}`);
+  };
+  const notAccepted = ['B1.2b', 'B1.3a', 'B1.4b', 'B1.5a', 'B1.6b', 'B1.7a', 'B1.8b'];
+
+  // Given 8 accepted handoffs, When before of the 9th, Then exit 0.
+  const accepted8 = newRepo('accepted8');
+  for (const id of eightIds) {
+    recordOk(accepted8, id);
+    accept(accepted8, id);
+  }
+  assert.ok(ledgerLines(accepted8, 'B1').every((line) => line.endsWith(' ok')), 'each accepted handoff marks its ledger line with " ok"');
+  handoff(accepted8, 'B1.9');
+  assert.equal(before(accepted8, 'B1.9').code, 0, 'eight accepted handoffs do not reach the cap');
+  rmSync(accepted8, { recursive: true, force: true });
+
+  // Given 3 accepted and 7 not accepted, When recording one more, Then exit 0; the next one is refused, and the message says not accepted.
+  const mixed = newRepo('mixed');
+  for (const id of ['B1.1a', 'B1.2b', 'B1.3a']) {
+    recordOk(mixed, id);
+    accept(mixed, id);
+  }
+  for (const id of ['B1.4b', 'B1.5a', 'B1.6b', 'B1.7a', 'B1.8b', 'B1.9a', 'B1.10a']) recordOk(mixed, id);
+  recordOk(mixed, 'B1.11a');
+  handoff(mixed, 'B1.12a');
+  const mixedRefused = before(mixed, 'B1.12a');
+  assertCapRefusal(mixedRefused);
+  assert.ok(mixedRefused.out.includes('not accepted'), mixedRefused.out);
+  assert.equal(recordExists(mixed, 'B1.12a'), false, 'a refused before must not record');
+  rmSync(mixed, { recursive: true, force: true });
+
+  // Given an ID recorded, not accepted, then its .md changed, recorded again and accepted, Then the first record still counts.
+  const again = newRepo('again');
+  recordOk(again, 'B1.1a');
+  assert.equal(scopeRun(again, 'clear', 'B1.1a').code, 0);
+  handoff(again, 'B1.1a', 'changed after the record\n');
+  assert.equal(before(again, 'B1.1a').code, 0, 'the changed handoff is recorded again');
+  accept(again, 'B1.1a');
+  const againLines = ledgerLines(again, 'B1');
+  assert.equal(againLines.length, 2, 'two ledger lines: the first record and the second');
+  assert.equal(againLines[0].endsWith(' ok'), false, 'the first record is not accepted');
+  assert.equal(againLines[1].endsWith(' ok'), true, 'the accepted record is marked');
+  for (const id of notAccepted) recordOk(again, id);
+  handoff(again, 'B1.9a');
+  assertCapRefusal(before(again, 'B1.9a'));
+  rmSync(again, { recursive: true, force: true });
+
+  // Given 8 not accepted and one accepted, When before of the accepted ID with unchanged .md, Then refused.
+  const onAccepted = newRepo('on-accepted');
+  recordOk(onAccepted, 'B1.1a');
+  accept(onAccepted, 'B1.1a');
+  for (const id of [...notAccepted, 'B1.9a']) recordOk(onAccepted, id);
+  assertCapRefusal(before(onAccepted, 'B1.1a'));
+  assert.equal(recordExists(onAccepted, 'B1.1a'), false, 'a refused before must not record');
+  rmSync(onAccepted, { recursive: true, force: true });
+
+  // Given an accepted handoff whose .md is then deleted, Then it still does not count: 7 more not accepted and the 8th pass.
+  const deleted = newRepo('deleted');
+  recordOk(deleted, 'B1.1a');
+  accept(deleted, 'B1.1a');
+  rmSync(join(deleted, 'docs/handoffs/B1.1a.md'));
+  for (const id of notAccepted) recordOk(deleted, id);
+  recordOk(deleted, 'B1.9a');
+  handoff(deleted, 'B1.10a');
+  assertCapRefusal(before(deleted, 'B1.10a'));
+  rmSync(deleted, { recursive: true, force: true });
 
   console.log('handoff cap passed (temporary repositories only)');
 } finally {

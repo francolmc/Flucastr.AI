@@ -8,3 +8,4 @@
 - 2026-12-28 [friction] [learning] Editar `flucastr-builder.md` exige añadir su `cksum` a `flucastr-builder.shipped`, o falla la prueba de instalación; y una prueba con un documento byte por byte bloquea cualquier relleno (B143).
 - 2026-12-28 [friction] [learning] Entre `prepare` y `accept` no editar backlog ni fichas: `accept` lo rechaza como cambio fuera de Areas (B143).
 - 2026-12-28 [friction] [learning] Al añadir una regla de consultar a la persona, revisar `autonomy.md`: manda sobre las demás y puede anularla (B144).
+- 2026-12-28 [friction] [learning] El guard del planner rechaza cualquier comando que nombre los archivos del tope de encargos, aunque solo busque en el código: leer los scripts en vez de buscar ese nombre (B145).
