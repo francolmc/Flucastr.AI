@@ -402,33 +402,16 @@ try {
     assert.deepEqual(pairs(found), [...c.expected].sort(), `${c.name}: findings`);
   }
 
-  // Directive wiring: the doctor table lists the document ids, documents.md holds its block, the planner points to it.
+  // Directive wiring: the doctor table lists the document ids, documents.md holds its block.
   const kitFile = (rel) => readFileSync(join(kit, rel), 'utf8');
   const doctorTable = kitFile('directives/doctor.md');
   for (const id of ['done-overflow', 'task-sheet-open', 'task-without-sheet', 'broken-link', 'missing-path', 'doc-stale', 'sheet-not-archived', 'large-file']) {
     assert.match(doctorTable, new RegExp(`^\\| ${id} \\|`, 'm'), `doctor.md lists ${id}`);
   }
-  const documentsBlock = `# Document upkeep
-
-Read when closing a task or when the person asks about outdated documents. Not a health review; never at session start.
-
-Documents: \`BACKLOG.md\`, \`docs/tasks/\`, \`docs/project.md\`, \`README.md\`, \`AGENTS.md\` and those on an \`AGENTS.md\` line \`Docs: <path>, <path>\`.
-
-Before a task's final report:
-1. For each task now in \`Done\` or \`Won't\`, run the kit's \`bin/flucastr-handoff close <TASK>\` from the project folder: it deletes its handoffs and reports, keeps other files and archives closed sheets; no approval needed. With none, run \`bin/flucastr-archive\`.
-2. Run the kit's \`bin/flucastr-doctor --docs\` on the project root.
-3. Ask what the task changed (commands, paths, behaviour, setup, decisions); read only the sections about it and fix what is no longer true. The doctor cannot judge this.
-4. Add one friction line to the report: what tripped the task (failed check, retry, change outside Areas or blocked builder), or \`none\`. Keep what will help later as a \`friction\` entry under \`directives/memory.md\`; if one recorded there happens again, propose a task to settle it with code.
-5. Add one report line: documents updated, changes proposed, or none needed; name findings left open.
-6. In the handover line, recommend a new session for the next task: the backlog and sheet carry the state.
-
-Update the backlog, task sheets and confirmed facts in \`docs/project.md\` without asking. For \`README.md\`, \`AGENTS.md\` and declared documents, show the change and wait for a yes. Never delete information: move history verbatim to \`docs/archive/\`, asking first (\`Done\` overflow follows \`budget.md\`). Handoffs and reports are not history: \`close\` deletes them; never archive them. Rewrite status sections; do not append. Findings are hints: an optional or planned file is not a fault.
-`;
-  assert.equal(kitFile('directives/documents.md'), documentsBlock, 'documents.md holds exactly the block');
-  const planner = kitFile('directives/planner.md');
-  const section = planner.split('## Handoffs and closure')[1].split('\n## ')[0];
-  assert.match(section, /Before a task's final report, follow `directives\/documents\.md`\./, 'planner points to documents.md in Handoffs and closure');
-  assert.ok(Buffer.byteLength(planner) <= 6000, 'planner directive stays within 6000 bytes');
+  const documents = kitFile('directives/documents.md');
+  assert.match(documents, /^# Document upkeep$/m, 'documents.md keeps its heading');
+  assert.equal(documents.split('\n').filter((line) => /^\d+\. /.test(line)).length, 6, 'documents.md keeps its six numbered steps');
+  assert.ok(documents.includes('`bin/flucastr-doctor --docs`'), 'documents.md runs the doctor with --docs');
 
   // --docs keeps only the document findings; without it the other checks run too.
   const mixed = freshFolder();

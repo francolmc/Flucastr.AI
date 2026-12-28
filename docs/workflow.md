@@ -8,7 +8,7 @@ Mapa del diseño. Los diagramas son una **representación**, no instrucciones ni
 
 *Última actualización: 2026-12-28.* Este proyecto desarrolla el kit **usando** el kit. Lo cerrado, con su comprobación y límites, está en `Done` de `BACKLOG.md`.
 
-- El kit instalado **no** incluye B140 (el doctor le entrega al planner qué hacer), B141 (sin pausas en falso ni tareas a medias) ni B142 (estado de Git al arrancar y ramas antes del primer cambio): hay que reinstalar (`kit/install.sh`) y abrir una sesión nueva. Probado con proyectos ficticios; falta verlo en una revisión de salud real.
+- El kit instalado ya incluye B140–B142 (comparado con `kit/` el 2026-12-28); falta verlo en una revisión de salud real.
 - Sin modelo real: B117–B121.
 - En observación en Don Financio (Pi): cierre claro y una aprobación por tarea (B104), triage (B110), devolución única del cierre (B111) y consumo por encargo (B113).
 - Costo: B124 no demostró ahorro (B137); en sesiones largas siguen ~110k por llamada.

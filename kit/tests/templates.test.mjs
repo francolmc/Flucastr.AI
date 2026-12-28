@@ -6,11 +6,13 @@ const root = resolve(new URL('../..', import.meta.url).pathname);
 const kit = join(root, 'kit');
 const read = (path) => readFileSync(join(kit, path), 'utf8');
 
-// The template rule in agents/planner.md is the map: document → template.
+// The template rule (§G8 in agents/planner.md) is the map: document, then its template, as consecutive backticked names.
 const planner = read('agents/planner.md');
-const ruleLine = planner.split('\n').find((line) => line.startsWith('Start every new document from its template'));
-assert.ok(ruleLine, 'agents/planner.md lacks the template rule');
-const map = new Map([...ruleLine.matchAll(/`([^`]+)`\s*→\s*`([^`]+)`/g)].map((m) => [m[1], m[2]]));
+const ruleLine = planner.split('\n').find((line) => /^(\s*(?:[-*]|\d+\.)\s+)?§G8 /.test(line));
+assert.ok(ruleLine, 'agents/planner.md lacks rule §G8 (template rule)');
+const names = [...ruleLine.matchAll(/`([^`]+)`/g)].map((m) => m[1]).filter((name) => !name.startsWith('{{KIT}}'));
+const map = new Map();
+for (let i = 0; i + 1 < names.length; i += 2) map.set(names[i], names[i + 1]);
 assert.ok(map.size >= 7, `template map too small: ${map.size}`);
 
 // Every template named by the map exists.

@@ -106,12 +106,12 @@ try {
   mkdirSync(join(temp, 'elsewhere'), { recursive: true });
   writeFileSync(elsewhere, oldText);
   const conflicts = {
-    'one line changed': { make: () => writeFileSync(piBuilder, withKit(current.replace('run every scenario', 'run some scenarios'), dest)) },
+    'one line changed': { make: () => writeFileSync(piBuilder, withKit(current.replace('timeoutMs: 1800000', 'timeoutMs: 900000'), dest)) },
     'changed guard file name': { make: () => writeFileSync(piBuilder, withKit(current.replace('extensions/builder-write-guard.ts', 'extensions/other-guard.ts'), dest)) },
     'foreign file': { make: () => writeFileSync(piBuilder, 'mine, not the kit\n') },
     'link to a published version': { make: () => symlinkSync(elsewhere, piBuilder), link: true },
   };
-  assert.ok(current.includes('run every scenario'), 'the edit fixture must match the current text');
+  assert.ok(current.includes('timeoutMs: 1800000'), 'the edit fixture must match the current text');
   for (const [name, { make, link }] of Object.entries(conflicts)) {
     reset();
     make();

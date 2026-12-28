@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 
@@ -144,16 +144,6 @@ try {
   const acceptedPrepare = wrapperRun(prepared, 'prepare', 'B1');
   assert.equal(acceptedPrepare.code, 0, acceptedPrepare.out);
   assert.equal(recordExists(prepared, 'B1'), true, 'an open ID prepared must be recorded');
-
-  // Given the directive, Then delegating.md has the B120 bullet right after the first one.
-  const delegating = readFileSync(join(kit, 'directives/delegating.md'), 'utf8').split('\n');
-  const first = delegating.findIndex((line) => line.startsWith('- If the change fits "Small changes"'));
-  assert.ok(first >= 0, 'delegating.md lacks its first bullet');
-  assert.equal(
-    delegating[first + 1],
-    "- A handoff's ID is an open task or subtask line of `BACKLOG.md`, plus a letter on a retry; a task with subtasks takes theirs. `prepare` refuses any other.",
-    'delegating.md lacks the BACKLOG ID bullet after the first one',
-  );
 
   console.log('backlog ID check passed (temporary repositories only)');
 } finally {

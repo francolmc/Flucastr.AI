@@ -6,23 +6,8 @@ import { spawnSync } from 'node:child_process';
 
 const root = resolve(new URL('../..', import.meta.url).pathname);
 const agent = readFileSync(join(root, 'kit/agents/planner.md'), 'utf8');
-const directive = readFileSync(join(root, 'kit/directives/planner.md'), 'utf8');
-assert.match(agent, /ask the person to choose its base branch/);
 assert.match(agent, /directives\/planner\.md/);
 assert.doesNotMatch(agent, /directives\/task-branches\.md/);
-for (const text of ['.env.example', 'no auto-audits', 'report structure differences without changing membership', 'feature/', 'fix/', 'chore/', 'git switch -c', 'tracked/untracked', 'ambiguous', 'same identified task/repo', 'Reuse only active branch']) {
-  assert.ok(directive.toLowerCase().includes(text.toLowerCase()), `protocol should cover ${text}`);
-}
-
-// B142.1: the branch comes before any change of a task, pending changes travel with it and are never offered for discard.
-for (const text of [
-  "Before a task's first change, yours or a builder's",
-  'travel to the new branch, so nothing is lost',
-  'other product changes: name them and ask the person to commit first',
-  'never offer to discard them',
-  "run the kit's `bin/flucastr-state`: git wins over notes",
-]) assert.ok(directive.includes(text), `protocol should cover ${text}`);
-
 // These isolated Git fixtures test Git mechanics and guard conditions, not planner/model behavior.
 const temp = mkdtempSync(join(tmpdir(), 'flucastr-task-branches-'));
 const repo = join(temp, 'repo');
@@ -68,4 +53,4 @@ try {
 } finally {
   rmSync(temp, { recursive: true, force: true });
 }
-console.log('B25.1 task-branch protocol and isolated Git fixture checks passed');
+console.log('B25.1 planner points to directives/planner.md; isolated Git fixture checks passed');

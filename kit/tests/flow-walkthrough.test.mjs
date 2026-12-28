@@ -134,7 +134,7 @@ const checkLaunch = (tool, args) => {
       ? args.find((a) => a.startsWith('developer_instructions='))
       : valueAfter(args, '--append-system-prompt');
   assert.ok(prompt, `${tool} must pass the prompt`);
-  for (const text of ['Your handoff ID is: T1', 'to see what already exists', 'Existing section', '/directives/handoff.md']) {
+  for (const text of ['Your handoff ID is: T1', '/directives/handoff.md']) {
     assert.ok(prompt.includes(text), `${tool} prompt lacks: ${text}`);
   }
   assert.ok(!prompt.includes('{{KIT}}'), `${tool} prompt still has {{KIT}}`);

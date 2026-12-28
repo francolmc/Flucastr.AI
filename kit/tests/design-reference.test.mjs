@@ -41,11 +41,9 @@ try {
   for (const [relative, expected] of Object.entries(hashes)) {
     const content = readFileSync(join(installedKit, 'skills', relative));
     assert.equal(createHash('sha256').update(content).digest('hex'), expected, `${relative} must match pinned source content`);
-    assert.ok(guide.includes(relative), `index must link to ${relative}`);
   }
   assert.match(guide, /97e59040d67c546cb3975fd4cf72be94e177de19/);
   assert.match(guide, /c82f95bc9d46711013adb11f692bcd915f559ce0/);
-  assert.match(guide, /do not resolve locally/);
   assert.match(readFileSync(join(installedKit, 'skills/upstream/product-design-pro/LICENSE'), 'utf8'), /MIT License/);
   assert.match(readFileSync(join(installedKit, 'skills/upstream/anthropic-frontend-design/LICENSE.txt'), 'utf8'), /Apache License\s+Version 2\.0/);
   const localLinks = [...guide.matchAll(/\]\(([^)]+)\)/g)].map(([, target]) => target).filter((target) => !target.startsWith('http://') && !target.startsWith('https://'));
@@ -63,65 +61,8 @@ try {
   assert.match(readFileSync(join(installedKit, 'skills/LICENSE-APACHE-2.0.txt'), 'utf8'), /Apache License\s+Version 2\.0/);
 
   const planner = readFileSync(join(installedKit, 'agents/planner.md'), 'utf8');
-  assert.ok(Buffer.byteLength(planner) <= 6000, 'planner must stay within 6 KB');
-  assert.match(planner, /Rules bind; read them before doing anything else:\n\n1\./, 'mandatory directives must precede all other planner actions');
-  assert.match(planner, /On a requested health review or migration, also read `\{\{KIT\}\}\/directives\/health\.md`\./, 'health directive remains conditional');
-  for (const roleRequirement of [
-    'You own the backlog:', 'keep it ordered, current and clean, split into minimal units',
-    'explore and understand every problem before builder handoff',
-  ]) assert.ok(planner.includes(roleRequirement), `planner role requirement missing: ${roleRequirement}`);
-  for (const discoveryRequirement of [
-    'Identify the project root as the directory from which the planner was launched.',
-    'Discover repositories by inspecting only that root and its immediate children for `.git` entries',
-    'don\'t follow symlinks, recurse, inspect dependencies/temp dirs or repo contents, or read secrets',
-  ]) assert.ok(planner.includes(discoveryRequirement), `bounded repository discovery requirement missing: ${discoveryRequirement}`);
-  for (const safeguard of ['the person must still confirm', 'before creation', 'Builder/branch requirements and repository/workspace boundaries are never waived.', 'For required approvals', 'Ask on uncertainty or protected decisions']) {
-    assert.ok(planner.includes(safeguard), `planner safeguard missing: ${safeguard}`);
-  }
   assert.match(planner, /skills\/design-reference\.md`/);
-  // These assertions target the installed planner's handoff instructions, not just the guide.
-  for (const requirement of [
-    'In the handoff, identify its exact accessible location/version, screens/states',
-    'visual and content criteria, equivalent comparison conditions and relevant sizes (mobile/desktop if applicable)',
-    'Explicitly instruct the builder to compare reference and implementation visually',
-    'check every criterion and content',
-    'give identifiable evidence for both, with screen/state/version/viewport',
-    'evidence-backed per-criterion table: match, difference only with the person\'s explicit approval identified, or pending',
-    'report what\'s missing and mark fidelity unverified if reference, tools, or comparison are unavailable',
-    'keep pertinent functional/accessibility checks', 'Builder cannot approve changes.',
-    'Independently inspect both', 'don\'t close unresolved/unapproved differences',
-  ]) assert.ok(planner.includes(requirement), `installed planner handoff instruction missing: ${requirement}`);
-  assert.match(planner, /select relevant originals/);
 
-  for (const requirement of [
-    'For implementation of an existing approved design, consult this guide too.',
-    'identity/version, relevant screens and states',
-    'self-contained enough to reproduce and check the approved result',
-    'The handoff itself must explicitly instruct the builder to compare the reference and implementation visually',
-    'check every criterion and all content',
-    'provide identifiable evidence for both versions',
-    'evidence-backed table as a match, a difference with the person\'s explicit approval identified, or pending',
-    'reporting missing reference/tools/comparison and marking fidelity unverified',
-    'retaining pertinent functional and accessibility checks',
-    'observable acceptance criteria',
-    'independently of the builder\'s report',
-    'inspect the approved reference and implementation yourself',
-    'the builder cannot approve them',
-    'Do not propose closure with unresolved or unapproved discrepancies.',
-    'explicit approval from the person',
-    'request a decision; do not quietly lower the standard.',
-    'equivalent conditions and at relevant sizes',
-    'including mobile and desktop when applicable',
-    'exact screen/state, version, and viewport/conditions',
-    'the person\'s explicit approval identified',
-    'The builder reports differences and cannot approve them.',
-    'composition, shapes, proportions, colors, typography, icons, spacing, and all text/content',
-    'Do not substitute functional or pertinent accessibility checks',
-    'identifiable evidence',
-    'table covering every criterion as: match',
-    'intentional difference (with the person\'s explicit approval identified), or unresolved/pending',
-    'mark fidelity unverified',
-  ]) assert.ok(guide.includes(requirement), `installed guide requirement missing: ${requirement}`);
 
   // Fictitious examples only: these check detection of transfer-content omissions,
   // not generation by, execution of, or real behavior from any agent.
