@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { basename } from 'node:path';
+import { branchRefusal } from './open-task.mjs';
 
 const isSecretEnvFile = (path) => {
   const name = basename(path);
@@ -41,6 +42,9 @@ if (tool === 'Read') {
     denied('Flucastr Claude planner guard: git commit and push are denied');
   }
   if (capNames.test(command) || capExtend.test(command)) denied(capReason);
+  // B141.3: no branch for another task while a task is started, or from a task branch with uncommitted changes.
+  const branch = branchRefusal(command, event?.cwd);
+  if (branch !== undefined) denied(`Flucastr Claude planner guard: ${branch}`);
   // Inspect only a direct cat invocation and its simple shell-tokenized arguments.
   const match = trimmed.match(/^(?:(?:command\s+)?(?:\/\S*\/)?cat)(?:\s+|$)(.*)$/);
   if (match) {

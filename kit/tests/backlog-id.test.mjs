@@ -133,7 +133,7 @@ try {
   assertAccepted(newRepo('nobacklog'), 'B999');
 
   // Given the handoff prepare wrapper, When prepare of a refused ID, Then exit 2 and nothing is recorded; of an open ID, Then exit 0.
-  const prepared = newRepo('prepare', backlog);
+  const prepared = newRepo('prepare', backlog.replace('- [x] B2.2', '- [ ] B2.2'));
   handoff(prepared, 'B6');
   const refusedPrepare = wrapperRun(prepared, 'prepare', 'B6');
   assert.equal(refusedPrepare.code, 2, refusedPrepare.out);

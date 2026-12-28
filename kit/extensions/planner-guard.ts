@@ -1,12 +1,14 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { branchRefusal } from "../hooks/open-task.mjs";
 
 // B117: only the person raises a task's handoff cap, in a terminal; the planner does not name its files or extend it.
 const capNames = /flucastr-(?:cap|handoffs)\b/;
 const capExtend = /flucastr-(?:handoff|scope)["']?\s+extend\b/;
 const capReason = "The handoff cap is set by the person only: flucastr-cap, flucastr-handoffs and extend are blocked by the planner guard.";
 
+// B141.3: cwd is the session folder; without it no branch is refused.
 /** Accidental-error guard for direct planner tool calls; not a security boundary. */
-export function blockedToolCall(toolName: string, input: Record<string, unknown>): string | undefined {
+export function blockedToolCall(toolName: string, input: Record<string, unknown>, cwd?: string): string | undefined {
   if (toolName === "read") {
     const target = typeof input.path === "string" ? input.path : "";
     if (/(^|[\\/])\.env(?:\.(?!example$)[^\\/]+)?$/.test(target)) {
@@ -25,6 +27,8 @@ export function blockedToolCall(toolName: string, input: Record<string, unknown>
   if (/(^|[;&|]\s*|\b)git\s+(?:-[^\s]+\s+)*(?:commit|push)\b/i.test(command)) {
     return "Direct git commit and push commands are blocked by the planner guard.";
   }
+  const branch = branchRefusal(command, cwd);
+  if (branch !== undefined) return branch;
   if (capNames.test(command) || capExtend.test(command)) return capReason;
   // Match cat arguments whose basename is .env or any .env.* except .env.example.
   const catCall = /(^|[;&|]\s*|\b)cat\s+([^;&|\n]*)/gi;
@@ -42,8 +46,8 @@ export function blockedToolCall(toolName: string, input: Record<string, unknown>
 }
 
 export default function (pi: ExtensionAPI) {
-  pi.on("tool_call", async (event) => {
-    const reason = blockedToolCall(event.toolName, event.input as Record<string, unknown>);
+  pi.on("tool_call", async (event, ctx) => {
+    const reason = blockedToolCall(event.toolName, event.input as Record<string, unknown>, ctx?.cwd);
     return reason ? { block: true, reason } : undefined;
   });
 }

@@ -1,4 +1,4 @@
-// B141.2: the planner's prompt carries the Git state of the folder it starts in; clean folders, non-git folders and the builder get none.
+// B142.2: the planner's prompt carries the Git state of the folder it starts in; clean folders, non-git folders and the builder get none.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';

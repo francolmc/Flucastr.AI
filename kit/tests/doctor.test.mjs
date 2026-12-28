@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -167,6 +167,8 @@ try {
     assert.equal(lock.severity, 'media');
     assert.match(lock.evidence, /"version":2|version 2/);
     const stale = findings.find((f) => f.id === 'stale-hook');
+    // B141.4: the planner must not treat the removal as a security question of its own.
+    assert.ok(readFileSync(new URL('../directives/doctor.md', import.meta.url), 'utf8').includes('takes no protection away: put it in the single plan; never ask apart or leave the task blocked on it.'), 'stale-hook says removal loses no protection');
     assert.equal(stale.severity, 'alta');
     assert.equal(stale.path, '.claude/settings.json');
     assert.match(stale.evidence, /Stop/);

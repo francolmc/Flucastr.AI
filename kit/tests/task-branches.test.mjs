@@ -14,7 +14,7 @@ for (const text of ['.env.example', 'no auto-audits', 'report structure differen
   assert.ok(directive.toLowerCase().includes(text.toLowerCase()), `protocol should cover ${text}`);
 }
 
-// B141.1: the branch comes before any change of a task, pending changes travel with it and are never offered for discard.
+// B142.1: the branch comes before any change of a task, pending changes travel with it and are never offered for discard.
 for (const text of [
   "Before a task's first change, yours or a builder's",
   'travel to the new branch, so nothing is lost',
@@ -50,7 +50,7 @@ try {
   // A dirty tree is visible; switching back to base makes the wrong-active-base guard visible.
   writeFileSync(join(repo, 'untracked.txt'), 'dirty\n');
   assert.match(git(['status', '--porcelain']), /\?\? untracked\.txt/);
-  // B141.1: creating a branch from a dirty base keeps both the modified and the untracked file.
+  // B142.1: creating a branch from a dirty base keeps both the modified and the untracked file.
   git(['switch', 'main']);
   writeFileSync(join(repo, 'tracked.txt'), 'changed\n');
   git(['switch', '-c', 'chore/carried']);

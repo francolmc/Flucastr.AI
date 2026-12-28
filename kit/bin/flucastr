@@ -118,7 +118,7 @@ if [ "$role" = "planner" ]; then
     fi
   fi
 fi
-# B141.2: the planner also gets the Git state of the folder it starts in. Silent when clean; a failure never blocks the launch.
+# B142.2: the planner also gets the Git state of the folder it starts in. Silent when clean; a failure never blocks the launch.
 if [ "$role" = planner ]; then
   git_state="$("$here/flucastr-state" 2> /dev/null || true)"
   if [ -n "$git_state" ]; then prompt+=$'\n\n'"$git_state"; fi

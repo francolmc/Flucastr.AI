@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Reports the Git state the planner starts in (B141.2): this folder and its direct child folders that
+// Reports the Git state the planner starts in (B142.2): this folder and its direct child folders that
 // have their own .git. Read-only: no fetch, no optional locks. Prints nothing when there is nothing to say,
 // and always exits 0, so a failure never blocks a launch. The launcher appends its output to the planner prompt.
 //
