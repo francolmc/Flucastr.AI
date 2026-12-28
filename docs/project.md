@@ -69,7 +69,7 @@ El kit no debe disparar el consumo de tokens ni llenar las ventanas de contexto.
 - Al arrancar, el planner recibe el estado de Git cuando no está en orden (`bin/flucastr-state`, B142.2): cambios sin commit, ramas integradas y el paso siguiente. Solo reconoce integraciones con commit de merge y no consulta el remoto.
 - `kit/install.sh` copia el kit a `~/.flucastr/kit` y enlaza `claude-flucastr`, `codex-flucastr` y `pi-flucastr` en `~/.local/bin` (`FLUCASTR_HOME` y `FLUCASTR_BIN` cambian los destinos). Reinstalar reemplaza el kit completo: se edita en el repo y se reinstala.
 - `claude-flucastr` o `pi-flucastr` abre el planner en el proyecto actual; `… builder <ID>` abre el builder del traspaso. Una sesión abierta antes de reinstalar conserva las reglas viejas.
-- En Claude Code arranca sin la lista de skills ni conectores (tampoco los MCP del proyecto); lo escrito a mano (`/…`) funciona y `FLUCASTR_FULL=1` recupera todo (B136).
+- En Claude Code arranca sin la lista de skills, sin artifacts ni conectores (tampoco los MCP del proyecto); lo escrito a mano (`/…`) funciona y `FLUCASTR_FULL=1` recupera todo (B136, B148). El planner no lee entera una salida guardada: la busca o lee hasta 200 líneas (B148).
 - El lanzador sustituye `{{KIT}}` por la ruta del kit; `-` o línea ausente en `models.conf` usa el valor por defecto de la herramienta.
 
 ## Decisiones

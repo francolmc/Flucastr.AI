@@ -6,12 +6,12 @@ Mapa del diseño. Los diagramas son una **representación**, no instrucciones ni
 
 ## Dónde estamos (leer primero)
 
-*Última actualización: 2026-12-28.* Este proyecto desarrolla el kit **usando** el kit. Lo cerrado, con su comprobación y límites, está en `Done` de `BACKLOG.md`.
+*Última actualización: 2026-12-28.* Este proyecto desarrolla el kit **usando** el kit. Lo cerrado, con su comprobación y límites, está en `Done` de `BACKLOG.md` y en [`backlog-archive.md`](backlog-archive.md).
 
-- El kit instalado incluye hasta B145 (comparado con `kit/` el 2026-12-28); falta verlo en una revisión de salud real. B146 rige al reinstalar.
+- El kit instalado incluye hasta B146 (comparado con `kit/` el 2026-12-28); falta verlo en una revisión de salud real. B148 rige al reinstalar.
 - Sin modelo real: B117–B121.
 - En observación en Don Financio (Pi): cierre claro y una aprobación por tarea (B104), triage (B110), devolución única del cierre (B111) y consumo por encargo (B113).
-- Costo: B124 no demostró ahorro (B137); en sesiones largas siguen ~110k por llamada.
+- Costo: B124 no demostró ahorro (B137); en sesiones largas siguen ~110k por llamada. B148 quitó ~5k del arranque de Claude y las relecturas enteras; su efecto en uso real no está medido.
 - El guard de escritura del builder ya actúa cuando el planner lo crea como subagente, en Claude y Pi ([B139](archive/tasks/B139.md)); no cubre la terminal ni Codex.
 - GitHub corre las pruebas del kit en cada PR (B128), pero nada impide mergear sin esperarlas.
 
