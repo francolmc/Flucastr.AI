@@ -4,7 +4,7 @@
 # Usage:
 #   flucastr-scope before <ID>   record the state of every file in the repository, and freeze the handoff's ## Check (B122.1)
 #   flucastr-scope after <ID>    compare with that record; fail on changes outside Areas
-#   flucastr-scope clear <ID>    remove that record (and its frozen check and check-run files) so the planner can take it again
+#   flucastr-scope clear <ID>    remove that record (and its frozen check, check-run files and flucastr-quality review mark, B146.1) so the planner can take it again
 #   flucastr-scope validated <ID> run the frozen check and mark a completed handoff only if it passes (B122.2); the mark stores its .md hash
 #   flucastr-scope recheck <ID>  replace the frozen ## Check with the handoff's current one; the baseline stays, and only the handoff's snapshot line follows (B122.2, B122.3a)
 #
@@ -41,6 +41,9 @@
 # `before` refuses to overwrite an existing record (exit 2), so a builder that runs it
 # after editing cannot hide its changes. `clear` is not a barrier against a deliberate
 # clear: a person or agent who runs it on purpose can still hide changes (B78).
+#
+# B146.1: `clear` and `before` remove the flucastr-quality review mark of the ID (flucastr-quality/<ID>, written by `flucastr-quality
+# mutate`); `flucastr-handoff accept` refuses without a matching mark. `after` does not read the mark.
 #
 # Exit codes: 0 within scope, 1 change outside Areas, 2 not verified (never a pass).
 # `before` also refuses a 4th handoff of one subtask (B120.3): the subtask of an ID is the ID without the trailing letters
@@ -93,6 +96,7 @@ subdir=$(git rev-parse --git-path flucastr-subtasks) || fail "cannot locate the 
 failedir=$(git rev-parse --git-path flucastr-failed) || fail "cannot locate the git directory"
 # B139.1: the handoff ID of the last `before`, read by the builder write guard when FLUCASTR_BUILDER_ID is not set.
 builderrec=$(git rev-parse --git-path flucastr-builder) || fail "cannot locate the git directory"
+reviewdir=$(git rev-parse --git-path flucastr-quality) || fail "cannot locate the git directory"
 self_dir=$(dirname -- "$self")
 
 # B131.2: a secret-named path (*.env, *.env.*, *.pem, *.key) is never stored in git objects; its hash is computed without -w.
@@ -359,6 +363,7 @@ if [ "$mode" = clear ]; then
   rm -f -- "$checkdir/$id.replaced" || fail "cannot remove the replaced checks of $id"
   rm -f -- "$checkdir/$id.handoff" || fail "cannot remove the handoff copy of $id"
   rm -f -- "$sizedir/$id" || fail "cannot remove the size allowance of $id"
+  rm -f -- "$reviewdir/$id" || fail "cannot remove the review mark of $id"
   # B139.1: the builder record goes only when it holds this ID; the record of another handoff stays.
   if [ -f "$builderrec" ] && [ "$(cat -- "$builderrec")" = "$id" ]; then
     rm -f -- "$builderrec" || fail "cannot remove the builder record of $id"
@@ -694,6 +699,7 @@ if [ "$mode" = before ]; then
   rm -f -- "$checkdir/$id.files" || fail "cannot remove the check-run files of $id"
   rm -f -- "$checkdir/$id.replaced" || fail "cannot remove the replaced checks of $id"
   rm -f -- "$sizedir/$id" || fail "cannot remove the size allowance of $id"
+  rm -f -- "$reviewdir/$id" || fail "cannot remove the review mark of $id"
   echo "flucastr-scope: recorded $count path(s) for $id"
   # B125.1: after the record is saved, a verified failure of this subtask (its mark, or a report of it that is blocked or has a
   # Result: fail) makes the next builder the retry one. Only prints; the exit code stays 0.

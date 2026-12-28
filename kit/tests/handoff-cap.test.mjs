@@ -155,6 +155,9 @@ try {
   };
   const accept = (repo, id) => {
     writeFileSync(join(repo, 'docs/handoffs', `${id}.report.md`), `# ${id} Report\n\n**Status:** completed\n`);
+    // B146.1: accept needs flucastr-quality mutate's mark on the current changes; no test command here, so mutate says "not run".
+    const m = run('node', [join(kit, 'bin/flucastr-quality'), 'mutate', id], repo);
+    assert.ok(existsSync(join(repo, '.git/flucastr-quality', id)), `mutate must write its review mark: ${m.out}`);
     const r = wrapperRun(repo, 'accept', id);
     assert.equal(r.code, 0, `accepting ${id} must pass: ${r.out}`);
   };

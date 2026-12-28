@@ -4,8 +4,6 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Must
 
-- [ ] B146 La revisión de calidad corre antes de que aceptar un encargo borre su registro → prueba del kit que acepta y revisa en ese orden
-
 ## Should
 
 - [ ] B147 Relevo del builder: al llenarse frena, deja hecho y pendiente, y sigue uno limpio
@@ -22,6 +20,7 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Done
 
+- [x] B146 `accept` exige la revisión de mutaciones antes de borrar el registro (B146.1–B146.2) → 76 archivos de prueba del kit, en repositorios temporales; los sobrevivientes no bloquean, "not run" cuenta como corrida y llamar a `flucastr-scope` a mano la salta; sin uso real; rige al reinstalar; contexto en `docs/project.md`; [ficha](docs/archive/tasks/B146.md)
 - [x] B145 El tope de 8 encargos por tarea cuenta solo los no aceptados → comprobaciones del encargo y todas las pruebas del kit, en repositorios temporales; sin uso real; los aceptados antes de reinstalar siguen contando; el máximo de 3 por subtarea no cambia; rige al reinstalar; contexto en `docs/project.md`; [ficha](docs/archive/tasks/B145.md)
 - [x] B144 Lo que solo aprueba la persona se decide antes de delegar (B144.1–B144.3) → una comparación y consulta antes de corregir, subtareas de una sola comprobación y nunca `pass` con diferencias pendientes; 75 pruebas del kit y borrar cada regla nueva hace fallar la prueba; no prueba que un modelo cumpla; rige al reinstalar; docs/archive/tasks/B144.md
 - [x] B143 Órdenes claras para los agentes (B143.1–B143.7) → reglas con identificador (reescribirlas no rompe pruebas, borrar una sí), una frase por regla, agente del planner como índice, arranque de 19.700 a 16.746 bytes y topes en una sola prueba; 75 pruebas del kit y las tres herramientas con modelo simulado; no prueba que un modelo cumpla; plantillas sin identificador; rige al reinstalar; contexto en `docs/project.md` y `docs/memory.md`; docs/archive/tasks/B143.md

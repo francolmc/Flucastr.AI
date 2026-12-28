@@ -49,6 +49,9 @@ const prepare = (repo) => {
 };
 const finish = (repo) => {
   write(repo, 'docs/handoffs/T1.2.report.md', '# T1.2 Report\n\n**Status:** completed\n\n## Evidence\n- Scenario: fixture\n  - Result: pass\n');
+  // B146.1: accept needs flucastr-quality mutate's mark on the current changes; no test command here, so mutate says "not run".
+  const m = run('node', [join(kit, 'bin/flucastr-quality'), 'mutate', 'T1.2'], repo);
+  assert.ok(existsSync(join(repo, '.git/flucastr-quality/T1.2')), `mutate must write its review mark: ${m.out}`);
   return wrapper(repo, 'accept', 'T1.2');
 };
 const recordPath = (repo) => join(repo, '.git/flucastr-scope/T1.2');

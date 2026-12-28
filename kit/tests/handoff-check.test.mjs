@@ -30,6 +30,11 @@ const run = (repo, script, ...args) => {
   return { code: r.status, out: `${r.stdout}${r.stderr}` };
 };
 const gitPath = (repo, path) => resolve(repo, git(repo, 'rev-parse', '--git-path', path).trim());
+// B146.1: accept needs flucastr-quality mutate's mark on the current changes; mutate writes it (a fixture check or a "not run").
+const review = (repo) => {
+  const r = spawnSync('node', [join(kit, 'bin/flucastr-quality'), 'mutate', 'T1.2'], { cwd: repo, env, encoding: 'utf8' });
+  assert.ok(existsSync(gitPath(repo, 'flucastr-quality/T1.2')), `mutate must write its review mark: ${r.stdout}${r.stderr}`);
+};
 const recordPath = (repo) => gitPath(repo, 'flucastr-scope/T1.2');
 const checkPath = (repo) => gitPath(repo, 'flucastr-check/T1.2');
 const ledgerPath = (repo) => gitPath(repo, 'flucastr-handoffs');
@@ -197,6 +202,7 @@ try {
     const repo = makeRepo({ check: '- `true`' });
     assert.equal(run(repo, wrapper, 'prepare', 'T1.2').code, 0);
     reportOf(repo);
+    review(repo);
     const r = run(repo, wrapper, 'accept', 'T1.2');
     assert.equal(r.code, 0, r.out);
     assert.ok(existsSync(markPath(repo)), 'a passing check must mark the handoff');
@@ -207,6 +213,7 @@ try {
     const repo = makeRepo({ check: '- `! read -r x`' });
     assert.equal(run(repo, wrapper, 'prepare', 'T1.2').code, 0);
     reportOf(repo);
+    review(repo);
     const r = spawnSync('bash', [wrapper, 'accept', 'T1.2'], { cwd: repo, env, encoding: 'utf8', input: 'y\n' });
     assert.equal(r.status, 0, `${r.stdout}${r.stderr}`);
   }
@@ -215,6 +222,7 @@ try {
     const repo = makeRepo({ check: '- `echo boom-line; exit 3`' });
     assert.equal(run(repo, wrapper, 'prepare', 'T1.2').code, 0);
     reportOf(repo);
+    review(repo);
     const r = run(repo, wrapper, 'accept', 'T1.2');
     assert.notEqual(r.code, 0, r.out);
     assert.match(r.out, /echo boom-line; exit 3/);
@@ -239,6 +247,7 @@ try {
     const repo = makeRepo({ check: '- `true`', tests: 'exit 1' });
     assert.equal(run(repo, wrapper, 'prepare', 'T1.2').code, 0);
     reportOf(repo);
+    review(repo);
     const r = run(repo, wrapper, 'accept', 'T1.2');
     assert.equal(r.code, 0, r.out);
     assert.match(r.out, /already failed/);
@@ -253,6 +262,7 @@ try {
     assert.equal(run(repo, wrapper, 'prepare', 'T1.2').code, 0);
     rmSync(flag);
     reportOf(repo);
+    review(repo);
     const r = run(repo, wrapper, 'accept', 'T1.2');
     delete env.FLUCASTR_TEST_FLAG;
     assert.notEqual(r.code, 0, r.out);
@@ -278,6 +288,7 @@ try {
     const repo = makeRepo({ check: '- none — docs only' });
     assert.equal(run(repo, wrapper, 'prepare', 'T1.2').code, 0);
     reportOf(repo);
+    review(repo);
     const r = run(repo, wrapper, 'accept', 'T1.2');
     assert.equal(r.code, 0, r.out);
     assert.match(r.out, /not verified/);
@@ -392,6 +403,7 @@ try {
     write(repo, 'docs/handoffs/T1.2.md', handoffText('- `true`'));
     assert.equal(run(repo, scope, 'recheck', 'T1.2').code, 0);
     reportOf(repo);
+    review(repo);
     const r = run(repo, wrapper, 'accept', 'T1.2');
     assert.equal(r.code, 0, r.out);
     assert.match(r.out, /check exit 1/);
@@ -417,6 +429,7 @@ try {
     assert.equal(run(repo, wrapper, 'prepare', 'T1.2').code, 0);
     write(repo, 'docs/handoffs/T1.2.md', handoffText('- `true`'));
     reportOf(repo);
+    review(repo);
     const r = run(repo, wrapper, 'accept', 'T1.2');
     assert.equal(r.code, 1, r.out);
     assert.match(r.out, /out of scope: docs\/handoffs\/T1\.2\.md/);
@@ -431,6 +444,7 @@ try {
     write(repo, 'docs/handoffs/T1.2.md', handoffText('- `true`'));
     assert.equal(run(repo, scope, 'recheck', 'T1.2').code, 0);
     reportOf(repo);
+    review(repo);
     const r = run(repo, wrapper, 'accept', 'T1.2');
     assert.equal(r.code, 0, r.out);
     assert.match(r.out, /check exit 1/);

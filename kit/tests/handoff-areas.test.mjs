@@ -32,6 +32,13 @@ const gitPath = (repo, path) => resolve(repo, git(repo, 'rev-parse', '--git-path
 const recordPath = (repo) => gitPath(repo, 'flucastr-scope/T1.2');
 const markPath = (repo) => gitPath(repo, 'flucastr-validated/T1.2');
 const copyPath = (repo) => gitPath(repo, 'flucastr-check/T1.2.handoff');
+const reviewPath = (repo) => gitPath(repo, 'flucastr-quality/T1.2');
+// B146.1: accept needs flucastr-quality mutate's mark on the current changes; these fixtures have no test command, so mutate
+// says "not run" and writes the mark.
+const review = (repo) => {
+  const r = spawnSync('node', [join(kit, 'bin/flucastr-quality'), 'mutate', 'T1.2'], { cwd: repo, env, encoding: 'utf8' });
+  assert.ok(existsSync(reviewPath(repo)), `mutate must write its review mark: ${r.stdout}${r.stderr}`);
+};
 
 // A handoff with the given Areas, a ## Check of `- \`true\``, and the given Notes text.
 const handoffText = (areas = ['src/a.txt'], notes = 'Note.') => [
@@ -85,6 +92,7 @@ try {
     editHandoff(repo, ['src/a.txt', 'src/b.txt']);
     write(repo, 'src/b.txt', 'changed\n');
     reportOf(repo);
+    review(repo);
     const r = run(repo, wrapper, 'accept', 'T1.2');
     assert.equal(r.code, 2, r.out);
     assert.match(r.out, /Areas/);
@@ -119,6 +127,7 @@ try {
     editHandoff(repo, ['src/b.txt', 'src/a.txt']);
     write(repo, 'src/a.txt', 'changed\n');
     reportOf(repo);
+    review(repo);
     const r = run(repo, wrapper, 'accept', 'T1.2');
     assert.equal(r.code, 0, r.out);
     assert.ok(existsSync(markPath(repo)), 'accept must mark the handoff');
@@ -129,6 +138,7 @@ try {
     editHandoff(repo, ['src/a.txt'], 'Notes edited by the planner.');
     write(repo, 'src/a.txt', 'changed\n');
     reportOf(repo);
+    review(repo);
     const r = run(repo, wrapper, 'accept', 'T1.2');
     assert.equal(r.code, 0, r.out);
     assert.ok(existsSync(markPath(repo)), 'accept must mark the handoff');

@@ -35,7 +35,8 @@
 1. §D15 Run the kit's `bin/flucastr-handoff prepare <ID>`.
 2. §D16 Launch the builder in the foreground and wait in that same call; never poll it.
 3. §D17 Run the kit's `bin/flucastr-handoff collect <ID>`: review report, scope and diff there, without reading them again.
-4. §D18 Once checks pass, and before editing backlog or sheets: the kit's `bin/flucastr-handoff accept <ID>`.
+4. §D34 With a 0 scope result, run the kit's `bin/flucastr-quality mutate <ID>` (`handoff.md`); `accept` refuses without it, or if non-`*.md`, non-`docs/` files changed since.
+5. §D18 Once checks pass, and before editing backlog or sheets: the kit's `bin/flucastr-handoff accept <ID>`.
 
 §D19 A change outside Areas that you made yourself (a note, tool settings): undo it and run `collect` again; do not ask for an exception.
 - §D31 Never undo the builder's.
