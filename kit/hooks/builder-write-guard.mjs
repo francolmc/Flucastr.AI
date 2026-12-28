@@ -2,6 +2,12 @@
 // Builder write guard: denies file-editing tools that touch paths outside the
 // handoff's Areas. Accident guard only: it does not cover shell commands and it is
 // not a sandbox. No dependencies beyond Node.
+//
+// B139.1: the handoff ID is FLUCASTR_BUILDER_ID when that variable is defined; otherwise
+// the record that `flucastr-scope before` writes to the git file flucastr-builder. With
+// `--subagent` (the planner's Claude session), only events of the builder agents are judged
+// (agent_type flucastr-builder or flucastr-builder-retry), the record is always used, and
+// CLAUDE_PROJECT_DIR gives the root when the event's cwd is a child repository of it.
 import { spawnSync } from 'node:child_process';
 import { lstatSync, readFileSync, readlinkSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -10,6 +16,8 @@ import { fileURLToPath } from 'node:url';
 
 const CLAUDE_WRITE_TOOLS = new Set(['Edit', 'MultiEdit', 'Write', 'NotebookEdit']);
 const PI_WRITE_TOOLS = new Set(['write', 'edit']);
+const BUILDER_AGENTS = new Set(['flucastr-builder', 'flucastr-builder-retry']);
+const RECORD_NAME = 'flucastr-builder';
 const ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 const AREA_LINE = /^- `([^`]+)`\s*$/;
 const MAX_LINKS = 40;
@@ -72,11 +80,44 @@ function within(base, target) {
   return rel === '' || (rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel));
 }
 
-function gitRoot(cwd) {
+function gitRoot(cwd, label = 'the working directory') {
   const result = spawnSync('git', ['rev-parse', '--show-toplevel'], { cwd, encoding: 'utf8' });
   const root = result.status === 0 ? result.stdout.trim() : '';
-  if (!root) deny('no git repository at the working directory');
+  if (!root) deny(`no git repository at ${label}`);
   return root;
+}
+
+// B139.1: the root of a write. Without subagent mode, or without CLAUDE_PROJECT_DIR, it is the repository of cwd.
+// With both, and cwd inside the project's repository (a child repository), it is the project's root, so Areas
+// (main-root-relative) and the record are read there.
+function rootOf(cwd, env, subagent) {
+  const cwdRoot = gitRoot(cwd);
+  const project = subagent && typeof env.CLAUDE_PROJECT_DIR === 'string' ? env.CLAUDE_PROJECT_DIR : '';
+  if (!project) return cwdRoot;
+  const projectRoot = gitRoot(resolve(project), 'CLAUDE_PROJECT_DIR');
+  return within(resolveReal(projectRoot), resolveReal(cwdRoot)) ? projectRoot : cwdRoot;
+}
+
+// B139.1: the ID written by `flucastr-scope before` (git file flucastr-builder), or undefined when there is none.
+function recordedId(root) {
+  const located = spawnSync('git', ['rev-parse', '--git-path', RECORD_NAME], { cwd: root, encoding: 'utf8' });
+  if (located.status !== 0 || !located.stdout.trim()) deny('the builder record cannot be located');
+  try {
+    return readFileSync(resolve(root, located.stdout.trim()), 'utf8').trim();
+  } catch (error) {
+    if (error.code === 'ENOENT') return undefined;
+    throw error;
+  }
+}
+
+// B139.1: env wins when defined (even empty, which then fails the ID check); the subagent mode ignores it.
+function builderId(state) {
+  if (!state.subagent && state.env.FLUCASTR_BUILDER_ID !== undefined) return state.env.FLUCASTR_BUILDER_ID;
+  const recorded = recordedId(state.root);
+  if (recorded === undefined) {
+    deny(state.subagent ? 'no builder record: flucastr-scope before has recorded no handoff' : 'FLUCASTR_BUILDER_ID is not set and there is no builder record');
+  }
+  return recorded;
 }
 
 // Reads the Areas section of docs/handoffs/<ID>.md with the same heading and line rules as
@@ -116,8 +157,8 @@ function readAreas(root, id) {
 function checkTarget(target, state) {
   if (within(state.realRoot, target)) {
     const rel = relative(state.realRoot, target).split(sep).join('/');
-    const id = state.env.FLUCASTR_BUILDER_ID;
-    if (typeof id !== 'string' || !ID_PATTERN.test(id)) deny('FLUCASTR_BUILDER_ID is missing or invalid');
+    const id = builderId(state);
+    if (typeof id !== 'string' || !ID_PATTERN.test(id)) deny('the builder handoff ID is missing or invalid');
     // The builder's own report is always writable, even when the handoff is unusable,
     // so a blocked run can still say why.
     if (rel === `docs/handoffs/${id}.report.md`) return;
@@ -131,20 +172,24 @@ function checkTarget(target, state) {
 
 /**
  * Returns a denial reason for a write tool call, or undefined when it is allowed or the
- * tool is not a write tool. Options: cwd (default process.cwd()), env (default
- * process.env), tmpdir (default os.tmpdir()).
+ * tool is not judged. Options: cwd (default process.cwd()), env (default process.env),
+ * tmpdir (default os.tmpdir()), subagent (default false) and agentType (the event's
+ * agent_type). With subagent, only the builder agents are judged (B139.1).
  */
 export function blockedBuilderWrite(toolName, input, options = {}) {
   let paths;
   try {
+    const subagent = options.subagent === true;
+    if (subagent && !BUILDER_AGENTS.has(options.agentType)) return undefined;
     paths = targetFields(toolName, input);
     if (paths === undefined) return undefined;
     const cwd = resolve(options.cwd ?? process.cwd());
     const env = options.env ?? process.env;
-    const root = gitRoot(cwd);
+    const root = rootOf(cwd, env, subagent);
     const state = {
       root,
       env,
+      subagent,
       realRoot: resolveReal(root),
       realTmp: resolveReal(resolve(options.tmpdir ?? tmpdir())),
     };
@@ -177,6 +222,8 @@ async function main() {
     cwd: typeof event?.cwd === 'string' ? event.cwd : process.cwd(),
     env: process.env,
     tmpdir: tmpdir(),
+    subagent: process.argv.includes('--subagent'),
+    agentType: event?.agent_type,
   });
   if (reason) denied(reason);
   process.exit(0);

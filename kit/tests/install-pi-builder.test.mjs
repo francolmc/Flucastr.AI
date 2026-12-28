@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { lstatSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -8,9 +8,10 @@ const kit = resolve(new URL('..', import.meta.url).pathname);
 const current = readFileSync(join(kit, 'agents/flucastr-builder.md'), 'utf8');
 const shipped = readFileSync(join(kit, 'agents/flucastr-builder.shipped'), 'utf8').split('\n').filter(Boolean);
 
-// Published versions of agents/flucastr-builder.md (commits 496cdf2, 4b20c08, 7c392fe), kept as text so the test does not need git.
-// They keep {{KIT}} unsubstituted, as the kit ships them.
+// Published versions of agents/flucastr-builder.md (commits 496cdf2, 4b20c08, 7c392fe, 53610cb), kept as text so the test does not need git.
+// They keep {{KIT}} unsubstituted, as the kit ships them. 53610cb is the version before B139.2 (git show 53610cb:kit/agents/flucastr-builder.md).
 const published = {
+  "53610cb": "---\nname: flucastr-builder\ndescription: Build one Flucastr handoff using the installed kit's builder protocol.\ntimeoutMs: 1800000\n---\n\nYou are the Flucastr builder. Follow `{{KIT}}/agents/builder.md` and `{{KIT}}/directives/handoff.md` exactly. For the handoff ID and task, read `docs/handoffs/<ID>.md` and any repository files you need to see what already exists. Do not read secrets, the backlog, other handoffs, or inherit the planner's conversation. Touch only paths listed in Areas, run every scenario, and write `docs/handoffs/<ID>.report.md`. For a multi-repository handoff, stay at the main root, honor root-relative authorized paths, and run repository-specific commands from their explicit working directories; retain root-relative behavior for a single repository. Never commit, push, open or merge a PR, deploy, or read secrets. If blocked or unclear, report that without guessing.\n",
   "496cdf2": "---\nname: flucastr-builder\ndescription: Build one Flucastr handoff using the installed kit's builder protocol.\n---\n\nYou are the Flucastr builder. Follow `{{KIT}}/agents/builder.md` and `{{KIT}}/directives/handoff.md` exactly. For the handoff ID and task, read only `docs/handoffs/<ID>.md` and files it names. Do not read the backlog, project documents, other handoffs, or inherit the planner's conversation. Touch only paths listed in Areas, run every scenario, and write `docs/handoffs/<ID>.report.md`. Never commit, push, open or merge a PR, deploy, or read secrets. If blocked or unclear, report that without guessing.\n",
   "4b20c08": "---\nname: flucastr-builder\ndescription: Build one Flucastr handoff using the installed kit's builder protocol.\n---\n\nYou are the Flucastr builder. Follow `{{KIT}}/agents/builder.md` and `{{KIT}}/directives/handoff.md` exactly. For the handoff ID and task, read only `docs/handoffs/<ID>.md` and files it names. Do not read the backlog, project documents, other handoffs, or inherit the planner's conversation. Touch only paths listed in Areas, run every scenario, and write `docs/handoffs/<ID>.report.md`. For a multi-repository handoff, stay at the main root, honor repository labels and root-relative authorized paths, and run repository-specific commands from their explicit working directories; retain root-relative behavior for a single repository. Never commit, push, open or merge a PR, deploy, or read secrets. If blocked or unclear, report that without guessing.\n",
   "7c392fe": "---\nname: flucastr-builder\ndescription: Build one Flucastr handoff using the installed kit's builder protocol.\n---\n\nYou are the Flucastr builder. Follow `{{KIT}}/agents/builder.md` and `{{KIT}}/directives/handoff.md` exactly. For the handoff ID and task, read `docs/handoffs/<ID>.md` and any repository files you need to see what already exists. Do not read secrets, the backlog, other handoffs, or inherit the planner's conversation. Touch only paths listed in Areas, run every scenario, and write `docs/handoffs/<ID>.report.md`. For a multi-repository handoff, stay at the main root, honor repository labels and root-relative authorized paths, and run repository-specific commands from their explicit working directories; retain root-relative behavior for a single repository. Never commit, push, open or merge a PR, deploy, or read secrets. If blocked or unclear, report that without guessing.\n"
@@ -25,6 +26,8 @@ const fingerprint = (text) => {
 
 // B131.4: the Pi builder carries the 30-minute cap as pi-subagents frontmatter (milliseconds).
 assert.match(current, /^---\n(?:.*\n)*?timeoutMs: 1800000\n(?:.*\n)*?---\n/, 'flucastr-builder.md frontmatter must set timeoutMs: 1800000');
+// B139.2: the Pi agent loads the builder write guard in its child sessions, with the kit path still to be filled in by install.sh.
+assert.match(current, /^---\n(?:.*\n)*?subagentOnlyExtensions: \{\{KIT\}\}\/extensions\/builder-write-guard\.ts\n(?:.*\n)*?---\n/, 'flucastr-builder.md frontmatter must set subagentOnlyExtensions to the guard');
 
 // 1. The shipped list holds the current fingerprint and the published ones.
 assert.ok(shipped.every((line) => /^\d+ \d+$/.test(line)), 'every shipped line must be "cksum size"');
@@ -73,6 +76,15 @@ try {
     noConflict(result, name);
   }
 
+  // B139.2: the current version made with another kit path is an unedited version too: it becomes the current one, with no warning.
+  reset();
+  writeFileSync(piBuilder, withKit(current, join(temp, 'other-kit')));
+  const otherKit = runInstall();
+  assert.equal(otherKit.status, 0, `other kit path: ${otherKit.stderr}`);
+  assert.equal(readFileSync(piBuilder, 'utf8'), expectedText, 'other kit path: must become the current version');
+  assert.ok(otherKit.stdout.includes(`pi-subagents agent updated: ${piBuilder}`), `other kit path: ${otherKit.stdout}`);
+  noConflict(otherKit, 'other kit path');
+
   // An unedited current file, or a missing one, behaves as before.
   reset();
   writeFileSync(piBuilder, expectedText);
@@ -95,6 +107,7 @@ try {
   writeFileSync(elsewhere, oldText);
   const conflicts = {
     'one line changed': { make: () => writeFileSync(piBuilder, withKit(current.replace('run every scenario', 'run some scenarios'), dest)) },
+    'changed guard file name': { make: () => writeFileSync(piBuilder, withKit(current.replace('extensions/builder-write-guard.ts', 'extensions/other-guard.ts'), dest)) },
     'foreign file': { make: () => writeFileSync(piBuilder, 'mine, not the kit\n') },
     'link to a published version': { make: () => symlinkSync(elsewhere, piBuilder), link: true },
   };
@@ -116,6 +129,33 @@ try {
     }
     assert.equal(readFileSync(elsewhere, 'utf8'), oldText, `${name}: the linked file must stay`);
   }
+  // B139.2: a fresh install into paths with spaces holds the installed absolute path and the guard exists; an unedited older version there is updated.
+  const spaced = join(temp, 'spaced home');
+  const spacedPi = join(temp, 'spaced pi agent');
+  const spacedBin = join(temp, 'spaced bin');
+  const spacedKit = join(spaced, 'kit');
+  const spacedAgent = join(spacedPi, 'agents', 'flucastr-builder.md');
+  const runSpaced = () => spawnSync(join(kit, 'install.sh'), [], {
+    encoding: 'utf8',
+    env: { ...process.env, HOME: home, FLUCASTR_HOME: spaced, FLUCASTR_BIN: spacedBin, PI_CODING_AGENT_DIR: spacedPi },
+  });
+  result = runSpaced();
+  assert.equal(result.status, 0, `spaced: ${result.stderr}`);
+  assert.ok(result.stdout.includes(`pi-subagents agent installed: ${spacedAgent}`), `spaced: ${result.stdout}`);
+  const spacedText = readFileSync(spacedAgent, 'utf8');
+  assert.ok(spacedText.includes(`\nsubagentOnlyExtensions: ${join(spacedKit, 'extensions/builder-write-guard.ts')}\n`), `spaced: ${spacedText}`);
+  assert.equal(spacedText.includes('{{KIT}}'), false, 'spaced: no {{KIT}} may remain');
+  assert.equal(existsSync(join(spacedKit, 'extensions/builder-write-guard.ts')), true, 'spaced: the installed guard must exist');
+  result = runSpaced();
+  assert.equal(result.status, 0, `spaced again: ${result.stderr}`);
+  assert.ok(result.stdout.includes(`pi-subagents agent already installed: ${spacedAgent}`), `spaced again: ${result.stdout}`);
+  writeFileSync(spacedAgent, withKit(published['53610cb'], spacedKit));
+  result = runSpaced();
+  assert.equal(result.status, 0, `spaced older: ${result.stderr}`);
+  assert.equal(readFileSync(spacedAgent, 'utf8'), spacedText, 'spaced older: an unedited older version must become the current one');
+  assert.ok(result.stdout.includes(`pi-subagents agent updated: ${spacedAgent}`), `spaced older: ${result.stdout}`);
+  noConflict(result, 'spaced older');
+
   console.log('pi-subagents builder update: shipped fingerprints, published versions replaced, edited and foreign files kept.');
 } finally {
   rmSync(temp, { recursive: true, force: true });

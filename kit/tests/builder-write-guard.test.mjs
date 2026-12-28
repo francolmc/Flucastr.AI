@@ -157,6 +157,124 @@ try {
     else process.env.FLUCASTR_BUILDER_ID = previousId;
   }
 
+  // B139.1: the record of `flucastr-scope before` stands in for FLUCASTR_BUILDER_ID; a defined env var wins over it.
+  const recordFile = join(repo, run('git', ['rev-parse', '--git-path', 'flucastr-builder'], { cwd: repo }).stdout.trim());
+  const setRecord = (text) => writeFileSync(recordFile, text);
+  setRecord('T1\n');
+  allowed('Edit', { file_path: 'src/ui/a.ts' }, { id: null });
+  allowed('Write', { file_path: 'docs/handoffs/T1.report.md' }, { id: null });
+  denied('Edit', { file_path: 'README.md' }, { id: null });
+  denied('Edit', { file_path: 'src/ui2/b.ts' }, { id: null });
+  denied('Edit', { file_path: 'src/ui/a.ts' }, { id: 'T2' });
+  denied('Edit', { file_path: 'src/ui/a.ts' }, { id: 'T4' });
+  setRecord('T1');
+  allowed('Edit', { file_path: 'src/ui/a.ts' }, { id: null });
+  setRecord('T2\n');
+  denied('Edit', { file_path: 'src/ui/a.ts' }, { id: null });
+  allowed('Edit', { file_path: 'src/ui/a.ts' }, { id: 'T1' });
+  setRecord('T9\n');
+  allowed('Write', { file_path: 'docs/handoffs/T9.report.md' }, { id: null });
+  denied('Edit', { file_path: 'src/ui/a.ts' }, { id: null });
+  setRecord('../T1\n');
+  denied('Edit', { file_path: 'src/ui/a.ts' }, { id: null });
+  setRecord('T1\nT2\n');
+  denied('Edit', { file_path: 'src/ui/a.ts' }, { id: null });
+  rmSync(recordFile, { force: true });
+  denied('Edit', { file_path: 'src/ui/a.ts' }, { id: null });
+
+  // B139.1 subagent mode: only builder agents are judged, by the record; FLUCASTR_BUILDER_ID is ignored.
+  const subagent = (toolName, input, { agentType, env: extra = {}, cwd = repo } = {}) =>
+    blockedBuilderWrite(toolName, input, { cwd, env: extra, tmpdir: scratch, subagent: true, agentType });
+  const subAllowed = (toolName, input, options) => assert.equal(subagent(toolName, input, options), undefined, `subagent ${toolName} ${JSON.stringify(input)} should be allowed`);
+  const subDenied = (toolName, input, options) => assert.equal(typeof subagent(toolName, input, options), 'string', `subagent ${toolName} ${JSON.stringify(input)} should be denied`);
+  setRecord('T1\n');
+  subAllowed('Edit', { file_path: 'src/ui/a.ts' }, { agentType: 'flucastr-builder', env: { FLUCASTR_BUILDER_ID: 'T2' } });
+  subDenied('Edit', { file_path: 'src/ui2/b.ts' }, { agentType: 'flucastr-builder' });
+  subDenied('Edit', { file_path: 'README.md' }, { agentType: 'flucastr-builder', env: { FLUCASTR_BUILDER_ID: 'T1' } });
+  subAllowed('Write', { file_path: 'docs/handoffs/T1.report.md' }, { agentType: 'flucastr-builder' });
+  subAllowed('Edit', { file_path: 'src/ui/a.ts' }, { agentType: 'flucastr-builder-retry' });
+  subDenied('Edit', { file_path: 'src/ui2/b.ts' }, { agentType: 'flucastr-builder-retry' });
+  subAllowed('Edit', { file_path: 'ui/a.ts' }, { agentType: 'flucastr-builder', env: { FLUCASTR_BUILDER_ID: 'T2' }, cwd: join(repo, 'src') });
+  // The planner (no agent_type) and other agents: exit 0 for any path, even with no record.
+  for (const agentType of [undefined, 'Explore', 'general-purpose', 'flucastr-planner']) {
+    subAllowed('Edit', { file_path: 'README.md' }, { agentType });
+    subAllowed('MultiEdit', { file_path: 'README.md', edits: [] }, { agentType });
+  }
+  rmSync(recordFile, { force: true });
+  subDenied('Edit', { file_path: 'src/ui/a.ts' }, { agentType: 'flucastr-builder', env: { FLUCASTR_BUILDER_ID: 'T1' } });
+  subAllowed('Edit', { file_path: 'README.md' }, { agentType: undefined });
+  setRecord('T1\n');
+
+  // B139.1 CLAUDE_PROJECT_DIR: a child repository of the project uses the project's root and record.
+  const child = join(repo, 'child');
+  mkdirSync(join(child, 'src'), { recursive: true });
+  assert.equal(run('git', ['init', '-q'], { cwd: child }).status, 0);
+  write(repo, 'docs/handoffs/T7.md', '# T7\n\n## Areas\n- `child/src`\n\n## Scenarios\n- x\n');
+  setRecord('T7\n');
+  const project = { CLAUDE_PROJECT_DIR: repo };
+  subAllowed('Edit', { file_path: 'src/x.ts' }, { agentType: 'flucastr-builder', cwd: child, env: project });
+  subAllowed('Edit', { file_path: join(child, 'src/y.ts') }, { agentType: 'flucastr-builder', cwd: child, env: project });
+  subDenied('Edit', { file_path: 'README.md' }, { agentType: 'flucastr-builder', cwd: child, env: project });
+  subDenied('Edit', { file_path: join(repo, 'src/ui/a.ts') }, { agentType: 'flucastr-builder', cwd: child, env: project });
+  // Without CLAUDE_PROJECT_DIR the child is its own root: it has no record, so nothing is allowed.
+  subDenied('Edit', { file_path: 'src/x.ts' }, { agentType: 'flucastr-builder', cwd: child, env: {} });
+  // A CLAUDE_PROJECT_DIR that is not a repository fails closed.
+  subDenied('Edit', { file_path: 'src/x.ts' }, { agentType: 'flucastr-builder', cwd: child, env: { CLAUDE_PROJECT_DIR: plain } });
+  // When CLAUDE_PROJECT_DIR is the event's own repository, that repository's record is used (none here, so denied).
+  subDenied('Edit', { file_path: 'src/x.ts' }, { agentType: 'flucastr-builder', cwd: child, env: { CLAUDE_PROJECT_DIR: child } });
+
+  // Command line with --subagent: the agent type comes from the event, the record and project from the environment.
+  const hookEnv = (extra = {}) => {
+    const next = { ...process.env };
+    delete next.FLUCASTR_BUILDER_ID;
+    delete next.CLAUDE_PROJECT_DIR;
+    return Object.assign(next, extra);
+  };
+  const subEvent = (agentType, toolName, toolInput, cwd = repo) =>
+    JSON.stringify({ tool_name: toolName, tool_input: toolInput, cwd, ...(agentType === undefined ? {} : { agent_type: agentType }) });
+  const subCli = (input, extra = {}) => run('node', [hook, '--subagent'], { input, env: hookEnv(extra) });
+  setRecord('T1\n');
+  let sub = subCli(subEvent('flucastr-builder', 'Edit', { file_path: 'README.md' }));
+  assert.equal(sub.status, 2, sub.stderr);
+  assert.match(sub.stderr, /outside the Areas of T1/);
+  assert.equal(subCli(subEvent('flucastr-builder', 'Edit', { file_path: 'src/ui/a.ts' })).status, 0);
+  assert.equal(subCli(subEvent('flucastr-builder-retry', 'Write', { file_path: 'README.md' })).status, 2);
+  assert.equal(subCli(subEvent(undefined, 'Edit', { file_path: 'README.md' })).status, 0);
+  assert.equal(subCli(subEvent('Explore', 'Edit', { file_path: 'README.md' })).status, 0);
+  assert.equal(subCli(subEvent('flucastr-builder', 'Bash', { command: 'touch README.md' })).status, 0);
+  assert.equal(subCli('not json').status, 2);
+  setRecord('T7\n');
+  assert.equal(subCli(subEvent('flucastr-builder', 'Write', { file_path: 'src/x.ts' }, child), { CLAUDE_PROJECT_DIR: repo }).status, 0);
+  assert.equal(subCli(subEvent('flucastr-builder', 'Write', { file_path: 'src/x.ts' }, child)).status, 2);
+  // Without --subagent the agent type is not read: the event is judged as a main session, by the record.
+  assert.equal(run('node', [hook], { input: subEvent('Explore', 'Edit', { file_path: 'README.md' }), env: hookEnv() }).status, 2);
+  rmSync(recordFile, { force: true });
+
+  // B139.2: the Pi extension (no FLUCASTR_BUILDER_ID, the record of `flucastr-scope before`) judges by ctx.cwd; without ctx, by process.cwd().
+  const savedBuilderId = process.env.FLUCASTR_BUILDER_ID;
+  const savedCwd = process.cwd();
+  delete process.env.FLUCASTR_BUILDER_ID;
+  try {
+    setRecord('T1\n');
+    process.chdir(plain);
+    assert.equal(await toolCall({ toolName: 'write', input: { path: 'src/ui/b.ts' } }, { cwd: repo }), undefined, 'ctx.cwd must be judged over process.cwd()');
+    const outsideArea = await toolCall({ toolName: 'edit', input: { path: 'README.md' } }, { cwd: repo });
+    assert.equal(outsideArea?.block, true);
+    assert.match(outsideArea.reason, /outside the Areas of T1/);
+    assert.equal(await toolCall({ toolName: 'bash', input: { command: 'echo x > README.md' } }, { cwd: repo }), undefined);
+    // Without ctx the process cwd is judged: the plain folder is no repository (denied), the repository itself is judged by its Areas.
+    assert.equal((await toolCall({ toolName: 'edit', input: { path: 'src/ui/b.ts' } }))?.block, true);
+    process.chdir(repo);
+    assert.equal(await toolCall({ toolName: 'edit', input: { path: 'src/ui/b.ts' } }), undefined);
+    assert.equal((await toolCall({ toolName: 'edit', input: { path: 'README.md' } }, undefined))?.block, true);
+    rmSync(recordFile, { force: true });
+    assert.equal((await toolCall({ toolName: 'edit', input: { path: 'src/ui/b.ts' } }, { cwd: repo }))?.block, true, 'no record and no ID must fail closed');
+  } finally {
+    process.chdir(savedCwd);
+    if (savedBuilderId === undefined) delete process.env.FLUCASTR_BUILDER_ID;
+    else process.env.FLUCASTR_BUILDER_ID = savedBuilderId;
+  }
+
   console.log('builder-write-guard tests passed');
 } finally {
   rmSync(temp, { recursive: true, force: true });

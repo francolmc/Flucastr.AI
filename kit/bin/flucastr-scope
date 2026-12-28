@@ -18,6 +18,8 @@
 #   flucastr-scope extend <TASK>  the person's terminal only: raise the task's handoff cap by 8 from what is counted (B117)
 #   flucastr-scope allow <ID>     the person's terminal only, with a record: let this handoff pass the size limit below (B131.2)
 # B131.3: `before` writes the subtask IDs of BACKLOG.md (`<task>.`) once to flucastr-subtasks/<task>; `validated` lists those added since, never refuses.
+# B139.1: `before` also writes its ID to the git file flucastr-builder (replacing the earlier one); the builder write guard reads it
+# for builder subagents, which have no FLUCASTR_BUILDER_ID. `clear <ID>` removes it only when it holds that ID.
 # B125.1: a verified failure of a subtask (task_of) is marked in flucastr-failed/<task>: a failing frozen check in `validated` and an
 # out-of-Areas change in `after` write it; a validated mark of the task removes it; `clear` keeps it. After the record is saved, `before`
 # prints `retry after a verified failure of <task>` when that mark exists or a report of the task (docs/handoffs/*.report.md) says
@@ -87,6 +89,8 @@ checkdir=$(git rev-parse --git-path flucastr-check) || fail "cannot locate the g
 sizedir=$(git rev-parse --git-path flucastr-size) || fail "cannot locate the git directory"
 subdir=$(git rev-parse --git-path flucastr-subtasks) || fail "cannot locate the git directory"
 failedir=$(git rev-parse --git-path flucastr-failed) || fail "cannot locate the git directory"
+# B139.1: the handoff ID of the last `before`, read by the builder write guard when FLUCASTR_BUILDER_ID is not set.
+builderrec=$(git rev-parse --git-path flucastr-builder) || fail "cannot locate the git directory"
 self_dir=$(dirname -- "$self")
 
 # B131.2: a secret-named path (*.env, *.env.*, *.pem, *.key) is never stored in git objects; its hash is computed without -w.
@@ -351,6 +355,10 @@ if [ "$mode" = clear ]; then
   rm -f -- "$checkdir/$id.replaced" || fail "cannot remove the replaced checks of $id"
   rm -f -- "$checkdir/$id.handoff" || fail "cannot remove the handoff copy of $id"
   rm -f -- "$sizedir/$id" || fail "cannot remove the size allowance of $id"
+  # B139.1: the builder record goes only when it holds this ID; the record of another handoff stays.
+  if [ -f "$builderrec" ] && [ "$(cat -- "$builderrec")" = "$id" ]; then
+    rm -f -- "$builderrec" || fail "cannot remove the builder record of $id"
+  fi
   echo "flucastr-scope: cleared the record for $id"
   exit 0
 fi
@@ -666,6 +674,8 @@ if [ "$mode" = before ]; then
   fi
   # B111: the planner's handover check sends back, once, a turn that ends after builder work.
   work=$(git rev-parse --git-path flucastr-work) && : > "$work" || true
+  # B139.1: the handoff of this record, so a builder subagent without FLUCASTR_BUILDER_ID is judged by its Areas.
+  printf '%s\n' "$id" > "$builderrec" || fail "cannot record the builder handoff $id"
   # A new record retakes the handoff: its earlier validated mark no longer applies.
   rm -f -- "$markdir/$id" || fail "cannot remove the validated mark for $id"
   rm -f -- "$checkdir/$id.files" || fail "cannot remove the check-run files of $id"

@@ -1,6 +1,6 @@
 # Project: Flucastr.AI v3
 
-El detalle histórico, la investigación y la evidencia retirados al compactar (B88) están en [`docs/archive/project-history.md`](archive/project-history.md).
+El detalle y la evidencia retirados al compactar (B88) están en [`docs/archive/project-history.md`](archive/project-history.md).
 
 ## Qué es
 
@@ -41,7 +41,7 @@ Dos agentes con rol acotado, con skills de apoyo (`kit/skills/`, hoy la referenc
 - **Documentos al día (B107, `kit/directives/documents.md`):** al cerrar cada tarea y a pedido, `flucastr-doctor --docs` señala tamaños, `Done` excedido, fichas abiertas, enlaces y rutas rotos y documentos sin tocar; el planner juzga si el contenido sigue siendo cierto. Backlog, fichas y hechos de `docs/project.md` se actualizan solos; `README.md`, `AGENTS.md` y los declarados con `Docs:` en `AGENTS.md` se proponen. `flucastr-archive` mueve sin preguntar las fichas de tareas archivadas a `docs/archive/tasks/` (B108). La ficha es obligatoria, sin pedir aprobación, con subtareas, un segundo handoff o decisiones que conservar (B109).
 - **Triage (B110, `kit/directives/triage.md`):** antes de pedir la aprobación de una tarea, o de su primer encargo, el planner dice qué se podrá probar, cuándo está terminada (datos de prueba o uso real), qué puede impedir cerrarla y la primera entrega; lo que bloquee solo una parte va en tarea aparte. Es una instrucción: no hay control que la obligue.
 - **Entrega de turno (B102):** cada respuesta del planner termina en `✅`, `❓` o `⏳`; lo comprueba el kit (`hooks/turn-handover.mjs`, extensión de Pi) e insiste una vez. Desde B111 también devuelve una vez el cierre si hubo trabajo del builder y no queda nada corriendo. `node kit/tests/harness-check.mjs` lo verifica a mano con las tres herramientas reales y un modelo simulado. Lo que deba valer con cualquier modelo se comprueba con código, no solo con texto.
-- **Protecciones:** guards del planner (Pi, Claude, Codex) y del builder (Claude y Pi, solo archivos; no subagentes) contra errores accidentales, comprobados con pruebas deterministas sin validar el despacho real de los hooks. **No son un sandbox**: no cubren el shell ni todas las formas de acceder a secretos. Codex puede omitir el hook hasta que la persona lo confíe. En proyectos sensibles se requieren permisos y aislamiento externos.
+- **Protecciones:** guards del planner (Pi, Claude, Codex) y del builder (Claude y Pi, solo archivos; B139 cubre el subagente) contra errores accidentales, con pruebas deterministas; en sesión real solo se probó el del subagente. **No son un sandbox**: no cubren el shell ni todas las formas de acceder a secretos. Codex puede omitir el hook hasta que la persona lo confíe. En proyectos sensibles se requieren permisos y aislamiento externos.
 - **Contexto y memoria:** el contexto central va en `docs/project.md`; las reglas, en `AGENTS.md` con confirmación; `docs/memory.md` solo cuando hace falta (entradas breves y fechadas, máximo 6.000 bytes, `kit/directives/memory.md`). El builder recibe lo relevante por el handoff; no tiene memoria propia aprobada.
 - **Partes pequeñas (B120):** un encargo solo usa un ID abierto del backlog y cada subtarea admite 3 (reintentos incluidos); al pasarse, el planner abre lo que falta en subtareas sin preguntar, dentro de lo aprobado. Sustituye el freno de 3 sin validar.
 - **Tope por tarea (B117):** 8 encargos registrados por tarea (subtareas y reintentos), guardados en `.git`; borrar encargos o reescribir el enfoque no lo reinicia. Solo la persona lo amplía, con `flucastr-handoff extend <tarea>` en su terminal. Al llegar, el planner da el balance y la persona cierra, recorta o sigue.
@@ -59,7 +59,7 @@ El kit no debe disparar el consumo de tokens ni llenar las ventanas de contexto.
 ## Herramientas
 
 - Claude Code: `--append-system-prompt`, `--model`, `--effort`. Pi: `--append-system-prompt`, `--model`, `--thinking`, subagentes por extensión. Codex: `-c clave=valor` (`developer_instructions`, `model_reasoning_effort`).
-- **Codex:** sigue soportado en la lógica común; sus tareas específicas se cancelaron (B21, B28). Con modelo real solo lo declarado (B69, B81).
+- **Codex:** soportado en la lógica común; sus tareas propias se cancelaron (B21, B28). Con modelo real solo lo declarado (B69, B81).
 
 ## Instalación y uso
 

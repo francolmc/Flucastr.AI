@@ -75,7 +75,8 @@ sed "s|{{KIT}}|$dest_repl|g" "$dest/agents/flucastr-builder.md" > "$expected"
 # The fingerprint is not a security check: it only tells an unedited published copy from an edited or foreign file.
 shipped="$dest/agents/flucastr-builder.shipped"
 is_shipped_version() {
-  fingerprint="$(sed -e 's|`[^`]*/agents/builder.md`|`{{KIT}}/agents/builder.md`|g' -e 's|`[^`]*/directives/handoff.md`|`{{KIT}}/directives/handoff.md`|g' "$1" | cksum | awk '{print $1, $2}')"
+  # B139.2: the subagentOnlyExtensions line of the Pi agent holds the kit's guard path (a path may contain spaces).
+  fingerprint="$(sed -e 's|`[^`]*/agents/builder.md`|`{{KIT}}/agents/builder.md`|g' -e 's|`[^`]*/directives/handoff.md`|`{{KIT}}/directives/handoff.md`|g' -e 's|^subagentOnlyExtensions: .*/extensions/builder-write-guard\.ts$|subagentOnlyExtensions: {{KIT}}/extensions/builder-write-guard.ts|' "$1" | cksum | awk '{print $1, $2}')"
   grep -qxF "$fingerprint" "$shipped" 2> /dev/null
 }
 if [ -e "$pi_builder" ] || [ -L "$pi_builder" ]; then
