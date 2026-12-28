@@ -4,7 +4,6 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Must
 
-- [ ] B143 Órdenes claras para los agentes: buscar una forma más inteligente de organizar estos archivos, sin repeticiones ni pruebas atadas a la redacción
 
 ## Should
 
@@ -15,6 +14,7 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Done
 
+- [x] B143 Órdenes claras para los agentes (B143.1–B143.7) → reglas con identificador (reescribirlas no rompe pruebas, borrar una sí), una frase por regla, agente del planner como índice, arranque de 19.700 a 16.746 bytes y topes en una sola prueba; 75 pruebas del kit y las tres herramientas con modelo simulado; no prueba que un modelo cumpla; plantillas sin identificador; rige al reinstalar; contexto en `docs/project.md` y `docs/memory.md`; docs/archive/tasks/B143.md
 - [x] B142 Retomar y ordenar un flujo desordenado (B142.1–B142.2) → la rama se crea antes de cualquier cambio y se lleva lo pendiente sin ofrecer descartarlo; el planner recibe al arrancar el estado de Git y el paso siguiente; tope de `directives/planner.md` a 6 KB; 75 pruebas del kit y, en un repo ficticio, el caso reportado; no prueba que un modelo lo cumpla ni reconoce integraciones por squash; rige al reinstalar; docs/archive/tasks/B142.md
 - [x] B141 El planner no se pausa en falso ni deja tareas a medias (B141.1–B141.4) → 76 pruebas del kit, el caso de memory-ai rechazado (ficticio y, en lectura, en el proyecto real) y las tres herramientas cargan el kit con modelo simulado; no prueba que un modelo cumpla ni el rechazo en sesión real; en Codex `⏳` sigue sin comprobarse; rige al reinstalar; docs/archive/tasks/B141.md
 - [x] B140 El doctor le entrega al planner qué hacer (B140.1–B140.2) → su salida trae la instrucción de cada hallazgo y los pasos, con una sola aprobación; 74 pruebas del kit y, en un proyecto ficticio, sin hallazgos corregibles tras aplicarlos; no prueba que un modelo las cumpla; rige al reinstalar; docs/archive/tasks/B140.md

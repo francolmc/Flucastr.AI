@@ -217,11 +217,6 @@ try {
   assert.equal(manyRefused.code, 1, manyRefused.out);
   assert.ok(manyRefused.out.includes('9 product file(s) and 8 product line(s)'), manyRefused.out);
 
-  // Given the directives, Then delegating.md states the limits, within 4000 bytes.
-  const delegating = readFileSync(join(kit, 'directives/delegating.md'), 'utf8');
-  assert.ok(delegating.includes('A handoff changes at most 8 product files and 300 added+deleted product lines'), 'delegating.md lacks the size bullet');
-  assert.ok(Buffer.byteLength(delegating) <= 4000, 'delegating.md exceeds 4000 bytes');
-
   console.log('change size passed (temporary repositories only)');
 } finally {
   rmSync(sandbox, { recursive: true, force: true });

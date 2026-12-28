@@ -119,28 +119,17 @@ try {
     assert.ok(r.out.includes('out of scope: src/b.txt'), r.out);
   }
 
-  // The fixed texts of B91 are in place (text only; the directives keep their size caps).
+  // The fixed texts of B91 are in place (text only; size caps are in budget.test.mjs).
   const read = (path) => readFileSync(join(root, path), 'utf8');
   const template = read('kit/templates/report.md');
   const handoff = read('kit/directives/handoff.md');
   const planner = read('kit/directives/planner.md');
   const autonomy = read('kit/directives/autonomy.md');
-  for (const phrase of [
-    'A `fail` result means `blocked`, never `completed`. Fix a wrong check without weakening it; note its failure in Attempts.',
-    'Unasked choices: `Ruling: what — why — cost if wrong`.',
-  ]) assert.ok(template.includes(phrase), `report template lacks: ${phrase}`);
-  assert.ok(handoff.includes('- Quality: after a 0 scope result, run `bin/flucastr-quality mutate <ID>`; cover each survivor or record why.'), 'handoff lacks the quality bullet');
-  assert.ok(planner.includes('others: builder unless asked or small.'), 'planner lacks the new delegation phrase');
+  assert.ok(template.includes('Unasked choices: `Ruling: what — why — cost if wrong`.'), 'report template lacks the Ruling line');
+  assert.ok(handoff.includes('`bin/flucastr-quality mutate <ID>`'), 'handoff lacks the quality command');
   assert.ok(!planner.includes('others are builder work unless asked.'), 'planner keeps the replaced phrase');
   assert.ok(autonomy.includes('## Small changes\n'), 'autonomy lacks the Small changes section');
   assert.ok(autonomy.indexOf('## Small changes') < autonomy.indexOf('## Stop and ask only when'), 'Small changes must come before Stop and ask');
-  for (const phrase of ['at most 2 product files and 40 changed lines, tests aside', 'Report it as `Small change:` with its diff and check.', 'when unsure, use a builder.'])
-    assert.ok(autonomy.includes(phrase), `autonomy lacks: ${phrase}`);
-  for (const [path, cap] of [['kit/directives/handoff.md', 4000], ['kit/directives/planner.md', 6000]]) {
-    const size = Buffer.byteLength(read(path), 'utf8');
-    assert.ok(size <= cap, `${path} is ${size} bytes, above ${cap}`);
-  }
-  assert.ok(Buffer.byteLength(autonomy, 'utf8') <= 2500, 'autonomy.md is above 2500 bytes');
 
   console.log('report verdict checks passed: completed with Result: fail exits 2; fixed B91 texts present');
 } finally {

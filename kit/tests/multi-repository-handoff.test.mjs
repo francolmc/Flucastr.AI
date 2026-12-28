@@ -41,20 +41,6 @@ try {
   assert.ok(fixture.includes('From `child-repo`: `npm test`'));
   assert.ok(!fixture.includes('out-of-scope'));
 
-  const directive = readFileSync(join(kit, 'directives/handoff.md'), 'utf8');
-  const planner = readFileSync(join(kit, 'agents/planner.md'), 'utf8');
-  const builder = readFileSync(join(kit, 'agents/builder.md'), 'utf8');
-  const wrapper = readFileSync(join(kit, 'agents/flucastr-builder.md'), 'utf8');
-  for (const text of [directive, planner, builder, wrapper]) {
-    assert.match(text, /repository/);
-  }
-  for (const text of [directive, builder, wrapper]) {
-    assert.match(text, /main project root|main root/);
-  }
-  assert.match(planner, /main-root-relative path per line/);
-  assert.match(directive, /single-repository project/);
-  assert.match(planner, /single-repository/);
-  assert.match(builder, /single repository/);
   console.log('multi-repository handoff fixture checks passed (repository commands were specified, not executed)');
 } finally {
   rmSync(root, { recursive: true, force: true });

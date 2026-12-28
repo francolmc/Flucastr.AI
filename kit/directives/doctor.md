@@ -1,6 +1,9 @@
 # Doctor: adopt or update a project
 
-Load with `health.md`. The kit's `bin/flucastr-doctor [--json] [folder]` is read-only and deterministic: findings `{id, severity, path, evidence, action}`; it changes nothing and never reads `.env*`. Its text output carries the rows and steps below: the planner carries them out, not the person. Findings come from heuristics: check each against the files and drop false ones, saying why.
+§O1 Load with `health.md`.
+- §O6 The kit's `bin/flucastr-doctor [--json] [folder]` is read-only and deterministic: findings `{id, severity, path, evidence, action}`; it changes nothing and never reads `.env*`.
+- §O7 Its text output carries the rows and steps below: the planner carries them out, not the person.
+- §O8 Findings come from heuristics: check each against the files and drop false ones, saying why.
 
 ## Findings and what to do
 
@@ -28,7 +31,13 @@ Load with `health.md`. The kit's `bin/flucastr-doctor [--json] [folder]` is read
 
 ## Steps
 
-1. Check the findings. Then contrast current documents (`AGENTS.md`, `README.md`, `docs/project.md`, `Docs:` ones) with the code (commands, paths, behaviour, setup) and add what is no longer true. Do not read history in bulk.
-2. Give the person one plan with every change, naming each file to edit, move or delete and the links a move breaks. Ask for one approval for all of it.
-3. After the yes, do not ask again. With a clean tree (else ask them to commit), create the branch and add one backlog task. Control documents are your edits; moves, `.gitignore`, hook settings and other project files are a small change (`autonomy.md`) or a builder handoff whose Areas are exactly the approved paths. Archive to `docs/archive/`; never delete or back up by default.
-4. Run the doctor again and report what remains and why.
+1. §O2 Check the findings.
+   - §O9 Then contrast current documents (`AGENTS.md`, `README.md`, `docs/project.md`, `Docs:` ones) with the code (commands, paths, behaviour, setup) and add what is no longer true.
+   - §O10 Do not read history in bulk.
+2. §O3 Give the person one plan with every change, naming each file to edit, move or delete and the links a move breaks.
+   - §O11 Ask for one approval for all of it.
+3. §O4 After the yes, do not ask again.
+   - §O12 With a clean tree (else ask them to commit), create the branch and add one backlog task.
+   - §O13 Control documents are your edits; moves, `.gitignore`, hook settings and other project files are a small change (`autonomy.md`) or a builder handoff whose Areas are exactly the approved paths.
+   - §O14 Archive to `docs/archive/`; never delete or back up by default.
+4. §O5 Run the doctor again and report what remains and why.

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -145,12 +145,6 @@ try {
   handoff(old, 'B1.9a');
   assertCapRefusal(before(old, 'B1.9a'));
   rmSync(old, { recursive: true, force: true });
-
-  // Given the directives, Then autonomy.md lists the cap as a stop and delegating.md says what to do, within 4000 bytes.
-  assert.ok(readFileSync(join(kit, 'directives/autonomy.md'), 'utf8').includes('5. the handoff cap is reached.'), 'autonomy.md lacks the cap stop');
-  const delegating = readFileSync(join(kit, 'directives/delegating.md'), 'utf8');
-  assert.ok(delegating.includes('- A task takes at most 8 handoffs, subtasks and retries included; prepare refuses the next. Then say what works and what is missing, and let the person close with what works, cut scope or continue; only they extend it. The task may stay open; no handoff or small change for it meanwhile.'), 'delegating.md lacks the cap bullet');
-  assert.ok(statSync(join(kit, 'directives/delegating.md')).size <= 4000, 'delegating.md exceeds 4000 bytes');
 
   console.log('handoff cap passed (temporary repositories only)');
 } finally {

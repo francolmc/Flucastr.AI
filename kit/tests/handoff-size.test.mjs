@@ -1,24 +1,7 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
-
-const root = resolve(new URL('../..', import.meta.url).pathname);
-const directivePath = join(root, 'kit/directives/handoff.md');
-const directive = readFileSync(directivePath, 'utf8');
-
-// The protocol specifies a fresh byte measurement immediately before delegation.
-for (const phrase of [
-  'Immediately before delegating, measure handoff bytes',
-  'after any edit, measure again immediately before delegation',
-  'If measurement fails or size is at least 3,000 decimal bytes',
-  'Count bytes, not characters',
-  'Reduce without losing requirements, approval or scope, or propose a split',
-  'never truncate automatically',
-  'not an automatic barrier',
-  'Do only what the handoff asks, nothing more',
-  'If unclear or wrong, stop and report; do not guess',
-]) assert.ok(directive.includes(phrase), `handoff size guidance lacks: ${phrase}`);
+import { join } from 'node:path';
 
 const temp = mkdtempSync(join(tmpdir(), 'flucastr-handoff-size-'));
 try {
@@ -36,5 +19,4 @@ try {
   rmSync(temp, { recursive: true, force: true });
 }
 
-assert.ok(statSync(directivePath).size <= 4000, 'handoff directive exceeds 4000 bytes');
-console.log('handoff byte-size guidance, UTF-8 threshold fixtures, and directive cap passed');
+console.log('handoff byte-size guidance and UTF-8 threshold fixtures passed');

@@ -1,52 +1,28 @@
 import assert from 'node:assert/strict';
-import { readFileSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const root = resolve(new URL('../..', import.meta.url).pathname);
 const read = (path) => readFileSync(resolve(root, path), 'utf8');
-const triagePath = 'kit/directives/triage.md';
-const triage = read(triagePath);
+const triage = read('kit/directives/triage.md');
 
-// The planner must send task approval through triage, right before the first builder execution.
+// The planner must send task approval through triage: rule §G12 points to it, and the planner agent names delegating.md.
 const planner = read('kit/agents/planner.md');
-const pointer = 'Before asking approval of a task, and before its first builder, follow `{{KIT}}/directives/triage.md`. Before writing a handoff, follow `{{KIT}}/directives/delegating.md`.';
-const paragraphs = planner.split('\n\n');
-const next = paragraphs.findIndex((p) => p.startsWith("Before a task's first builder execution"));
-assert.ok(next > 0, "planner.md lacks the paragraph starting «Before a task's first builder execution»");
-assert.equal(paragraphs[next - 1], pointer, 'planner.md must hold the triage pointer as its own paragraph right before the first-builder paragraph');
+const pointer = planner.split('\n').find((line) => /^(\s*(?:[-*]|\d+\.)\s+)?§G12 /.test(line));
+assert.ok(pointer, 'planner.md lacks rule §G12');
+assert.ok(pointer.includes('`{{KIT}}/directives/triage.md`'), '§G12 must point to triage.md');
+assert.ok(planner.includes('`{{KIT}}/directives/delegating.md`'), 'planner.md must name delegating.md');
 
-// The directive: size cap, the four labelled questions, and the rule against unowned conditions.
-const size = statSync(resolve(root, triagePath)).size;
-assert.ok(size <= 4000, `${triagePath} is ${size} bytes, above 4000`);
-for (const label of ['**Result:**', '**Done when:**', '**Could block closing:**', '**First delivery:**']) {
-  assert.ok(triage.includes(label), `triage directive lacks the label ${label}`);
-}
-assert.ok(triage.includes('Never attach a condition'), 'triage directive lacks the sentence starting «Never attach a condition»');
-assert.ok(triage.includes('before the first builder'), 'triage directive lacks the untriaged-task rule «before the first builder»');
-assert.ok(triage.includes('proposed as its own task'), 'triage directive lacks the rule on work outside the check («proposed as its own task»)');
+// The directive: the four numbered questions of the approval.
+assert.equal(triage.split('\n').filter((line) => /^\d+\. /.test(line)).length, 4, 'triage directive must hold the four approval questions');
 
-// B120.2: the subtasks and their checks are written in the backlog before the first handoff.
-assert.ok(
-  triage.includes('Before the first handoff, write the subtasks in `BACKLOG.md`, each with its own check and small enough for one handoff; split one that is not.'),
-  'triage directive lacks the subtasks-before-the-first-handoff rule',
-);
+// The delegation directive keeps its Running one section.
+assert.ok(read('kit/directives/delegating.md').split('\n').includes('## Running one'), 'delegating.md lacks the section ## Running one');
 
-// The delegation directive: planner pointer target, size cap, and the rules it must keep.
-const delegatingPath = 'kit/directives/delegating.md';
-const delegating = read(delegatingPath);
-const delegatingSize = statSync(resolve(root, delegatingPath)).size;
-assert.ok(delegatingSize <= 4000, `${delegatingPath} is ${delegatingSize} bytes, above 4000`);
-for (const phrase of ['make it yourself', 'One handoff per deliverable that one check verifies', 'exact command', '## Running one']) {
-  assert.ok(delegating.includes(phrase), `delegating directive lacks «${phrase}»`);
-}
-
-// The task template: the Check placeholder names whole-task verification, and a closing section follows it.
+// The task template: the Check section comes before the closing section.
 const template = read('kit/templates/task.md');
-assert.ok(template.includes('## Check\n<How the whole task is verified, and whether with test data or real use.>\n'), 'task template lacks the new Check placeholder');
-assert.ok(
-  template.includes('## Could block closing\n<Each item: how it was resolved or which task holds it.>'),
-  'task template lacks the «Could block closing» section after Check',
-);
+assert.ok(template.includes('## Check\n'), 'task template lacks the Check section');
+assert.ok(template.includes('## Could block closing\n'), 'task template lacks the «Could block closing» section');
 assert.ok(template.indexOf('## Could block closing') > template.indexOf('## Check'), '«Could block closing» must follow «Check»');
 
 console.log('triage textual contract passed (not a real model session)');
