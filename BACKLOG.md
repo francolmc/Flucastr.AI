@@ -4,6 +4,10 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Must
 
+- [ ] B140 El doctor le entrega al planner qué hacer → en un proyecto ficticio con los problemas de Memory-AI y Don Financio, la salida trae una instrucción por hallazgo y, aplicadas, no quedan hallazgos corregibles (datos de prueba, no uso real)
+  - [x] B140.1 Reglas: un plan con una aprobación, hooks viejos, buscar `Tests:` y contrastar documentos con el código → checked by `node kit/tests/health-guidance.test.mjs`
+  - [ ] B140.2 La salida del doctor imprime la instrucción de cada hallazgo y los pasos, leídos de `doctor.md` → checked by las pruebas del doctor
+
 ## Should
 
 ## Could
