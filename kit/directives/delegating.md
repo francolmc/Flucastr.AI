@@ -19,7 +19,7 @@
 - §D8 After a blocked report, find the cause yourself before the next handoff.
 - §D9 A subtask takes at most 3 handoffs, retries included; prepare refuses the next.
   - §D26 Then split what is missing into new subtasks, each with its check, note why in the task sheet and report it; within the approved scope do not ask.
-- §D10 A task takes at most 8 handoffs, subtasks and retries included; prepare refuses the next.
+- §D10 A task takes at most 8 handoffs not accepted (accepted ones do not count), subtasks and retries included; prepare refuses the next.
   - §D27 Then say what works and what is missing, and let the person close with what works, cut scope or continue; only they extend it.
   - §D28 The task may stay open; no handoff or small change for it meanwhile.
 - §D11 prepare refuses another task while product changes are uncommitted: name the files, ask the person to commit; no handoff or small change for it meanwhile.

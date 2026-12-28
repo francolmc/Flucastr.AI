@@ -8,7 +8,7 @@ Mapa del diseño. Los diagramas son una **representación**, no instrucciones ni
 
 *Última actualización: 2026-12-28.* Este proyecto desarrolla el kit **usando** el kit. Lo cerrado, con su comprobación y límites, está en `Done` de `BACKLOG.md`.
 
-- El kit instalado ya incluye B140–B142 (comparado con `kit/` el 2026-12-28); falta verlo en una revisión de salud real.
+- El kit instalado ya incluye B140–B142 (comparado con `kit/` el 2026-12-28); falta verlo en una revisión de salud real. B145 rige al reinstalar.
 - Sin modelo real: B117–B121.
 - En observación en Don Financio (Pi): cierre claro y una aprobación por tarea (B104), triage (B110), devolución única del cierre (B111) y consumo por encargo (B113).
 - Costo: B124 no demostró ahorro (B137); en sesiones largas siguen ~110k por llamada.
@@ -59,7 +59,7 @@ Verde: existe y se mantiene. Amarillo: existe y lo estamos mejorando. Azul: nuev
 | 5 Informe | Sección Existing obligatoria y menos de 2.500 bytes. Nadie comprueba que Existing sea veraz. |
 | 6 Validación del planner | `flucastr-scope` comprueba por git que los cambios caen en Areas (también en repos hijos); al aceptar corre `## Check` y `Tests:`, congelados antes de construir (B122), y limita tamaño y número de encargos (B117, B120, B131). `flucastr-quality` avisa de duplicados y mutaciones que sobreviven. No juzga el contenido dentro de Areas. |
 | 7 Cierre y contexto | `flucastr-handoff close` borra encargos e informes y archiva fichas sin código (B121). El informe final anota los tropiezos (B130; solo instrucción). |
-| 8 Bloqueo e interrupción | `builder-blockers.md`: handoff e informe se quedan mientras la tarea siga abierta y el reintento usa ID nuevo (B68). Máximo 3 encargos por subtarea y 8 por tarea. |
+| 8 Bloqueo e interrupción | `builder-blockers.md`: handoff e informe se quedan mientras la tarea siga abierta y el reintento usa ID nuevo (B68). Máximo 3 encargos por subtarea y 8 no aceptados por tarea (B145). |
 | 9 Instalación y lanzadores | Fallos reproducidos y corregidos con destinos ficticios (B62–B67, B70, B74). |
 | 10 Comprobar el flujo | `flow-walkthrough` recorre el lanzador real con herramientas falsas en los tres arneses (B75). Sesiones reales: B69, B81 (18 de 18 reutilizan), B84 (16 de 16 en cadena) y B126 (24 de 24; casos fáciles). |
 | Guard técnico del builder | Guard de escritura de archivos en Claude y Pi ([ficha](archive/tasks/B78.md)), como subagente del planner y con `flucastr <herramienta> builder <ID>` ([B139](archive/tasks/B139.md)). Como subagente juzga por el último encargo que preparó `prepare`. Codex sin guard. La terminal no está cubierta: evaluado en [B129](archive/tasks/B129.md). |
