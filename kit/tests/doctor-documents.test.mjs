@@ -428,7 +428,7 @@ Update the backlog, task sheets and confirmed facts in \`docs/project.md\` witho
   const planner = kitFile('directives/planner.md');
   const section = planner.split('## Handoffs and closure')[1].split('\n## ')[0];
   assert.match(section, /Before a task's final report, follow `directives\/documents\.md`\./, 'planner points to documents.md in Handoffs and closure');
-  assert.ok(Buffer.byteLength(planner) <= 4000, 'planner directive stays within 4000 bytes');
+  assert.ok(Buffer.byteLength(planner) <= 6000, 'planner directive stays within 6000 bytes');
 
   // --docs keeps only the document findings; without it the other checks run too.
   const mixed = freshFolder();

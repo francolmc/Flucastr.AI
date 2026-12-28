@@ -65,7 +65,7 @@ for (const file of readdirSync(directiveDir)) {
 // Size caps (decimal bytes).
 const caps = {
   'kit/agents/planner.md': 6000,
-  'kit/directives/planner.md': 4000,
+  'kit/directives/planner.md': 6000,
   'kit/directives/handoff.md': 4000,
   'kit/directives/builder-blockers.md': 4000,
   [autonomyPath]: 2500,

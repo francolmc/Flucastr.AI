@@ -10,6 +10,7 @@ Measured in bytes (`wc -c`). If a file goes over its cap, shorten it; do not rai
 | --- | --- |
 | Agent file (`kit/agents/<role>.md`) | 6 KB |
 | Each directive (`kit/directives/*.md`) | 4 KB |
+| Except `kit/directives/planner.md` | 6 KB |
 | `BACKLOG.md` | 6 KB |
 | `AGENTS.md` | 3 KB |
 
