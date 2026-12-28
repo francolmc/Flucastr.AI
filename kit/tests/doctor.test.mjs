@@ -83,8 +83,26 @@ try {
     }
     const text = run([root]);
     assert.equal(text.status, 0, text.stderr);
-    assert.equal(text.stdout.trim().split('\n').length, 3);
+    // Finding lines come first, then a blank line and the planner block (B140.2).
+    const out = text.stdout.split('\n');
+    assert.equal(out.indexOf(''), 3, 'expected 3 finding lines before the first blank line');
     assert.match(text.stdout, /^alta control-missing AGENTS\.md: .+ -> crear$/m);
+    assert.match(text.stdout, /^What to do \(planner\): carry these out yourself; they are not a report for the person\.$/m);
+    assert.ok(text.stdout.includes(`Read first: ${join(kit, 'directives/health.md')} and ${join(kit, 'directives/doctor.md')}\n`));
+    // One instruction line per distinct id, although three findings share control-missing.
+    assert.equal(out.filter((line) => line.startsWith('control-missing: ')).length, 1);
+    assert.ok(out.includes('Steps:'));
+    // The steps themselves are printed, not only their heading.
+    assert.match(text.stdout, /^1\. Check the findings\./m);
+    assert.match(text.stdout, /^4\. Run the doctor again/m);
+    // --docs is used when closing a task: finding lines only.
+    assert.equal(run(['--docs', root]).stdout.trimEnd().split('\n').length, 3);
+  }
+
+  // A table row shared by several ids gives each of them its instruction.
+  {
+    const root = project({ ...CONTROL, 'CLAUDE.md': '# Other\n' });
+    assert.match(run([root]).stdout, /^other-instructions: Map each useful rule/m);
   }
 
   // Clean project: three documents, Tests line, limits respected, a hook whose file exists.

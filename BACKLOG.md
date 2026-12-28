@@ -13,6 +13,7 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Done
 
+- [x] B140 El doctor le entrega al planner qué hacer (B140.1–B140.2) → su salida trae la instrucción de cada hallazgo y los pasos, con una sola aprobación; 74 pruebas del kit y, en un proyecto ficticio, sin hallazgos corregibles tras aplicarlos; no prueba que un modelo las cumpla; rige al reinstalar; docs/archive/tasks/B140.md
 - [x] B130 Nota de tropiezos al cerrar cada tarea → regla en la directiva de documentos, prueba nueva y 74 pruebas del kit; comprueba el texto, no que un modelo lo cumpla; rige al reinstalar
 - [x] B139 El guard de escritura actúa también con el builder como subagente, en Claude y Pi (B139.1–B139.3) → 73 pruebas del kit y una sesión real por herramienta: escribió el archivo permitido, se le rechazó el otro y el planner siguió escribiendo; no cubre terminal ni Codex; rige al reinstalar; docs/archive/tasks/B139.md
 - [x] B129 Evaluar el aislamiento de la terminal del builder (B129.1–B129.3) → no conviene aislar por Areas: Claude y Codex no permiten «solo estos archivos»; contener al repo sí se puede; en WSL2 `bwrap` solo se escapa vía Windows; el guard de B78 no actúa con el builder como subagente (según el código); repo ficticio, sin probar macOS ni red; docs/archive/tasks/B129.md

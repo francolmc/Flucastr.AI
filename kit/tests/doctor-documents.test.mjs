@@ -81,7 +81,8 @@ const diagnose = (root, label, flags) => {
   const text = run([...flags, root]);
   assert.equal(text.status, 0, `${label}: text run exit code ${text.status}: ${text.stderr}`);
   const findings = JSON.parse(first.stdout);
-  const lines = text.stdout === 'no findings\n' ? 0 : text.stdout.trimEnd().split('\n').length;
+  // Finding lines end at the first blank line; the planner block follows them (B140.2).
+  const lines = text.stdout === 'no findings\n' ? 0 : text.stdout.split('\n').indexOf('');
   assert.equal(lines, findings.length, `${label}: text and --json finding counts differ`);
   assert.deepEqual(snapshot(root), before, `${label}: the doctor wrote to the folder`);
   return findings;
