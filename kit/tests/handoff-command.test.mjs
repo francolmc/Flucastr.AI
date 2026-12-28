@@ -15,6 +15,12 @@ assert.ok(runningOne > 0, 'delegating.md lacks the section ## Running one');
 assert.equal(delegating.indexOf('\n## ', runningOne + 1), -1, '## Running one must be the last section');
 assert.ok(delegating.slice(runningOne).includes('`bin/flucastr-handoff accept <ID>`'), 'Running one lacks step 4');
 
+// B146.2: the steps put the mutation review between collect and accept.
+const steps = delegating.slice(runningOne);
+const at = (command) => steps.indexOf(command);
+assert.ok(at('`bin/flucastr-handoff collect <ID>`') < at('`bin/flucastr-quality mutate <ID>`') &&
+  at('`bin/flucastr-quality mutate <ID>`') < at('`bin/flucastr-handoff accept <ID>`'), 'Running one lacks mutate between collect and accept');
+
 const handoffDirective = read('kit/directives/handoff.md');
 assert.ok(delegating.includes('`bin/flucastr-handoff prepare <ID>`'), 'Running one step 1 lacks the kit path');
 assert.ok(delegating.includes('`bin/flucastr-handoff collect <ID>`'), 'Running one step 3 lacks the kit path');
@@ -74,6 +80,12 @@ const makeRepo = ({ areas = defaultAreas, handoff } = {}) => {
 };
 const recordPath = (repo) => gitPath(repo, 'flucastr-scope/T1.2');
 const markPath = (repo) => gitPath(repo, 'flucastr-validated/T1.2');
+// B146.1: accept needs flucastr-quality mutate's mark on the current changes; these fixtures have no test command, so mutate
+// says "not run" and writes the mark.
+const review = (repo) => {
+  const r = spawnSync('node', [join(root, 'kit/bin/flucastr-quality'), 'mutate', 'T1.2'], { cwd: repo, env, encoding: 'utf8' });
+  assert.ok(existsSync(gitPath(repo, 'flucastr-quality/T1.2')), `mutate must write its review mark: ${r.stdout}${r.stderr}`);
+};
 
 try {
   // Prepare: size limit, usage, and the State warning.
@@ -186,6 +198,7 @@ try {
     assert.equal(run(repo, 'prepare', 'T1.2').code, 0);
     write(repo, 'src/a.txt', 'a changed\n');
     write(repo, 'docs/handoffs/T1.2.report.md', reportText('completed'));
+    review(repo);
     const r = run(repo, 'accept', 'T1.2');
     assert.equal(r.code, 0, r.out);
     assert.ok(existsSync(markPath(repo)), 'accept must mark the handoff validated');
@@ -196,6 +209,7 @@ try {
     assert.equal(run(repo, 'prepare', 'T1.2').code, 0);
     write(repo, 'src/a.txt', 'a changed\n');
     write(repo, 'docs/handoffs/T1.2.report.md', reportText('blocked', 'fail'));
+    review(repo);
     const r = run(repo, 'accept', 'T1.2');
     assert.equal(r.code, 2, r.out);
     assert.ok(!existsSync(markPath(repo)), 'a failing report must not be marked');
@@ -206,6 +220,7 @@ try {
     assert.equal(run(repo, 'prepare', 'T1.2').code, 0);
     write(repo, 'src/header.txt', 'changed outside Areas\n');
     write(repo, 'docs/handoffs/T1.2.report.md', reportText('completed'));
+    review(repo);
     const r = run(repo, 'accept', 'T1.2');
     assert.equal(r.code, 1, r.out);
     assert.ok(!existsSync(markPath(repo)), 'an out-of-scope change must not be marked validated');

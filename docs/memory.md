@@ -9,3 +9,4 @@
 - 2026-12-28 [friction] [learning] Entre `prepare` y `accept` no editar backlog ni fichas: `accept` lo rechaza como cambio fuera de Areas (B143).
 - 2026-12-28 [friction] [learning] Al añadir una regla de consultar a la persona, revisar `autonomy.md`: manda sobre las demás y puede anularla (B144).
 - 2026-12-28 [friction] [learning] El guard del planner rechaza cualquier comando que nombre los archivos del tope de encargos, aunque solo busque en el código: leer los scripts en vez de buscar ese nombre (B145).
+- 2026-12-28 [friction] [learning] En una prueba, exigir el mensaje propio y no una palabra suelta: el aviso de otro paso nombraba el mismo comando y la prueba pasaba sin el rechazo (B146).

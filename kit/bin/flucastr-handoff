@@ -4,7 +4,7 @@
 # Usage:
 #   flucastr-handoff prepare <ID>   check the handoff size, require its ## Check section, and record its Areas and check (flucastr-scope before; B122.1)
 #   flucastr-handoff collect <ID>   show the report, the scope result, and git status and diff per repository
-#   flucastr-handoff accept <ID>    after a 0 scope result, run flucastr-scope validated (it runs the frozen check, B122.2), then clear; a failing check keeps the record
+#   flucastr-handoff accept <ID>    after a 0 scope result, require flucastr-quality mutate to have run on the current changes (B146.1), run flucastr-scope validated (it runs the frozen check, B122.2), then clear; a failing check keeps the record
 #   flucastr-handoff recheck <ID>   replace the frozen ## Check with the handoff's current one; the same as flucastr-scope recheck (B122.3)
 #   flucastr-handoff extend <TASK>  the person's terminal only: raise the task's handoff cap by 8 (flucastr-scope extend; B117)
 #   flucastr-handoff allow <ID>     the person's terminal only, after a record: let this handoff pass the 8 files / 300 lines limit (flucastr-scope allow; B131.2)
@@ -14,12 +14,14 @@
 # flucastr-scope step that decided it. Never a pass for a failing step.
 # Limits: prepare refuses a handoff of 3000 bytes or more, and one without a `## Check` heading (B122.1); flucastr-scope
 # before refuses an empty or malformed one. A failing Tests: baseline is recorded, not refused. accept (after) refuses more
-# than 8 product files or 300 product lines unless allow ran (B131.2).
+# than 8 product files or 300 product lines unless allow ran (B131.2). accept refuses (exit 2, record kept, nothing marked) unless
+# flucastr-quality mutate ran on the current changes and wrote its mark; `flucastr-quality reviewed` checks it (B146.1).
 
 fail() { echo "flucastr-handoff: not ready: $*" >&2; exit 2; }
-# Resolved before `cd`, so a relative $0 still works; the scope script is the one next to this file.
+# Resolved before `cd`, so a relative $0 still works; the scope and quality scripts are the ones next to this file.
 self=$(readlink -f -- "$0" 2>/dev/null) || self=$0
 scope="$(dirname -- "$self")/flucastr-scope"
+quality="$(dirname -- "$self")/flucastr-quality"
 
 [ $# -eq 2 ] || fail "usage: flucastr-handoff prepare|collect|accept|extend|close <ID>, or allow <ID>, or recheck <ID>"
 mode=$1
@@ -27,6 +29,7 @@ id=$2
 case "$mode" in prepare | collect | accept | recheck | extend | allow | close) ;; *) fail "usage: flucastr-handoff prepare|collect|accept|extend|close <ID>, or allow <ID>, or recheck <ID>" ;; esac
 [[ $id =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || fail "invalid handoff ID: $id"
 [ -x "$scope" ] || fail "flucastr-scope not found next to this script"
+[ -x "$quality" ] || fail "flucastr-quality not found next to this script"
 
 top=$(git rev-parse --show-toplevel 2>/dev/null) || fail "not a git repository"
 cd "$top" || fail "cannot enter $top"
@@ -112,6 +115,13 @@ collect() {
 accept() {
   # validated alone does not check Areas, so the scope check runs first (see the B113.2 report's Deviations).
   "$scope" after "$id" || exit $?
+  # B146.1: mutate must have run on these changes; its mark is removed by a clear, so a re-prepared record needs it again.
+  reviewed_code=0
+  "$quality" reviewed "$id" || reviewed_code=$?
+  if [ "$reviewed_code" -ne 0 ]; then
+    [ "$reviewed_code" -eq 1 ] && echo "flucastr-handoff: not accepted: flucastr-quality mutate has not run on the current changes of $id; run: flucastr-quality mutate $id, then accept again. Nothing is marked." >&2
+    exit 2
+  fi
   "$scope" validated "$id" || exit $?
   "$scope" clear "$id" || exit $?
   echo "flucastr-handoff: accepted $id"
