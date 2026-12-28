@@ -24,6 +24,22 @@ try {
     assert.equal(invokeHook('Read', { file_path: path }).status, 0);
     assert.equal(invokeHook('Bash', { command: `cat ${path}` }).status, 0);
   }
+  // B153.1: every cat in a chained command line is judged by its own arguments.
+  for (const command of ["cat a && rg -g '!**/.env' x", 'cat a; ls .env', 'cat a | grep .env']) {
+    assert.equal(invokeHook('Bash', { command }).status, 0, `${command} must be allowed`);
+  }
+  for (const command of ['true && cat .env', 'ls; cat .env', 'false || cat .env.local', 'ls | cat .env', 'cat .env|head', '(cat .env)', 'ls\ncat .env']) {
+    const result = invokeHook('Bash', { command });
+    assert.equal(result.status, 2, `${JSON.stringify(command)} must be denied`);
+    assert.match(result.stderr, /reading environment secret files is denied/);
+  }
+  for (const command of ['cat a 2>&1 .env', "cat 'a;b' .env", 'cat $(echo a) .env', 'cat a \\\n.env']) {
+    assert.equal(invokeHook('Bash', { command }).status, 2, `${JSON.stringify(command)} must be denied`);
+  }
+  // Operators glued to the next command, and quotes or escapes right before a separator or a secret.
+  for (const command of ['true &&cat .env', 'true ||cat .env', 'ls |cat .env', 'echo "a"; cat .env', 'echo "a\\""; cat .env', 'echo a\\ ;cat .env', 'cat a \\; .env', 'cat a &> out .env']) {
+    assert.equal(invokeHook('Bash', { command }).status, 2, `${JSON.stringify(command)} must be denied`);
+  }
 
   // B148.2: saved tool outputs are read in parts by the planner; builder agents may read them whole.
   const invokeRead = (filePath, extra = {}, agentType) => run('node', [hook], { input: JSON.stringify({ tool_name: 'Read', tool_input: { file_path: filePath, ...extra }, ...(agentType ? { agent_type: agentType } : {}) }) });
