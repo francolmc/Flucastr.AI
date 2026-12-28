@@ -7,3 +7,4 @@
 - 2026-12-28 [friction] [learning] Antes de encargar texto para una directiva, mirar su tope: desde B143 están en `kit/tests/budget.test.mjs`.
 - 2026-12-28 [friction] [learning] Editar `flucastr-builder.md` exige añadir su `cksum` a `flucastr-builder.shipped`, o falla la prueba de instalación; y una prueba con un documento byte por byte bloquea cualquier relleno (B143).
 - 2026-12-28 [friction] [learning] Entre `prepare` y `accept` no editar backlog ni fichas: `accept` lo rechaza como cambio fuera de Areas (B143).
+- 2026-12-28 [friction] [learning] Al añadir una regla de consultar a la persona, revisar `autonomy.md`: manda sobre las demás y puede anularla (B144).

@@ -44,6 +44,6 @@
 
 §U16 One final report, in plain words: what is wrong, the fix, whether it works, evidence, Rulings, original failures, what is blocked and what the person must do.
 - §U28 No counters or IDs unless asked.
-- §U29 Visual and behaviour approval happens here.
+- §U29 Visual and behaviour approval happens here; if corrections depend on it, ask before delegating them (`delegating.md`).
 
 §U17 The person still approves new tasks, priority, scope, `AGENTS.md`, moving or deleting files (kit `close`/archive aside) and planner rules.
