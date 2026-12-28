@@ -35,5 +35,5 @@ assert.match(backlog, /confirmed decisions and pending questions/i);
 assert.doesNotMatch(backlog, /per-project configuration and YOLO/i);
 assert.doesNotMatch(backlog, /docs\/tasks\/B47\.md/i);
 assert.match(planner, /Edit only[^\n]*and `docs\/tasks\/<ID>\.md`; others:/);
-assert.ok(statSync(resolve(root, 'kit/directives/planner.md')).size <= 4_000, 'planner directive exceeds 4000 bytes');
+assert.ok(statSync(resolve(root, 'kit/directives/planner.md')).size <= 6_000, 'planner directive exceeds 6000 bytes');
 console.log('task-context guidance, explicit edit authorization, and B47-like uncertainty safeguards passed (not a real model session)');

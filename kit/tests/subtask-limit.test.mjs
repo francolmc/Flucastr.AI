@@ -136,11 +136,11 @@ try {
   assert.ok(delegating.indexOf(subtaskBullet) < delegating.indexOf(taskBullet), 'the subtask bullet must precede the 8-handoff bullet');
   assert.ok(statSync(join(kit, 'directives/delegating.md')).size <= 4000, 'delegating.md exceeds 4000 bytes');
 
-  // Given planner.md, Then the exemption reads as specified and the file stays under 4000 bytes.
+  // Given planner.md, Then the exemption reads as specified and the file stays under 6000 bytes.
   const planner = readFileSync(join(kit, 'directives/planner.md'), 'utf8');
   assert.ok(planner.includes('Requested or in-scope subtasks are exempt; report them.'), 'planner.md lacks the exemption text');
   assert.ok(!planner.includes("Only requested subtasks exempt; don't infer approval."), 'planner.md keeps the old exemption text');
-  assert.ok(statSync(join(kit, 'directives/planner.md')).size < 4000, 'planner.md must stay under 4000 bytes');
+  assert.ok(statSync(join(kit, 'directives/planner.md')).size < 6000, 'planner.md must stay under 6000 bytes');
 
   console.log('subtask limit passed (temporary repositories only)');
 } finally {

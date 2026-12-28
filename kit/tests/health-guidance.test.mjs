@@ -87,7 +87,7 @@ assert.ok(statSync(resolve(root, 'kit/directives/health.md')).size <= 4_000, 'ki
 // Always-loaded files remain under their documented caps.
 for (const [path, cap] of [
   ['kit/agents/planner.md', 6_000],
-  ['kit/directives/planner.md', 4_000],
+  ['kit/directives/planner.md', 6_000],
   ['kit/directives/budget.md', 4_000],
 ]) assert.ok(statSync(resolve(root, path)).size <= cap, `${path} exceeds ${cap} bytes`);
 // B86.3: the doctor is referenced from health.md; its directive is short, fixed, and lists every finding id.

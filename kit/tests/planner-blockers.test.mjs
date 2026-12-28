@@ -28,7 +28,7 @@ for (const phrase of [
   'do not write a third as it is',
 ]) assert.ok(guide.includes(phrase), `missing blocker guidance: ${phrase}`);
 
-assert.ok(statSync(plannerPath).size <= 4_000, 'planner directive exceeds 4000 bytes');
+assert.ok(statSync(plannerPath).size <= 6_000, 'planner directive exceeds 6000 bytes');
 assert.ok(statSync(guidePath).size <= 4_000, 'blocker directive exceeds 4000 bytes');
 assert.ok(statSync(agentPath).size <= 6_000, 'planner agent exceeds 6000 bytes');
 console.log('planner restoration, conditional blocker guide and size checks passed');

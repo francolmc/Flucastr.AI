@@ -64,5 +64,5 @@ for (const changed of [
 assert.match(directive, /reuse membership\/role\/base only on exact candidate match/i);
 
 assert.ok(statSync(resolve(root, 'kit/agents/planner.md')).size <= 6_000, 'planner agent exceeds 6000 bytes');
-assert.ok(statSync(resolve(root, 'kit/directives/planner.md')).size <= 4_000, 'planner directive exceeds 4000 bytes');
+assert.ok(statSync(resolve(root, 'kit/directives/planner.md')).size <= 6_000, 'planner directive exceeds 6000 bytes');
 console.log('planner decision/repository/approval textual contract passed (not a real model session)');

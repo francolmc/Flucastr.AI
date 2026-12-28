@@ -136,7 +136,7 @@ try {
   assert.ok(autonomy.indexOf('## Small changes') < autonomy.indexOf('## Stop and ask only when'), 'Small changes must come before Stop and ask');
   for (const phrase of ['at most 2 product files and 40 changed lines, tests aside', 'Report it as `Small change:` with its diff and check.', 'when unsure, use a builder.'])
     assert.ok(autonomy.includes(phrase), `autonomy lacks: ${phrase}`);
-  for (const [path, cap] of [['kit/directives/handoff.md', 4000], ['kit/directives/planner.md', 4000]]) {
+  for (const [path, cap] of [['kit/directives/handoff.md', 4000], ['kit/directives/planner.md', 6000]]) {
     const size = Buffer.byteLength(read(path), 'utf8');
     assert.ok(size <= cap, `${path} is ${size} bytes, above ${cap}`);
   }

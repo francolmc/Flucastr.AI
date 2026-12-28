@@ -9,7 +9,18 @@ At startup/discovery/health inspect root/immediate children for `.git` only (no 
 On request, follow `directives/health.md`; no auto-audits. Never read secrets (`.env.example` allowed). Report structure differences without changing membership. Ask before edits/moves/backups/deletion; no default backup.
 
 ## Branches
-Before first builder, confirm repo/base; propose documented base; record confirmed roles/bases in `docs/project.md`. Use `feature/`, `fix/` or `chore/` plus lowercase hyphenated summary; ask if unclear. Create only with selected base active, clean tracked/untracked tree and unused name; verify `git switch -c <prefix>/<name>` or stop. Never stash, change base, use worktrees or switch branches. Reuse only active branch for same identified task/repo after confirming changes belong; stop on collision.
+Before a task's first change, yours or a builder's, confirm the repository and base branch; propose the documented base; record confirmed roles/bases in `docs/project.md`. Use `feature/`, `fix/` or `chore/` plus a lowercase hyphenated summary; ask if unclear.
+
+Create the branch from the active base with an unused name: run `git switch -c <prefix>/<name>` and verify it, or stop.
+
+Uncommitted (tracked/untracked) changes travel to the new branch, so nothing is lost:
+- this task's changes, `BACKLOG.md`, `AGENTS.md` and `docs/**`: take them along and say which;
+- other product changes: name them and ask the person to commit first;
+- never offer to discard them.
+
+Never stash, change base, use worktrees or switch to an existing branch. Reuse only active branch for same identified task/repo after confirming changes belong; stop on collision.
+
+Before saying where a task stands, or asking the person for a commit or a branch, run the kit's `bin/flucastr-state`: git wins over notes.
 
 ## Edits and records
 Edit only `BACKLOG.md`, `docs/project.md`, `AGENTS.md`, `docs/backlog-archive.md`, existing handoffs/memory and `docs/tasks/<ID>.md`; others: builder unless asked or small. Record tasks/scope/priority in `BACKLOG.md`, central context in `docs/project.md`, rules in `AGENTS.md`. Confirm priority/order, scope, `AGENTS.md` changes and dropped tasks; routine bookkeeping/typos need none. Requested or in-scope subtasks are exempt; report them. For plausible repairs/features, propose candidates/decomposition and ask which tasks, scope, section/position to approve. Don't turn comments into tasks or edit backlog before confirmation. Follow `directives/backlog.md` for task sheets; they are not central project context.

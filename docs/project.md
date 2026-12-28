@@ -24,7 +24,7 @@ Lo mínimo que sirva, sin perder el foco de **fábrica de calidad**: trabajo val
   - *Del proyecto*: `BACKLOG.md`, `AGENTS.md` y `docs/` en la raíz. En este repo describen el desarrollo del propio kit.
   - Nada en `kit/` puede suponer que `BACKLOG.md` o `docs/` existen donde se lanza.
   - En un workspace hay un único backlog y `docs/handoffs/` en la raíz principal; los miembros y sus funciones se registran solo tras confirmación. El builder se lanza desde la raíz principal y las Areas son rutas relativas a ella.
-  - Una rama por tarea y repositorio, sin worktrees por ahora. La persona elige repo y base y hace commit y merge. Protocolo en `kit/directives/planner.md`; el paralelismo queda para B14.
+  - Una rama por tarea y repositorio, creada antes del primer cambio (B141), sin worktrees por ahora. La persona elige repo y base y hace commit y merge. Protocolo en `kit/directives/planner.md`; el paralelismo queda para B14.
 - **Idioma:** nombres de archivos y lógica del kit en inglés; contenido para la persona en su idioma (aquí, español).
 
 ## Agentes del kit
@@ -63,6 +63,7 @@ El kit no debe disparar el consumo de tokens ni llenar las ventanas de contexto.
 
 ## Instalación y uso
 
+- Al arrancar, el planner recibe el estado de Git cuando no está en orden (`bin/flucastr-state`, B141.2): cambios sin commit, ramas integradas y el paso siguiente. Solo reconoce integraciones con commit de merge y no consulta el remoto.
 - `kit/install.sh` copia el kit a `~/.flucastr/kit` y enlaza `claude-flucastr`, `codex-flucastr` y `pi-flucastr` en `~/.local/bin` (`FLUCASTR_HOME` y `FLUCASTR_BIN` cambian los destinos). Reinstalar reemplaza el kit completo: se edita en el repo y se reinstala.
 - `claude-flucastr` o `pi-flucastr` abre el planner en el proyecto actual; `… builder <ID>` abre el builder del traspaso. Una sesión abierta antes de reinstalar conserva las reglas viejas.
 - En Claude Code arranca sin la lista de skills ni conectores (tampoco los MCP del proyecto); lo escrito a mano (`/…`) funciona y `FLUCASTR_FULL=1` recupera todo (B136).
