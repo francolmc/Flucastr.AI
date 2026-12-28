@@ -69,7 +69,7 @@ try {
   for (const command of refusedCommands) {
     const result = hookRun(command, started);
     assert.equal(result.status, 2, `${command} must be refused`);
-    assert.match(result.stderr, /^Flucastr Claude planner guard: task B26 is started and not Done/, command);
+    assert.match(result.stderr, /^Flucastr planner guard: task B26 is started and not Done/, command);
     assert.match(result.stderr, /Parked:/, command);
     assert.equal(branchRefusal(command, started).startsWith('task B26 is started and not Done'), true, command);
     assert.equal(blockedToolCall('bash', { command }, started)?.startsWith('task B26 is started'), true, `Pi: ${command}`);
@@ -101,7 +101,7 @@ try {
   write(dirty, 'README.md', 'uncommitted\n');
   const dirtyResult = hookRun('git switch -c feature/install-server', dirty);
   assert.equal(dirtyResult.status, 2);
-  assert.match(dirtyResult.stderr, /^Flucastr Claude planner guard: branch fix\/x has uncommitted changes: finish its task and ask the person to commit before opening another branch\./);
+  assert.match(dirtyResult.stderr, /^Flucastr planner guard: branch fix\/x has uncommitted changes: finish its task and ask the person to commit before opening another branch\./);
   assert.equal(blockedToolCall('bash', { command: 'git checkout -b feature/install-server' }, dirty)?.startsWith('branch fix/x has uncommitted changes'), true);
   // Untracked files alone count too, and so do modified tracked files.
   const tracked = repo('tracked-fix', 'fix/x', { text: clean.replace('- [ ] B26 Started task\n', '') });
