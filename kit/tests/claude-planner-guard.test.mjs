@@ -25,6 +25,24 @@ try {
     assert.equal(invokeHook('Bash', { command: `cat ${path}` }).status, 0);
   }
 
+  // B148.2: saved tool outputs are read in parts by the planner; builder agents may read them whole.
+  const invokeRead = (filePath, extra = {}, agentType) => run('node', [hook], { input: JSON.stringify({ tool_name: 'Read', tool_input: { file_path: filePath, ...extra }, ...(agentType ? { agent_type: agentType } : {}) }) });
+  const saved = '/home/u/.claude/projects/p/s/tool-results/a.txt';
+  const wholeRead = invokeRead(saved);
+  assert.equal(wholeRead.status, 2, 'a saved output read whole must be denied');
+  assert.match(wholeRead.stderr, /grep/);
+  assert.match(wholeRead.stderr, /200 lines/);
+  assert.equal(invokeRead(saved, { limit: 200 }).status, 0);
+  assert.equal(invokeRead(saved, { offset: 10, limit: 200 }).status, 0);
+  assert.equal(invokeRead(saved, { limit: 201 }).status, 2);
+  assert.equal(invokeRead(saved, { offset: 10, limit: 201 }).status, 2);
+  assert.equal(invokeRead('/home/u/notes.txt').status, 0, 'an ordinary file without limit is allowed');
+  assert.equal(invokeRead('/home/u/tool-results/a.txt').status, 0, 'tool-results outside projects/<p>/<session>/ is allowed');
+  assert.equal(invokeRead('/home/u/.claude/projects/p/s/tool-results/a.pdf').status, 0, 'a pdf in the saved folder is allowed');
+  assert.equal(invokeRead(saved, {}, 'flucastr-builder').status, 0, 'flucastr-builder may read a saved output whole');
+  assert.equal(invokeRead(saved, {}, 'flucastr-builder-retry').status, 0, 'flucastr-builder-retry may read a saved output whole');
+  assert.equal(invokeRead(saved, {}, 'general-purpose').status, 2, 'other subagents follow the planner rule');
+
   const fakeBin = join(temp, 'fake tools');
   mkdirSync(fakeBin);
   const capture = join(temp, 'args.json');

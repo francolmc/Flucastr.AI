@@ -1,4 +1,4 @@
-// B136: Claude sessions start with no skills list for the model and no connectors; FLUCASTR_FULL=1 restores both.
+// B136, B148.1: Claude sessions start with no skills list, no Artifact tool and no connectors; FLUCASTR_FULL=1 restores all three.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -7,7 +7,7 @@ import { join, resolve } from 'node:path';
 
 const kit = resolve(new URL('..', import.meta.url).pathname);
 const temp = mkdtempSync(join(tmpdir(), 'flucastr-lean-launch-'));
-const LEAN = ['--disallowedTools=Skill', '--strict-mcp-config'];
+const LEAN = ['--disallowedTools=Skill,Artifact', '--strict-mcp-config'];
 try {
   const bin = join(temp, 'bin');
   const capture = join(temp, 'argv.json');
@@ -43,4 +43,4 @@ try {
 } finally {
   rmSync(temp, { recursive: true, force: true });
 }
-console.log('lean launch: Claude starts without the skills list and connectors; FLUCASTR_FULL=1 restores them');
+console.log('lean launch: Claude starts without the skills list, the Artifact tool and connectors; FLUCASTR_FULL=1 restores them');

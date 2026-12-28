@@ -14,6 +14,10 @@ const denied = (reason) => {
 const capNames = /flucastr-(?:cap|handoffs)\b/;
 const capExtend = /flucastr-(?:handoff|scope)["']?\s+extend\b/;
 const capReason = 'Flucastr Claude planner guard: the handoff cap is set by the person only (flucastr-cap, flucastr-handoffs and extend are denied)';
+// B148.2: a saved tool output is searched or read in parts (at most 200 lines) by the planner and non-builder subagents.
+const savedOutput = /\/projects\/[^/]+\/[^/]+\/tool-results\/[^/]+\.txt$/;
+const builderAgents = ['flucastr-builder', 'flucastr-builder-retry'];
+const outputReason = 'Flucastr Claude planner guard: a saved tool output must not be read whole; search it (grep) or read a part with limit of at most 200 lines';
 
 let event;
 try {
@@ -30,6 +34,11 @@ if (tool === 'Read') {
   const filePath = input.file_path;
   if (typeof filePath === 'string' && isSecretEnvFile(filePath)) {
     denied('Flucastr Claude planner guard: reading environment secret files is denied');
+  }
+  const limit = Number(input.limit);
+  const partial = input.limit !== undefined && input.limit !== null && Number.isInteger(limit) && limit > 0 && limit <= 200;
+  if (typeof filePath === 'string' && savedOutput.test(filePath) && !builderAgents.includes(event?.agent_type) && !partial) {
+    denied(outputReason);
   }
 } else if (['Edit', 'MultiEdit', 'Write', 'NotebookEdit'].includes(tool)) {
   const target = input.file_path ?? input.notebook_path;
