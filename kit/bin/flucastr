@@ -106,14 +106,17 @@ if [ "$role" = "planner" ]; then
       prompt+=$'\n'"When prepare reports a retry after a verified failure, use subagent_type flucastr-builder-retry instead: it carries the retry model and effort, with the same rules."
     fi
   else
+    # B149.3: agent_type names the custom agent whose PreToolUse guard (apply_patch) judges this builder.
     builder_spec='fork_turns "none"'
     [ -n "$builder_model" ] && builder_spec+=", model \"$builder_model\""
     [ -n "$builder_effort" ] && builder_spec+=", reasoning_effort \"$builder_effort\""
+    builder_spec+=', agent_type "flucastr-builder"'
     prompt+=$'\n'"For each handoff, call spawn_agent with $builder_spec (the person configured these: set them explicitly, or the builder inherits yours), and as message: 'You are the Flucastr builder, not the planner: ignore the planner instructions you inherited. Read $kit/agents/builder.md and follow it. Handoff ID: <ID>'. Pass nothing else."
     if [ -n "$retry_model$retry_effort" ]; then
       retry_spec='fork_turns "none"'
       [ -n "$retry_model" ] && retry_spec+=", model \"$retry_model\""
       [ -n "$retry_effort" ] && retry_spec+=", reasoning_effort \"$retry_effort\""
+      retry_spec+=', agent_type "flucastr-builder-retry"'
       prompt+=$'\n'"On a retry after a verified failure, call spawn_agent with $retry_spec instead (the same message as above)."
     fi
   fi
@@ -184,17 +187,22 @@ case "$tool" in
     args+=(--append-system-prompt "$prompt")
     ;;
   codex)
-    # Codex has no builder write guard: its hooks need persisted trust, so a builder hook
-    # passed here would be skipped silently. The builder runs without one (B78).
+    # The Codex builder role (launched by hand) has no builder write guard: its hooks need persisted trust,
+    # so a builder hook passed here would be skipped silently (B78). The builder subagents of a Codex planner
+    # are guarded by the planner's apply_patch hook (B149.3), which needs the same trust.
     if [ "$role" = planner ]; then
       command -v node > /dev/null || { echo "flucastr: Node.js is required for the Codex planner guard" >&2; exit 1; }
       hook_command="node $(printf '%q' "$kit/hooks/claude-planner-guard.mjs")"
       stop_command="node $(printf '%q' "$kit/hooks/turn-handover.mjs")"
+      builder_hook_command="node $(printf '%q' "$kit/hooks/builder-write-guard.mjs") --subagent"
       hooks_config="$(node -e '
         const quote = (value) => JSON.stringify(value);
-        process.stdout.write(`hooks = { PreToolUse = [{ matcher = ${quote("Bash")}, hooks = [{ type = ${quote("command")}, command = ${quote(process.argv[1])} }] }], Stop = [{ hooks = [{ type = ${quote("command")}, command = ${quote(process.argv[2])} }] }] }`);
-      ' "$hook_command" "$stop_command")"
+        process.stdout.write(`hooks = { PreToolUse = [{ matcher = ${quote("Bash")}, hooks = [{ type = ${quote("command")}, command = ${quote(process.argv[1])} }] }, { matcher = ${quote("apply_patch")}, hooks = [{ type = ${quote("command")}, command = ${quote(process.argv[3])} }] }], Stop = [{ hooks = [{ type = ${quote("command")}, command = ${quote(process.argv[2])} }] }] }`);
+      ' "$hook_command" "$stop_command" "$builder_hook_command")"
       args+=(-c "$hooks_config")
+      # B149.3: the custom agent types of the builder spawns (agent_type in the planner's spawn_agent lines).
+      args+=(-c 'agents.flucastr-builder.description="Build one Flucastr handoff."')
+      args+=(-c 'agents.flucastr-builder-retry.description="Build one Flucastr handoff after a verified failure."')
     fi
     [ -n "$model" ] && args+=(--model "$model")
     [ -n "$effort" ] && args+=(-c "model_reasoning_effort=\"$effort\"")

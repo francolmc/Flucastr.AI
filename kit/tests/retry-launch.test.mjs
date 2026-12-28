@@ -50,9 +50,9 @@ try {
   // Given the real kit and a fake codex, When it launches, Then the instructions give the retry spawn_agent call and the builder message.
   {
     const prompt = codexPrompt(launch(kit, 'codex'));
-    assert.ok(prompt.includes('call spawn_agent with fork_turns "none", model "gpt-6-luna", reasoning_effort "high" ('), 'codex builder spawn line');
+    assert.ok(prompt.includes('call spawn_agent with fork_turns "none", model "gpt-6-luna", reasoning_effort "high", agent_type "flucastr-builder" ('), 'codex builder spawn line');
     assert.ok(prompt.includes(`Read ${kit}/agents/builder.md and follow it.`), 'codex builder message');
-    assert.ok(prompt.includes(`${RETRY}, call spawn_agent with fork_turns "none", model "gpt-6.1-terra", reasoning_effort "high" instead (the same message as above).`), 'codex retry spawn line');
+    assert.ok(prompt.includes(`${RETRY}, call spawn_agent with fork_turns "none", model "gpt-6.1-terra", reasoning_effort "high", agent_type "flucastr-builder-retry" instead (the same message as above).`), 'codex retry spawn line');
   }
 
   // Given a kit copy with no retry row, or both fields "-", for pi and codex, When they launch, Then no retry instruction appears.

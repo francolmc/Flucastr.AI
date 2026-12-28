@@ -8,11 +8,11 @@ Mapa del diseño. Los diagramas son una **representación**, no instrucciones ni
 
 *Última actualización: 2026-12-28.* Este proyecto desarrolla el kit **usando** el kit. Lo cerrado, con su comprobación y límites, está en `Done` de `BACKLOG.md` y en [`backlog-archive.md`](backlog-archive.md).
 
-- El kit instalado incluye hasta B146 (comparado con `kit/` el 2026-12-28); falta verlo en una revisión de salud real. B148 rige al reinstalar.
+- El kit instalado incluye hasta B149 (instalado el 2026-12-28); falta verlo en una revisión de salud real.
 - Sin modelo real: B117–B121.
 - En observación en Don Financio (Pi): cierre claro y una aprobación por tarea (B104), triage (B110), devolución única del cierre (B111) y consumo por encargo (B113).
 - Costo: B124 no demostró ahorro (B137); en sesiones largas siguen ~110k por llamada. B148 quitó ~5k del arranque de Claude y las relecturas enteras; su efecto en uso real no está medido.
-- El guard de escritura del builder ya actúa cuando el planner lo crea como subagente, en Claude y Pi ([B139](archive/tasks/B139.md)); no cubre la terminal ni Codex.
+- El guard de escritura del builder ya actúa cuando el planner lo crea como subagente, en Claude y Pi ([B139](archive/tasks/B139.md)); no cubre la terminal. En Codex actúa desde B149 ([ficha](archive/tasks/B149.md)), probado en sesión real con los hooks aprobados; no cubre el builder lanzado a mano.
 - GitHub corre las pruebas del kit en cada PR (B128), pero nada impide mergear sin esperarlas.
 
 ### El kit se desarrolla con el kit
@@ -62,12 +62,12 @@ Verde: existe y se mantiene. Amarillo: existe y lo estamos mejorando. Azul: nuev
 | 8 Bloqueo e interrupción | `builder-blockers.md`: handoff e informe se quedan mientras la tarea siga abierta y el reintento usa ID nuevo (B68). Máximo 3 encargos por subtarea y 8 no aceptados por tarea (B145). |
 | 9 Instalación y lanzadores | Fallos reproducidos y corregidos con destinos ficticios (B62–B67, B70, B74). |
 | 10 Comprobar el flujo | `flow-walkthrough` recorre el lanzador real con herramientas falsas en los tres arneses (B75). Sesiones reales: B69, B81 (18 de 18 reutilizan), B84 (16 de 16 en cadena) y B126 (24 de 24; casos fáciles). |
-| Guard técnico del builder | Guard de escritura de archivos en Claude y Pi ([ficha](archive/tasks/B78.md)), como subagente del planner y con `flucastr <herramienta> builder <ID>` ([B139](archive/tasks/B139.md)). Como subagente juzga por el último encargo que preparó `prepare`. Codex sin guard. La terminal no está cubierta: evaluado en [B129](archive/tasks/B129.md). |
+| Guard técnico del builder | Guard de escritura de archivos en Claude y Pi ([ficha](archive/tasks/B78.md)), como subagente del planner y con `flucastr <herramienta> builder <ID>` ([B139](archive/tasks/B139.md)). Como subagente juzga por el último encargo que preparó `prepare`. En Codex, solo como subagente del planner y con los hooks aprobados ([B149](archive/tasks/B149.md)). La terminal no está cubierta: evaluado en [B129](archive/tasks/B129.md). |
 
 ### Lo que sigue sin demostrarse
 
 - Que un modelo real cumpla las instrucciones: hay pruebas textuales y deterministas, y sesiones reales solo donde se declaró.
-- La equivalencia entre arneses: el guard del planner de Codex no se verificó en sesión real.
+- La equivalencia entre arneses: los guards de Codex se probaron en una sesión cada uno (B149).
 - El doctor se probó en dos proyectos propios con la v2 detrás: ninguno ajeno, sin Git ni en Windows, y sus arreglos no se han aplicado sobre un proyecto real.
 
 **Mantenimiento:** «Dónde estamos» se reescribe, no se acumula. Al cambiar o cerrar una tarea que figure aquí, el planner actualiza la sección, la tabla y la fecha, y avisa que el archivo quedó sin commit. Si algo no se verificó, se dice.

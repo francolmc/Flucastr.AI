@@ -8,6 +8,8 @@
 // `--subagent` (the planner's Claude session), only events of the builder agents are judged
 // (agent_type flucastr-builder or flucastr-builder-retry), the record is always used, and
 // CLAUDE_PROJECT_DIR gives the root when the event's cwd is a child repository of it.
+// B149.3: Codex's apply_patch (tool_input.command is the patch) is judged by every file header
+// of the patch (Add, Update, Delete, Move to) with the same Areas rules.
 import { spawnSync } from 'node:child_process';
 import { lstatSync, readFileSync, readlinkSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -16,6 +18,8 @@ import { fileURLToPath } from 'node:url';
 
 const CLAUDE_WRITE_TOOLS = new Set(['Edit', 'MultiEdit', 'Write', 'NotebookEdit']);
 const PI_WRITE_TOOLS = new Set(['write', 'edit']);
+const CODEX_PATCH_TOOL = 'apply_patch';
+const PATCH_HEADER = /^\s*\*\*\* (?:Add File|Update File|Delete File|Move to): (.*)$/;
 const BUILDER_AGENTS = new Set(['flucastr-builder', 'flucastr-builder-retry']);
 const RECORD_NAME = 'flucastr-builder';
 const ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
@@ -27,8 +31,28 @@ const deny = (message) => {
   throw new Deny(message);
 };
 
+// B149.3: every file header of an apply_patch command. A header is a line whose text (after any
+// whitespace) starts with '*** Add File: ', '*** Update File: ', '*** Delete File: ' or '*** Move to: '.
+// Lines starting with '+' or '-' are patch content, not headers. No string command, no header or an
+// empty path denies.
+function patchPaths(input) {
+  const command = input && typeof input === 'object' ? input.command : undefined;
+  if (typeof command !== 'string') deny('the apply_patch input has no string command');
+  const paths = [];
+  for (const line of command.split(/\r?\n/)) {
+    const match = line.match(PATCH_HEADER);
+    if (!match) continue;
+    const path = match[1].trim();
+    if (path === '') deny('an apply_patch file header has no path');
+    paths.push(path);
+  }
+  if (paths.length === 0) deny('the apply_patch command names no file');
+  return paths;
+}
+
 // Returns the target path fields of a write tool, or undefined for any other tool.
 function targetFields(toolName, input) {
+  if (toolName === CODEX_PATCH_TOOL) return patchPaths(input);
   const fields = CLAUDE_WRITE_TOOLS.has(toolName) ? ['file_path', 'notebook_path'] : PI_WRITE_TOOLS.has(toolName) ? ['path'] : undefined;
   if (!fields) return undefined;
   const object = input && typeof input === 'object' ? input : {};

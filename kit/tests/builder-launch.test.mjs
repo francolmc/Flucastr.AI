@@ -37,18 +37,18 @@ try {
   assert.match(claude[claude.indexOf('--append-system-prompt') + 1], /subagent_type flucastr-builder and no model override/);
 
   const codex = launch(kit, 'codex').join('\n');
-  assert.ok(codex.includes('call spawn_agent with fork_turns "none", model "gpt-6-luna", reasoning_effort "high" ('), 'Codex spawn line');
+  assert.ok(codex.includes('call spawn_agent with fork_turns "none", model "gpt-6-luna", reasoning_effort "high", agent_type "flucastr-builder" ('), 'Codex spawn line');
   assert.ok(codex.includes(`Read ${kit}/agents/builder.md and follow it.`), 'Codex builder message');
 
   const changed = withConf('changed', 'claude builder sonnet low\ncodex builder other-model medium\n');
   assert.deepEqual([agentOf(launch(changed, 'claude')).model, agentOf(launch(changed, 'claude')).effort], ['sonnet', 'low']);
-  assert.ok(launch(changed, 'codex').join('\n').includes('fork_turns "none", model "other-model", reasoning_effort "medium" ('));
+  assert.ok(launch(changed, 'codex').join('\n').includes('fork_turns "none", model "other-model", reasoning_effort "medium", agent_type "flucastr-builder" ('));
 
   const unset = withConf('unset', 'claude builder - -\ncodex builder - -\n');
   const bare = agentOf(launch(unset, 'claude'));
   assert.ok(!('model' in bare) && !('effort' in bare), 'no configuration leaves the tool defaults');
   assert.equal(bare.maxTurns, 80, 'B131.4: the turn cap holds with rows of "-"');
-  assert.ok(launch(unset, 'codex').join('\n').includes('call spawn_agent with fork_turns "none" ('));
+  assert.ok(launch(unset, 'codex').join('\n').includes('call spawn_agent with fork_turns "none", agent_type "flucastr-builder" ('));
 } finally {
   rmSync(temp, { recursive: true, force: true });
 }

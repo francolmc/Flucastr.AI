@@ -275,6 +275,41 @@ try {
     else process.env.FLUCASTR_BUILDER_ID = savedBuilderId;
   }
 
+  // B149.3 apply_patch: every file header (Add, Update, Delete, Move to) is judged by Areas; '+' and '-' lines are content.
+  const patch = (...lines) => ({ command: ['*** Begin Patch', ...lines, '*** End Patch'].join('\n') });
+  setRecord('T1\n');
+  allowed('apply_patch', patch('*** Update File: src/ui/a.ts', '@@', '-a', '+b'));
+  allowed('apply_patch', patch('*** Add File: src/ui/new.ts', '+x', '*** Delete File: docs/notes.md'));
+  allowed('apply_patch', patch('*** Add File: docs/handoffs/T1.report.md', '+report'));
+  allowed('apply_patch', patch('   *** Update File: src/ui/a.ts'));
+  allowed('apply_patch', patch('*** Update File: src/ui/a.ts', '+*** Add File: README.md', '-*** Delete File: README.md'));
+  denied('apply_patch', patch('*** Add File: README.md', '+x'));
+  denied('apply_patch', patch('  *** Add File: README.md', '+x'));
+  denied('apply_patch', patch('*** Update File: src/ui/a.ts', '*** Move to: README.md'));
+  denied('apply_patch', patch('*** Update File: src/ui/a.ts', '*** Move to: src/ui2/b.ts'));
+  denied('apply_patch', patch('*** Delete File: src/ui2/b.ts'));
+  denied('apply_patch', patch('+*** Add File: src/ui/x.ts'));
+  denied('apply_patch', patch('no file header here'));
+  denied('apply_patch', patch('*** Add File: ', '+x'));
+  denied('apply_patch', { command: 5 });
+  denied('apply_patch', { command: undefined });
+  denied('apply_patch', {});
+  denied('apply_patch', '*** Add File: src/ui/a.ts');
+  // Subagent mode: builder agents are judged by the record; the planner and other agents are not.
+  subAllowed('apply_patch', patch('*** Update File: src/ui/a.ts'), { agentType: 'flucastr-builder' });
+  subAllowed('apply_patch', patch('*** Update File: src/ui/a.ts'), { agentType: 'flucastr-builder-retry' });
+  subDenied('apply_patch', patch('*** Add File: README.md', '+x'), { agentType: 'flucastr-builder' });
+  subDenied('apply_patch', patch('*** Add File: README.md', '+x'), { agentType: 'flucastr-builder-retry' });
+  for (const agentType of [undefined, 'Explore']) subAllowed('apply_patch', patch('*** Add File: README.md', '+x'), { agentType });
+  // Command line with --subagent, as the launcher registers it for Codex.
+  assert.equal(subCli(subEvent('flucastr-builder', 'apply_patch', patch('*** Update File: src/ui/a.ts'))).status, 0);
+  const patchDenial = subCli(subEvent('flucastr-builder', 'apply_patch', patch('*** Add File: README.md', '+x')));
+  assert.equal(patchDenial.status, 2, patchDenial.stderr);
+  assert.match(patchDenial.stderr, /outside the Areas of T1/);
+  assert.equal(subCli(subEvent(undefined, 'apply_patch', patch('*** Add File: README.md', '+x'))).status, 0);
+  assert.equal(subCli(subEvent('flucastr-builder', 'apply_patch', { command: 7 })).status, 2);
+  rmSync(recordFile, { force: true });
+
   console.log('builder-write-guard tests passed');
 } finally {
   rmSync(temp, { recursive: true, force: true });
