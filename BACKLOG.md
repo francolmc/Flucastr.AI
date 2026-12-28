@@ -8,12 +8,12 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Could
 
-- [ ] B130 Nota de tropiezos al cerrar cada tarea → prueba del kit
 
 ## Won't
 
 ## Done
 
+- [x] B130 Nota de tropiezos al cerrar cada tarea → regla en la directiva de documentos, prueba nueva y 74 pruebas del kit; comprueba el texto, no que un modelo lo cumpla; rige al reinstalar
 - [x] B139 El guard de escritura actúa también con el builder como subagente, en Claude y Pi (B139.1–B139.3) → 73 pruebas del kit y una sesión real por herramienta: escribió el archivo permitido, se le rechazó el otro y el planner siguió escribiendo; no cubre terminal ni Codex; rige al reinstalar; docs/archive/tasks/B139.md
 - [x] B129 Evaluar el aislamiento de la terminal del builder (B129.1–B129.3) → no conviene aislar por Areas: Claude y Codex no permiten «solo estos archivos»; contener al repo sí se puede; en WSL2 `bwrap` solo se escapa vía Windows; el guard de B78 no actúa con el builder como subagente (según el código); repo ficticio, sin probar macOS ni red; docs/archive/tasks/B129.md
 - [x] B127 Compactar la documentación → `flucastr-doctor --docs` sin hallazgos (antes 2), `docs/workflow.md` de 22 KB a 8 KB con copia íntegra en el historial, frase falsa sobre la v2 corregida y 73 pruebas del kit; las 4 fichas con código se quedan en `docs/tasks/`; no se revisó que los diagramas se dibujen
