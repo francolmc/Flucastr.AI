@@ -14,8 +14,9 @@ const temp = mkdtempSync(join(tmpdir(), 'flucastr-b102-'));
 const run = (command, args = [], options = {}) => spawnSync(command, args, { encoding: 'utf8', ...options });
 try {
   // Shared rule: the last non-empty line, after leading > * _ # - and spaces, must start with a marker.
-  const { handoverMissing, HANDOVER_MESSAGE } = await import(pathToFileURL(hook));
+  const { handoverMissing, HANDOVER_MESSAGE, NOTHING_RUNNING_MESSAGE } = await import(pathToFileURL(hook));
   assert.equal(HANDOVER_MESSAGE, MESSAGE);
+  assert.equal(NOTHING_RUNNING_MESSAGE, 'Flucastr: your reply ends with ⏳ but nothing is running. ⏳ is only for work running now that will call you back. If approved work remains that you can do now, do it. If it is blocked or waits on the person, end with "❓ <one question with your recommendation>".');
   assert.equal(handoverMissing('Done.\n✅ Nothing else to do.'), false);
   assert.equal(handoverMissing('Done.\n\n  > **❓ Should I continue with B2?**\n\n'), false);
   assert.equal(handoverMissing('- ✅ finished'), false);
@@ -36,6 +37,7 @@ try {
   assert.equal(invoke({ last_assistant_message: 'Done.', stop_hook_active: true }).stdout, '', 'stop_hook_active must not loop');
   assert.equal(invoke({ last_assistant_message: 'Waiting.\n⏳ builder', background_tasks: [] }).status, 0);
   assert.deepEqual(JSON.parse(invoke({ last_assistant_message: 'Waiting.\n⏳ builder', background_tasks: [] }).stdout).decision, 'block');
+  assert.deepEqual(JSON.parse(invoke({ last_assistant_message: 'Waiting.\n⏳ x', background_tasks: [] }).stdout), { decision: 'block', reason: NOTHING_RUNNING_MESSAGE }, 'B141.1: ⏳ with nothing running');
   assert.equal(invoke({ last_assistant_message: 'Waiting.\n⏳ builder', background_tasks: ['x'] }).stdout, '');
   assert.equal(invoke({ stop_hook_active: false }).stdout, '', 'no message: no output');
   assert.equal(invoke({ last_assistant_message: '  \n ' }).stdout, '', 'blank message: no output');
@@ -67,7 +69,9 @@ try {
   await startAgent({}, ui);
   assert.equal(await settle(event(contextWith(assistant('Report.\n✅ Done.'))), ui), undefined);
   assert.equal(await settle(event(contextWith(assistant('Report.\n❓ Next?'))), ui), undefined);
-  assert.equal(await settle(event(contextWith(assistant('Working.\n⏳ builder'))), ui), undefined, 'Pi counts ⏳ as valid');
+  const pendingPi = await settle(event(contextWith(assistant('Working.\n⏳ builder'))), ui);
+  assert.equal(pendingPi?.entries.at(-1).content, NOTHING_RUNNING_MESSAGE, 'B141.1: Pi ⏳ with no running subagent gets NOTHING_RUNNING_MESSAGE');
+  await startAgent({}, ui);
   assert.equal(await settle(event(contextWith(assistant('Report with evidence.'))), noUi), undefined, 'no UI: nothing');
   assert.equal(await settle(event(contextWith(assistant('Report with evidence.')), 'aborted'), ui), undefined, 'aborted: nothing');
   assert.equal(await settle(event(undefined), ui), undefined, 'no context: nothing');
@@ -76,6 +80,25 @@ try {
   await startAgent({}, ui);
   const trailing = contextWith(assistant('Report with evidence.'), { role: 'toolResult', content: [{ type: 'text', text: '✅ tool output' }] });
   assert.equal((await settle(event(trailing), ui))?.continue, true, 'only assistant messages count as the reply');
+
+  // B141.1: pi.events tracks background subagents. A ⏳ is valid only while one runs.
+  const subagentHandlers = new Map();
+  const subagentEvents = new Map();
+  extensionModule.default({
+    on: (name, handler) => subagentHandlers.set(name, handler),
+    events: { on: (name, handler) => subagentEvents.set(name, handler) },
+  });
+  const settleSub = subagentHandlers.get('agent_before_settle');
+  const startSub = subagentHandlers.get('before_agent_start');
+  const pendingSub = event(contextWith(assistant('Waiting.\n⏳ x')));
+  const sentSub = (result) => result?.entries.at(-1).content;
+  assert.equal(sentSub(await settleSub(pendingSub, ui)), NOTHING_RUNNING_MESSAGE, 'no running subagent: NOTHING_RUNNING_MESSAGE');
+  await startSub({}, ui);
+  subagentEvents.get('subagent:async-started')({ id: 'r1' });
+  assert.equal(await settleSub(pendingSub, ui), undefined, 'a running subagent makes ⏳ valid');
+  subagentEvents.get('subagent:async-complete')({ runId: 'r1' });
+  await startSub({}, ui);
+  assert.equal(sentSub(await settleSub(pendingSub, ui)), NOTHING_RUNNING_MESSAGE, 'the subagent completed: NOTHING_RUNNING_MESSAGE again');
 
   // B111: builder work. `flucastr-scope before` leaves a marker; the hook sends WORK_MESSAGE once and removes it.
   const work = await import(pathToFileURL(hook));

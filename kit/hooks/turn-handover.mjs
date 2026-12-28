@@ -3,12 +3,20 @@ import { execFileSync } from 'node:child_process';
 import { closeSync, existsSync, openSync, readSync, rmSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { startedTasks } from './open-task.mjs';
 // Stop hook for the planner (Claude Code, Codex) and the shared check of the Pi planner extension.
 // A reply must end with a handover line: ✅ finished, ❓ question, or ⏳ still running.
 
 export const HANDOVER_MESSAGE = 'Flucastr: your turn ends without a handover. If work remains that you can do now, do it instead of announcing it. Otherwise end your reply with one last line, in the person\'s language: "✅ <finished; what the person must do, or nothing>", "❓ <one question with your recommendation>", or "⏳ <what is still running>".';
 // B111: sent once after `flucastr-scope before` ran, so the planner reviews the builder's work.
 export const WORK_MESSAGE = 'Flucastr: builder work ran since your last stop. If approved work remains that you can do now, do it instead of stopping or asking; ask only for what autonomy.md lists. Otherwise end with your final handover line (✅, ❓ or ⏳).';
+// B141.1: sent when the reply ends with ⏳ but the tool reports no running background work.
+export const NOTHING_RUNNING_MESSAGE = 'Flucastr: your reply ends with ⏳ but nothing is running. ⏳ is only for work running now that will call you back. If approved work remains that you can do now, do it. If it is blocked or waits on the person, end with "❓ <one question with your recommendation>".';
+
+// B141.2: sent when the reply ends with ✅ while a task is started and not Done.
+export function openTaskMessage(ids) {
+  return `Flucastr: task ${ids.join(', ')} is started and not Done, so the reply cannot end with ✅. Finish it; do not start or propose another task or branch. If it is blocked, end with "❓" asking the person how to unblock it or whether to park it (only with their yes: a "Parked: <reason>" line in docs/tasks/<ID>.md).`;
+}
 
 function lastLine(message) {
   const lines = String(message ?? '').split('\n').filter((line) => line.trim() !== '');
@@ -41,10 +49,17 @@ export function takeBuilderWork(cwd) {
 
 // The message to send back, or undefined when the reply may end. Work takes precedence over a missing
 // handover line, but not over a running background task: the marker stays until that task ends.
+// B141.1: a ⏳ ending with an empty background list gets NOTHING_RUNNING_MESSAGE, after the work check.
+// B141.2: a ✅ is refused last, only with no background work, when startedTasks(cwd) names a task.
 export function handoverReply(message, backgroundTasks, cwd) {
   const running = Array.isArray(backgroundTasks) ? backgroundTasks.length > 0 : lastLine(message).startsWith('⏳');
   if (!running && takeBuilderWork(cwd)) return WORK_MESSAGE;
-  return handoverMissing(message, backgroundTasks) ? HANDOVER_MESSAGE : undefined;
+  if (!handoverMissing(message, backgroundTasks)) {
+    if (running || !lastLine(message).startsWith('✅')) return undefined;
+    const ids = startedTasks(cwd);
+    return ids.length > 0 ? openTaskMessage(ids) : undefined;
+  }
+  return lastLine(message).startsWith('⏳') ? NOTHING_RUNNING_MESSAGE : HANDOVER_MESSAGE;
 }
 
 // B113: a session that resends too much context warns the person. FLUCASTR_CONTEXT_WARN sets the token limit; 0 disables it.
