@@ -48,7 +48,7 @@ for (const phrase of [
 for (const phrase of [
   '`✅ <finished; what comes next and what the person must do>`',
   '`✅` only when no approved work is open; if nothing stops it, continue.',
-  'Leave a task before `Done` only if asked or externally blocked, noting in its sheet what is left.',
+  'Leave a task before `Done` only if the person parks it (`Parked:` line), noting in its sheet what is left.',
 ]) assert.ok(read('kit/directives/planner.md').includes(phrase), `planner directive lacks: ${phrase}`);
 
 // B124.2: fewer steps and one session per task, so less context is resent.

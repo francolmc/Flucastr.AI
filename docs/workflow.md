@@ -6,9 +6,9 @@ Mapa del diseño. Los diagramas son una **representación**, no instrucciones ni
 
 ## Dónde estamos (leer primero)
 
-*Última actualización: 2026-12-27.* Este proyecto desarrolla el kit **usando** el kit. Lo cerrado, con su comprobación y límites, está en `Done` de `BACKLOG.md`.
+*Última actualización: 2026-12-28.* Este proyecto desarrolla el kit **usando** el kit. Lo cerrado, con su comprobación y límites, está en `Done` de `BACKLOG.md`.
 
-- El kit instalado **no** incluye B140 (el doctor le entrega al planner qué hacer): hay que reinstalar (`kit/install.sh`) y abrir una sesión nueva. Probado con proyectos ficticios; falta verlo en una revisión de salud real.
+- El kit instalado **no** incluye B141 (sin pausas en falso ni tareas a medias): reinstalar (`kit/install.sh`) y abrir sesión nueva. Falta probarlo con modelo real repitiendo la revisión de memory-ai, donde falló (Pi, 2026-12-27).
 - Sin modelo real: B117–B121.
 - En observación en Don Financio (Pi): cierre claro y una aprobación por tarea (B104), triage (B110), devolución única del cierre (B111) y consumo por encargo (B113).
 - Costo: B124 no demostró ahorro (B137); en sesiones largas siguen ~110k por llamada.
@@ -53,7 +53,7 @@ Verde: existe y se mantiene. Amarillo: existe y lo estamos mejorando. Azul: nuev
 | Etapa | Evidencia y límite |
 | --- | --- |
 | 1 Entender y acordar | Instrucciones y pruebas textuales (incluido el triage, B110); no demuestran que un modelo las cumpla. |
-| 2 Repo, base y rama | Pruebas con Git ficticio. `prepare` rechaza otra tarea con código sin commit (B119); los cambios pequeños no pasan por ese freno. |
+| 2 Repo, base y rama | Pruebas con Git ficticio. `prepare` rechaza otra tarea con código sin commit (B119); los cambios pequeños no pasan por ese freno. Con una tarea empezada, `prepare` y el guard rechazan encargo o rama para otra (B141). |
 | 3 Handoff | Menos de 3 KB (pauta, no barrera). Areas es lo único que se escribe. |
 | 4 Builder ejecuta | Lee el repo salvo secretos, backlog y otros handoffs, y declara qué miró, reutilizó y preservó (B72, B73). Tras un fallo comprobado, el reintento usa un modelo más capaz (B125). |
 | 5 Informe | Sección Existing obligatoria y menos de 2.500 bytes. Nadie comprueba que Existing sea veraz. |
@@ -68,7 +68,7 @@ Verde: existe y se mantiene. Amarillo: existe y lo estamos mejorando. Azul: nuev
 
 - Que un modelo real cumpla las instrucciones: hay pruebas textuales y deterministas, y sesiones reales solo donde se declaró.
 - La equivalencia entre arneses: el guard del planner de Codex no se verificó en sesión real.
-- El doctor se probó en dos proyectos propios con la v2 detrás: ninguno ajeno, sin Git ni en Windows, y sus arreglos no se han aplicado sobre un proyecto real.
+- El doctor se probó en dos proyectos propios con la v2 detrás: ninguno ajeno, sin Git ni en Windows. En memory-ai sus arreglos se aplicaron en parte: el hook roto quedó sin quitar.
 
 **Mantenimiento:** «Dónde estamos» se reescribe, no se acumula. Al cambiar o cerrar una tarea que figure aquí, el planner actualiza la sección, la tabla y la fecha, y avisa que el archivo quedó sin commit. Si algo no se verificó, se dice.
 

@@ -11,7 +11,7 @@ Load with `health.md`. The kit's `bin/flucastr-doctor [--json] [folder]` is read
 | tests-line | Find the command (package scripts, `verify`, Makefile, CI), run it if safe with fictitious data, and add `Tests: <command>` to `AGENTS.md`. Ask only if none can be established. |
 | other-instructions, duplicate-docs | Map each useful rule to its destination, then merge. |
 | v2-lock, verify-script | Leftovers of an older kit: propose keep or archive, saying what still uses them. |
-| stale-hook | Remove only the entries naming a missing file; they fail on every tool call. Covers `.claude/settings*.json` and `.codex/hooks.json`. |
+| stale-hook | Remove only the entries naming a missing file; they fail on every tool call. A missing file runs nothing, so removing them takes no protection away: put it in the single plan; never ask apart or leave the task blocked on it. Covers `.claude/settings*.json` and `.codex/hooks.json`. |
 | settings-unreadable | Invalid JSON, so hooks were not checked: propose the fix. |
 | legacy-dir | Move to `docs/archive/<name>`; first list what references it and propose which rules to map into `AGENTS.md` and `BACKLOG.md` before archiving. |
 | cache-unignored | Add a `.gitignore` entry. |
