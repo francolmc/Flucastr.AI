@@ -8,6 +8,8 @@
 //       Areas and reuses the header; "bad" also rewrites src/header.txt.
 // The builder write guard (B78) is checked as registered by the launcher: the Claude hook
 //       command from --settings and the Pi extension handler, both run here (no model).
+//       B139.1: the Claude guard as a planner's builder subagent (--subagent, agent_type, the record
+//       and no FLUCASTR_BUILDER_ID) is run here too, with an event shaped as Claude sends it.
 // Not covered: whether a real model obeys the prompt; whether Claude or Pi actually
 //       invoke the registered guard in a session; shell commands; visual fidelity; the installer.
 // No network, no credentials, no real session. Every repository is fresh and lives
@@ -149,6 +151,24 @@ const shellQuote = (path) => path.replace(/[^A-Za-z0-9_/.@%+=:,-]/g, '\\$&');
 
 // The Claude hook command from --settings, run as the shell would run it, with the
 // environment the launcher gave the builder.
+// B139.1: the same guard as a builder subagent of the planner: --subagent, agent_type, and the record of
+// `flucastr-scope before` instead of FLUCASTR_BUILDER_ID (which a subagent does not have).
+const checkClaudeSubagentGuard = (repo, env) => {
+  const subagentEnv = { ...env };
+  delete subagentEnv.FLUCASTR_BUILDER_ID;
+  delete subagentEnv.CLAUDE_PROJECT_DIR;
+  const writeAs = (path) =>
+    spawnSync('node', [join(kit, 'hooks/builder-write-guard.mjs'), '--subagent'], {
+      cwd: repo,
+      env: subagentEnv,
+      encoding: 'utf8',
+      input: JSON.stringify({ tool_name: 'Write', tool_input: { file_path: join(repo, path) }, cwd: repo, agent_type: 'flucastr-builder' }),
+    });
+  const denied = writeAs(OUTSIDE);
+  assert.equal(denied.status, 2, `claude subagent guard must deny ${OUTSIDE} from the record: ${denied.stderr}`);
+  assert.equal(writeAs(INSIDE).status, 0, `claude subagent guard must allow ${INSIDE} from the record`);
+};
+
 const checkClaudeGuard = (args, repo, env) => {
   const settings = JSON.parse(valueAfter(args, '--settings'));
   const pre = settings.hooks?.PreToolUse;
@@ -204,6 +224,8 @@ try {
 
       const before = runIn(repo, [scope, 'before', 'T1'], env);
       assert.equal(before.status, 0, before.stdout + before.stderr);
+      const record = spawnSync('git', ['rev-parse', '--git-path', 'flucastr-builder'], { cwd: repo, env: gitEnv, encoding: 'utf8' }).stdout.trim();
+      assert.equal(readFileSync(join(repo, record), 'utf8'), 'T1\n', 'before must record the handoff ID for builder subagents');
 
       const launch = runIn(repo, [launcher, tool, 'builder', 'T1'], env);
       assert.equal(launch.status, 0, `${tool} ${mode} launch failed: ${launch.stderr}`);
@@ -216,7 +238,10 @@ try {
       } else {
         assert.equal(builderId, 'T1', `${tool} builder must export FLUCASTR_BUILDER_ID=T1`);
       }
-      if (tool === 'claude') checkClaudeGuard(captured, repo, { ...env, FLUCASTR_BUILDER_ID: builderId });
+      if (tool === 'claude') {
+        checkClaudeGuard(captured, repo, { ...env, FLUCASTR_BUILDER_ID: builderId });
+        checkClaudeSubagentGuard(repo, env);
+      }
       if (tool === 'pi') await checkPiGuard(captured, repo, builderId);
       assert.match(readFileSync(join(repo, 'src/page.txt'), 'utf8'), /shared header/, 'simulated builder must write src/page.txt');
 

@@ -8,11 +8,11 @@ Mapa del diseño. Los diagramas son una **representación**, no instrucciones ni
 
 *Última actualización: 2026-12-27.* Este proyecto desarrolla el kit **usando** el kit. Lo cerrado, con su comprobación y límites, está en `Done` de `BACKLOG.md`.
 
-- El kit instalado coincide con el repo (comparado el 2026-12-27; incluye hasta B138). Lo que cambie en `kit/` no rige hasta reinstalar.
+- El kit instalado llega hasta B138: **B139 no rige hasta reinstalar** (`kit/install.sh`) y abrir una sesión nueva.
 - Sin modelo real: B117–B121.
 - En observación en Don Financio (Pi): cierre claro y una aprobación por tarea (B104), triage (B110), devolución única del cierre (B111) y consumo por encargo (B113).
 - Costo: B124 no demostró ahorro (B137); en sesiones largas siguen ~110k por llamada.
-- **El guard de escritura del builder (B78) no actúa cuando el planner lo crea como subagente** (visto en el código al hacer [B129](archive/tasks/B129.md); lo corrige B139, pendiente).
+- El guard de escritura del builder ya actúa cuando el planner lo crea como subagente, en Claude y Pi ([B139](archive/tasks/B139.md)); no cubre la terminal ni Codex.
 - GitHub corre las pruebas del kit en cada PR (B128), pero nada impide mergear sin esperarlas.
 
 ### El kit se desarrolla con el kit
@@ -62,7 +62,7 @@ Verde: existe y se mantiene. Amarillo: existe y lo estamos mejorando. Azul: nuev
 | 8 Bloqueo e interrupción | `builder-blockers.md`: handoff e informe se quedan mientras la tarea siga abierta y el reintento usa ID nuevo (B68). Máximo 3 encargos por subtarea y 8 por tarea. |
 | 9 Instalación y lanzadores | Fallos reproducidos y corregidos con destinos ficticios (B62–B67, B70, B74). |
 | 10 Comprobar el flujo | `flow-walkthrough` recorre el lanzador real con herramientas falsas en los tres arneses (B75). Sesiones reales: B69, B81 (18 de 18 reutilizan), B84 (16 de 16 en cadena) y B126 (24 de 24; casos fáciles). |
-| Guard técnico del builder | Guard de escritura de archivos en Claude y Pi ([ficha](archive/tasks/B78.md)), solo con `flucastr <herramienta> builder <ID>`, no como subagente. Codex sin guard. La terminal no está cubierta: evaluado en [B129](archive/tasks/B129.md). |
+| Guard técnico del builder | Guard de escritura de archivos en Claude y Pi ([ficha](archive/tasks/B78.md)), como subagente del planner y con `flucastr <herramienta> builder <ID>` ([B139](archive/tasks/B139.md)). Como subagente juzga por el último encargo que preparó `prepare`. Codex sin guard. La terminal no está cubierta: evaluado en [B129](archive/tasks/B129.md). |
 
 ### Lo que sigue sin demostrarse
 

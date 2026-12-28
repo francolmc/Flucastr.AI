@@ -4,8 +4,6 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Must
 
-- [ ] B139 El guard de escritura actúa también con el builder como subagente, en Claude y Pi → una escritura fuera de Areas desde el subagente se rechaza y el planner sigue escribiendo lo suyo
-
 ## Should
 
 ## Could
@@ -16,6 +14,7 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Done
 
+- [x] B139 El guard de escritura actúa también con el builder como subagente, en Claude y Pi (B139.1–B139.3) → 73 pruebas del kit y una sesión real por herramienta: escribió el archivo permitido, se le rechazó el otro y el planner siguió escribiendo; no cubre terminal ni Codex; rige al reinstalar; docs/archive/tasks/B139.md
 - [x] B129 Evaluar el aislamiento de la terminal del builder (B129.1–B129.3) → no conviene aislar por Areas: Claude y Codex no permiten «solo estos archivos»; contener al repo sí se puede; en WSL2 `bwrap` solo se escapa vía Windows; el guard de B78 no actúa con el builder como subagente (según el código); repo ficticio, sin probar macOS ni red; docs/archive/tasks/B129.md
 - [x] B127 Compactar la documentación → `flucastr-doctor --docs` sin hallazgos (antes 2), `docs/workflow.md` de 22 KB a 8 KB con copia íntegra en el historial, frase falsa sobre la v2 corregida y 73 pruebas del kit; las 4 fichas con código se quedan en `docs/tasks/`; no se revisó que los diagramas se dibujen
 - [x] B137 Medir el efecto de B124 → sin ahorro demostrado: planner 2,9M (B125), 4,4M (B126), 0,3M (B138) y 1,0M (B128), contra 1,5–4M; tareas de tamaños distintos; por llamada, de ~112k a ~92k, pero el arranque bajó 18k por B136

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { copyFileSync, symlinkSync } from 'node:fs';
@@ -166,6 +166,25 @@ try {
     write(repo, 'src/a.txt', 'a changed\n');
     r = scope(repo, 'after');
     assert.equal(r.code, 0, r.out);
+  }
+
+  // B139.1: `before` writes its ID to the git file flucastr-builder; `clear <ID>` removes that file only when it holds <ID>.
+  {
+    const repo = makeRepo();
+    const record = () => git(repo, 'rev-parse', '--git-path', 'flucastr-builder').trim();
+    const recordFile = () => join(repo, record());
+    assert.equal(scope(repo, 'before').code, 0);
+    assert.equal(readFileSync(recordFile(), 'utf8'), 'T1\n');
+    assert.equal(scope(repo, 'clear', 'T2').code, 0);
+    assert.equal(readFileSync(recordFile(), 'utf8'), 'T1\n', 'clear of another ID keeps the record');
+    write(repo, record(), 'T9\n');
+    assert.equal(scope(repo, 'clear', 'T1').code, 0);
+    assert.equal(readFileSync(recordFile(), 'utf8'), 'T9\n', 'clear of T1 keeps a record that holds T9');
+    assert.equal(scope(repo, 'clear', 'T9').code, 0);
+    assert.equal(existsSync(recordFile()), false, 'clear of the recorded ID removes the record');
+    assert.equal(scope(repo, 'before').code, 0);
+    assert.equal(scope(repo, 'clear', 'T1').code, 0);
+    assert.equal(existsSync(recordFile()), false, 'clear removes the record written by before');
   }
 
   // `clear` outside a repository or with an invalid ID exits 2 and never passes.
