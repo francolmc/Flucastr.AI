@@ -4,6 +4,7 @@
 # Usage:
 #   flucastr <tool>                 start the planner
 #   flucastr <tool> builder <ID>    start the builder for handoff <ID>
+# 'planner' is not an argument: flucastr <tool> planner exits with an error.
 #
 # Extra arguments after the role are passed to the tool.
 # Model and reasoning effort per tool and role come from models.conf.
@@ -35,6 +36,12 @@ case "$tool" in
   claude | codex | pi) ;;
   *) echo "flucastr: unsupported tool '$tool' (supported: claude, codex, pi)" >&2; exit 2 ;;
 esac
+
+# B155.1: the planner is the default role, so a typed 'planner' would reach the tool as the person's message.
+if [ "$role" = planner ] && [ "${1:-}" = planner ]; then
+  echo "flucastr: 'planner' is not an argument; start the planner with 'flucastr $tool'" >&2
+  exit 2
+fi
 
 command -v "$tool" > /dev/null || { echo "flucastr: '$tool' is not installed" >&2; exit 1; }
 

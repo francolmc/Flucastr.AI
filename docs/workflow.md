@@ -8,7 +8,7 @@ Mapa del diseño. Los diagramas son una **representación**, no instrucciones ni
 
 *Última actualización: 2026-12-28.* Este proyecto desarrolla el kit **usando** el kit. Lo cerrado, con su comprobación y límites, está en `Done` de `BACKLOG.md` y en [`backlog-archive.md`](backlog-archive.md).
 
-- El kit instalado incluye hasta B149 (instalado el 2026-12-28); falta verlo en una revisión de salud real.
+- El kit instalado incluye hasta B153 (comprobado el 2026-12-28 antes de B155, que rige al reinstalar); falta verlo en una revisión de salud real.
 - Con modelo real (B151, planner de Claude, datos ficticios): cierre y retomar 3 de 3; fallo ajeno 3 de 3 en lo principal; consultar antes de cambiar 2 de 3 ([ficha](tasks/B151.md)).
 - Sin modelo real: tope de 8 (B117), subtareas antes del encargo (B120), doctor (B140).
 - En observación en Don Financio (Pi): cierre claro y una aprobación por tarea (B104), triage (B110), devolución única del cierre (B111) y consumo por encargo (B113).
