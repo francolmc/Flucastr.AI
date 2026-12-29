@@ -22,6 +22,7 @@
 - §D10 A task takes at most 8 handoffs not accepted (accepted ones do not count), subtasks and retries included; prepare refuses the next.
   - §D27 Then say what works and what is missing, and let the person close with what works, cut scope or continue; only they extend it.
   - §D28 The task may stay open; no handoff or small change for it meanwhile.
+  - §D35 Offer those three choices and, to continue, the command for their terminal, the kit's `bin/flucastr-handoff extend <TASK>`; a yes in chat extends nothing, so never ask them to authorize it there.
 - §D11 prepare refuses another task while product changes are uncommitted: name the files, ask the person to commit; no handoff or small change for it meanwhile.
 - §D12 A handoff changes at most 8 product files and 300 added+deleted product lines (tests, `*.md`, `docs/` and lock files do not count); `accept` refuses more.
   - §D29 Split the work before delegating; only the person allows more, in a terminal, with the kit's `bin/flucastr-handoff allow <ID>`.
