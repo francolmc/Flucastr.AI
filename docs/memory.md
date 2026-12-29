@@ -15,3 +15,7 @@
 - 2026-12-28 [friction] [learning] Si un encargo pide partir o interpretar comandos, listar como escenarios operadores pegados (`&&cmd`), comillas y escapes justo antes del separador: sin ellos sobrevivieron 7 mutaciones (B153).
 - 2026-12-28 [bench] [learning] `flucastr claude` no admite la palabra `planner` (antes llegaba a Claude como mensaje; desde B155 se rechaza). Una prueba con herramienta falsa debe comprobar que el mensaje llega, y antes de repetir corridas reales se lee la transcripción de una (B151: 1,24 USD perdidos).
 - 2026-12-28 [planner-rules] [learning] Una regla escrita solo sobre delegar no frena los cambios pequeños del planner: escribirla sobre cualquier cambio de producto (B154).
+- 2026-12-29 [direction] [decision] La persona quiere que Flucastr funcione: no cambiarlo por otro kit ni congelarlo antes.
+- 2026-12-29 [harness-design] [learning] Superpowers y Gentle AI casi no bloquean por código y Spec Kit, OpenSpec y BMAD no mostraron bloqueos (solo documentación): sus reglas son instrucciones.
+- 2026-12-29 [harness-design] [learning] Cada pieza de un harness supone un fallo del modelo: quitarlas de una en una y medir (Anthropic); instrucciones cortas y pocos bloqueos (OpenAI, Claude Code).
+- 2026-12-29 [harness-design] [learning] Un freno que deduce el estado de documentos (fichas, marcas) da falsos bloqueos: apoyarlo en Git y pruebas, y decir en el mensaje cómo salir (B157; fuentes y propuesta 1.0 en `docs/archive/tasks/B157.md`).

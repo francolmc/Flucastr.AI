@@ -30,6 +30,7 @@
 
 §P10 Never stash, change base, use worktrees or switch to an existing branch.
 - §P28 Reuse only active branch for same identified task/repo after confirming changes belong; stop on collision.
+- §P48 Records (`BACKLOG.md`, `AGENTS.md`, `docs/**`) need no branch to be written: edit them on the current branch; they travel to the next one (see P7 above).
 
 §P11 Before saying where a task stands, or asking the person for a commit or a branch, run the kit's `bin/flucastr-state`: git wins over notes.
 

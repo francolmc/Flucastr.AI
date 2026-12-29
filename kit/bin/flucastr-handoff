@@ -66,12 +66,7 @@ prepare() {
       echo "flucastr-handoff: $taskfile is $tsize bytes, over 6000: rewrite its State shorter."
     fi
   fi
-  # B141.2: one task at a time. A started task other than this one refuses the handoff; nothing is recorded.
-  local started other
-  started=$(node "$(dirname -- "$self")/../hooks/open-task.mjs" "$top") || fail "cannot list the started tasks"
-  for other in $started; do
-    [ "$other" = "$task" ] || fail "task $other is started and not Done; finish it, or the person parks it (a \"Parked: <reason>\" line in docs/tasks/$other.md), before preparing $id. Nothing is recorded."
-  done
+  # B157.1: a started task does not refuse a handoff; only git facts do (flucastr-scope before: uncommitted product changes).
   "$scope" before "$id" || exit $?
   echo "flucastr-handoff: prepared $id ($size bytes). Launch the builder in the foreground and wait in that same call; never poll it."
   exit 0

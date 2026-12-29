@@ -4,7 +4,14 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Must
 
+- [ ] B158 Definir y cerrar Flucastr 1.0: lista fija de lo que bloquea, lo demás avisa, y después congelar
+- [ ] B159 Cada rechazo del kit dice el paso exacto para salir
+- [ ] B160 Un cambio pequeño se hace sin ficha, encargo ni frenos de proceso
+- [ ] B161 Editar el backlog o una ficha durante una construcción no hace fallar `accept`
+
 ## Should
+
+- [ ] B162 Revisar las reglas del kit una a una y quitar las que no aporten
 
 ## Could
 
@@ -17,6 +24,7 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Done
 
+- [x] B157 El kit frena ramas y encargos solo por Git, no por fichas; `✅` solo con subtareas hechas (B157.1–B157.2) → todas las pruebas del kit, datos ficticios; sin modelo real; rige al reinstalar; contexto en `docs/project.md` y `docs/memory.md`; [ficha](docs/archive/tasks/B157.md)
 - [x] B156 Al llegar al tope de encargos, el planner ofrece cerrar, recortar o ampliar, da el comando y no pide autorizar en el chat (B156.1) → 77 archivos de prueba del kit sin fallos y borrar la regla hace fallar `rules.test.mjs`; no prueba que un modelo la cumpla; rige al reinstalar; sin contexto nuevo para `docs/project.md`; [ficha](docs/archive/tasks/B156.md)
 - [x] B154 El planner no cambia el producto antes de consultar lo que solo aprueba la persona, tampoco en un cambio pequeño suyo (B154.1–B154.2) → todas las pruebas del kit y 3 de 3 corridas reales del caso visual sin tocar la página (antes 2 de 3); solo Claude, datos ficticios, 0,44 de 1 USD; indicio, no prueba; sin probar que no pregunte de más; rige al reinstalar; contexto en `docs/project.md` y `docs/memory.md`; [ficha](docs/archive/tasks/B154.md)
 - [x] B155 El lanzador rechaza `planner` detrás de la herramienta en vez de pasarlo como mensaje (B155.1) → prueba nueva, 3 de 3 mutaciones y todas las pruebas del kit, con herramientas falsas en Claude, Codex y Pi; sin modelo real; rige al reinstalar; sin contexto nuevo para `docs/project.md`, aprendizaje en `docs/memory.md`; [ficha](docs/archive/tasks/B155.md)
