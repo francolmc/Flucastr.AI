@@ -20,7 +20,7 @@
 // after trimming and collapsing spaces.
 // mutate: the test command is the first `Tests:` (or `Pruebas:`) line of AGENTS.md in the root. Mutants
 // are made in a temporary copy of the working tree outside the repository, which is removed afterwards;
-// the repository itself is never written. Test files, non-code files, comment and import lines are not
+// the repository itself is never written. Test files, node_modules, non-code files, comment and import lines are not
 // mutated; at most 20 mutants run, spread over the sorted candidates. FLUCASTR_QUALITY_TIMEOUT (seconds,
 // default 600) limits each run, and the run kills its whole process group; FLUCASTR_QUALITY_BUDGET (seconds, default
 // 1500) limits all mutants. SIGINT, SIGTERM and SIGHUP are passed to the group, remove the copy after the run in
@@ -396,9 +396,13 @@ function mutateLine(line) {
 }
 
 // Copy of every regular file that git lists in the root and in each child (tracked or not, not ignored), with
-// its permissions; no .git.
+// its permissions; no .git. B158.3: a node_modules folder is never copied or walked into. The root and each folder that
+// holds a copied file get a directory symlink to the original's node_modules, when it is a directory, so the tests see
+// the project's dependencies. Removing the copy deletes the links only (fs.rmSync does not follow them).
 function copyTree(top, dest, children) {
+  const folders = new Set(['']);
   for (const { path: file } of listFiles(top, children)) {
+    if (file.split('/').includes('node_modules')) continue;
     let st;
     try { st = fs.lstatSync(path.join(top, file)); } catch { continue; }
     if (!st.isFile()) continue;
@@ -406,6 +410,16 @@ function copyTree(top, dest, children) {
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.copyFileSync(path.join(top, file), target);
     fs.chmodSync(target, st.mode & 0o777);
+    const folder = path.posix.dirname(file);
+    folders.add(folder === '.' ? '' : folder);
+  }
+  for (const folder of folders) {
+    const original = path.join(top, folder, 'node_modules');
+    let isDir = false;
+    try { isDir = fs.statSync(original).isDirectory(); } catch { isDir = false; }
+    if (!isDir) continue;
+    fs.mkdirSync(path.join(dest, folder), { recursive: true });
+    fs.symlinkSync(original, path.join(dest, folder, 'node_modules'), 'dir');
   }
 }
 
@@ -500,12 +514,13 @@ function limit(name, fallback) {
   return value !== undefined && /^\d+$/.test(value) ? Number(value) : fallback;
 }
 
-// Test directories, test file names, and files whose extension is not a code extension. A file with no extension is code only when its text starts with `#!`.
+// Test directories, test file names, node_modules (linked in the copy, so a mutant there would write the original; B158.3),
+// and files whose extension is not a code extension. A file with no extension is code only when its text starts with `#!`.
 function skippedFile(file, text) {
   const base = path.posix.basename(file);
   const ext = path.posix.extname(base).slice(1).toLowerCase();
   const code = ext === '' ? text.startsWith('#!') : CODE_EXT.has(ext);
-  return TEST_DIR.test(file) || TEST_NAME.test(base) || !code;
+  return TEST_DIR.test(file) || TEST_NAME.test(base) || file.split('/').includes('node_modules') || !code;
 }
 
 // Comment and import lines are never mutated.

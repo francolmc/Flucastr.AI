@@ -12,7 +12,7 @@
 - §X4 If no report exists, say explicitly that it is missing.
   - §X14 Inspect only state/evidence within permissions; infer neither results nor that no changes occurred.
   - §X15 Do not assume worktree state from silence.
-- §X5 Rerun failed work only after a fix for its cause (`autonomy.md`), at most twice per cause.
+- §X5 Rerun failed work only after a fix for a named cause (`autonomy.md`).
   - §X16 Do not mark pending work as passed or validated.
 
 ## Next step and boundaries

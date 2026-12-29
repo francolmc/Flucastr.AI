@@ -32,7 +32,7 @@
 
 ## After three failed fixes
 
-§F13 Stop changing code.
+§F13 Stop patching and rethink.
 - §F20 The design is in doubt, not only the fix.
-- §F21 Tell the person in plain words what is wrong, what was learned, and a different approach, and wait.
-- §F22 Once approved, record it in the task sheet with a line `Approved by the person: <date>`.
+- §F21 Choose a different approach, record it in the task sheet and go on; tell the person in the report.
+- §F22 Ask and wait only if it changes what they asked for; once approved, record it in the task sheet with a line `Approved by the person: <date>`.
