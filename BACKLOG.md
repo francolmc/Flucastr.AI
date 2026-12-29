@@ -6,14 +6,14 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Should
 
-- [ ] B152 GitHub: impedir el merge sin las pruebas en verde (ajuste que hace la persona)
-
 ## Could
 
 - [ ] B147 Relevo del builder: al llenarse frena, deja hecho y pendiente, y sigue uno limpio
 - [ ] B150 Contener la terminal del builder al repositorio (ver B129)
 
 ## Won't
+
+- [ ] B152 GitHub: impedir el merge sin las pruebas en verde — no compensa la espera en cada PR; las pruebas ya corren en cada uno
 
 ## Done
 
