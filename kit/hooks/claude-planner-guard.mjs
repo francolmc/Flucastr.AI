@@ -102,7 +102,7 @@ if (tool === 'Read') {
     denied('Flucastr planner guard: git commit and push are denied');
   }
   if (capNames.test(command) || capExtend.test(command)) denied(capReason);
-  // B141.3: no branch for another task while a task is started, or from a task branch with uncommitted changes.
+  // B157.2: only a task branch with uncommitted product changes refuses a branch; a started task does not.
   const branch = branchRefusal(command, event?.cwd);
   if (branch !== undefined) denied(`Flucastr planner guard: ${branch}`);
   // Inspect every direct cat invocation in the command line and its simple shell-tokenized arguments (B153.1: per segment).
