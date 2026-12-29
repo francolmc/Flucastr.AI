@@ -26,6 +26,7 @@
 §U8 Within an approved task the planner may edit without a builder when all hold: one intent; at most 2 product files and 40 changed lines, tests aside; no data, dependencies, security, access, money or public contract; an executable check named before editing and run after.
 - §U25 Report it as `Small change:` with its diff and check.
 - §U26 Never chain them to split a larger one; when unsure, use a builder.
+- §U30 While something only the person can approve (a visual difference, wording, a behaviour choice) is unanswered, change no product, not even as a small change and even if the task asks to match a design: compare, show the differences and ask.
 
 ## Stop and ask only when
 
@@ -44,6 +45,6 @@
 
 §U16 One final report, in plain words: what is wrong, the fix, whether it works, evidence, Rulings, original failures, what is blocked and what the person must do.
 - §U28 No counters or IDs unless asked.
-- §U29 Visual and behaviour approval happens here; if corrections depend on it, ask before delegating them (`delegating.md`).
+- §U29 Visual and behaviour approval happens here; if corrections depend on it, ask before making or delegating them (`delegating.md`).
 
 §U17 The person still approves new tasks, priority, scope, `AGENTS.md`, moving or deleting files (kit `close`/archive aside) and planner rules.

@@ -8,8 +8,8 @@ Mapa del diseño. Los diagramas son una **representación**, no instrucciones ni
 
 *Última actualización: 2026-12-28.* Este proyecto desarrolla el kit **usando** el kit. Lo cerrado, con su comprobación y límites, está en `Done` de `BACKLOG.md` y en [`backlog-archive.md`](backlog-archive.md).
 
-- El kit instalado incluye hasta B153 (comprobado el 2026-12-28 antes de B155, que rige al reinstalar); falta verlo en una revisión de salud real.
-- Con modelo real (B151, planner de Claude, datos ficticios): cierre y retomar 3 de 3; fallo ajeno 3 de 3 en lo principal; consultar antes de cambiar 2 de 3 ([ficha](tasks/B151.md)).
+- El kit instalado incluye hasta B155 (comparado con el repo el 2026-12-28 antes de B154, que rige al reinstalar); falta verlo en una revisión de salud real.
+- Con modelo real (B151, planner de Claude, datos ficticios): cierre y retomar 3 de 3; fallo ajeno 3 de 3 en lo principal; consultar antes de cambiar 2 de 3 ([ficha](tasks/B151.md)); tras ajustar la regla, 3 de 3 ([B154](archive/tasks/B154.md)).
 - Sin modelo real: tope de 8 (B117), subtareas antes del encargo (B120), doctor (B140).
 - En observación en Don Financio (Pi): cierre claro y una aprobación por tarea (B104), triage (B110), devolución única del cierre (B111) y consumo por encargo (B113).
 - Costo: B124 no demostró ahorro (B137); en sesiones largas siguen ~110k por llamada. B148 quitó ~5k del arranque de Claude y las relecturas enteras; su efecto en uso real no está medido.

@@ -14,3 +14,4 @@
 - 2026-12-28 [friction] [learning] Probar un freno en sesión real: el planner de prueba necesita backlog con tarea aprobada y no cambia el mensaje del builder; pedir el intento prohibido en el encargo (B149).
 - 2026-12-28 [friction] [learning] Si un encargo pide partir o interpretar comandos, listar como escenarios operadores pegados (`&&cmd`), comillas y escapes justo antes del separador: sin ellos sobrevivieron 7 mutaciones (B153).
 - 2026-12-28 [bench] [learning] `flucastr claude` no admite la palabra `planner` (antes llegaba a Claude como mensaje; desde B155 se rechaza). Una prueba con herramienta falsa debe comprobar que el mensaje llega, y antes de repetir corridas reales se lee la transcripción de una (B151: 1,24 USD perdidos).
+- 2026-12-28 [planner-rules] [learning] Una regla escrita solo sobre delegar no frena los cambios pequeños del planner: escribirla sobre cualquier cambio de producto (B154).
