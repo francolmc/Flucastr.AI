@@ -1025,7 +1025,45 @@ try {
     assert.equal(readFileSync(suiteLog('sigterm'), 'utf8'), 's\n', 'the suite ran for the mutant');
   }
 
-  console.log('flucastr-quality mutate checks passed: killed and survived mutants reported, families and priority, invalid counted apart, repository and temporary directory untouched, unverified exits 2, frozen check first');
+  // B158.3: an ignored node_modules at the root is linked into the copy: the test command imports its package, so the
+  // baseline passes and the mutant runs (and is killed). The original node_modules is unchanged after the run.
+  {
+    const repo = makeRepo('Tests: node check.js\n');
+    write(repo, '.gitignore', 'node_modules/\n');
+    write(repo, 'node_modules/fakepkg/index.js', 'module.exports = 1;\n');
+    write(repo, 'check.js', "require('fakepkg');\nif (require('fs').readFileSync('src/fam.js', 'utf8').includes('const n = 6;')) process.exit(1);\n");
+    commit(repo);
+    scope(repo, 'before');
+    write(repo, 'src/fam.js', 'const n = 5;\n');
+    const before = snapshot(repo);
+    assert.equal(runMutate(repo), 'quality mutate: 1 mutant(s): 1 killed, 0 survived, 0 invalid (score 100%)\n');
+    assert.deepEqual(snapshot(repo), before, 'the repository or its node_modules changed');
+    assert.equal(readFileSync(join(repo, 'node_modules/fakepkg/index.js'), 'utf8'), 'module.exports = 1;\n');
+  }
+  // B158.3: the same in a subfolder: app/node_modules is linked into the copy of app, which holds the tracked files.
+  {
+    const repo = makeRepo('Tests: node app/check.js\n');
+    write(repo, '.gitignore', 'node_modules/\n');
+    write(repo, 'app/node_modules/fakepkg/index.js', 'module.exports = 1;\n');
+    write(repo, 'app/check.js', "require('fakepkg');\nif (require('fs').readFileSync('app/src/fam.js', 'utf8').includes('const n = 6;')) process.exit(1);\n");
+    write(repo, 'app/keep.js', 'const keep = 1;\n');
+    commit(repo);
+    scope(repo, 'before');
+    write(repo, 'app/src/fam.js', 'const n = 5;\n');
+    const before = snapshot(repo);
+    assert.equal(runMutate(repo), 'quality mutate: 1 mutant(s): 1 killed, 0 survived, 0 invalid (score 100%)\n');
+    assert.deepEqual(snapshot(repo), before, 'the repository or its node_modules changed');
+  }
+  // B158.3: a node_modules file that git does not ignore is neither copied nor mutated, so it stays as it was.
+  {
+    const repo = makeRepo();
+    scope(repo, 'before');
+    write(repo, 'node_modules/tool/index.js', 'const n = 5;\n');
+    assert.equal(runMutate(repo), 'quality mutate: no mutable lines in the changes\n');
+    assert.equal(readFileSync(join(repo, 'node_modules/tool/index.js'), 'utf8'), 'const n = 5;\n');
+  }
+
+  console.log('flucastr-quality mutate checks passed: killed and survived mutants reported, families and priority, invalid counted apart, repository and temporary directory untouched, unverified exits 2, frozen check first, node_modules linked not copied');
 } finally {
   rmSync(sandbox, { recursive: true, force: true });
 }

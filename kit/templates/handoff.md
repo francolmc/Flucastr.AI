@@ -3,6 +3,9 @@
 ## Goal
 <What to build, in one or two lines.>
 
+## Request
+<The person's own words, verbatim; never summarized or translated.>
+
 ## Areas
 - `<path>`
 

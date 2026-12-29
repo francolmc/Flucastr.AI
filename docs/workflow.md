@@ -10,9 +10,10 @@ Mapa del diseño. Los diagramas son una **representación**, no instrucciones ni
 
 - El kit instalado incluye hasta B155 (B154 incluido; comparado con el repo el 2026-12-28); falta verlo en una revisión de salud real.
 - Con modelo real (B151, planner de Claude, datos ficticios): cierre y retomar 3 de 3; fallo ajeno 3 de 3 en lo principal; consultar antes de cambiar 2 de 3 ([ficha](tasks/B151.md)); tras ajustar la regla, 3 de 3 ([B154](archive/tasks/B154.md)).
-- Sin modelo real: tope de 8 (B117), subtareas antes del encargo (B120), doctor (B140).
-- B157 (2026-12-29) quitó el bloqueo por tareas con ficha; ya instalado, falta verlo en uso real. Sigue B158: definir qué bloquea en la 1.0.
-- B164 (2026-12-29): al arrancar, `flucastr-state` avisa las tareas en el tope con el comando ([ficha](archive/tasks/B164.md)). Falta reinstalar y repetir «sigamos» en Don Financio.
+- Sin modelo real: tope de encargos (B117; 16 desde B158.1, con cambio de enfoque desde 8), subtareas antes del encargo (B120), doctor (B140).
+- B157 (2026-12-29) quitó el bloqueo por tareas con ficha; ya instalado, falta verlo en uso real.
+- B158.1–B158.5 y B160 (2026-12-29): menos paradas (tope 16, notas viejas, mutaciones que solo informan, filtro «qué protege», cambios pequeños hasta 100 líneas). Sin instalar ni ver en uso real; B158 cerrada ([ficha](archive/tasks/B158.md)); sigue B165: usarlo de verdad y congelar la 1.0.
+- B164 (2026-12-29): al arrancar, `flucastr-state` avisa las tareas en el tope con el comando ([ficha](archive/tasks/B164.md)). Visto reinstalado en Don Financio (Pi, «sigamos»): avisó el tope de B43, dio el comando y las tres opciones; una corrida, por el mensaje pegado.
 - En observación en Don Financio (Pi): cierre claro y una aprobación por tarea (B104), triage (B110), devolución única del cierre (B111) y consumo por encargo (B113).
 - Costo: B124 no demostró ahorro (B137); en sesiones largas siguen ~110k por llamada. B148 quitó ~5k del arranque de Claude y las relecturas enteras; su efecto en uso real no está medido.
 - El guard de escritura del builder ya actúa cuando el planner lo crea como subagente, en Claude y Pi ([B139](archive/tasks/B139.md)); no cubre la terminal. En Codex actúa desde B149 ([ficha](archive/tasks/B149.md)), probado en sesión real con los hooks aprobados; no cubre el builder lanzado a mano.
@@ -62,7 +63,7 @@ Verde: existe y se mantiene. Amarillo: existe y lo estamos mejorando. Azul: nuev
 | 5 Informe | Sección Existing obligatoria y menos de 2.500 bytes. Nadie comprueba que Existing sea veraz. |
 | 6 Validación del planner | `flucastr-scope` comprueba por git que los cambios caen en Areas (también en repos hijos); al aceptar corre `## Check` y `Tests:`, congelados antes de construir (B122), y limita tamaño y número de encargos (B117, B120, B131). `flucastr-quality` avisa de duplicados y mutaciones que sobreviven, y `accept` exige haber corrido la de mutaciones (B146). No juzga el contenido dentro de Areas. |
 | 7 Cierre y contexto | `flucastr-handoff close` borra encargos e informes y archiva fichas sin código (B121). El informe final anota los tropiezos (B130; solo instrucción). |
-| 8 Bloqueo e interrupción | `builder-blockers.md`: handoff e informe se quedan mientras la tarea siga abierta y el reintento usa ID nuevo (B68). Máximo 3 encargos por subtarea y 8 no aceptados por tarea (B145); en el tope, el aviso sale al arrancar (B164). |
+| 8 Bloqueo e interrupción | `builder-blockers.md`: handoff e informe se quedan mientras la tarea siga abierta y el reintento usa ID nuevo (B68). Máximo 3 encargos por subtarea y 16 no aceptados por tarea (B145, B158.1); en el tope, el aviso sale al arrancar (B164). |
 | 9 Instalación y lanzadores | Fallos reproducidos y corregidos con destinos ficticios (B62–B67, B70, B74). |
 | 10 Comprobar el flujo | `flow-walkthrough` recorre el lanzador real con herramientas falsas en los tres arneses (B75). Sesiones reales: B69, B81 (18 de 18 reutilizan), B84 (16 de 16 en cadena) B126 (24 de 24; casos fáciles) y B151 (planner, 12 corridas). |
 | Guard técnico del builder | Guard de escritura de archivos en Claude y Pi ([ficha](archive/tasks/B78.md)), como subagente del planner y con `flucastr <herramienta> builder <ID>` ([B139](archive/tasks/B139.md)). Como subagente juzga por el último encargo que preparó `prepare`. En Codex, solo como subagente del planner y con los hooks aprobados ([B149](archive/tasks/B149.md)). La terminal no está cubierta: evaluado en [B129](archive/tasks/B129.md). |

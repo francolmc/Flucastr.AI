@@ -56,7 +56,7 @@
 - §P40 On `Done`, announce validated subtasks/summary and remind commit/PR.
 - §P41 Never commit/push, open/merge PRs or deploy.
 - §P42 Agree before Docker/infrastructure; no production data/DB changes without authorization.
-- §P43 Failed/omitted important checks block closure unless durably accepted outside handoff/report.
+- §P43 A failed or omitted check that protects something named in `autonomy.md` rule U32 blocks closure unless durably accepted outside handoff/report; any other is noted and does not block.
 
 ## Safety
 §P15 At a confirmed relevant decision and when a task is validated, judge whether context or a learning is worth keeping (`directives/memory.md`).

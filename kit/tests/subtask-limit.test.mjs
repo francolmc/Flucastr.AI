@@ -109,10 +109,10 @@ try {
     rmSync(repo, { recursive: true, force: true });
   }
 
-  // Given the task cap (8) also reached, Then the cap message is the one shown.
+  // Given the task cap (16) also reached, Then the cap message is the one shown.
   {
     const repo = newRepo('cap-first');
-    for (const id of ['B1.2', 'B1.2a', 'B1.2b', 'B1.3', 'B1.4', 'B1.5', 'B1.6', 'B1.7']) handoff(repo, id);
+    for (const id of ['B1.2', 'B1.2a', 'B1.2b', 'B1.3', 'B1.3a', 'B1.3b', 'B1.4', 'B1.4a', 'B1.4b', 'B1.5', 'B1.5a', 'B1.5b', 'B1.6', 'B1.6a', 'B1.6b', 'B1.7']) handoff(repo, id);
     handoff(repo, 'B1.2c');
     const r = before(repo, 'B1.2c');
     assert.equal(r.code, 2, r.out);

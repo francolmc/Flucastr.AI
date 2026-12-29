@@ -20,6 +20,8 @@
 
 - §H6 `# <ID> <title>`
 - §H7 **Goal:** what to build, in one or two lines.
+- §H53 **Request:** the person's own words about this work, verbatim and in their language, never summarized or translated; if they do not fit, put them verbatim in the task sheet and name it here.
+  - §H54 A Scenario that contradicts them is reported, not built.
 - §H8 **Areas:** the only files or folders the builder may change, one per line as `` - `path` `` with nothing else on the line.
   - §H30 It may read the rest of the repository, never secrets.
 - §H9 **Scenarios:** one or more, each in this form:
@@ -47,11 +49,11 @@
 - §H40 Under 2,500 decimal bytes.
 - §H41 State **Status:** completed, blocked or interrupted; never call pending validation passed.
 - §H42 The builder measures its report with `wc -c` before finishing and keeps it under 2,500 bytes.
-- §H43 The planner measures the report with `wc -c` before validating it; at 2,500 bytes or more, it records the excess as a deviation without truncating, rewriting or validating silently, and asks the person.
+- §H43 The planner measures the report with `wc -c` before validating it; at 2,500 bytes or more, it records the excess as a deviation without truncating, rewriting or validating silently, and goes on.
 
 - §H17 Fill every field.
   - §H44 **Existing** (what was read, reused and preserved, or why nothing applied) is required: the planner does not validate a report without it.
-- §H18 **Attempts:** blocked step, count, exact commands/observations and results; rerun after fixing the cause, at most twice for the same cause.
+- §H18 **Attempts:** blocked step, count, exact commands/observations and results; rerun only after a fix for a named cause.
   - §H45 Never reword failures.
   - §H52 A scenario with a difference pending the person's approval, or only partly checked, is never `pass`: write `fail`, or `not run` if it was not checked.
 

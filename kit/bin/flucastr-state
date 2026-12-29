@@ -109,12 +109,15 @@ function repoLines(dir, isRoot, prefix) {
 }
 
 // B164.1: one paragraph per open task at its handoff cap, from `flucastr-scope capped` (read-only, next to this script).
+// B158.2: a task with 8 counted or more but below its cap gets one line: a note saying it is at the cap is stale.
 // Any failure prints nothing for the caps; the Git state is unaffected.
 function capParagraphs(cwd, bin) {
   const result = spawnSync('bash', [join(bin, 'flucastr-scope'), 'capped'], { cwd, encoding: 'utf8' });
   if (result.status !== 0) return [];
   return result.stdout.split('\n').map((row) => row.trim().match(/^(\S+) (\d+) (\d+)$/)).filter(Boolean).map(([, task, count, max]) =>
-    `Handoff cap reached (task ${task}): ${count} of ${max} handoffs. No handoff or small change for it. Say what works and what is missing and offer: close with what works, cut scope or continue. A yes in chat extends nothing, so never ask to extend it there; to continue, the person runs \`${join(bin, 'flucastr-handoff')} extend ${task}\` in a terminal in this folder.`);
+    Number(count) >= Number(max)
+      ? `Handoff cap reached (task ${task}): ${count} of ${max} handoffs not accepted. No handoff or small change for it. Say what could not be solved and what you recommend, and ask the person to run nothing.`
+      : `Task ${task} is not at the handoff cap (${count} of ${max}): a note saying it is, is stale; go on with it.`);
 }
 
 function main() {

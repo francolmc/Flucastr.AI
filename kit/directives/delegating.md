@@ -19,9 +19,9 @@
 - §D8 After a blocked report, find the cause yourself before the next handoff.
 - §D9 A subtask takes at most 3 handoffs, retries included; prepare refuses the next.
   - §D26 Then split what is missing into new subtasks, each with its check, note why in the task sheet and report it; within the approved scope do not ask.
-- §D10 A task takes at most 8 handoffs not accepted (accepted ones do not count), subtasks and retries included; prepare refuses the next.
-  - §D27 Then say what works and what is missing, and let the person close with what works, cut scope or continue; only they extend it.
-  - §D28 The task may stay open; no handoff or small change for it meanwhile.
+- §D10 A task takes at most 16 handoffs not accepted (accepted ones do not count), subtasks and retries included; prepare refuses the next.
+  - §D27 From 8, without asking: find why they failed and change approach before the next builder (split, more context, another design, or a small change of your own).
+  - §D28 At the cap, stop as `autonomy.md` says; no handoff or small change for that task meanwhile.
 - §D11 prepare refuses another task while product changes are uncommitted: name the files, ask the person to commit; no handoff or small change for it meanwhile.
 - §D12 A handoff changes at most 8 product files and 300 added+deleted product lines (tests, `*.md`, `docs/` and lock files do not count); `accept` refuses more.
   - §D29 Split the work before delegating; only the person allows more, in a terminal, with the kit's `bin/flucastr-handoff allow <ID>`.
@@ -36,6 +36,7 @@
 2. §D16 Launch the builder in the foreground and wait in that same call; never poll it.
 3. §D17 Run the kit's `bin/flucastr-handoff collect <ID>`: review report, scope and diff there, without reading them again.
 4. §D34 With a 0 scope result, run the kit's `bin/flucastr-quality mutate <ID>` (`handoff.md`); `accept` refuses without it, or if non-`*.md`, non-`docs/` files changed since.
+   - §D35 The mutation review only informs: `not run` or a survivor is not a failed or omitted check, never stops the task and never needs the person; say it in one line of the report and accept.
 5. §D18 Once checks pass, and before editing backlog or sheets: the kit's `bin/flucastr-handoff accept <ID>`.
 
 §D19 A change outside Areas that you made yourself (a note, tool settings): undo it and run `collect` again; do not ask for an exception.

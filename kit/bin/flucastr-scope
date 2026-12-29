@@ -59,8 +59,9 @@
 # a task with subtasks takes theirs; with no BACKLOG.md at the root this check does not apply.
 # `before` also enforces the handoff cap of a task (B117): the task is the leading letters and digits of the ID (B1.1a -> B1).
 # Each handoff recorded by `before` adds one line `<ID> <state of its .md>` to the task's ledger in the git directory
-# (flucastr-handoffs/<task>); a handoff file of the task whose ID is not in the ledger counts once more. At 8 counted
+# (flucastr-handoffs/<task>); a handoff file of the task whose ID is not in the ledger counts once more. At 16 counted
 # (or the number in flucastr-cap/<task>), `before` exits 2 and records nothing. A recorded ID with an unchanged .md passes.
+# B158.1: from 8 counted, a recorded handoff prints `change approach` (exit stays 0); the cap itself is 16, not 8.
 # B145: the cap counts only handoffs not accepted. `validated` appends ` ok` to the last ledger line of its ID that lacks it; a line
 # ending in ` ok` is known (so its file is not counted again) but not counted. Every line still counts for subtask_limit.
 # Only the person raises the cap, in a terminal: `extend <task>` sets it to the counted handoffs plus 8.
@@ -176,7 +177,7 @@ cap_count() {
     cap_count_n=$((cap_count_n + 1))
   done
   shopt -u nullglob
-  cap_max=8
+  cap_max=16
   if [ -f "$capdir/$ctask" ]; then
     cap_max=$(cat -- "$capdir/$ctask") || fail "cannot read $capdir/$ctask"
     [[ $cap_max =~ ^[0-9]+$ ]] || fail "$capdir/$ctask does not hold a number"
@@ -378,8 +379,9 @@ if [ "$mode" = clear ]; then
   exit 0
 fi
 
-# B164.1 capped: prints `<ID> <count> <max>` for each open task of BACKLOG.md under Must, Should or Could whose handoff cap is
-# reached (the same cap_count as `before`, so nothing is counted twice). Top-level `- [ ]` lines only; read-only; exit 0.
+# B164.1 capped: prints `<ID> <count> <max>` for each open task of BACKLOG.md under Must, Should or Could with 8 counted or more,
+# or at its cap (the same cap_count as `before`, so nothing is counted twice). `flucastr-state` picks the paragraph (count >= max)
+# or the line above it. Top-level `- [ ]` lines only; read-only; exit 0.
 if [ "$mode" = capped ]; then
   [ -f BACKLOG.md ] || exit 0
   section=""
@@ -397,7 +399,7 @@ if [ "$mode" = capped ]; then
     case "$seen" in *" $ctask "*) continue ;; esac
     seen+="$ctask "
     cap_count "$ctask" ""
-    [ "$cap_count_n" -ge "$cap_max" ] && echo "$ctask $cap_count_n $cap_max"
+    if [ "$cap_count_n" -ge 8 ] || [ "$cap_count_n" -ge "$cap_max" ]; then echo "$ctask $cap_count_n $cap_max"; fi
   done < BACKLOG.md
   exit 0
 fi
@@ -664,9 +666,13 @@ if [ "$mode" = before ]; then
   if [ ! -f "$ledgerdir/$ctask" ] || ! grep -qxF -- "$id $now" "$ledgerdir/$ctask"; then
     cap_count "$ctask" "$id"
     if [ "$cap_count_n" -ge "$cap_max" ]; then
-      fail "task $ctask reached its handoff cap ($cap_count_n of $cap_max handoffs not accepted, subtasks and retries counted); $id is refused and nothing is recorded. Say what works and what is missing. No more handoffs, new IDs or small changes for this task: the person chooses to close with what works, cut scope or continue. Only the person extends the cap, in a terminal: $self_dir/flucastr-handoff extend $ctask"
+      fail "task $ctask reached its handoff cap ($cap_count_n of $cap_max handoffs not accepted, subtasks and retries counted); $id is refused and nothing is recorded. Say what could not be solved and what you recommend, and ask the person to run nothing."
     fi
     subtask_limit
+    # B158.1: from 8 counted, the record goes ahead and the planner changes approach before the next builder.
+    if [ "$cap_count_n" -ge 8 ]; then
+      echo "flucastr-scope: task $ctask has $cap_count_n of $cap_max handoffs not accepted: change approach before the next builder (split, more context, another design, or a small change of your own)"
+    fi
   fi
   gather_files
   lastfile=$(git rev-parse --git-path flucastr-last-task) || fail "cannot locate the git directory"
