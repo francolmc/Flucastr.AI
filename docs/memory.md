@@ -13,3 +13,4 @@
 - 2026-12-28 [friction] [learning] `claude -p` no carga artifacts: medir el arranque de Claude pide una sesión interactiva. Denegar solo su conector cargó la herramienta `Artifact` propia (+13k).
 - 2026-12-28 [friction] [learning] Probar un freno en sesión real: el planner de prueba necesita backlog con tarea aprobada y no cambia el mensaje del builder; pedir el intento prohibido en el encargo (B149).
 - 2026-12-28 [friction] [learning] Si un encargo pide partir o interpretar comandos, listar como escenarios operadores pegados (`&&cmd`), comillas y escapes justo antes del separador: sin ellos sobrevivieron 7 mutaciones (B153).
+- 2026-12-28 [bench] [learning] `flucastr claude` no admite la palabra `planner`: llega a Claude como mensaje. Una prueba con herramienta falsa debe comprobar que el mensaje llega, y antes de repetir corridas reales se lee la transcripción de una (B151: 1,24 USD perdidos).
