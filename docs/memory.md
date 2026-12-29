@@ -19,3 +19,4 @@
 - 2026-12-29 [harness-design] [learning] Superpowers y Gentle AI casi no bloquean por código y Spec Kit, OpenSpec y BMAD no mostraron bloqueos (solo documentación): sus reglas son instrucciones.
 - 2026-12-29 [harness-design] [learning] Cada pieza de un harness supone un fallo del modelo: quitarlas de una en una y medir (Anthropic); instrucciones cortas y pocos bloqueos (OpenAI, Claude Code).
 - 2026-12-29 [harness-design] [learning] Un freno que deduce el estado de documentos (fichas, marcas) da falsos bloqueos: apoyarlo en Git y pruebas, y decir en el mensaje cómo salir (B157; fuentes y propuesta 1.0 en `docs/archive/tasks/B157.md`).
+- 2026-12-29 [friction] [learning] Una regla en una directiva que se lee a demanda no rige al retomar con «sigamos»: ponerla en las de arranque o que el kit la imprima (B164).

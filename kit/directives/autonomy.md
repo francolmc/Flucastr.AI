@@ -34,7 +34,7 @@
 2. §U10 it touches secrets, security or money;
 3. §U11 it has an effect outside the project (commit, push, PR, merge and deploy stay with the person);
 4. §U12 what the person asked for would have to change, the plan is so broken that every way forward is a guess, or three fixes of one problem failed.
-5. §U13 the handoff cap is reached.
+5. §U13 the handoff cap is reached: offer close with what works, cut scope or continue; a yes in chat extends nothing, so never ask to extend it there: give the person the kit's `bin/flucastr-handoff extend <TASK>` for their terminal.
 
 §U14 Ask one question with a recommendation.
 
