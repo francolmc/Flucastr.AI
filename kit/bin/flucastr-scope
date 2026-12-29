@@ -77,11 +77,17 @@ fail() { echo "flucastr-scope: not verified: $*" >&2; exit 2; }
 # Resolved before `cd`, so a relative $0 still works; a symlink resolves to the folder of its target.
 self=$(readlink -f -- "$0" 2>/dev/null) || self=$0
 
-[ $# -eq 2 ] || fail "usage: flucastr-scope before|after|clear|validated|recheck|extend|allow <ID>"
-mode=$1
-id=$2
-case "$mode" in before|after|clear|validated|recheck|extend|allow) ;; *) fail "usage: flucastr-scope before|after|clear|validated|recheck|extend|allow <ID>" ;; esac
-[[ $id =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || fail "invalid handoff ID: $id"
+# B164.1: `capped` takes no ID (read-only, for flucastr-state); every other mode takes one.
+if [ $# -eq 1 ] && [ "$1" = capped ]; then
+  mode=capped
+  id=
+else
+  [ $# -eq 2 ] || fail "usage: flucastr-scope before|after|clear|validated|recheck|extend|allow <ID>"
+  mode=$1
+  id=$2
+  case "$mode" in before|after|clear|validated|recheck|extend|allow) ;; *) fail "usage: flucastr-scope before|after|clear|validated|recheck|extend|allow <ID>" ;; esac
+  [[ $id =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || fail "invalid handoff ID: $id"
+fi
 
 top=$(git rev-parse --show-toplevel 2>/dev/null) || fail "not a git repository"
 cd "$top" || fail "cannot enter $top"
@@ -369,6 +375,30 @@ if [ "$mode" = clear ]; then
     rm -f -- "$builderrec" || fail "cannot remove the builder record of $id"
   fi
   echo "flucastr-scope: cleared the record for $id"
+  exit 0
+fi
+
+# B164.1 capped: prints `<ID> <count> <max>` for each open task of BACKLOG.md under Must, Should or Could whose handoff cap is
+# reached (the same cap_count as `before`, so nothing is counted twice). Top-level `- [ ]` lines only; read-only; exit 0.
+if [ "$mode" = capped ]; then
+  [ -f BACKLOG.md ] || exit 0
+  section=""
+  seen=" "
+  while IFS= read -r line || [ -n "$line" ]; do
+    line=${line%$'\r'}
+    if [[ $line =~ ^#{1,2}[[:space:]]+(.*)$ ]]; then
+      section=${BASH_REMATCH[1]}
+      section=${section%% *}
+      continue
+    fi
+    [[ $line =~ ^-[[:space:]]+\[[[:space:]]\][[:space:]]+([^[:space:]]+) ]] || continue
+    case "$section" in Must|Should|Could) ;; *) continue ;; esac
+    ctask=$(cap_task_of "${BASH_REMATCH[1]}")
+    case "$seen" in *" $ctask "*) continue ;; esac
+    seen+="$ctask "
+    cap_count "$ctask" ""
+    [ "$cap_count_n" -ge "$cap_max" ] && echo "$ctask $cap_count_n $cap_max"
+  done < BACKLOG.md
   exit 0
 fi
 

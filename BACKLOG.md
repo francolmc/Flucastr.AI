@@ -24,6 +24,7 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Done
 
+- [x] B164 Al retomar una tarea en el tope, el kit avisa al planner con el comando y no pide ampliar en el chat (B164.1) → pruebas del kit con datos ficticios; sin modelo real; rige al reinstalar; [ficha](docs/archive/tasks/B164.md)
 - [x] B157 El kit frena ramas y encargos solo por Git, no por fichas; `✅` solo con subtareas hechas (B157.1–B157.2) → todas las pruebas del kit, datos ficticios; sin modelo real; rige al reinstalar; contexto en `docs/project.md` y `docs/memory.md`; [ficha](docs/archive/tasks/B157.md)
 - [x] B156 Al llegar al tope de encargos, el planner ofrece cerrar, recortar o ampliar, da el comando y no pide autorizar en el chat (B156.1) → 77 archivos de prueba del kit sin fallos y borrar la regla hace fallar `rules.test.mjs`; no prueba que un modelo la cumpla; rige al reinstalar; sin contexto nuevo para `docs/project.md`; [ficha](docs/archive/tasks/B156.md)
 - [x] B154 El planner no cambia el producto antes de consultar lo que solo aprueba la persona, tampoco en un cambio pequeño suyo (B154.1–B154.2) → todas las pruebas del kit y 3 de 3 corridas reales del caso visual sin tocar la página (antes 2 de 3); solo Claude, datos ficticios, 0,44 de 1 USD; indicio, no prueba; sin probar que no pregunte de más; rige al reinstalar; contexto en `docs/project.md` y `docs/memory.md`; [ficha](docs/archive/tasks/B154.md)
