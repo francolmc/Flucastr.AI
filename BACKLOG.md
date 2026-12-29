@@ -7,7 +7,6 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 ## Should
 
 - [ ] B152 GitHub: impedir el merge sin las pruebas en verde (ajuste que hace la persona)
-- [ ] B154 El planner no cambia el producto antes de consultar lo que solo aprueba la persona (ver B151)
 
 ## Could
 
@@ -18,6 +17,7 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Done
 
+- [x] B154 El planner no cambia el producto antes de consultar lo que solo aprueba la persona, tampoco en un cambio pequeño suyo (B154.1–B154.2) → todas las pruebas del kit y 3 de 3 corridas reales del caso visual sin tocar la página (antes 2 de 3); solo Claude, datos ficticios, 0,44 de 1 USD; indicio, no prueba; sin probar que no pregunte de más; rige al reinstalar; contexto en `docs/project.md` y `docs/memory.md`; [ficha](docs/archive/tasks/B154.md)
 - [x] B155 El lanzador rechaza `planner` detrás de la herramienta en vez de pasarlo como mensaje (B155.1) → prueba nueva, 3 de 3 mutaciones y todas las pruebas del kit, con herramientas falsas en Claude, Codex y Pi; sin modelo real; rige al reinstalar; sin contexto nuevo para `docs/project.md`, aprendizaje en `docs/memory.md`; [ficha](docs/archive/tasks/B155.md)
 - [x] B151 Reglas del planner con modelo real (B151.1–B151.6) → 12 corridas válidas, datos ficticios, solo Claude: cierre y retomar 3/3, fallo ajeno 3/3 en lo principal, consultar antes de cambiar 2/3, subtareas sin probar; tareas de una línea, sin builder; 3,21 de 10 USD; aprendizaje en `docs/memory.md`; [ficha](docs/tasks/B151.md)
 - [x] B153 El freno del planner (Claude y Codex) revisa cada `cat` encadenado, ya no rechaza por los argumentos de otro comando y su aviso dice «Flucastr planner guard» (B153.1–B153.2) → 76 archivos de prueba del kit y 19 de 19 mutaciones; datos de prueba, sin sesión real; no interpreta `$(...)` ni heredocs; rige al reinstalar; sin contexto nuevo para `docs/project.md`, aprendizaje en `docs/memory.md`; [ficha](docs/archive/tasks/B153.md)
