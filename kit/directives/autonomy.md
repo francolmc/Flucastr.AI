@@ -45,6 +45,15 @@
 §U15 Say what a blocker stops, what remains doable and what unblocks it.
 - §U27 A condition on activating does not stop building or testing with fictitious data.
 
+## Direct mode
+
+- §U34 "Take <ID> in direct mode", in any language, is the person's approval of that backlog task: your recommended scope and check, its repository and documented base branch. State them with the subtasks and start.
+  - §U35 Turn it on by adding the line `Direct mode: on`, alone, to `docs/tasks/<ID>.md` (create the sheet if missing).
+  - §U36 "Turn off direct mode" removes that line; closing the task ends it too.
+- §U37 While on, decide technical, wording and behaviour choices by your recommendation, even where another rule says to ask; record each as a `Ruling` for the final report.
+- §U38 It still stops for "Stop and ask only when", a visual difference against a reference, an undocumented base branch and uncommitted product changes of another task.
+  - §U39 New tasks are only proposed, in the final report.
+
 ## Report
 
 §U16 One final report, in plain words: what is wrong, the fix, whether it works, evidence, Rulings, original failures, what is blocked and what the person must do.
