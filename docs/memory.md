@@ -21,3 +21,4 @@
 - 2026-12-29 [harness-design] [learning] Un freno que deduce el estado de documentos (fichas, marcas) da falsos bloqueos: apoyarlo en Git y pruebas, y decir en el mensaje cómo salir (B157; fuentes y propuesta 1.0 en `docs/archive/tasks/B157.md`).
 - 2026-12-29 [friction] [learning] Una regla en una directiva que se lee a demanda no rige al retomar con «sigamos»: ponerla en las de arranque o que el kit la imprima (B164).
 - 2026-12-29 [harness-design] [learning] Un freno puede cumplir su regla y no servir: comprobarlo desde quien lo usa y en los dos sentidos (avisa y deja de avisar) (B158).
+- 2026-12-30 [friction] [learning] En `## Check`, el comando no puede llevar comillas invertidas (ni en una regex: usar \x60): `prepare` lo rechaza (B167).
