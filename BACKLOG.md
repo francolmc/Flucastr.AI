@@ -4,6 +4,7 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Must
 
+- [ ] B166 Modo directo: tomar una tarea con una frase, sin preguntas hasta el final → pruebas del kit al encender y apagar, sin modelo real; [ficha](docs/tasks/B166.md)
 - [ ] B165 Usar el kit nuevo en Don Financio y Memory-AI, corregir lo que detenga sin motivo y congelar la 1.0 → uso real sin paradas fuera de la lista de B158
 - [ ] B159 Cada rechazo del kit dice el paso exacto para salir
 - [ ] B161 Editar el backlog o una ficha durante una construcción no hace fallar `accept`
