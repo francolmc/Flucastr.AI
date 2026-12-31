@@ -21,4 +21,7 @@ for (const file of readdirSync(directiveDir)) {
 // The debugging method asks for the approval line the person gives after three failed fixes.
 assert.ok(read('kit/directives/debugging.md').includes('`Approved by the person: <date>`'), 'debugging directive lacks the approval line');
 
+// B168.2: what the task's check does not cover is noted, not chased.
+assert.match(read('kit/directives/autonomy.md'), /Correct only what the task's check covers: [^\n]*do not chase it/, 'autonomy lets the planner chase findings outside the check');
+
 console.log('autonomy: planner entry points present; retired wording and debugging method checked (not a real model session)');

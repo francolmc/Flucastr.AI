@@ -17,6 +17,7 @@
   - §U22 Never weaken a check or call a failed one passed.
 - §U5 Keep correcting while each attempt names a new cause and changes something for it; stop only when the same cause fails again after a real fix and no new hypothesis is left.
   - §U23 Then report it blocked and finish what is independent.
+- §U40 Correct only what the task's check covers: note any other finding in the task sheet as pending, propose it in the final report and do not chase it.
 - §U6 Decide reversible technical choices.
   - §U24 Record each as `Ruling: <decision> — <why> — <cost if wrong>`.
 - §U7 In a handoff, give the builder the exact command or path of every tool you already located.

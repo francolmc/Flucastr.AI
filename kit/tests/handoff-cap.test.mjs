@@ -23,7 +23,14 @@ const run = (command, args, cwd) => {
 };
 const scopeRun = (repo, ...args) => run('bash', [scriptPath, ...args], repo);
 const wrapperRun = (repo, ...args) => run('bash', [wrapperPath, ...args], repo);
-const before = (repo, id) => scopeRun(repo, 'before', id);
+// B168.1: many handoffs in a row without product are now stopped earlier (stall-limit.test.mjs). These cases are about the
+// cap, so each `before` follows a simulated accepted product change: a ledger line that is known, ends in ok and is not counted.
+const progressLine = 'progress - ok';
+const before = (repo, id) => {
+  const ledger = join(repo, '.git/flucastr-handoffs/B1');
+  if (existsSync(ledger)) writeFileSync(ledger, `${progressLine}\n`, { flag: 'a' });
+  return scopeRun(repo, 'before', id);
+};
 const newRepo = (name) => {
   const repo = mkdtempSync(join(sandbox, `${name}-`));
   const git = (...args) => assert.equal(spawnSync('git', args, { cwd: repo, env, encoding: 'utf8' }).status, 0, `git ${args.join(' ')}`);
@@ -42,7 +49,9 @@ const handoff = (repo, id, extra = '') => {
   writeFileSync(path, `# ${id} fixture\n\n## Areas\n- \`src/a.txt\`\n${extra}`);
 };
 const recordExists = (repo, id) => existsSync(join(repo, '.git/flucastr-scope', id));
-const ledgerLines = (repo, task) => readFileSync(join(repo, '.git/flucastr-handoffs', task), 'utf8').trim().split('\n');
+// The person's extend also writes a line that only starts the B168.1 count again.
+const ledgerLines = (repo, task) => readFileSync(join(repo, '.git/flucastr-handoffs', task), 'utf8').trim().split('\n')
+  .filter((line) => line !== progressLine && line !== 'extended - ok');
 const capFile = (repo, task) => join(repo, '.git/flucastr-cap', task);
 // Distinct subtasks (B1.1a, B1.2b, ...), so the subtask limit never refuses them; the n-th handoff of B1.
 const idOf = (n) => `B1.${n}${n % 2 ? 'a' : 'b'}`;
@@ -125,6 +134,8 @@ try {
   const terminal = run('script', ['-qec', `bash '${wrapperPath}' extend B1`, '/dev/null'], extend);
   assert.equal(terminal.code, 0, terminal.out);
   assert.equal(readFileSync(capFile(extend, 'B1'), 'utf8').trim(), '25');
+  // B168.1: it also starts the count of handoffs without product again.
+  assert.ok(readFileSync(join(extend, '.git/flucastr-handoffs/B1'), 'utf8').endsWith('extended - ok\n'), 'extend writes its ledger line');
   for (let n = 17; n <= 25; n += 1) {
     const id = idOf(n);
     if (n > 17) handoff(extend, id);
