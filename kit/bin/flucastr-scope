@@ -61,6 +61,8 @@
 # Each handoff recorded by `before` adds one line `<ID> <state of its .md>` to the task's ledger in the git directory
 # (flucastr-handoffs/<task>); a handoff file of the task whose ID is not in the ledger counts once more. At 16 counted
 # (or the number in flucastr-cap/<task>), `before` exits 2 and records nothing. A recorded ID with an unchanged .md passes.
+# B168.1: `before` also refuses once 3 handoffs of a task in a row brought no accepted product change (stall_limit); `validated`
+# writes `noproduct ok` for an accepted handoff that changed only tests or notes, and `extend` starts that count again.
 # B158.1: from 8 counted, a recorded handoff prints `change approach` (exit stays 0); the cap itself is 16, not 8.
 # B145: the cap counts only handoffs not accepted. `validated` appends ` ok` to the last ledger line of its ID that lacks it; a line
 # ending in ` ok` is known (so its file is not counted again) but not counted. Every line still counts for subtask_limit.
@@ -111,6 +113,21 @@ is_secret() {
   local base=${1##*/}
   case "$base" in *.env|*.env.*|*.pem|*.key) return 0 ;; esac
   return 1
+}
+
+re_test_dir='(^|/)(test|tests|__tests__|spec)/'
+re_test_name='^test_|_test\.|\.(test|spec)\.'
+
+# B131.2: succeeds for a product path: not a test (flucastr-quality's TEST_DIR and TEST_NAME), *.md, *.lock, package-lock.json,
+# *.min.*, or a file in a docs/ folder.
+is_product() {
+  local p=$1 base=${1##*/}
+  case "$p" in *.md|*.lock) return 1 ;; esac
+  case "$base" in package-lock.json|*.min.*) return 1 ;; esac
+  [[ /$p =~ $re_test_dir ]] && return 1
+  [[ /$p == */docs/* ]] && return 1
+  [[ $base =~ $re_test_name ]] && return 1
+  return 0
 }
 
 # State of one path: content hash, "link:" and the hash of the link target, or "absent". B131.2: the hash is written to the git
@@ -266,6 +283,22 @@ subtask_limit() {
   fi
 }
 
+# B168.1: after 3 handoffs of task $ctask with no accepted product change, the next is refused, whatever subtask it takes.
+# A ledger line ending in ` ok` starts the count again, unless it says `noproduct ok` (accepted, but only tests or notes).
+stall_limit() {
+  local line n=0 ledger=$ledgerdir/$ctask
+  [ -f "$ledger" ] || return 0
+  while IFS= read -r line || [ -n "$line" ]; do
+    case "$line" in
+      "") ;;
+      *" noproduct ok") n=$((n + 1)) ;;
+      *" ok") n=0 ;;
+      *) n=$((n + 1)) ;;
+    esac
+  done < "$ledger"
+  [ "$n" -lt 3 ] || fail "task $ctask has $n handoffs with no accepted product change; $id is refused and nothing is recorded. The delivery is too big or its analysis is wrong. Do not split into more subtasks. Read the code involved yourself, then ask the person once: close $ctask with what works, noting what is missing in its sheet, and propose the rest as a new, smaller task. Only if they want to go on with $ctask as it is, they run in their terminal: $self_dir/flucastr-handoff extend $ctask"
+}
+
 # B122.3a: prints the handoff file $1 without its ## Check sections, as check_parse finds them; a failing awk fails.
 strip_check() {
   awk '/^#/ { insec = ($0 ~ /^##[[:space:]]+Check[[:space:]]*$/); if (insec) next } !insec { print }' "$1"
@@ -412,6 +445,8 @@ if [ "$mode" = extend ]; then
   new_cap=$((cap_count_n + 8))
   mkdir -p "$capdir" || fail "cannot create $capdir"
   printf '%s\n' "$new_cap" > "$capdir/$id" || fail "cannot write the cap of $id"
+  # B168.1: the person's extend also starts the count of handoffs without product again.
+  if [ -f "$ledgerdir/$id" ]; then printf 'extended - ok\n' >> "$ledgerdir/$id" || fail "cannot write the ledger of $id"; fi
   echo "flucastr-scope: task $id may take $new_cap handoffs ($cap_count_n counted + 8)"
   exit 0
 fi
@@ -529,6 +564,22 @@ dirty_check() {
   fail "uncommitted changes that are not of task $ctask: $shown ($n path(s)); $id is refused and nothing is recorded. Name these paths to the person and ask them to commit; never commit, stash or restore them yourself."
 }
 
+# B168.1: succeeds when a product file (is_product) differs from the record of $id.
+changed_product() {
+  local st p
+  local -A old=()
+  while IFS=$'\t' read -r st p; do
+    if [ "$st" != repo ] && [ -n "$p" ]; then old["$p"]=$st; fi
+  done < "$snap"
+  gather_files
+  for p in "${files[@]}"; do [ -n "${old[$p]:-}" ] || old["$p"]=absent; done
+  for p in "${!old[@]}"; do
+    is_product "$p" || continue
+    [ "$(state_of "$p")" = "${old[$p]}" ] || return 0
+  done
+  return 1
+}
+
 # B125.1: marks the subtask of $id as failed verifiably (flucastr-failed/<task>, the failing ID inside). A failure to write only
 # loses the retry hint, so it is reported and the caller's exit code stands.
 mark_failed() {
@@ -628,6 +679,9 @@ if [ "$mode" = validated ]; then
       echo "flucastr-scope: subtasks of $vtask added since its first handoff: $added_list"
     fi
   fi
+  # B168.1: judged before the check runs, so files the check writes do not count. Without a record, it counts as product.
+  accepted=" ok"
+  if [ -f "$snap" ] && ! changed_product; then accepted=" noproduct ok"; fi
   if [ -f "$checkdir/$id" ]; then
     # B122.3: every check that recheck replaced is listed first, so a replaced check stays visible at accept.
     if [ -s "$checkdir/$id.replaced" ]; then
@@ -647,7 +701,7 @@ if [ "$mode" = validated ]; then
     vtarget=$(awk -v id="$id" '$1 == id && $0 !~ / ok$/ { n = NR } END { print n + 0 }' "$vledger") || fail "cannot read the handoff ledger of $id"
     if [ "$vtarget" -gt 0 ]; then
       vtmp="$vledger.tmp.$$"
-      awk -v n="$vtarget" 'NR == n { print $0 " ok"; next } { print }' "$vledger" > "$vtmp" && mv -f -- "$vtmp" "$vledger" || { rm -f -- "$vtmp"; fail "cannot mark $id as accepted in the handoff ledger"; }
+      awk -v n="$vtarget" -v mark="$accepted" 'NR == n { print $0 mark; next } { print }' "$vledger" > "$vtmp" && mv -f -- "$vtmp" "$vledger" || { rm -f -- "$vtmp"; fail "cannot mark $id as accepted in the handoff ledger"; }
     fi
   fi
   # B125.1: a validated mark of the subtask ends its verified failure.
@@ -669,6 +723,7 @@ if [ "$mode" = before ]; then
       fail "task $ctask reached its handoff cap ($cap_count_n of $cap_max handoffs not accepted, subtasks and retries counted); $id is refused and nothing is recorded. Say what could not be solved and what you recommend, and ask the person to run nothing."
     fi
     subtask_limit
+    stall_limit
     # B158.1: from 8 counted, the record goes ahead and the planner changes approach before the next builder.
     if [ "$cap_count_n" -ge 8 ]; then
       echo "flucastr-scope: task $ctask has $cap_count_n of $cap_max handoffs not accepted: change approach before the next builder (split, more context, another design, or a small change of your own)"
@@ -873,20 +928,6 @@ echo "flucastr-scope: ${#changed[@]} change(s), all within Areas for $id"
 # B131.2: the size of one handoff's product changes. More than 8 files or 300 lines is refused, unless `allow` ran for this ID.
 size_files_max=8
 size_lines_max=300
-re_test_dir='(^|/)(test|tests|__tests__|spec)/'
-re_test_name='^test_|_test\.|\.(test|spec)\.'
-
-# B131.2: succeeds for a product path: not a test (flucastr-quality's TEST_DIR and TEST_NAME), *.md, *.lock, package-lock.json,
-# *.min.*, or a file in a docs/ folder.
-is_product() {
-  local p=$1 base=${1##*/}
-  case "$p" in *.md|*.lock) return 1 ;; esac
-  case "$base" in package-lock.json|*.min.*) return 1 ;; esac
-  [[ /$p =~ $re_test_dir ]] && return 1
-  [[ /$p == */docs/* ]] && return 1
-  [[ $base =~ $re_test_name ]] && return 1
-  return 0
-}
 
 # B131.2: counts the product files of the changes (not check-run files) and their added and deleted lines, from the recorded
 # contents to the current ones. A symlink on either side and a binary file are 0 lines. Exits 2 when a recorded blob is missing.

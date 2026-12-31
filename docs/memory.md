@@ -22,3 +22,4 @@
 - 2026-12-29 [friction] [learning] Una regla en una directiva que se lee a demanda no rige al retomar con «sigamos»: ponerla en las de arranque o que el kit la imprima (B164).
 - 2026-12-29 [harness-design] [learning] Un freno puede cumplir su regla y no servir: comprobarlo desde quien lo usa y en los dos sentidos (avisa y deja de avisar) (B158).
 - 2026-12-30 [friction] [learning] En `## Check`, el comando no puede llevar comillas invertidas (ni en una regex: usar \x60): `prepare` lo rechaza (B167).
+- 2026-12-30 [friction] [learning] Antes de reinstalar el kit, mirar si hay una sesión abierta que lo use (`pgrep -x pi`): los scripts cambian bajo ella (B168).
