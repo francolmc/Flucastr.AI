@@ -23,3 +23,4 @@
 - 2026-12-29 [harness-design] [learning] Un freno puede cumplir su regla y no servir: comprobarlo desde quien lo usa y en los dos sentidos (avisa y deja de avisar) (B158).
 - 2026-12-30 [friction] [learning] En `## Check`, el comando no puede llevar comillas invertidas (ni en una regex: usar \x60): `prepare` lo rechaza (B167).
 - 2026-12-30 [friction] [learning] Antes de reinstalar el kit, mirar si hay una sesión abierta que lo use (`pgrep -x pi`): los scripts cambian bajo ella (B168).
+- 2026-12-31 [friction] [learning] Un freno corregido se comprueba con la secuencia real completa: pedir solo «aceptar antes» no bastaba, porque el último reintento traía solo pruebas (B165).

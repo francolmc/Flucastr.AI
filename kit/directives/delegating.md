@@ -41,4 +41,4 @@
 5. §D18 Once checks pass, and before editing backlog or sheets: the kit's `bin/flucastr-handoff accept <ID>`.
 
 §D19 A change outside Areas that you made yourself (a note, tool settings): undo it and run `collect` again; do not ask for an exception.
-- §D31 Never undo the builder's.
+- §D31 Never undo the builder's. The only exception: when `after` lists changes outside Areas that a command regenerates, run `flucastr-handoff restore <ID> '<command>'` without asking and say it in the report.

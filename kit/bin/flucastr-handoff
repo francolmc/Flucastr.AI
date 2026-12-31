@@ -9,6 +9,7 @@
 #   flucastr-handoff extend <TASK>  the person's terminal only: raise the task's handoff cap by 8 (flucastr-scope extend; B117)
 #   flucastr-handoff allow <ID>     the person's terminal only, after a record: let this handoff pass the 8 files / 300 lines limit (flucastr-scope allow; B131.2)
 #   flucastr-handoff close <TASK>   delete the handoffs and reports of a closed task, say which, keep the rest, then archive closed sheets (B121.2, B121.3)
+#   flucastr-handoff restore <ID> '<command>'  put back the changes outside Areas that the command reproduces, then check again (flucastr-scope restore; B165.2)
 #
 # Exit codes: 2 for bad usage or a handoff not ready (no record is written); otherwise the exit of the
 # flucastr-scope step that decided it. Never a pass for a failing step.
@@ -23,10 +24,12 @@ self=$(readlink -f -- "$0" 2>/dev/null) || self=$0
 scope="$(dirname -- "$self")/flucastr-scope"
 quality="$(dirname -- "$self")/flucastr-quality"
 
-[ $# -eq 2 ] || fail "usage: flucastr-handoff prepare|collect|accept|extend|close <ID>, or allow <ID>, or recheck <ID>"
+usage="usage: flucastr-handoff prepare|collect|accept|extend|close <ID>, or allow <ID>, or recheck <ID>, or restore <ID> '<command>'"
+{ [ $# -eq 2 ] || { [ "${1:-}" = restore ] && [ $# -eq 3 ]; }; } || fail "$usage"
 mode=$1
 id=$2
-case "$mode" in prepare | collect | accept | recheck | extend | allow | close) ;; *) fail "usage: flucastr-handoff prepare|collect|accept|extend|close <ID>, or allow <ID>, or recheck <ID>" ;; esac
+restore_cmd=${3-}
+case "$mode" in prepare | collect | accept | recheck | extend | allow | close | restore) ;; *) fail "$usage" ;; esac
 [[ $id =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || fail "invalid handoff ID: $id"
 [ -x "$scope" ] || fail "flucastr-scope not found next to this script"
 [ -x "$quality" ] || fail "flucastr-quality not found next to this script"
@@ -191,5 +194,6 @@ case "$mode" in
   extend) "$scope" extend "$id" || exit $? ;;
   allow) "$scope" allow "$id" || exit $? ;;
   close) close ;;
+  restore) "$scope" restore "$id" "$restore_cmd" || exit $? ;;
 esac
 exit 0

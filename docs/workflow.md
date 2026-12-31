@@ -6,15 +6,16 @@ Mapa del diseño. Los diagramas son una **representación**, no instrucciones ni
 
 ## Dónde estamos (leer primero)
 
-*Última actualización: 2026-12-30.* Este proyecto desarrolla el kit **usando** el kit. Lo cerrado, con su comprobación y límites, está en `Done` de `BACKLOG.md` y en [`backlog-archive.md`](backlog-archive.md).
+*Última actualización: 2026-12-31.* Este proyecto desarrolla el kit **usando** el kit. Lo cerrado, con su comprobación y límites, está en `Done` de `BACKLOG.md` y en [`backlog-archive.md`](backlog-archive.md).
 
+- B165.1–B165.3 (2026-12-31): tres paradas vistas en B40 de Don Financio corregidas en el repositorio; sin instalar, sin commit, sin modelo real ([ficha](tasks/B165.md)). Falta usarlas de verdad y congelar la 1.0.
 - El kit instalado incluye hasta B168 (comparado con el repo el 2026-12-30); falta verlo en una revisión de salud real.
 - B168 (2026-12-30): tras 3 encargos sin cambio de producto aceptado, el kit obliga a recortar; lo ajeno a la comprobación se anota; el planner de Pi usa `gpt-6.1-sol` ([ficha](archive/tasks/B168.md)). Sin ver en uso real.
 - Con modelo real (B151, planner de Claude, datos ficticios): cierre y retomar 3 de 3; fallo ajeno 3 de 3 en lo principal; consultar antes de cambiar 2 de 3 ([ficha](tasks/B151.md)); tras ajustar la regla, 3 de 3 ([B154](archive/tasks/B154.md)).
 - Sin modelo real: tope de encargos (B117; 16 desde B158.1, con cambio de enfoque desde 8), subtareas antes del encargo (B120), doctor (B140).
 - B157 (2026-12-29) quitó el bloqueo por tareas con ficha; ya instalado, falta verlo en uso real.
 - B158.1–B158.5 y B160 (2026-12-29): menos paradas (tope 16, notas viejas, mutaciones que solo informan, filtro «qué protege», cambios pequeños hasta 100 líneas). Instalados (comparado el 2026-12-30), sin ver en uso real; B158 cerrada ([ficha](archive/tasks/B158.md)).
-- B166 (2026-12-30): modo directo, «toma <ID> en modo directo» ([ficha](archive/tasks/B166.md)). Instalado; sin ver sus límites con modelo real. Sigue B165: usarlo de verdad y congelar la 1.0.
+- B166 (2026-12-30): modo directo, «toma <ID> en modo directo» ([ficha](archive/tasks/B166.md)). Instalado; sin ver sus límites con modelo real.
 - B164 (2026-12-29): al arrancar, `flucastr-state` avisa las tareas en el tope con el comando ([ficha](archive/tasks/B164.md)). Visto reinstalado en Don Financio (Pi, «sigamos»): avisó el tope de B43, dio el comando y las tres opciones; una corrida, por el mensaje pegado.
 - En observación en Don Financio (Pi): cierre claro y una aprobación por tarea (B104), triage (B110), devolución única del cierre (B111) y consumo por encargo (B113).
 - Costo: B124 no demostró ahorro (B137); en sesiones largas siguen ~110k por llamada. B148 quitó ~5k del arranque de Claude y las relecturas enteras; su efecto en uso real no está medido.
