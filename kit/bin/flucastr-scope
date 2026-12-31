@@ -7,6 +7,7 @@
 #   flucastr-scope clear <ID>    remove that record (and its frozen check, check-run files and flucastr-quality review mark, B146.1) so the planner can take it again
 #   flucastr-scope validated <ID> run the frozen check and mark a completed handoff only if it passes (B122.2); the mark stores its .md hash
 #   flucastr-scope recheck <ID>  replace the frozen ## Check with the handoff's current one; the baseline stays, and only the handoff's snapshot line follows (B122.2, B122.3a)
+#   flucastr-scope restore <ID> '<command>'  put back, outside Areas, only what the command reproduces (B165.2; see below)
 #
 # B122.3: each check that `recheck` replaces is kept in flucastr-check/<ID>.replaced; `validated` (so `accept`) lists all of them
 # before it runs the frozen check. `clear` and a new `before` remove that list.
@@ -75,20 +76,34 @@
 # `bash -o pipefail -c`, limited by FLUCASTR_CHECK_TIMEOUT seconds (default 600) through `timeout` when present, with stdin closed.
 # Its exit code is the baseline; it never refuses, and it runs before the files are recorded, so files it writes are not changes.
 # Without a `## Check` section, `before` freezes nothing and runs no tests (today's behavior). `clear` removes the frozen check too.
+# B165.1: `after` exit 0 writes flucastr-collected/<ID>; `before` refuses another subtask while such a handoff is not accepted; `validated` clears the task's marks.
+# B165.2: `restore <ID> '<command>'` (the planner's only, through `flucastr-handoff restore`) runs the command once to reproduce the
+# changes outside Areas. Each such file is first set to its recorded state, then the command runs: a file whose state now equals the
+# builder's was reproduced and gets the recorded state; any other goes back to the builder's. Every other file the run changed goes
+# back to its state before the run. A secret or a link cannot be put back: it is listed as not restored and restore exits 2. Then it
+# runs `after` and exits with its code. With no change outside Areas, the command does not run.
 
 fail() { echo "flucastr-scope: not verified: $*" >&2; exit 2; }
 # Resolved before `cd`, so a relative $0 still works; a symlink resolves to the folder of its target.
 self=$(readlink -f -- "$0" 2>/dev/null) || self=$0
 
 # B164.1: `capped` takes no ID (read-only, for flucastr-state); every other mode takes one.
+restore_command=
 if [ $# -eq 1 ] && [ "$1" = capped ]; then
   mode=capped
   id=
+elif [ $# -eq 3 ] && [ "$1" = restore ]; then
+  # B165.2: the command that regenerates the change; it runs from the root.
+  mode=restore
+  id=$2
+  restore_command=$3
+  [[ $id =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || fail "invalid handoff ID: $id"
+  [ -n "${restore_command//[[:space:]]/}" ] || fail "restore needs the command that regenerates the change"
 else
-  [ $# -eq 2 ] || fail "usage: flucastr-scope before|after|clear|validated|recheck|extend|allow <ID>"
+  [ $# -eq 2 ] || fail "usage: flucastr-scope before|after|clear|validated|recheck|extend|allow <ID>, or restore <ID> '<command>'"
   mode=$1
   id=$2
-  case "$mode" in before|after|clear|validated|recheck|extend|allow) ;; *) fail "usage: flucastr-scope before|after|clear|validated|recheck|extend|allow <ID>" ;; esac
+  case "$mode" in before|after|clear|validated|recheck|extend|allow) ;; *) fail "usage: flucastr-scope before|after|clear|validated|recheck|extend|allow <ID>, or restore <ID> '<command>'" ;; esac
   [[ $id =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || fail "invalid handoff ID: $id"
 fi
 
@@ -106,6 +121,8 @@ failedir=$(git rev-parse --git-path flucastr-failed) || fail "cannot locate the 
 # B139.1: the handoff ID of the last `before`, read by the builder write guard when FLUCASTR_BUILDER_ID is not set.
 builderrec=$(git rev-parse --git-path flucastr-builder) || fail "cannot locate the git directory"
 reviewdir=$(git rev-parse --git-path flucastr-quality) || fail "cannot locate the git directory"
+# B165.1: the handoffs that `after` passed and `validated` has not accepted yet.
+collecteddir=$(git rev-parse --git-path flucastr-collected) || fail "cannot locate the git directory"
 self_dir=$(dirname -- "$self")
 
 # B131.2: a secret-named path (*.env, *.env.*, *.pem, *.key) is never stored in git objects; its hash is computed without -w.
@@ -299,6 +316,23 @@ stall_limit() {
   [ "$n" -lt 3 ] || fail "task $ctask has $n handoffs with no accepted product change; $id is refused and nothing is recorded. The delivery is too big or its analysis is wrong. Do not split into more subtasks. Read the code involved yourself, then ask the person once: close $ctask with what works, noting what is missing in its sheet, and propose the rest as a new, smaller task. Only if they want to go on with $ctask as it is, they run in their terminal: $self_dir/flucastr-handoff extend $ctask"
 }
 
+# B165.1: sets pending_id to the last handoff of $id's task ledger that `after` collected (its mark), is not a subtask of $id's
+# subtask, whose task has no verified failure, and whose report is completed with no Result: fail. Empty when there is none.
+pending_accept() {
+  local line lid ledger=$ledgerdir/$(cap_task_of "$id")
+  pending_id=""
+  [ -f "$ledger" ] || return 0
+  while IFS= read -r line || [ -n "$line" ]; do
+    lid=${line%% *}
+    [ -n "$lid" ] || continue
+    [ -e "$collecteddir/$lid" ] || continue
+    if [ "$(task_of "$lid")" = "$(task_of "$id")" ]; then continue; fi
+    if [ -e "$failedir/$(task_of "$lid")" ]; then continue; fi
+    parse_report "docs/handoffs/$lid.report.md"
+    if [ "$report_status" = completed ] && [ "$report_fails" -eq 0 ]; then pending_id=$lid; fi
+  done < "$ledger"
+}
+
 # B122.3a: prints the handoff file $1 without its ## Check sections, as check_parse finds them; a failing awk fails.
 strip_check() {
   awk '/^#/ { insec = ($0 ~ /^##[[:space:]]+Check[[:space:]]*$/); if (insec) next } !insec { print }' "$1"
@@ -404,6 +438,7 @@ if [ "$mode" = clear ]; then
   rm -f -- "$checkdir/$id.handoff" || fail "cannot remove the handoff copy of $id"
   rm -f -- "$sizedir/$id" || fail "cannot remove the size allowance of $id"
   rm -f -- "$reviewdir/$id" || fail "cannot remove the review mark of $id"
+  rm -f -- "$collecteddir/$id" || fail "cannot remove the collected mark of $id"
   # B139.1: the builder record goes only when it holds this ID; the record of another handoff stays.
   if [ -f "$builderrec" ] && [ "$(cat -- "$builderrec")" = "$id" ]; then
     rm -f -- "$builderrec" || fail "cannot remove the builder record of $id"
@@ -565,12 +600,12 @@ dirty_check() {
 }
 
 # B168.1: succeeds when a product file (is_product) differs from the record of $id.
-changed_product() {
+changed_product() {  # $1 the record to compare with
   local st p
   local -A old=()
   while IFS=$'\t' read -r st p; do
     if [ "$st" != repo ] && [ -n "$p" ]; then old["$p"]=$st; fi
-  done < "$snap"
+  done < "$1"
   gather_files
   for p in "${files[@]}"; do [ -n "${old[$p]:-}" ] || old["$p"]=absent; done
   for p in "${!old[@]}"; do
@@ -680,8 +715,20 @@ if [ "$mode" = validated ]; then
     fi
   fi
   # B168.1: judged before the check runs, so files the check writes do not count. Without a record, it counts as product.
+  # B165.1: the product check compares with the first record of the task that still exists (its own when no earlier one does).
+  vledger=$ledgerdir/$(cap_task_of "$id")
+  vsnap=""
+  if [ -f "$vledger" ]; then
+    while IFS= read -r line || [ -n "$line" ]; do
+      lid=${line%% *}
+      [ -n "$lid" ] || continue
+      [ "$(task_of "$lid")" = "$(task_of "$id")" ] || continue
+      if [ -f "$snapdir/$lid" ]; then vsnap=$snapdir/$lid; break; fi
+    done < "$vledger"
+  fi
+  [ -n "$vsnap" ] || vsnap=$snap
   accepted=" ok"
-  if [ -f "$snap" ] && ! changed_product; then accepted=" noproduct ok"; fi
+  if [ -f "$vsnap" ] && ! changed_product "$vsnap"; then accepted=" noproduct ok"; fi
   if [ -f "$checkdir/$id" ]; then
     # B122.3: every check that recheck replaced is listed first, so a replaced check stays visible at accept.
     if [ -s "$checkdir/$id.replaced" ]; then
@@ -696,13 +743,21 @@ if [ "$mode" = validated ]; then
   mkdir -p "$markdir" || fail "cannot create $markdir"
   printf '%s\n' "$(state_of "$handoff")" > "$markdir/$id" || fail "cannot write the mark for $id"
   # B145: the accepted handoff stops counting against the cap: the last ledger line of its ID without ` ok` gets it. No such line: nothing.
-  vledger=$ledgerdir/$(cap_task_of "$id")
   if [ -f "$vledger" ]; then
     vtarget=$(awk -v id="$id" '$1 == id && $0 !~ / ok$/ { n = NR } END { print n + 0 }' "$vledger") || fail "cannot read the handoff ledger of $id"
     if [ "$vtarget" -gt 0 ]; then
       vtmp="$vledger.tmp.$$"
       awk -v n="$vtarget" -v mark="$accepted" 'NR == n { print $0 mark; next } { print }' "$vledger" > "$vtmp" && mv -f -- "$vtmp" "$vledger" || { rm -f -- "$vtmp"; fail "cannot mark $id as accepted in the handoff ledger"; }
     fi
+  fi
+  # B165.1: the task's handoffs are accepted now, so none of them blocks another subtask any more.
+  rm -f -- "$collecteddir/$id" || fail "cannot remove the collected mark of $id"
+  if [ -f "$vledger" ]; then
+    while IFS= read -r line || [ -n "$line" ]; do
+      lid=${line%% *}
+      [ -n "$lid" ] && [ "$(task_of "$lid")" = "$(task_of "$id")" ] || continue
+      rm -f -- "$collecteddir/$lid" || fail "cannot remove the collected mark of $lid"
+    done < "$vledger"
   fi
   # B125.1: a validated mark of the subtask ends its verified failure.
   rm -f -- "$failedir/$(task_of "$id")" || fail "cannot remove the failure of $(task_of "$id")"
@@ -718,6 +773,9 @@ if [ "$mode" = before ]; then
   ctask=$(cap_task_of "$id")
   now=$(state_of "docs/handoffs/$id.md")
   if [ ! -f "$ledgerdir/$ctask" ] || ! grep -qxF -- "$id $now" "$ledgerdir/$ctask"; then
+    # B165.1: a handoff of this task that passed `after` and is not accepted blocks a different subtask; a retry of it does not.
+    pending_accept
+    [ -z "$pending_id" ] || fail "$pending_id passed the scope check and is not accepted; $id is refused and nothing is recorded. Accept $pending_id first: run $self_dir/flucastr-quality mutate $pending_id, then $self_dir/flucastr-handoff accept $pending_id (if accept lists your own notes in BACKLOG.md or docs/, undo them first); if its result is rejected, run $self_dir/flucastr-scope clear $pending_id."
     cap_count "$ctask" "$id"
     if [ "$cap_count_n" -ge "$cap_max" ]; then
       fail "task $ctask reached its handoff cap ($cap_count_n of $cap_max handoffs not accepted, subtasks and retries counted); $id is refused and nothing is recorded. Say what could not be solved and what you recommend, and ask the person to run nothing."
@@ -811,6 +869,8 @@ if [ "$mode" = before ]; then
 fi
 
 # after: the snapshot, the handoff and its Areas must all be usable.
+# B165.1: a new `after` replaces the collected mark of this ID; the mark is written again only on the exit 0 path below.
+rm -f -- "$collecteddir/$id" || fail "cannot remove the collected mark of $id"
 [ -f "$snap" ] || fail "no snapshot for $id; run 'flucastr-scope before $id' first"
 handoff="docs/handoffs/$id.md"
 [ -f "$handoff" ] || fail "$handoff not found"
@@ -895,9 +955,103 @@ for p in "${changed[@]}"; do
   violations+=("$p")
 done
 
+# B165.2 restore: a path can be put back from git only when it is not a secret and no state is a link.
+restorable() {  # $1 path, $2 recorded state: absent, a blob hash or link:<hash>
+  [ "$2" = absent ] && return 0
+  is_secret "$1" && return 1
+  case "$2" in link:*) return 1 ;; esac
+  return 0
+}
+
+# B165.2 restore: writes the state $2 of path $1 (absent removes it; otherwise the blob of that hash, kept by `before` or `after`).
+set_state() {
+  local p=$1 st=$2
+  if [ "$st" = absent ]; then rm -f -- "$p"; return; fi
+  if [ -L "$p" ]; then rm -f -- "$p" || return 1; fi
+  mkdir -p -- "$(dirname -- "$p")" || return 1
+  git cat-file blob "$st" > "$p"
+}
+
+# B165.2 restore: runs the command $1 once and puts back what it changed outside Areas, as the header says. Sets restore_unrestored
+# to 1 when some change cannot be put back (a secret or a link). Only called with violations.
+restore_outside() {
+  local cmd=$1 p now want tmpout
+  local -A is_viol=() done_p=()
+  restore_unrestored=0
+  for p in "${violations[@]}"; do is_viol["$p"]=1; done
+  # Step 1 is the state that `after` just read (cur); the recorded states must be in git before anything is written.
+  for p in "${violations[@]}"; do
+    restorable "$p" "${old[$p]:-absent}" && restorable "$p" "${cur[$p]:-absent}" || continue
+    if [ "${old[$p]:-absent}" != absent ]; then
+      git cat-file -e "${old[$p]}" 2> /dev/null || fail "the recorded contents of $p are not in git; nothing is restored"
+    fi
+  done
+  # Step 2: each violation that can be restored starts from its recorded state.
+  for p in "${violations[@]}"; do
+    restorable "$p" "${old[$p]:-absent}" && restorable "$p" "${cur[$p]:-absent}" || continue
+    set_state "$p" "${old[$p]:-absent}" || fail "cannot put back the recorded $p; nothing is accepted"
+  done
+  # Step 3: the command runs once; its exit code is printed, not judged.
+  tmpout=$(mktemp) || fail "cannot create a temporary file for the restore output"
+  run_command "$cmd" "$tmpout"
+  echo "flucastr-scope: \`$cmd\` exit $run_code"
+  [ "$run_code" = 0 ] || tail -n 20 "$tmpout"
+  rm -f -- "$tmpout"
+  # Step 4: a violation the command now leaves as the builder's content was reproduced; any other one goes back to the builder's.
+  gather_files
+  for p in "${violations[@]}"; do
+    now=$(state_of "$p") || fail "cannot read $p"
+    if restorable "$p" "${old[$p]:-absent}" && restorable "$p" "${cur[$p]:-absent}"; then
+      if [ "$now" = "${cur[$p]:-absent}" ]; then
+        set_state "$p" "${old[$p]:-absent}" || fail "cannot put back $p; nothing is accepted"
+        echo "flucastr-scope: restored $p as recorded: \`$cmd\` reproduces the change"
+      else
+        set_state "$p" "${cur[$p]:-absent}" || fail "cannot put back $p; nothing is accepted"
+        echo "flucastr-scope: $p is not reproduced by \`$cmd\`: the builder's content is back"
+      fi
+    elif [ "$now" != "${cur[$p]:-absent}" ]; then
+      echo "flucastr-scope: not restored: $p changed by \`$cmd\` and cannot be put back (secret or link)"
+      restore_unrestored=1
+    fi
+  done
+  # Step 5: every other file the run changed, in or out of Areas, goes back to its state before the run.
+  for p in "${!cur[@]}" "${files[@]}"; do
+    [ -n "${is_viol[$p]:-}" ] && continue
+    [ -n "${done_p[$p]:-}" ] && continue
+    done_p["$p"]=1
+    want=${cur[$p]:-absent}
+    now=$(state_of "$p") || fail "cannot read $p"
+    [ "$now" = "$want" ] && continue
+    if restorable "$p" "$want"; then
+      set_state "$p" "$want" || fail "cannot put back $p; nothing is accepted"
+      echo "flucastr-scope: $p changed by \`$cmd\`: put back as before the run"
+    else
+      echo "flucastr-scope: not restored: $p changed by \`$cmd\` and cannot be put back (secret or link)"
+      restore_unrestored=1
+    fi
+  done
+  [ "$restore_unrestored" = 0 ] || fail "some changes cannot be put back; see not restored above. Nothing is accepted."
+}
+
+# B165.2 restore: puts back what the command reproduces, then runs `after` and exits with its code.
+if [ "$mode" = restore ]; then
+  if [ ${#violations[@]} -eq 0 ]; then
+    echo "flucastr-scope: no change outside Areas to restore for $id"
+  else
+    restore_outside "$restore_command"
+    # The earlier `after` marked these changes as a failure of $id; the `after` below marks again what remains.
+    failed_record=$failedir/$(task_of "$id")
+    if [ -f "$failed_record" ] && [ "$(cat -- "$failed_record")" = "$id" ]; then
+      rm -f -- "$failed_record" || fail "cannot remove the failure of $id"
+    fi
+  fi
+  exec "$self" after "$id"
+fi
+
 if [ ${#violations[@]} -gt 0 ]; then
   for p in "${violations[@]}"; do echo "out of scope: $p"; done
   echo "flucastr-scope: ${#violations[@]} change(s) outside Areas for $id"
+  echo "flucastr-scope: if a command regenerates them, run: $self_dir/flucastr-handoff restore $id '<command>'"
   mark_failed
   exit 1
 fi
@@ -984,5 +1138,6 @@ quality_advisories() {
   "$q" duplicates "$id"
   echo "quality mutate: not run here (run: flucastr-quality mutate $id)"
 }
+mkdir -p "$collecteddir" && : > "$collecteddir/$id" || fail "cannot record $id as collected; nothing is accepted"
 quality_advisories
 exit 0

@@ -5,6 +5,9 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 ## Must
 
 - [ ] B165 Usar el kit nuevo en Don Financio y Memory-AI, corregir lo que detenga sin motivo y congelar la 1.0 → uso real sin paradas fuera de la lista de B158
+  - [x] B165.1 El kit no deja avanzar dejando atrás una subtarea hecha sin aceptar y dice cómo aceptarla → prueba con repositorio temporal
+  - [x] B165.2 Lo que regeneran las comprobaciones fuera de las áreas vuelve solo a como estaba y se informa → prueba con un archivo generado versionado
+  - [x] B165.3 El modo directo no pregunta por la rama si la base está documentada → prueba del texto de las reglas
 - [ ] B159 Cada rechazo del kit dice el paso exacto para salir
 - [ ] B161 Editar el backlog o una ficha durante una construcción no hace fallar `accept`
 

@@ -18,7 +18,7 @@
 - §P26 Never read secrets (`.env.example` allowed).
 
 ## Branches
-§P4 Before a task's first change, yours or a builder's, confirm the repository and base branch; propose the documented base, which the person still confirms; record confirmed roles/bases in `docs/project.md`.
+§P4 Before a task's first change, yours or a builder's, confirm the repository and base branch; propose the documented base, which the person still confirms (in direct mode, `autonomy.md` U34 is that confirmation: create the branch without asking); record confirmed roles/bases in `docs/project.md`.
 - §P27 Use `feature/`, `fix/` or `chore/` plus a lowercase hyphenated summary; ask if unclear.
 
 §P5 Create the branch from the active base with an unused name: run `git switch -c <prefix>/<name>` and verify it, or stop.
