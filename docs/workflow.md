@@ -8,8 +8,8 @@ Mapa del diseño. Los diagramas son una **representación**, no instrucciones ni
 
 *Última actualización: 2026-12-31.* Este proyecto desarrolla el kit **usando** el kit. Lo cerrado, con su comprobación y límites, está en `Done` de `BACKLOG.md` y en [`backlog-archive.md`](backlog-archive.md).
 
-- B165.1–B165.3 (2026-12-31): tres paradas vistas en B40 de Don Financio corregidas en el repositorio; sin instalar, sin commit, sin modelo real ([ficha](tasks/B165.md)). Falta usarlas de verdad y congelar la 1.0.
-- El kit instalado incluye hasta B168 (comparado con el repo el 2026-12-30); falta verlo en una revisión de salud real.
+- B165.1–B165.3 (2026-12-31): tres paradas vistas en B40 de Don Financio corregidas, en `main` e instaladas; sin modelo real ([ficha](tasks/B165.md)). El uso real mostró otra: el freno contaba una comparación aceptada como falta de avance (B165.4, corregida e instalada, sin commit), y el reintento real pasó. Falta más uso y congelar la 1.0.
+- El kit instalado coincide con el repo (comparado el 2026-12-31); falta verlo en una revisión de salud real.
 - B168 (2026-12-30): tras 3 encargos sin cambio de producto aceptado, el kit obliga a recortar; lo ajeno a la comprobación se anota; el planner de Pi usa `gpt-6.1-sol` ([ficha](archive/tasks/B168.md)). Sin ver en uso real.
 - Con modelo real (B151, planner de Claude, datos ficticios): cierre y retomar 3 de 3; fallo ajeno 3 de 3 en lo principal; consultar antes de cambiar 2 de 3 ([ficha](tasks/B151.md)); tras ajustar la regla, 3 de 3 ([B154](archive/tasks/B154.md)).
 - Sin modelo real: tope de encargos (B117; 16 desde B158.1, con cambio de enfoque desde 8), subtareas antes del encargo (B120), doctor (B140).
