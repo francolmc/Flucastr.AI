@@ -300,12 +300,49 @@ subtask_limit() {
   fi
 }
 
+# B131.1: reads the paths of the ## Areas of file $1 into parsed_areas, one per element, as written (malformed lines exit 2).
+read_areas() {
+  local file=$1 line a in_areas=0 re_path='^- `([^`]+)`[[:space:]]*$'
+  parsed_areas=()
+  while IFS= read -r line || [ -n "$line" ]; do
+    case "$line" in
+      '## Areas'*) in_areas=1; continue ;;
+      '#'*) in_areas=0; continue ;;
+    esac
+    [ "$in_areas" = 1 ] || continue
+    case "$line" in '- '*) ;; *) continue ;; esac
+    [[ $line =~ $re_path ]] || fail "Areas must list one plain path per line, without labels: $line"
+    a=${BASH_REMATCH[1]}
+    a=${a#./}
+    a=${a%/}
+    case "$a" in ''|/*|*..*) fail "Areas path must be repository-relative: ${BASH_REMATCH[1]}" ;; esac
+    parsed_areas+=("$a")
+  done < "$file"
+}
+
+# B165.4: succeeds when accepted handoff $1 delivered notes: its ## Areas list only docs/ paths or *.md (a comparison, captures,
+# a sheet) and its .md is still as `validated` marked it.
+notes_delivery() {
+  local f=docs/handoffs/$1.md a
+  [ -f "$f" ] && [ -f "$markdir/$1" ] && [ "$(state_of "$f")" = "$(cat -- "$markdir/$1")" ] || return 1
+  read_areas "$f"
+  [ ${#parsed_areas[@]} -gt 0 ] || return 1
+  for a in "${parsed_areas[@]}"; do [[ /$a/ == */docs/* || $a == *.md ]] || return 1; done
+}
+
 # B168.1: after 3 handoffs of task $ctask with no accepted product change, the next is refused, whatever subtask it takes.
 # A ledger line ending in ` ok` starts the count again, unless it says `noproduct ok` (accepted, but only tests or notes).
+# B165.4: no handoff of a subtask with an accepted notes delivery counts, and that delivery starts nothing again.
 stall_limit() {
-  local line n=0 ledger=$ledgerdir/$ctask
+  local line lid n=0 notes=" " ledger=$ledgerdir/$ctask
   [ -f "$ledger" ] || return 0
   while IFS= read -r line || [ -n "$line" ]; do
+    lid=${line%% *}
+    if [[ $line == *" noproduct ok" ]] && notes_delivery "$lid"; then notes+="$(task_of "$lid") "; fi
+  done < "$ledger"
+  while IFS= read -r line || [ -n "$line" ]; do
+    lid=${line%% *}
+    case "$notes" in *" $(task_of "$lid") "*) if [[ $line != *" ok" || $line == *" noproduct ok" ]]; then continue; fi ;; esac
     case "$line" in
       "") ;;
       *" noproduct ok") n=$((n + 1)) ;;
@@ -874,26 +911,6 @@ rm -f -- "$collecteddir/$id" || fail "cannot remove the collected mark of $id"
 [ -f "$snap" ] || fail "no snapshot for $id; run 'flucastr-scope before $id' first"
 handoff="docs/handoffs/$id.md"
 [ -f "$handoff" ] || fail "$handoff not found"
-
-# B131.1: reads the paths of the ## Areas of file $1 into parsed_areas, one per element, as written (malformed lines exit 2).
-read_areas() {
-  local file=$1 line a in_areas=0 re_path='^- `([^`]+)`[[:space:]]*$'
-  parsed_areas=()
-  while IFS= read -r line || [ -n "$line" ]; do
-    case "$line" in
-      '## Areas'*) in_areas=1; continue ;;
-      '#'*) in_areas=0; continue ;;
-    esac
-    [ "$in_areas" = 1 ] || continue
-    case "$line" in '- '*) ;; *) continue ;; esac
-    [[ $line =~ $re_path ]] || fail "Areas must list one plain path per line, without labels: $line"
-    a=${BASH_REMATCH[1]}
-    a=${a#./}
-    a=${a%/}
-    case "$a" in ''|/*|*..*) fail "Areas path must be repository-relative: ${BASH_REMATCH[1]}" ;; esac
-    parsed_areas+=("$a")
-  done < "$file"
-}
 
 # B131.1: the paths of a list as one line for a message ("none" when empty).
 join_paths() {

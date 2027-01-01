@@ -88,6 +88,45 @@ try {
     writeFileSync(join(repo, '.git/flucastr-handoffs/B1'), 'B1.1 x\nB1.2 x\nB1.3 x ok\n');
     pass(repo, 'B1.4');
   }
+  // B165.4: a comparison that only leaves notes, accepted after two failed tries, is a delivery: the next subtask goes on.
+  const notes = (repo, id) => {
+    const file = `docs/handoffs/evidence/${id}/shot.txt`;
+    writeFileSync(join(repo, 'docs/handoffs', `${id}.md`), `# ${id}\n\n## Areas\n- \`docs/handoffs/evidence/${id}/\`\n`);
+    let r = scope(repo, 'before', id);
+    assert.equal(r.code, 0, `${id}: ${r.out}`);
+    mkdirSync(join(repo, 'docs/handoffs/evidence', id), { recursive: true });
+    writeFileSync(join(repo, file), 'shot\n');
+    writeFileSync(join(repo, 'docs/handoffs', `${id}.report.md`), `# ${id}\n\n**Status:** completed\n`);
+    r = scope(repo, 'validated', id);
+    assert.equal(r.code, 0, `${id}: ${r.out}`);
+  };
+  {
+    const repo = newRepo();
+    pass(repo, 'B1.1');
+    pass(repo, 'B1.1b');
+    notes(repo, 'B1.1c');
+    // Its three handoffs count no more: the product subtask gets its own three.
+    for (const id of ['B1.3', 'B1.3b', 'B1.3c']) pass(repo, id);
+    refused(repo, 'B1.4');
+  }
+  // Accepted notes do not start the count of other subtasks again.
+  {
+    const repo = newRepo();
+    pass(repo, 'B1.1');
+    pass(repo, 'B1.2');
+    notes(repo, 'B1.3');
+    pass(repo, 'B1.4');
+    refused(repo, 'B1.5');
+  }
+  // A handoff edited after it was accepted no longer says what was delivered: it counts.
+  {
+    const repo = newRepo();
+    pass(repo, 'B1.1');
+    pass(repo, 'B1.1b');
+    notes(repo, 'B1.1c');
+    writeFileSync(join(repo, 'docs/handoffs/B1.1c.md'), '# B1.1c\n\n## Areas\n- `docs/x/`\n');
+    refused(repo, 'B1.2');
+  }
 } finally {
   rmSync(sandbox, { recursive: true, force: true });
 }

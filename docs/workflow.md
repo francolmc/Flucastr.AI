@@ -1,25 +1,26 @@
 # Flujo de Flucastr
 
-Mapa del diseño. Los diagramas son una **representación**, no instrucciones ni prueba de que el sistema funcione. Las reglas están en `kit/agents/` y `kit/directives/`; el contexto, en [`project.md`](project.md); las prioridades, en [`BACKLOG.md`](../BACKLOG.md); el detalle anterior, en [`archive/workflow-history.md`](archive/workflow-history.md).
+Mapa del diseño. Los diagramas son una **representación**, no instrucciones ni prueba de que el sistema funcione. Las reglas están en `kit/agents/` y `kit/directives/`; el contexto, en [`project.md`](project.md); las prioridades, en [`BACKLOG.md`](../BACKLOG.md); las fichas y notas de tareas cerradas, en el historial de git.
 
 **Dirección acordada:** un protocolo común de roles, pasos y resultados, independiente del arnés y del lenguaje del proyecto. Pi, Claude Code y Codex pueden necesitar mecanismos distintos para conectarse a él.
 
 ## Dónde estamos (leer primero)
 
-*Última actualización: 2026-12-31.* Este proyecto desarrolla el kit **usando** el kit. Lo cerrado, con su comprobación y límites, está en `Done` de `BACKLOG.md` y en [`backlog-archive.md`](backlog-archive.md).
+*Última actualización: 2027-01-01.* Este proyecto desarrolla el kit **usando** el kit. Lo cerrado, con su comprobación y límites, está en `Done` de `BACKLOG.md` y en [`backlog-archive.md`](backlog-archive.md).
 
-- B165.1–B165.3 (2026-12-31): tres paradas vistas en B40 de Don Financio corregidas en el repositorio; sin instalar, sin commit, sin modelo real ([ficha](tasks/B165.md)). Falta usarlas de verdad y congelar la 1.0.
-- El kit instalado incluye hasta B168 (comparado con el repo el 2026-12-30); falta verlo en una revisión de salud real.
-- B168 (2026-12-30): tras 3 encargos sin cambio de producto aceptado, el kit obliga a recortar; lo ajeno a la comprobación se anota; el planner de Pi usa `gpt-6.1-sol` ([ficha](archive/tasks/B168.md)). Sin ver en uso real.
-- Con modelo real (B151, planner de Claude, datos ficticios): cierre y retomar 3 de 3; fallo ajeno 3 de 3 en lo principal; consultar antes de cambiar 2 de 3 ([ficha](tasks/B151.md)); tras ajustar la regla, 3 de 3 ([B154](archive/tasks/B154.md)).
+- **B169 (2027-01-01), primero:** recortar el kit en seis entregas, cada una analizada con la persona; en curso B169.7, ya borrados 208 archivos cerrados y pendiente el cambio en `close` ([ficha](tasks/B169.md)). B165 sigue abierta detrás.
+- B165.1–B165.3 (2026-12-31): tres paradas vistas en B40 de Don Financio corregidas, en `main` e instaladas; sin modelo real ([ficha](tasks/B165.md)). El uso real mostró otra: el freno contaba una comparación aceptada como falta de avance (B165.4, corregida e instalada), y el reintento real pasó. Falta más uso y congelar la 1.0.
+- El kit instalado coincide con el repo (comparado el 2026-12-31); falta verlo en una revisión de salud real.
+- B168 (2026-12-30): tras 3 encargos sin cambio de producto aceptado, el kit obliga a recortar; lo ajeno a la comprobación se anota; el planner de Pi usa `gpt-6.1-sol`. Sin ver en uso real.
+- Con modelo real (B151, planner de Claude, datos ficticios): cierre y retomar 3 de 3; fallo ajeno 3 de 3 en lo principal; consultar antes de cambiar 2 de 3; tras ajustar la regla, 3 de 3 (B154).
 - Sin modelo real: tope de encargos (B117; 16 desde B158.1, con cambio de enfoque desde 8), subtareas antes del encargo (B120), doctor (B140).
 - B157 (2026-12-29) quitó el bloqueo por tareas con ficha; ya instalado, falta verlo en uso real.
-- B158.1–B158.5 y B160 (2026-12-29): menos paradas (tope 16, notas viejas, mutaciones que solo informan, filtro «qué protege», cambios pequeños hasta 100 líneas). Instalados (comparado el 2026-12-30), sin ver en uso real; B158 cerrada ([ficha](archive/tasks/B158.md)).
-- B166 (2026-12-30): modo directo, «toma <ID> en modo directo» ([ficha](archive/tasks/B166.md)). Instalado; sin ver sus límites con modelo real.
-- B164 (2026-12-29): al arrancar, `flucastr-state` avisa las tareas en el tope con el comando ([ficha](archive/tasks/B164.md)). Visto reinstalado en Don Financio (Pi, «sigamos»): avisó el tope de B43, dio el comando y las tres opciones; una corrida, por el mensaje pegado.
+- B158.1–B158.5 y B160 (2026-12-29): menos paradas (tope 16, notas viejas, mutaciones que solo informan, filtro «qué protege», cambios pequeños hasta 100 líneas). Instalados (comparado el 2026-12-30), sin ver en uso real; B158 cerrada.
+- B166 (2026-12-30): modo directo, «toma <ID> en modo directo». Instalado; sin ver sus límites con modelo real.
+- B164 (2026-12-29): al arrancar, `flucastr-state` avisa las tareas en el tope con el comando. Visto reinstalado en Don Financio (Pi, «sigamos»): avisó el tope de B43, dio el comando y las tres opciones; una corrida, por el mensaje pegado.
 - En observación en Don Financio (Pi): cierre claro y una aprobación por tarea (B104), triage (B110), devolución única del cierre (B111) y consumo por encargo (B113).
 - Costo: B124 no demostró ahorro (B137); en sesiones largas siguen ~110k por llamada. B148 quitó ~5k del arranque de Claude y las relecturas enteras; su efecto en uso real no está medido.
-- El guard de escritura del builder ya actúa cuando el planner lo crea como subagente, en Claude y Pi ([B139](archive/tasks/B139.md)); no cubre la terminal. En Codex actúa desde B149 ([ficha](archive/tasks/B149.md)), probado en sesión real con los hooks aprobados; no cubre el builder lanzado a mano.
+- El guard de escritura del builder ya actúa cuando el planner lo crea como subagente, en Claude y Pi (B139); no cubre la terminal. En Codex actúa desde B149, probado en sesión real con los hooks aprobados; no cubre el builder lanzado a mano.
 - GitHub corre las pruebas del kit en cada PR (B128), pero nada impide mergear sin esperarlas: es una decisión (B152, en `Won't`), no un pendiente.
 
 ### El kit se desarrolla con el kit
@@ -69,7 +70,7 @@ Verde: existe y se mantiene. Amarillo: existe y lo estamos mejorando. Azul: nuev
 | 8 Bloqueo e interrupción | `builder-blockers.md`: handoff e informe se quedan mientras la tarea siga abierta y el reintento usa ID nuevo (B68). Máximo 3 encargos por subtarea y 16 no aceptados por tarea (B145, B158.1); en el tope, el aviso sale al arrancar (B164). Tras 3 seguidos sin cambio de producto aceptado, `prepare` rechaza (B168). |
 | 9 Instalación y lanzadores | Fallos reproducidos y corregidos con destinos ficticios (B62–B67, B70, B74). |
 | 10 Comprobar el flujo | `flow-walkthrough` recorre el lanzador real con herramientas falsas en los tres arneses (B75). Sesiones reales: B69, B81 (18 de 18 reutilizan), B84 (16 de 16 en cadena) B126 (24 de 24; casos fáciles) y B151 (planner, 12 corridas). |
-| Guard técnico del builder | Guard de escritura de archivos en Claude y Pi ([ficha](archive/tasks/B78.md)), como subagente del planner y con `flucastr <herramienta> builder <ID>` ([B139](archive/tasks/B139.md)). Como subagente juzga por el último encargo que preparó `prepare`. En Codex, solo como subagente del planner y con los hooks aprobados ([B149](archive/tasks/B149.md)). La terminal no está cubierta: evaluado en [B129](archive/tasks/B129.md). |
+| Guard técnico del builder | Guard de escritura de archivos en Claude y Pi, como subagente del planner y con `flucastr <herramienta> builder <ID>` (B139). Como subagente juzga por el último encargo que preparó `prepare`. En Codex, solo como subagente del planner y con los hooks aprobados (B149). La terminal no está cubierta: evaluado en B129. |
 
 ### Lo que sigue sin demostrarse
 
@@ -140,4 +141,4 @@ Cada builder parte de un **contexto nuevo**: no recuerda la conversación ni el 
 | Builder → planner | Cambios e informe. Sin informe no se inventa un resultado. |
 | Planner → builder siguiente | Un handoff nuevo con lo decidido y lo comprobado; lo no validado se identifica como tal. |
 
-Decidido (B71, [contrato](archive/tasks/B71.md)): el planner selecciona y transmite el contexto pertinente, sin asumir recuerdos entre builders. Una memoria persistente propia del builder queda como opción futura, ni autorizada ni descartada. Coordinar builders en paralelo está en `Won't` (B14).
+Decidido (B71): el planner selecciona y transmite el contexto pertinente, sin asumir recuerdos entre builders. Una memoria persistente propia del builder queda como opción futura, ni autorizada ni descartada. Coordinar builders en paralelo está en `Won't` (B14).
