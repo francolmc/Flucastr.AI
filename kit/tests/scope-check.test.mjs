@@ -221,7 +221,7 @@ try {
     assert.equal(lines.length, 3, r.out);
     assert.equal(lines[0], 'flucastr-scope: 1 change(s), all within Areas for T1', r.out);
     assert.equal(lines[1], 'quality duplicates: none', r.out);
-    assert.equal(lines[2], 'quality mutate: not run here (run: flucastr-quality mutate T1)', r.out);
+    assert.equal(lines[2], 'quality mutate: optional (run: flucastr-quality mutate T1)', r.out);
   }
 
   // A new file in Areas that copies five lines of another file is reported as one block; the exit code stays 0.

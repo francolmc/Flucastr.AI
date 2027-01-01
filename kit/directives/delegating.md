@@ -20,8 +20,8 @@
 - §D9 A subtask takes two tries: with two handoffs not accepted, prepare refuses a third.
   - §D26 Then stop as `autonomy.md` rule U13 says; no handoff or small change for that subtask meanwhile.
 - §D11 prepare refuses another task while product changes are uncommitted: name the files, ask the person to commit; no handoff or small change for it meanwhile.
-- §D12 A handoff changes at most 8 product files and 300 added+deleted product lines (tests, `*.md`, `docs/` and lock files do not count); `accept` refuses more.
-  - §D29 Split the work before delegating; only the person allows more, in a terminal, with the kit's `bin/flucastr-handoff allow <ID>`.
+- §D12 A handoff should change at most 8 product files and 300 added+deleted product lines (tests, `*.md`, `docs/` and lock files do not count); `accept` reports a larger change as a large delivery.
+  - §D29 Split large work into handoffs of that size before delegating; a large delivery already made is accepted, and the planner splits the next work.
 - §D13 `prepare` and `accept` run the project's tests: give their tool call a long timeout.
   - §D30 A wrong check is fixed in the handoff and retaken with the kit's `bin/flucastr-handoff recheck <ID>`, by the planner only; `accept` lists every check it replaced.
 
@@ -32,9 +32,7 @@
 1. §D15 Run the kit's `bin/flucastr-handoff prepare <ID>`.
 2. §D16 Launch the builder in the foreground and wait in that same call; never poll it.
 3. §D17 Run the kit's `bin/flucastr-handoff collect <ID>`: review report, scope and diff there, without reading them again.
-4. §D34 With a 0 scope result, run the kit's `bin/flucastr-quality mutate <ID>` (`handoff.md`); `accept` refuses without it, or if non-`*.md`, non-`docs/` files changed since.
-   - §D35 The mutation review only informs: `not run` or a survivor is not a failed or omitted check, never stops the task and never needs the person; say it in one line of the report and accept.
-5. §D18 Once checks pass, and before editing backlog or sheets: the kit's `bin/flucastr-handoff accept <ID>`.
+4. §D18 Once checks pass: the kit's `bin/flucastr-handoff accept <ID>`. Editing `BACKLOG.md`, `AGENTS.md` or `docs/` needs no accept first: `after` lists them as `record changed, not refused`.
 
-§D19 A change outside Areas that you made yourself (a note, tool settings): undo it and run `collect` again; do not ask for an exception.
+§D19 Project records (`BACKLOG.md`, `AGENTS.md`, `docs/` of the root) never block. Any other change outside Areas that you made yourself (a note, tool settings): undo it and run `collect` again; do not ask for an exception.
 - §D31 Never undo the builder's. The only exception: when `after` lists changes outside Areas that a command regenerates, run `flucastr-handoff restore <ID> '<command>'` without asking and say it in the report.

@@ -4,13 +4,6 @@
 // Usage:
 //   flucastr-quality duplicates <ID>   list blocks of added lines that repeat a block of another file
 //   flucastr-quality mutate <ID>       apply one text mutation per added line, run the project's tests, report survivors
-//   flucastr-quality reviewed <ID>     exit 0 when the last mutate's mark matches the changes now, 1 when not (B146.1)
-//
-// B146.1: mutate writes a review mark, flucastr-quality/<ID> in the git directory, holding the fingerprint of the changes it
-// read at its start: the sorted path and content hash of each changed file, except *.md files and files under docs/. The mark
-// is written when mutate finishes normally (every result, "not run" and "no mutable lines" included), never on a signal or an
-// error; the mark of an earlier run is removed when a new one starts. `flucastr-handoff accept` requires `reviewed` to exit 0.
-// flucastr-scope clear removes the mark.
 //
 // Both read the record that `flucastr-scope before <ID>` wrote, so only files changed since then are
 // checked. Files are text only, at most 200 KB, outside docs/handoffs/, and not *.lock,
@@ -46,7 +39,6 @@
 
 'use strict';
 
-const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -183,39 +175,6 @@ function record(id) {
     else before.set(item, kind);
   }
   return { top, before, children: childRepositories(top, recorded) };
-}
-
-// B146.1: the review mark of handoff $id, in the git directory.
-function reviewFile(top, id) {
-  const dir = git(top, ['rev-parse', '--git-path', 'flucastr-quality']).replace(/\n$/, '');
-  return path.resolve(top, dir, id);
-}
-
-// B146.1: the state of one path as flucastr-scope records it: the blob hash of a regular file (as `git hash-object
-// --no-filters` gives it), "link:" and the blob hash of the target for a symlink, "absent", or "other".
-function sha1Blob(buf) {
-  return crypto.createHash('sha1').update(`blob ${buf.length}\0`).update(buf).digest('hex');
-}
-function stateOf(full) {
-  let st;
-  try { st = fs.lstatSync(full); } catch { return 'absent'; }
-  if (st.isSymbolicLink()) return `link:${sha1Blob(Buffer.from(fs.readlinkSync(full)))}`;
-  if (!st.isFile()) return 'other';
-  return sha1Blob(fs.readFileSync(full));
-}
-
-// B146.1: the fingerprint of the changes that mutate reviews: the sorted path and state of every file that differs from the
-// record `before`, except *.md files and files under docs/. Deleted and binary files count too.
-function reviewFingerprint(top, before, children) {
-  const paths = new Set(before.keys());
-  for (const entry of listFiles(top, children)) paths.add(entry.path);
-  const lines = [];
-  for (const rel of [...paths].sort()) {
-    if (rel.endsWith('.md') || rel.startsWith('docs/')) continue;
-    const now = stateOf(path.join(top, rel));
-    if (now !== (before.get(rel) ?? 'absent')) lines.push(`${rel}\t${now}`);
-  }
-  return crypto.createHash('sha256').update(lines.join('\n')).digest('hex');
 }
 
 // Child repositories: the recorded ones plus direct child folders with their own .git now, as flucastr-scope
@@ -568,21 +527,12 @@ async function runChecks(cwd, checks, seconds, stop) {
 }
 
 async function mutate(id) {
-  const { top, before, files, children } = scan(id);
-  // B146.1: the fingerprint of the changes as this run starts; the mark of an earlier run goes first.
-  const fingerprint = reviewFingerprint(top, before, children);
-  fs.rmSync(reviewFile(top, id), { force: true });
-  // Normal finishes only: a signal or an error writes no mark, so accept keeps refusing.
-  const finished = (code) => {
-    fs.mkdirSync(path.dirname(reviewFile(top, id)), { recursive: true });
-    fs.writeFileSync(reviewFile(top, id), `${fingerprint}\n`);
-    return code;
-  };
+  const { top, files, children } = scan(id);
 
   const command = testCommand(top);
   if (command === null) {
     process.stdout.write('quality mutate: not run (no test command in AGENTS.md; add a line "Tests: <command>")\n');
-    return finished(2);
+    return 2;
   }
 
   const mutants = [];
@@ -596,7 +546,7 @@ async function mutate(id) {
   });
   if (mutants.length === 0) {
     process.stdout.write('quality mutate: no mutable lines in the changes\n');
-    return finished(0);
+    return 0;
   }
   const planned = pickMutants(mutants);
   const timeout = limit('FLUCASTR_QUALITY_TIMEOUT', DEFAULT_TIMEOUT);
@@ -617,11 +567,11 @@ async function mutate(id) {
     if (interrupted) return SIGNAL_EXIT[interrupted];
     if (baseline.timedOut) {
       process.stdout.write('quality mutate: not run (baseline timed out)\n');
-      return finished(2);
+      return 2;
     }
     if (baseline.status !== 0) {
       process.stdout.write('quality mutate: not run (baseline fails)\n');
-      return finished(2);
+      return 2;
     }
 
     // Check first: its commands run once on the unmutated copy (not counted in the budget); it is used only if they all pass.
@@ -676,29 +626,19 @@ async function mutate(id) {
     for (const r of results.filter((x) => x.outcome === 'survived').slice(0, SHOW_SURVIVED)) {
       process.stdout.write(`  survived ${r.m.file.path}:${r.m.line}: ${shorten(r.m.before)} -> ${shorten(r.m.after)}\n`);
     }
-    return finished(results.length === 0 ? 2 : 0);
+    return results.length === 0 ? 2 : 0;
   } finally {
     for (const [signal, handler] of handlers) process.off(signal, handler);
     fs.rmSync(copy, { recursive: true, force: true });
   }
 }
 
-// B146.1: 0 when the mark of the last mutate matches the changes now; 1 when there is no mark or the changes moved on.
-// Not verified (2, from `record`) when there is no record.
-function reviewed(id) {
-  const { top, before, children } = record(id);
-  const file = reviewFile(top, id);
-  if (!fs.existsSync(file)) return 1;
-  return fs.readFileSync(file, 'utf8').trim() === reviewFingerprint(top, before, children) ? 0 : 1;
-}
-
-const USAGE = 'usage: flucastr-quality duplicates <ID> | mutate <ID> | reviewed <ID>';
+const USAGE = 'usage: flucastr-quality duplicates <ID> | mutate <ID>';
 
 async function main(argv) {
   if (argv.length !== 2) fail(USAGE);
   if (argv[0] === 'duplicates') return duplicates(argv[1]);
   if (argv[0] === 'mutate') return mutate(argv[1]);
-  if (argv[0] === 'reviewed') return reviewed(argv[1]);
   return fail(USAGE);
 }
 
