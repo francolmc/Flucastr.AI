@@ -50,10 +50,10 @@
   - §K40 Apply confirmed decisions only while scope/context remain current; ask on conflicts, uncertainty or stale information; a sheet does not override authority.
   - §K41 At validated closure, review useful decisions and propose durable context for `docs/project.md` or concise, non-duplicative memory under `directives/memory.md` (optional).
   - §K42 Record preservation outcome and limits in `Done`.
-  - §K43 At closing, `bin/flucastr-handoff close <ID>` moves it to `docs/archive/tasks/` without further approval; preserving context is never automatic.
+  - §K43 At closing, `bin/flucastr-handoff close <ID>` deletes it without further approval, only if committed unchanged; drop links to it. Preserving context is never automatic.
 - §K17 **Closing:** a task moves to `Done` when its check passed, not when the code was written.
   - §K44 In `Done` it is marked `[x]`; include the validated result and limits, and record the outcome of any proposed context preservation.
-  - §K45 Once in `Done` or `Won't`, save what is durable and run the kit's `bin/flucastr-handoff close <ID>`: it deletes its handoffs and reports and archives its sheet; any other move requires concrete approval.
+  - §K45 Once in `Done` or `Won't`, save what is durable and run the kit's `bin/flucastr-handoff close <ID>`: it deletes its handoffs, reports and sheet; any other move requires concrete approval.
 - §K18 **Order review:** after adding, changing or closing a task, say in your reply whether the order should change (your proposal and why) or stays the same.
   - §K46 Never reorder without the person's yes.
 - §K19 **Truth:** the backlog reflects real state.

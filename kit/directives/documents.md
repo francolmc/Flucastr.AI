@@ -6,8 +6,7 @@
 §N2 Documents: `BACKLOG.md`, `docs/tasks/`, `docs/project.md`, `README.md`, `AGENTS.md` and those on an `AGENTS.md` line `Docs: <path>, <path>`.
 
 §N3 Before a task's final report:
-1. §N4 For each task now in `Done` or `Won't`, run the kit's `bin/flucastr-handoff close <TASK>` from the project folder: it deletes its handoffs and reports, keeps other files and archives closed sheets; no approval needed.
-   - §N12 With none, run `bin/flucastr-archive`.
+1. §N4 For each task in `Done` or `Won't` with a sheet or handoffs left, run the kit's `bin/flucastr-handoff close <TASK>` from the project folder: it deletes its handoffs, reports and committed sheet, and keeps the rest; no approval needed.
 2. §N5 Run the kit's `bin/flucastr-doctor --docs` on the project root.
 3. §N6 Ask what the task changed (commands, paths, behaviour, setup, decisions); read only the sections about it and fix what is no longer true.
    - §N13 The doctor cannot judge this.
@@ -18,7 +17,7 @@
 
 §N10 Update the backlog, task sheets and confirmed facts in `docs/project.md` without asking.
 - §N15 For `README.md`, `AGENTS.md` and declared documents, show the change and wait for a yes.
-- §N16 Never delete information: move history verbatim to `docs/archive/`, asking first (`Done` overflow follows `budget.md`).
+- §N16 Never delete information (`close` aside: git keeps it): move history verbatim to `docs/archive/`, asking first (`Done` overflow follows `budget.md`).
 - §N17 Handoffs and reports are not history: `close` deletes them; never archive them.
 - §N18 Rewrite status sections; do not append.
 - §N19 Findings are hints: an optional or planned file is not a fault.
