@@ -15,16 +15,16 @@
 
 ## Handoff (planner → builder)
 
-§H5 Sections, in this order.
-- §H29 Keep it under 3 KB.
+§H5 Sections, in this order, as full sentences with no abbreviations or arrows.
+- §H29 Keep it under 3 KB: `prepare` refuses 3,000 bytes or more; split the work into subtasks, never compress it.
 
 - §H6 `# <ID> <title>`
-- §H7 **Goal:** what to build, in one or two lines.
+- §H7 **Goal:** one sentence saying what to build.
 - §H53 **Request:** the person's own words about this work, verbatim and in their language, never summarized or translated; if they do not fit, put them verbatim in the task sheet and name it here.
   - §H54 A Scenario that contradicts them is reported, not built.
 - §H8 **Areas:** the only files or folders the builder may change, one per line as `` - `path` `` with nothing else on the line.
   - §H30 It may read the rest of the repository, never secrets.
-- §H9 **Scenarios:** one or more, each in this form:
+- §H9 **Scenarios:** one to three, all of that one result, each in this form:
   - §H10 **Given** the starting state, **When** the action, **Then** the observable result.
   - §H11 Each scenario must be checkable by running something or reading a file; a scenario that cannot be checked is rewritten.
 - §H12 **`## Check`:** one ``- `<command>` `` per line, or one ``- none — <reason>``; `prepare` refuses it when missing, empty or malformed.
@@ -37,11 +37,6 @@
 - §H34 In scenarios, write repository-specific commands with an explicit working directory (for example, `cd child-repo && npm test`), never as if the main root were that repository.
 
 §H15 The handoff exists only within a task the person approved (see `autonomy.md`).
-- §H35 Measure handoff bytes immediately before delegating, also after any edit.
-- §H36 If measurement fails or size is at least 3,000 decimal bytes, do not delegate.
-- §H37 Count bytes, not characters.
-- §H38 Reduce without losing requirements, approval or scope, or propose a split; never truncate automatically.
-- §H39 This is guidance, not an automatic barrier.
 
 ## Report (builder → planner)
 

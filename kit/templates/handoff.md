@@ -1,7 +1,7 @@
 # <ID> <title>
 
 ## Goal
-<What to build, in one or two lines.>
+<One sentence: what to build.>
 
 ## Request
 <The person's own words, verbatim; never summarized or translated.>
@@ -12,6 +12,7 @@
 One path per line, without labels, relative to the project root (in a multi-repository workspace, to the main root).
 
 ## Scenarios
+<One to three scenarios, all of that one result.>
 - **Given** <starting state>, **When** <action>, **Then** <observable result that can be checked by running a command or inspecting a file>.
 
 ## Check

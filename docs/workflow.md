@@ -8,7 +8,7 @@ Mapa del diseño. Los diagramas son una **representación**, no instrucciones ni
 
 *Última actualización: 2027-01-01.* Este proyecto desarrolla el kit **usando** el kit. Lo cerrado, con su comprobación y límites, está en `Done` de `BACKLOG.md` y en [`backlog-archive.md`](backlog-archive.md).
 
-- **B169 (2027-01-01), primero:** recortar el kit en seis entregas, cada una analizada con la persona; hechas B169.7 (archivos cerrados borrados) y B169.1 (un solo freno: tras dos fallos de una subtarea el líder para y propone dividir; fuera los contadores), sigue B169.2; instaladas, sin ver en uso real ([ficha](tasks/B169.md)). B165 sigue abierta detrás.
+- **B169 (2027-01-01), primero:** recortar el kit en seis entregas, cada una analizada con la persona; hechas B169.7 (archivos cerrados borrados) B169.1 (un solo freno: tras dos fallos de una subtarea el líder para y propone dividir; fuera los contadores) y B169.2 (máximo 3 escenarios por encargo y el reintento lee el informe anterior), sigue B169.3; instaladas, sin ver en uso real ([ficha](tasks/B169.md)). B165 sigue abierta detrás.
 - B165.1–B165.3 (2026-12-31): tres paradas vistas en B40 de Don Financio corregidas, en `main` e instaladas; sin modelo real ([ficha](tasks/B165.md)). El uso real mostró otra: el freno contaba una comparación aceptada como falta de avance (B165.4, corregida e instalada), y el reintento real pasó. Falta más uso y congelar la 1.0.
 - El kit instalado coincide con el repo (comparado el 2026-12-31); falta verlo en una revisión de salud real.
 - B168 (2026-12-30): lo ajeno a la comprobación se anota; el planner de Pi usa `terra` de nuevo. Su freno de 3 encargos se quitó en B169.1.
@@ -61,7 +61,7 @@ Verde: existe y se mantiene. Amarillo: existe y lo estamos mejorando. Azul: nuev
 | --- | --- |
 | 1 Entender y acordar | Instrucciones y pruebas textuales (incluido el triage, B110); no demuestran que un modelo las cumpla. |
 | 2 Repo, base y rama | Pruebas con Git ficticio. `prepare` rechaza otra tarea con código sin commit (B119); una ficha o tarea empezada ya no rechaza ramas ni encargos: solo el código sin commit (B157). Los cambios pequeños no pasan por ese freno. El planner recibe al arrancar el estado de Git si no está en orden (B142); no reconoce integraciones por squash. |
-| 3 Handoff | Menos de 3 KB (pauta, no barrera). Areas es lo único que se escribe. |
+| 3 Handoff | `prepare` rechaza 3.000 bytes o más y más de 3 escenarios (B169.2); no juzga cuánto trabajo cabe en cada uno. Areas es lo único que se escribe. |
 | 4 Builder ejecuta | Lee el repo salvo secretos, backlog y otros handoffs, y declara qué miró, reutilizó y preservó (B72, B73). Tras un fallo comprobado, el reintento usa un modelo más capaz (B125). |
 | 5 Informe | Sección Existing obligatoria y menos de 2.500 bytes. Nadie comprueba que Existing sea veraz. |
 | 6 Validación del planner | `flucastr-scope` comprueba por git que los cambios caen en Areas (también en repos hijos); al aceptar corre `## Check` y `Tests:`, congelados antes de construir (B122), y limita el tamaño (B131) y los reintentos (B169.1). `flucastr-quality` avisa de duplicados y mutaciones que sobreviven, y `accept` exige haber corrido la de mutaciones (B146). No juzga el contenido dentro de Areas. |
