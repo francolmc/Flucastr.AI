@@ -7,7 +7,7 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 - [ ] B169 Recortar el kit: lleva el control sin trabar; cada entrega se analiza juntos y elimina lo que reemplaza → tres tareas pequeñas de Don Financio, cada una en 1–2 intentos, menos de US$1 estimado y sin paradas del kit
   - [x] B169.7 Borrar archivos ya cerrados y que el cierre no los vuelva a acumular → menos de 170 archivos versionados, pruebas del kit en verde y sin enlaces rotos
   - [x] B169.1 Un solo freno: tras dos fallos el líder para, explica y propone dividir, sin comandos para la persona → prueba que repite las secuencias de B65; los frenos por conteo ya no están
-  - [ ] B169.2 Cada encargo pide una sola cosa en lenguaje claro y el reintento conoce el informe anterior → prueba del encargo y del reintento
+  - [x] B169.2 Cada encargo pide una sola cosa en lenguaje claro y el reintento conoce el informe anterior → prueba: un encargo de 4 escenarios se rechaza y el reintento nombra el informe anterior (datos ficticios)
   - [ ] B169.3 Aceptar con las pruebas del proyecto y lo encargado; anotar en el backlog o la ficha no lo rompe → prueba con registros editados durante la construcción
   - [ ] B169.4 Lo visual: una captura y decide la persona, sin comparaciones exhaustivas → una revisión real en Don Financio
   - [ ] B169.5 Memoria corta: la ficha y el contexto del proyecto se reescriben, con tope → prueba con una ficha que lo supera
@@ -19,6 +19,8 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
   - [x] B165.4 Una entrega aceptada de solo notas (comparación, capturas) no activa el freno de falta de avance → prueba que repite la secuencia de B65
 
 ## Should
+
+- [ ] B170 La revisión de mutaciones no deja procesos encendidos → prueba con un servidor que la revisión arranca y no queda vivo
 
 ## Could
 

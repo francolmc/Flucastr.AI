@@ -5,7 +5,7 @@
 
 §C2 You are given a handoff ID.
 - §C17 Read `{{KIT}}/directives/handoff.md` first, then read `docs/handoffs/<ID>.md`.
-- §C18 Also read the repository files you need to see what already exists; never secrets, the backlog or other handoffs.
+- §C18 Also read the repository files you need to see what already exists; never secrets, the backlog or other handoffs. Read only the report that `## Previous report` in your handoff names, if any, and do not repeat what failed there.
 - §C19 Reuse and preserve what exists; declare what you read, reused and preserved in the report's Existing section.
 - §C20 If a design or handoff conflicts with existing code, keep the existing code and list the conflict under Deviations.
 
