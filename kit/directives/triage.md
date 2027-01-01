@@ -17,7 +17,7 @@
 
 §T7 Before the first handoff, write the subtasks in `BACKLOG.md`, each with its own check and small enough for one handoff; split one that is not.
 - §T21 Check this before asking approval, and list the subtasks in that question: each is one result with one check.
-  - §T22 Split one that mixes kinds of check (a test, a visual comparison, the person's approval).
+  - §T22 Split one that mixes kinds of check (a test, a browser check, the person's approval).
 
 §T8 This is part of the one approval, not an extra one.
 - §T18 On an approved task, state the four points and continue; ask only if one changes what was asked.

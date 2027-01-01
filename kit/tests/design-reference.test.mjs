@@ -64,27 +64,14 @@ try {
   assert.match(planner, /skills\/design-reference\.md`/);
 
 
-  // Fictitious examples only: these check detection of transfer-content omissions,
-  // not generation by, execution of, or real behavior from any agent.
-  const transferRequirements = [
-    'reference/version: approved-home-v3 at /mock/reference.png',
-    'screens/states: home, empty and loaded',
-    'criteria: heading, colors, typography, spacing and complete copy',
-    'compare visually in equivalent browser, data and viewport conditions at mobile and desktop',
-    'check every visual and content criterion',
-    'evidence: identifiable reference and implementation captures with screen/state/version/viewport',
-    'table: each criterion is match, difference with explicit person approval identified, or pending; cite evidence',
-    'if reference, tools or comparison are unavailable, state what is missing and mark fidelity unverified',
-    'perform pertinent functional and accessibility checks',
-    'builder must not approve design changes',
-  ];
-  const checkTransfer = (transfer) => transferRequirements.every((item) => transfer.includes(item));
-  const completeTransfer = transferRequirements.join('\n');
-  assert.equal(checkTransfer(completeTransfer), true, 'complete fictitious transfer must contain every handoff obligation');
-  for (const missing of transferRequirements) {
-    const incompleteTransfer = transferRequirements.filter((item) => item !== missing).join('\n');
-    assert.equal(checkTransfer(incompleteTransfer), false, `fictitious transfer omitting ${missing} must be rejected`);
-  }
+  // Text checks only: one capture that the person judges, with no comparison by the
+  // builder and no criteria table (B169.4). They do not show that a model obeys.
+  assert.match(guide, /one capture of each changed screen/, 'the planner shows one capture per screen');
+  assert.match(guide, /the person decides/, 'the person judges the capture');
+  assert.match(guide, /builder does not compare/, 'the builder makes no visual comparison');
+  assert.match(guide, /as plain text, never as an image or a link/, 'paths stay visible in a terminal');
+  assert.match(guide, /cannot capture/, 'a missing capture is said, not claimed as faithful');
+  assert.doesNotMatch(guide, /evidence-backed table|table covering every criterion|every stated criterion/, 'no exhaustive comparison');
 
   // Fictitious planner launches must locate the installed index, not inline it by default.
   for (const tool of ['claude', 'codex', 'pi']) {

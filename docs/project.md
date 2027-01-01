@@ -53,7 +53,7 @@ Dos agentes con rol acotado, con skills de apoyo (`kit/skills/`, hoy la referenc
 - **Modelo del builder (B114–B115):** `bin/flucastr` entrega lo de `kit/models.conf`: en Claude Code con un agente `flucastr-builder` (`--agents`); en Codex con `model` y `reasoning_effort` de `spawn_agent` (sin ellos hereda los del planner); en Pi con `modelo:nivel`. En Codex y Pi depende de que el planner siga la instrucción. Tras un fallo comprobado de una subtarea (comprobación, cambios fuera de Areas o informe `blocked`), `prepare` lo avisa y el planner usa la fila `retry` de `models.conf` (B125).
 - **Restos de la v2 (B116):** `kit/install.sh` borra, según `~/.flucastr-ai/manifiesto.txt`, los enlaces, agentes y comandos que la v2 instaló y nadie editó. No toca `~/.flucastr-ai`, la compactación de Pi ni ajustes dentro de proyectos.
 - **Cambios del kit:** el planner piensa la solución y la encarga al builder (`kit/directives/delegating.md`), salvo pedido explícito o un cambio pequeño.
-- **Diseño bajo demanda:** con una referencia aprobada, el planner fija criterios y exige comparación visual con evidencia; las diferencias requieren aprobación. No validado en sesión real; CLI y escritorio nativo sin verificar.
+- **Diseño bajo demanda:** con una referencia aprobada, el builder no compara; el planner pone una captura de cada pantalla cambiada junto a la referencia y decide la persona (B169.4, 1-1-2027). Sin validar en sesión real; CLI y escritorio nativo sin verificar.
 
 ## Costos y contexto
 
