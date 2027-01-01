@@ -6,7 +6,6 @@
 #   flucastr-handoff collect <ID>   show the report, the scope result, and git status and diff per repository
 #   flucastr-handoff accept <ID>    after a 0 scope result, require flucastr-quality mutate to have run on the current changes (B146.1), run flucastr-scope validated (it runs the frozen check, B122.2), then clear; a failing check keeps the record
 #   flucastr-handoff recheck <ID>   replace the frozen ## Check with the handoff's current one; the same as flucastr-scope recheck (B122.3)
-#   flucastr-handoff extend <TASK>  the person's terminal only: raise the task's handoff cap by 8 (flucastr-scope extend; B117)
 #   flucastr-handoff allow <ID>     the person's terminal only, after a record: let this handoff pass the 8 files / 300 lines limit (flucastr-scope allow; B131.2)
 #   flucastr-handoff close <TASK>   delete the handoffs, reports and sheet of a closed task, say which, keep the rest (B121.2, B169.7)
 #   flucastr-handoff restore <ID> '<command>'  put back the changes outside Areas that the command reproduces, then check again (flucastr-scope restore; B165.2)
@@ -24,12 +23,12 @@ self=$(readlink -f -- "$0" 2>/dev/null) || self=$0
 scope="$(dirname -- "$self")/flucastr-scope"
 quality="$(dirname -- "$self")/flucastr-quality"
 
-usage="usage: flucastr-handoff prepare|collect|accept|extend|close <ID>, or allow <ID>, or recheck <ID>, or restore <ID> '<command>'"
+usage="usage: flucastr-handoff prepare|collect|accept|close <ID>, or allow <ID>, or recheck <ID>, or restore <ID> '<command>'"
 { [ $# -eq 2 ] || { [ "${1:-}" = restore ] && [ $# -eq 3 ]; }; } || fail "$usage"
 mode=$1
 id=$2
 restore_cmd=${3-}
-case "$mode" in prepare | collect | accept | recheck | extend | allow | close | restore) ;; *) fail "$usage" ;; esac
+case "$mode" in prepare | collect | accept | recheck | allow | close | restore) ;; *) fail "$usage" ;; esac
 [[ $id =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || fail "invalid handoff ID: $id"
 [ -x "$scope" ] || fail "flucastr-scope not found next to this script"
 [ -x "$quality" ] || fail "flucastr-quality not found next to this script"
@@ -206,7 +205,6 @@ case "$mode" in
   collect) collect ;;
   accept) accept ;;
   recheck) "$scope" recheck "$id" || exit $? ;;
-  extend) "$scope" extend "$id" || exit $? ;;
   allow) "$scope" allow "$id" || exit $? ;;
   close) close ;;
   restore) "$scope" restore "$id" "$restore_cmd" || exit $? ;;

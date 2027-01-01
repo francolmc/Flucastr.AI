@@ -69,12 +69,12 @@ try {
     assert.equal(read(repo, 'src/a.txt'), 'a1\n');
     assert.ok(lineWith(r.out, 'gen/a.txt', 'sh gen.sh'), r.out);
     assert.ok(lineWith(r.out, 'gen/b.txt', 'sh gen.sh'), r.out);
-    // Once restored, the handoff is not a failed one: left unaccepted, it still holds back another subtask.
+    // Once restored, the handoff is not a failed one: left unaccepted, another subtask goes on with the warning.
     write(repo, 'docs/handoffs/B1.1.report.md', '# B1.1\n\n**Status:** completed\n');
     write(repo, 'docs/handoffs/B1.2.md', '# B1.2 fixture\n\n## Areas\n- `src/a.txt`\n');
     const next = run('bash', [scope, 'before', 'B1.2'], repo);
-    assert.equal(next.code, 2, next.out);
-    assert.ok(next.out.includes('accept B1.1'), next.out);
+    assert.equal(next.code, 0, next.out);
+    assert.match(next.out, /B1\.1 passed the scope check and is not accepted/);
   }
   // A secret-named file outside Areas, changed or new, is never rewritten or removed: it stays a violation.
   {

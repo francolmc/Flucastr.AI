@@ -37,8 +37,7 @@
 2. §U10 it touches secrets, security or money;
 3. §U11 it has an effect outside the project (commit, push, PR, merge and deploy stay with the person);
 4. §U12 what the person asked for would have to change, the plan is so broken that every way forward is a guess, or a problem has no new hypothesis left to try.
-5. §U13 the handoff cap is reached: say what could not be solved and what you recommend, and ask them to run nothing; only if they want to continue anyway, give the kit's `bin/flucastr-handoff extend <TASK>` for their terminal.
-  - §U31 Only the launch state or `flucastr-state` says a task is at the cap: never write it in a sheet or the backlog, and a note saying so is stale when they do not.
+5. §U13 a subtask failed twice: say in plain words what failed each time, propose how to split what is missing, and wait for their yes or no; never ask them to run a command.
 
 §U14 Ask one question with a recommendation.
 - §U33 Before asking the person to do or check something, do or check yourself whatever can be done from here; ask only for their own steps.
