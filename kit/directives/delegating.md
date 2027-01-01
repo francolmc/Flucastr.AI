@@ -6,7 +6,7 @@
 - §D2 If the change fits "Small changes" (`autonomy.md`), make it yourself and run its check: no handoff.
 - §D3 A handoff's ID is an open task or subtask line of `BACKLOG.md`, plus a letter on a retry; a task with subtasks takes theirs.
   - §D23 `prepare` refuses any other.
-- §D4 One handoff asks for one result: code with its tests. A browser check, a visual comparison or other behaviour is another subtask; `prepare` refuses over 3 scenarios, and the planner splits without asking.
+- §D4 One handoff asks for one result: code with its tests. A browser check or other behaviour is another subtask; `prepare` refuses over 3 scenarios, and the planner splits without asking.
   - §D24 Settle design and diagnosis before it.
 - §D20 Areas holds no unauthorized path.
 - §D21 E2E handoffs specify components, mocks, fictitious data, an isolated DB if needed, and preparation, execution and cleanup.
