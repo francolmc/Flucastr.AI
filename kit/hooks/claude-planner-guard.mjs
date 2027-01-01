@@ -10,10 +10,6 @@ const denied = (reason) => {
   process.stderr.write(`${reason}\n`);
   process.exit(2);
 };
-// B117: only the person raises a task's handoff cap, in a terminal; the planner does not name its files or extend it.
-const capNames = /flucastr-(?:cap|handoffs)\b/;
-const capExtend = /flucastr-(?:handoff|scope)["']?\s+extend\b/;
-const capReason = 'Flucastr planner guard: the handoff cap is set by the person only (flucastr-cap, flucastr-handoffs and extend are denied)';
 // B148.2: a saved tool output is searched or read in parts (at most 200 lines) by the planner and non-builder subagents.
 const savedOutput = /\/projects\/[^/]+\/[^/]+\/tool-results\/[^/]+\.txt$/;
 const builderAgents = ['flucastr-builder', 'flucastr-builder-retry'];
@@ -91,9 +87,6 @@ if (tool === 'Read') {
   if (typeof filePath === 'string' && savedOutput.test(filePath) && !builderAgents.includes(event?.agent_type) && !partial) {
     denied(outputReason);
   }
-} else if (['Edit', 'MultiEdit', 'Write', 'NotebookEdit'].includes(tool)) {
-  const target = input.file_path ?? input.notebook_path;
-  if (typeof target === 'string' && capNames.test(target)) denied(capReason);
 } else if (tool === 'Bash') {
   const command = input.command;
   if (typeof command !== 'string') process.exit(0);
@@ -101,7 +94,6 @@ if (tool === 'Read') {
   if (/^(?:\/\S*\/)?git\s+(?:commit|push)(?:\s|$)/.test(trimmed)) {
     denied('Flucastr planner guard: git commit and push are denied');
   }
-  if (capNames.test(command) || capExtend.test(command)) denied(capReason);
   // B157.2: only a task branch with uncommitted product changes refuses a branch; a started task does not.
   const branch = branchRefusal(command, event?.cwd);
   if (branch !== undefined) denied(`Flucastr planner guard: ${branch}`);

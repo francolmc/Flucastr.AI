@@ -16,7 +16,6 @@
 # that copy and only the handoff's line in the snapshot, so `after` (and so `accept`) accepts the corrected ## Check.
 # B131.1: `after` exits 2 when the ## Areas of the handoff differ from those of the copy `before` kept (as sets, order ignored),
 # since git ignoring docs/handoffs/ leaves such an edit unrecorded. Without a copy, nothing is compared.
-#   flucastr-scope extend <TASK>  the person's terminal only: raise the task's handoff cap by 8 from what is counted (B117)
 #   flucastr-scope allow <ID>     the person's terminal only, with a record: let this handoff pass the size limit below (B131.2)
 # B131.3: `before` writes the subtask IDs of BACKLOG.md (`<task>.`) once to flucastr-subtasks/<task>; `validated` lists those added since, never refuses.
 # B139.1: `before` also writes its ID to the git file flucastr-builder (replacing the earlier one); the builder write guard reads it
@@ -47,10 +46,6 @@
 # mutate`); `flucastr-handoff accept` refuses without a matching mark. `after` does not read the mark.
 #
 # Exit codes: 0 within scope, 1 change outside Areas, 2 not verified (never a pass).
-# `before` also refuses a 4th handoff of one subtask (B120.3): the subtask of an ID is the ID without the trailing letters
-# after a digit (B1.2b -> B1.2; a task without subtasks counts the same way). Three handoffs of it (retries included) are the
-# limit: `before` exits 2 and records nothing, and the message says to split what is missing into new subtasks in BACKLOG.md.
-# Counted like the cap below, but every ledger line counts, accepted or not (B145): its ledger lines plus its handoff files not in the ledger; the current file, reports and approach files do not count.
 # `after` exits 2 when the report says `completed` and a scenario line has `Result: fail` (B91): it must say `blocked`.
 # Repositories: the root and each direct child folder with its own .git (ignored or not, hidden, or a
 # symlink) are recorded; a child git does not resolve on its own, or a nested repository git lists as a folder, exits 2.
@@ -58,16 +53,11 @@
 # are not seen; a file rewritten with identical content is not a change; Areas must list one plain path per line, without labels.
 # `before` also refuses an ID that is not an open task or subtask line of BACKLOG.md under Must, Should or Could (B120):
 # a task with subtasks takes theirs; with no BACKLOG.md at the root this check does not apply.
-# `before` also enforces the handoff cap of a task (B117): the task is the leading letters and digits of the ID (B1.1a -> B1).
-# Each handoff recorded by `before` adds one line `<ID> <state of its .md>` to the task's ledger in the git directory
-# (flucastr-handoffs/<task>); a handoff file of the task whose ID is not in the ledger counts once more. At 16 counted
-# (or the number in flucastr-cap/<task>), `before` exits 2 and records nothing. A recorded ID with an unchanged .md passes.
-# B168.1: `before` also refuses once 3 handoffs of a task in a row brought no accepted product change (stall_limit); `validated`
-# writes `noproduct ok` for an accepted handoff that changed only tests or notes, and `extend` starts that count again.
-# B158.1: from 8 counted, a recorded handoff prints `change approach` (exit stays 0); the cap itself is 16, not 8.
-# B145: the cap counts only handoffs not accepted. `validated` appends ` ok` to the last ledger line of its ID that lacks it; a line
-# ending in ` ok` is known (so its file is not counted again) but not counted. Every line still counts for subtask_limit.
-# Only the person raises the cap, in a terminal: `extend <task>` sets it to the counted handoffs plus 8.
+# Each handoff recorded by `before` adds one line `<ID> <state of its .md>` to the ledger of its task (the leading letters and
+# digits of the ID) in the git directory (flucastr-handoffs/<task>); `validated` appends ` ok` to it (B145).
+# B169.1: `before` refuses a third handoff of a subtask (the ID without the letters after its last digit) with two not accepted
+# since its last accepted one (exit 2, nothing recorded). The way out is a split the person agrees to, never a command of theirs.
+# Nothing else counts handoffs. A recorded ID with an unchanged .md passes.
 # B119: `before` refuses an ID of another task (not the last task recorded, in flucastr-last-task) while product changes are
 # uncommitted in the root or a child repository (exit 2, nothing recorded). Root BACKLOG.md, AGENTS.md and docs/** do not count.
 # B122.1: a handoff with a `## Check` section is frozen by `before` under the git directory (flucastr-check/<ID>) with the
@@ -76,7 +66,7 @@
 # `bash -o pipefail -c`, limited by FLUCASTR_CHECK_TIMEOUT seconds (default 600) through `timeout` when present, with stdin closed.
 # Its exit code is the baseline; it never refuses, and it runs before the files are recorded, so files it writes are not changes.
 # Without a `## Check` section, `before` freezes nothing and runs no tests (today's behavior). `clear` removes the frozen check too.
-# B165.1: `after` exit 0 writes flucastr-collected/<ID>; `before` refuses another subtask while such a handoff is not accepted; `validated` clears the task's marks.
+# B165.1: `after` exit 0 writes flucastr-collected/<ID>; `before` warns on another subtask while such a handoff is not accepted; `validated` clears the task's marks.
 # B165.2: `restore <ID> '<command>'` (the planner's only, through `flucastr-handoff restore`) runs the command once to reproduce the
 # changes outside Areas. Each such file is first set to its recorded state, then the command runs: a file whose state now equals the
 # builder's was reproduced and gets the recorded state; any other goes back to the builder's. Every other file the run changed goes
@@ -87,12 +77,8 @@ fail() { echo "flucastr-scope: not verified: $*" >&2; exit 2; }
 # Resolved before `cd`, so a relative $0 still works; a symlink resolves to the folder of its target.
 self=$(readlink -f -- "$0" 2>/dev/null) || self=$0
 
-# B164.1: `capped` takes no ID (read-only, for flucastr-state); every other mode takes one.
 restore_command=
-if [ $# -eq 1 ] && [ "$1" = capped ]; then
-  mode=capped
-  id=
-elif [ $# -eq 3 ] && [ "$1" = restore ]; then
+if [ $# -eq 3 ] && [ "$1" = restore ]; then
   # B165.2: the command that regenerates the change; it runs from the root.
   mode=restore
   id=$2
@@ -100,10 +86,10 @@ elif [ $# -eq 3 ] && [ "$1" = restore ]; then
   [[ $id =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || fail "invalid handoff ID: $id"
   [ -n "${restore_command//[[:space:]]/}" ] || fail "restore needs the command that regenerates the change"
 else
-  [ $# -eq 2 ] || fail "usage: flucastr-scope before|after|clear|validated|recheck|extend|allow <ID>, or restore <ID> '<command>'"
+  [ $# -eq 2 ] || fail "usage: flucastr-scope before|after|clear|validated|recheck|allow <ID>, or restore <ID> '<command>'"
   mode=$1
   id=$2
-  case "$mode" in before|after|clear|validated|recheck|extend|allow) ;; *) fail "usage: flucastr-scope before|after|clear|validated|recheck|extend|allow <ID>, or restore <ID> '<command>'" ;; esac
+  case "$mode" in before|after|clear|validated|recheck|allow) ;; *) fail "usage: flucastr-scope before|after|clear|validated|recheck|allow <ID>, or restore <ID> '<command>'" ;; esac
   [[ $id =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || fail "invalid handoff ID: $id"
 fi
 
@@ -113,7 +99,6 @@ snapdir=$(git rev-parse --git-path flucastr-scope) || fail "cannot locate the gi
 snap="$snapdir/$id"
 markdir=$(git rev-parse --git-path flucastr-validated) || fail "cannot locate the git directory"
 ledgerdir=$(git rev-parse --git-path flucastr-handoffs) || fail "cannot locate the git directory"
-capdir=$(git rev-parse --git-path flucastr-cap) || fail "cannot locate the git directory"
 checkdir=$(git rev-parse --git-path flucastr-check) || fail "cannot locate the git directory"
 sizedir=$(git rev-parse --git-path flucastr-size) || fail "cannot locate the git directory"
 subdir=$(git rev-parse --git-path flucastr-subtasks) || fail "cannot locate the git directory"
@@ -167,8 +152,8 @@ task_of() {
   if [[ $1 =~ ^(.*[0-9])[A-Za-z]+$ ]]; then printf '%s' "${BASH_REMATCH[1]}"; else printf '%s' "$1"; fi
 }
 
-# B117: the task that the handoff cap counts: the leading letters and digits (B1.1a -> B1; B113.2 -> B113).
-cap_task_of() {
+# The task of an ID: its leading letters and digits (B1.1a -> B1; B113.2 -> B113). One ledger of handoffs per task.
+task_id_of() {
   if [[ $1 =~ ^([A-Za-z]+[0-9]+) ]]; then printf '%s' "${BASH_REMATCH[1]}"; else printf '%s' "$1"; fi
 }
 
@@ -183,39 +168,6 @@ backlog_subtask_ids() {
     if [[ $item == "$prefix."* ]]; then printf '%s\n' "$item"; fi
   done < BACKLOG.md
   return 0
-}
-
-# B117: counts the handoffs of task $1 for the cap, leaving out ID $2 when it is not empty. Sets cap_count_n and cap_max.
-# One ledger line per handoff recorded by `before`, plus each handoff file of the task whose ID is not in the ledger.
-# B145: a ledger line ending in ` ok` (accepted by `validated`) is known but not counted.
-cap_count() {
-  local ctask=$1 cur=$2 ledger=$ledgerdir/$1 line lid f base known=" "
-  cap_count_n=0
-  if [ -f "$ledger" ]; then
-    while IFS= read -r line || [ -n "$line" ]; do
-      [ -n "$line" ] || continue
-      lid=${line%% *}
-      known+="$lid "
-      case "$line" in *" ok") continue ;; esac
-      cap_count_n=$((cap_count_n + 1))
-    done < "$ledger"
-  fi
-  shopt -s nullglob
-  for f in docs/handoffs/*.md; do
-    base=${f##*/}
-    case "$base" in *.report.md|*.approach.md) continue ;; esac
-    base=${base%.md}
-    if [ -n "$cur" ] && [ "$base" = "$cur" ]; then continue; fi
-    [ "$(cap_task_of "$base")" = "$ctask" ] || continue
-    case "$known" in *" $base "*) continue ;; esac
-    cap_count_n=$((cap_count_n + 1))
-  done
-  shopt -u nullglob
-  cap_max=16
-  if [ -f "$capdir/$ctask" ]; then
-    cap_max=$(cat -- "$capdir/$ctask") || fail "cannot read $capdir/$ctask"
-    [[ $cap_max =~ ^[0-9]+$ ]] || fail "$capdir/$ctask does not hold a number"
-  fi
 }
 
 # Reads a report: sets report_status to completed or blocked (or empty) and report_fails to the count of Result: fail lines.
@@ -270,36 +222,6 @@ backlog_check() {
   [ "$children" = 0 ] || fail "$key has subtasks in BACKLOG.md: use a subtask ID, not $key; $id is refused and nothing is recorded."
 }
 
-# B120.3: a subtask (task_of) takes at most 3 handoffs, retries included. Counted like cap_count: its ledger lines of the
-# task's ledger, plus its handoff files not in the ledger, leaving out the current file. Sets sub_count.
-subtask_limit() {
-  local key line lid f base known=" " ledger=$ledgerdir/$(cap_task_of "$id")
-  key=$(task_of "$id")
-  sub_count=0
-  if [ -f "$ledger" ]; then
-    while IFS= read -r line || [ -n "$line" ]; do
-      [ -n "$line" ] || continue
-      lid=${line%% *}
-      known+="$lid "
-      [ "$(task_of "$lid")" = "$key" ] && sub_count=$((sub_count + 1))
-    done < "$ledger"
-  fi
-  shopt -s nullglob
-  for f in docs/handoffs/*.md; do
-    base=${f##*/}
-    case "$base" in *.report.md|*.approach.md) continue ;; esac
-    base=${base%.md}
-    [ "$base" = "$id" ] && continue
-    [ "$(task_of "$base")" = "$key" ] || continue
-    case "$known" in *" $base "*) continue ;; esac
-    sub_count=$((sub_count + 1))
-  done
-  shopt -u nullglob
-  if [ "$sub_count" -ge 3 ]; then
-    fail "subtask $key already has $sub_count handoffs (retries included); $id is refused and nothing is recorded. Within the approved scope do not ask: split what is missing into new subtasks of $key in BACKLOG.md, each with its check, note why in the task sheet and report it. Then hand off one of those."
-  fi
-}
-
 # B131.1: reads the paths of the ## Areas of file $1 into parsed_areas, one per element, as written (malformed lines exit 2).
 read_areas() {
   local file=$1 line a in_areas=0 re_path='^- `([^`]+)`[[:space:]]*$'
@@ -320,43 +242,28 @@ read_areas() {
   done < "$file"
 }
 
-# B165.4: succeeds when accepted handoff $1 delivered notes: its ## Areas list only docs/ paths or *.md (a comparison, captures,
-# a sheet) and its .md is still as `validated` marked it.
-notes_delivery() {
-  local f=docs/handoffs/$1.md a
-  [ -f "$f" ] && [ -f "$markdir/$1" ] && [ "$(state_of "$f")" = "$(cat -- "$markdir/$1")" ] || return 1
-  read_areas "$f"
-  [ ${#parsed_areas[@]} -gt 0 ] || return 1
-  for a in "${parsed_areas[@]}"; do [[ /$a/ == */docs/* || $a == *.md ]] || return 1; done
-}
-
-# B168.1: after 3 handoffs of task $ctask with no accepted product change, the next is refused, whatever subtask it takes.
-# A ledger line ending in ` ok` starts the count again, unless it says `noproduct ok` (accepted, but only tests or notes).
-# B165.4: no handoff of a subtask with an accepted notes delivery counts, and that delivery starts nothing again.
-stall_limit() {
-  local line lid n=0 notes=" " ledger=$ledgerdir/$ctask
+# B169.1: the only brake on retries. The handoffs of this subtask not accepted since its last accepted one are counted by
+# distinct ID, leaving out the current one; at two, the third is refused. No count per task, and nothing for the person to run.
+failure_brake() {
+  local key line lid tried="" n=0 ledger=$ledgerdir/$ctask
   [ -f "$ledger" ] || return 0
+  key=$(task_of "$id")
   while IFS= read -r line || [ -n "$line" ]; do
     lid=${line%% *}
-    if [[ $line == *" noproduct ok" ]] && notes_delivery "$lid"; then notes+="$(task_of "$lid") "; fi
+    [ -n "$lid" ] && [ "$(task_of "$lid")" = "$key" ] || continue
+    if [[ $line == *" ok" ]]; then tried=""; n=0; continue; fi
+    [ "$lid" = "$id" ] && continue
+    case ", $tried, " in *", $lid, "*) continue ;; esac
+    tried+="${tried:+, }$lid"
+    n=$((n + 1))
   done < "$ledger"
-  while IFS= read -r line || [ -n "$line" ]; do
-    lid=${line%% *}
-    case "$notes" in *" $(task_of "$lid") "*) if [[ $line != *" ok" || $line == *" noproduct ok" ]]; then continue; fi ;; esac
-    case "$line" in
-      "") ;;
-      *" noproduct ok") n=$((n + 1)) ;;
-      *" ok") n=0 ;;
-      *) n=$((n + 1)) ;;
-    esac
-  done < "$ledger"
-  [ "$n" -lt 3 ] || fail "task $ctask has $n handoffs with no accepted product change; $id is refused and nothing is recorded. The delivery is too big or its analysis is wrong. Do not split into more subtasks. Read the code involved yourself, then ask the person once: close $ctask with what works, noting what is missing in its sheet, and propose the rest as a new, smaller task. Only if they want to go on with $ctask as it is, they run in their terminal: $self_dir/flucastr-handoff extend $ctask"
+  [ "$n" -lt 2 ] || fail "subtask $key failed twice ($tried); $id is refused and nothing is recorded. Stop: tell the person in plain words what failed each time, propose how to split what is missing into smaller subtasks (or one more try, as a new subtask), and wait for their yes or no. With their yes, write the new subtask lines in BACKLOG.md and hand off one. Never ask them to run a command."
 }
 
 # B165.1: sets pending_id to the last handoff of $id's task ledger that `after` collected (its mark), is not a subtask of $id's
 # subtask, whose task has no verified failure, and whose report is completed with no Result: fail. Empty when there is none.
 pending_accept() {
-  local line lid ledger=$ledgerdir/$(cap_task_of "$id")
+  local line lid ledger=$ledgerdir/$(task_id_of "$id")
   pending_id=""
   [ -f "$ledger" ] || return 0
   while IFS= read -r line || [ -n "$line" ]; do
@@ -484,45 +391,6 @@ if [ "$mode" = clear ]; then
   exit 0
 fi
 
-# B164.1 capped: prints `<ID> <count> <max>` for each open task of BACKLOG.md under Must, Should or Could with 8 counted or more,
-# or at its cap (the same cap_count as `before`, so nothing is counted twice). `flucastr-state` picks the paragraph (count >= max)
-# or the line above it. Top-level `- [ ]` lines only; read-only; exit 0.
-if [ "$mode" = capped ]; then
-  [ -f BACKLOG.md ] || exit 0
-  section=""
-  seen=" "
-  while IFS= read -r line || [ -n "$line" ]; do
-    line=${line%$'\r'}
-    if [[ $line =~ ^#{1,2}[[:space:]]+(.*)$ ]]; then
-      section=${BASH_REMATCH[1]}
-      section=${section%% *}
-      continue
-    fi
-    [[ $line =~ ^-[[:space:]]+\[[[:space:]]\][[:space:]]+([^[:space:]]+) ]] || continue
-    case "$section" in Must|Should|Could) ;; *) continue ;; esac
-    ctask=$(cap_task_of "${BASH_REMATCH[1]}")
-    case "$seen" in *" $ctask "*) continue ;; esac
-    seen+="$ctask "
-    cap_count "$ctask" ""
-    if [ "$cap_count_n" -ge 8 ] || [ "$cap_count_n" -ge "$cap_max" ]; then echo "$ctask $cap_count_n $cap_max"; fi
-  done < BACKLOG.md
-  exit 0
-fi
-
-# extend: only the person, at a terminal, raises the cap of a task to what is counted plus 8 (B117).
-if [ "$mode" = extend ]; then
-  [ -t 0 ] && [ -t 1 ] || fail "extend needs a terminal of the person; an agent cannot raise the handoff cap of $id"
-  [ "$(cap_task_of "$id")" = "$id" ] || fail "extend takes a task such as B1, not $id"
-  cap_count "$id" ""
-  new_cap=$((cap_count_n + 8))
-  mkdir -p "$capdir" || fail "cannot create $capdir"
-  printf '%s\n' "$new_cap" > "$capdir/$id" || fail "cannot write the cap of $id"
-  # B168.1: the person's extend also starts the count of handoffs without product again.
-  if [ -f "$ledgerdir/$id" ]; then printf 'extended - ok\n' >> "$ledgerdir/$id" || fail "cannot write the ledger of $id"; fi
-  echo "flucastr-scope: task $id may take $new_cap handoffs ($cap_count_n counted + 8)"
-  exit 0
-fi
-
 # B131.2 allow: only the person, at a terminal, lets this handoff's product changes pass the size limit; needs a record.
 if [ "$mode" = allow ]; then
   [ -t 0 ] && [ -t 1 ] || fail "allow needs a terminal of the person; an agent cannot allow the size of $id"
@@ -636,22 +504,6 @@ dirty_check() {
   fail "uncommitted changes that are not of task $ctask: $shown ($n path(s)); $id is refused and nothing is recorded. Name these paths to the person and ask them to commit; never commit, stash or restore them yourself."
 }
 
-# B168.1: succeeds when a product file (is_product) differs from the record of $id.
-changed_product() {  # $1 the record to compare with
-  local st p
-  local -A old=()
-  while IFS=$'\t' read -r st p; do
-    if [ "$st" != repo ] && [ -n "$p" ]; then old["$p"]=$st; fi
-  done < "$1"
-  gather_files
-  for p in "${files[@]}"; do [ -n "${old[$p]:-}" ] || old["$p"]=absent; done
-  for p in "${!old[@]}"; do
-    is_product "$p" || continue
-    [ "$(state_of "$p")" = "${old[$p]}" ] || return 0
-  done
-  return 1
-}
-
 # B125.1: marks the subtask of $id as failed verifiably (flucastr-failed/<task>, the failing ID inside). A failure to write only
 # loses the retry hint, so it is reported and the caller's exit code stands.
 mark_failed() {
@@ -737,7 +589,7 @@ if [ "$mode" = validated ]; then
   [ "$report_fails" -eq 0 ] || fail "$report has $report_fails scenario(s) with Result: fail; it is not marked"
   [ "$report_status" = completed ] || fail "$report does not say completed; it is not marked"
   # B131.3: the task's subtasks that BACKLOG.md has now and the record of its first handoff does not; listed, never refused.
-  vtask=$(cap_task_of "$id")
+  vtask=$(task_id_of "$id")
   if [ -f BACKLOG.md ] && [ -f "$subdir/$vtask" ]; then
     declare -A recorded_sub=()
     added_sub=()
@@ -751,21 +603,7 @@ if [ "$mode" = validated ]; then
       echo "flucastr-scope: subtasks of $vtask added since its first handoff: $added_list"
     fi
   fi
-  # B168.1: judged before the check runs, so files the check writes do not count. Without a record, it counts as product.
-  # B165.1: the product check compares with the first record of the task that still exists (its own when no earlier one does).
-  vledger=$ledgerdir/$(cap_task_of "$id")
-  vsnap=""
-  if [ -f "$vledger" ]; then
-    while IFS= read -r line || [ -n "$line" ]; do
-      lid=${line%% *}
-      [ -n "$lid" ] || continue
-      [ "$(task_of "$lid")" = "$(task_of "$id")" ] || continue
-      if [ -f "$snapdir/$lid" ]; then vsnap=$snapdir/$lid; break; fi
-    done < "$vledger"
-  fi
-  [ -n "$vsnap" ] || vsnap=$snap
-  accepted=" ok"
-  if [ -f "$vsnap" ] && ! changed_product "$vsnap"; then accepted=" noproduct ok"; fi
+  vledger=$ledgerdir/$(task_id_of "$id")
   if [ -f "$checkdir/$id" ]; then
     # B122.3: every check that recheck replaced is listed first, so a replaced check stays visible at accept.
     if [ -s "$checkdir/$id.replaced" ]; then
@@ -779,12 +617,12 @@ if [ "$mode" = validated ]; then
   fi
   mkdir -p "$markdir" || fail "cannot create $markdir"
   printf '%s\n' "$(state_of "$handoff")" > "$markdir/$id" || fail "cannot write the mark for $id"
-  # B145: the accepted handoff stops counting against the cap: the last ledger line of its ID without ` ok` gets it. No such line: nothing.
+  # B145: the accepted handoff stops counting as a failure: the last ledger line of its ID without ` ok` gets it. No such line: nothing.
   if [ -f "$vledger" ]; then
     vtarget=$(awk -v id="$id" '$1 == id && $0 !~ / ok$/ { n = NR } END { print n + 0 }' "$vledger") || fail "cannot read the handoff ledger of $id"
     if [ "$vtarget" -gt 0 ]; then
       vtmp="$vledger.tmp.$$"
-      awk -v n="$vtarget" -v mark="$accepted" 'NR == n { print $0 mark; next } { print }' "$vledger" > "$vtmp" && mv -f -- "$vtmp" "$vledger" || { rm -f -- "$vtmp"; fail "cannot mark $id as accepted in the handoff ledger"; }
+      awk -v n="$vtarget" 'NR == n { print $0 " ok"; next } { print }' "$vledger" > "$vtmp" && mv -f -- "$vtmp" "$vledger" || { rm -f -- "$vtmp"; fail "cannot mark $id as accepted in the handoff ledger"; }
     fi
   fi
   # B165.1: the task's handoffs are accepted now, so none of them blocks another subtask any more.
@@ -806,23 +644,14 @@ if [ "$mode" = before ]; then
   [ -e "$snap" ] && fail "a record for $id already exists; only the planner can retake it with 'flucastr-scope clear $id'"
   backlog_check
   check_parse "docs/handoffs/$id.md"
-  # B117: an ID already in the ledger with the same .md passes; any other ID counts against the task's cap.
-  ctask=$(cap_task_of "$id")
+  # An ID already in the ledger with the same .md passes without being judged again.
+  ctask=$(task_id_of "$id")
   now=$(state_of "docs/handoffs/$id.md")
   if [ ! -f "$ledgerdir/$ctask" ] || ! grep -qxF -- "$id $now" "$ledgerdir/$ctask"; then
-    # B165.1: a handoff of this task that passed `after` and is not accepted blocks a different subtask; a retry of it does not.
+    failure_brake
+    # B165.1, B169.1: a handoff of another subtask that passed `after` and is not accepted is only a warning.
     pending_accept
-    [ -z "$pending_id" ] || fail "$pending_id passed the scope check and is not accepted; $id is refused and nothing is recorded. Accept $pending_id first: run $self_dir/flucastr-quality mutate $pending_id, then $self_dir/flucastr-handoff accept $pending_id (if accept lists your own notes in BACKLOG.md or docs/, undo them first); if its result is rejected, run $self_dir/flucastr-scope clear $pending_id."
-    cap_count "$ctask" "$id"
-    if [ "$cap_count_n" -ge "$cap_max" ]; then
-      fail "task $ctask reached its handoff cap ($cap_count_n of $cap_max handoffs not accepted, subtasks and retries counted); $id is refused and nothing is recorded. Say what could not be solved and what you recommend, and ask the person to run nothing."
-    fi
-    subtask_limit
-    stall_limit
-    # B158.1: from 8 counted, the record goes ahead and the planner changes approach before the next builder.
-    if [ "$cap_count_n" -ge 8 ]; then
-      echo "flucastr-scope: task $ctask has $cap_count_n of $cap_max handoffs not accepted: change approach before the next builder (split, more context, another design, or a small change of your own)"
-    fi
+    [ -z "$pending_id" ] || echo "flucastr-scope: $pending_id passed the scope check and is not accepted; accept it (flucastr-handoff accept $pending_id) or say in your report that it stays unaccepted."
   fi
   gather_files
   lastfile=$(git rev-parse --git-path flucastr-last-task) || fail "cannot locate the git directory"

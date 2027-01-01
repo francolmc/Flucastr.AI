@@ -219,7 +219,7 @@ try {
     const repo = makeRepo({ files: [] });
     const r = run(repo, 'bogus', 'B1');
     assert.equal(r.code, 2);
-    assert.match(r.out, /prepare\|collect\|accept\|extend\|close <ID>/);
+    assert.match(r.out, /prepare\|collect\|accept\|close <ID>/);
   }
 
   console.log('handoff-close: ok');

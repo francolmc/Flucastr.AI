@@ -56,7 +56,6 @@ Comandos de apoyo, en `~/.flucastr/kit/bin/` y sin enlazar en el `PATH`. El plan
 - `flucastr-doctor [--docs] [carpeta]`: diagnóstico de solo lectura de los archivos de control.
 - `flucastr-usage [--since fecha] [carpeta]`: tokens y costo estimado por tarea.
 - `flucastr-handoff close <TASK>`: borra encargos e informes de una tarea cerrada y su ficha, si ya está guardada en git.
-- `flucastr-handoff extend <TASK>`: solo desde tu terminal, si decides seguir tras el tope de encargos.
 
 ## Cómo funciona
 
@@ -69,9 +68,9 @@ Cada tarea aprobada pasa por estas etapas:
 5. **Validación.** El planner usa `flucastr-handoff prepare`, `collect` y `accept`. `flucastr-scope` comprueba por Git que los cambios caen en las áreas; la comprobación queda congelada antes de construir; `flucastr-quality` busca duplicados y mutaciones que sobreviven. Un informe `completed` es lo que declara el builder, no una validación.
 6. **Cierre.** La tarea pasa a `Done` con `[x]`, su resultado y sus límites. Después, `flucastr-handoff close <TASK>` borra sus encargos e informes.
 
-Si algo falla, el planner sigue mientras cada intento tenga una causa nueva. Si la misma causa vuelve a fallar tras un arreglo real, marca la tarea como bloqueada, termina lo independiente y dice qué falta ([autonomía](kit/directives/autonomy.md)). Hay un tope de encargos no aceptados por tarea, que el planner anuncia al llegar.
+Si algo falla, el planner sigue mientras cada intento tenga una causa nueva. Si la misma causa vuelve a fallar tras un arreglo real, marca la tarea como bloqueada, termina lo independiente y dice qué falta ([autonomía](kit/directives/autonomy.md)). Si una subtarea falla dos veces, el planner se detiene, explica qué pasó y propone cómo dividirla.
 
-Con una tarea ya aprobada, el planner se detiene a preguntarte ante algo destructivo o irreversible, secretos, seguridad o dinero, efectos fuera del proyecto, un cambio de lo que pediste, un problema sin más hipótesis que probar o el tope de encargos. También consulta lo que solo tú puedes aprobar (diferencias visuales, redacción o comportamiento; en modo directo decide las dos últimas) y te pide hacer commit si hay cambios de otra tarea sin guardar.
+Con una tarea ya aprobada, el planner se detiene a preguntarte ante algo destructivo o irreversible, secretos, seguridad o dinero, efectos fuera del proyecto, un cambio de lo que pediste, un problema sin más hipótesis que probar o una subtarea que falló dos veces. También consulta lo que solo tú puedes aprobar (diferencias visuales, redacción o comportamiento; en modo directo decide las dos últimas) y te pide hacer commit si hay cambios de otra tarea sin guardar.
 
 ## Cómo toma las decisiones
 
@@ -129,10 +128,9 @@ flowchart TD
     mala -->|"no"| causa["Investiga la causa antes de cambiar código"]
     causa --> hipotesis{"¿Queda una hipótesis nueva?"}
     hipotesis -->|"no"| bloqueada["Marca el bloqueo, termina lo independiente<br/>y te dice qué falta"]
-    hipotesis -->|"sí"| cupo{"¿Quedan encargos?"}
-    cupo -->|"sí"| reintenta["Reintenta atacando esa causa"]
-    cupo -->|"no en la subtarea"| divide["La divide en subtareas más pequeñas"]
-    cupo -->|"no en la tarea"| tope["Se detiene, recomienda qué hacer y pregunta"]
+    hipotesis -->|"sí"| cupo{"¿Ya falló dos veces<br/>esta subtarea?"}
+    cupo -->|"no"| reintenta["Reintenta atacando esa causa"]
+    cupo -->|"sí"| divide["Se detiene, explica y propone<br/>cómo dividirla"]
 ```
 
 Tras tres arreglos fallidos deja de parchear y cambia de enfoque.

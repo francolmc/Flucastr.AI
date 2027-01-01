@@ -17,12 +17,8 @@
   - §D25 If dependencies, services, ports or configuration are missing, solve that first or say so in the handoff; do not spend a builder run finding out.
 - §D7 Before a task's first handoff, run its check and note in the sheet what already fails (`debugging.md`).
 - §D8 After a blocked report, find the cause yourself before the next handoff.
-- §D9 A subtask takes at most 3 handoffs, retries included; prepare refuses the next.
-  - §D26 Then split what is missing into new subtasks, each with its check, note why in the task sheet and report it; within the approved scope do not ask.
-- §D10 A task takes at most 16 handoffs not accepted (accepted ones do not count), subtasks and retries included; prepare refuses the next.
-  - §D27 From 8, without asking: find why they failed and change approach before the next builder (split, more context, another design, or a small change of your own).
-  - §D28 At the cap, stop as `autonomy.md` says; no handoff or small change for that task meanwhile.
-- §D36 After 3 handoffs of a task with no accepted product change, prepare refuses the next: re-cut the delivery as its message says, not into more subtasks.
+- §D9 A subtask takes two tries: with two handoffs not accepted, prepare refuses a third.
+  - §D26 Then stop as `autonomy.md` rule U13 says; no handoff or small change for that subtask meanwhile.
 - §D11 prepare refuses another task while product changes are uncommitted: name the files, ask the person to commit; no handoff or small change for it meanwhile.
 - §D12 A handoff changes at most 8 product files and 300 added+deleted product lines (tests, `*.md`, `docs/` and lock files do not count); `accept` refuses more.
   - §D29 Split the work before delegating; only the person allows more, in a terminal, with the kit's `bin/flucastr-handoff allow <ID>`.
