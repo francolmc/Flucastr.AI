@@ -1,6 +1,6 @@
 # Project: Flucastr.AI v3
 
-El detalle y la evidencia retirados al compactar (B88) están en [`docs/archive/project-history.md`](archive/project-history.md).
+El detalle y la evidencia retirados al compactar (B88) están en el historial de git.
 
 ## Qué es
 
