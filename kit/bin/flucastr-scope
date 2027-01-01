@@ -4,7 +4,7 @@
 # Usage:
 #   flucastr-scope before <ID>   record the state of every file in the repository, and freeze the handoff's ## Check (B122.1)
 #   flucastr-scope after <ID>    compare with that record; fail on changes outside Areas
-#   flucastr-scope clear <ID>    remove that record (and its frozen check, check-run files and flucastr-quality review mark, B146.1) so the planner can take it again
+#   flucastr-scope clear <ID>    remove that record (and its frozen check, check-run files) so the planner can take it again
 #   flucastr-scope validated <ID> run the frozen check and mark a completed handoff only if it passes (B122.2); the mark stores its .md hash
 #   flucastr-scope recheck <ID>  replace the frozen ## Check with the handoff's current one; the baseline stays, and only the handoff's snapshot line follows (B122.2, B122.3a)
 #   flucastr-scope restore <ID> '<command>'  put back, outside Areas, only what the command reproduces (B165.2; see below)
@@ -16,7 +16,6 @@
 # that copy and only the handoff's line in the snapshot, so `after` (and so `accept`) accepts the corrected ## Check.
 # B131.1: `after` exits 2 when the ## Areas of the handoff differ from those of the copy `before` kept (as sets, order ignored),
 # since git ignoring docs/handoffs/ leaves such an edit unrecorded. Without a copy, nothing is compared.
-#   flucastr-scope allow <ID>     the person's terminal only, with a record: let this handoff pass the size limit below (B131.2)
 # B131.3: `before` writes the subtask IDs of BACKLOG.md (`<task>.`) once to flucastr-subtasks/<task>; `validated` lists those added since, never refuses.
 # B139.1: `before` also writes its ID to the git file flucastr-builder (replacing the earlier one); the builder write guard reads it
 # for builder subagents, which have no FLUCASTR_BUILDER_ID. `clear <ID>` removes it only when it holds that ID.
@@ -28,8 +27,13 @@
 # B131.2: `before` keeps the contents of every file (git objects, so the record can be compared later). `after` counts the product
 # files and added+deleted lines changed since then (git diff --numstat between the recorded and the current blobs; a binary or a
 # symlink is 0 lines; a secret-named path, *.env, *.env.*, *.pem or *.key, is 0 lines and its contents are never stored in git). Product files are not tests (flucastr-quality's TEST_DIR and TEST_NAME), *.md, files in a docs/ folder,
-# *.lock, package-lock.json or *.min.*. More than 8 files or 300 lines exits 1 with both counts and the `allow` command, unless
-# `allow` was run. A recorded blob missing from git exits 2. `before` and `clear` remove the allowance.
+# *.lock, package-lock.json or *.min.*. More than 8 files or 300 lines is a large delivery (B169.9): `after` prints
+# `flucastr-scope: large delivery, not refused:` with both counts and goes on. A recorded blob missing from git, or git unable to
+# compare, prints `flucastr-scope: size not measured for <ID>` and goes on. The size never refuses.
+#
+# B169.3: a changed project record (root BACKLOG.md, AGENTS.md and docs/**, see is_record) is never an out-of-Areas change: `after`
+# prints `record changed, not refused: <path>` for each one, and exits as the product changes alone decide. A record in Areas is
+# allowed and not printed.
 #
 # `after` also prints flucastr-quality advisories after a 0 verdict; the exit codes are unchanged.
 # B122.2: `validated` runs the frozen check from the root, stopping at the first failing command; it refuses (exit 2, no mark,
@@ -41,9 +45,6 @@
 # `before` refuses to overwrite an existing record (exit 2), so a builder that runs it
 # after editing cannot hide its changes. `clear` is not a barrier against a deliberate
 # clear: a person or agent who runs it on purpose can still hide changes (B78).
-#
-# B146.1: `clear` and `before` remove the flucastr-quality review mark of the ID (flucastr-quality/<ID>, written by `flucastr-quality
-# mutate`); `flucastr-handoff accept` refuses without a matching mark. `after` does not read the mark.
 #
 # Exit codes: 0 within scope, 1 change outside Areas, 2 not verified (never a pass).
 # `after` exits 2 when the report says `completed` and a scenario line has `Result: fail` (B91): it must say `blocked`.
@@ -86,10 +87,10 @@ if [ $# -eq 3 ] && [ "$1" = restore ]; then
   [[ $id =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || fail "invalid handoff ID: $id"
   [ -n "${restore_command//[[:space:]]/}" ] || fail "restore needs the command that regenerates the change"
 else
-  [ $# -eq 2 ] || fail "usage: flucastr-scope before|after|clear|validated|recheck|allow <ID>, or restore <ID> '<command>'"
+  [ $# -eq 2 ] || fail "usage: flucastr-scope before|after|clear|validated|recheck <ID>, or restore <ID> '<command>'"
   mode=$1
   id=$2
-  case "$mode" in before|after|clear|validated|recheck|allow) ;; *) fail "usage: flucastr-scope before|after|clear|validated|recheck|allow <ID>, or restore <ID> '<command>'" ;; esac
+  case "$mode" in before|after|clear|validated|recheck) ;; *) fail "usage: flucastr-scope before|after|clear|validated|recheck <ID>, or restore <ID> '<command>'" ;; esac
   [[ $id =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || fail "invalid handoff ID: $id"
 fi
 
@@ -100,12 +101,10 @@ snap="$snapdir/$id"
 markdir=$(git rev-parse --git-path flucastr-validated) || fail "cannot locate the git directory"
 ledgerdir=$(git rev-parse --git-path flucastr-handoffs) || fail "cannot locate the git directory"
 checkdir=$(git rev-parse --git-path flucastr-check) || fail "cannot locate the git directory"
-sizedir=$(git rev-parse --git-path flucastr-size) || fail "cannot locate the git directory"
 subdir=$(git rev-parse --git-path flucastr-subtasks) || fail "cannot locate the git directory"
 failedir=$(git rev-parse --git-path flucastr-failed) || fail "cannot locate the git directory"
 # B139.1: the handoff ID of the last `before`, read by the builder write guard when FLUCASTR_BUILDER_ID is not set.
 builderrec=$(git rev-parse --git-path flucastr-builder) || fail "cannot locate the git directory"
-reviewdir=$(git rev-parse --git-path flucastr-quality) || fail "cannot locate the git directory"
 # B165.1: the handoffs that `after` passed and `validated` has not accepted yet.
 collecteddir=$(git rev-parse --git-path flucastr-collected) || fail "cannot locate the git directory"
 self_dir=$(dirname -- "$self")
@@ -380,24 +379,12 @@ if [ "$mode" = clear ]; then
   rm -f -- "$checkdir/$id.files" || fail "cannot remove the check-run files of $id"
   rm -f -- "$checkdir/$id.replaced" || fail "cannot remove the replaced checks of $id"
   rm -f -- "$checkdir/$id.handoff" || fail "cannot remove the handoff copy of $id"
-  rm -f -- "$sizedir/$id" || fail "cannot remove the size allowance of $id"
-  rm -f -- "$reviewdir/$id" || fail "cannot remove the review mark of $id"
   rm -f -- "$collecteddir/$id" || fail "cannot remove the collected mark of $id"
   # B139.1: the builder record goes only when it holds this ID; the record of another handoff stays.
   if [ -f "$builderrec" ] && [ "$(cat -- "$builderrec")" = "$id" ]; then
     rm -f -- "$builderrec" || fail "cannot remove the builder record of $id"
   fi
   echo "flucastr-scope: cleared the record for $id"
-  exit 0
-fi
-
-# B131.2 allow: only the person, at a terminal, lets this handoff's product changes pass the size limit; needs a record.
-if [ "$mode" = allow ]; then
-  [ -t 0 ] && [ -t 1 ] || fail "allow needs a terminal of the person; an agent cannot allow the size of $id"
-  [ -e "$snap" ] || fail "no record for $id; run 'flucastr-scope before $id' first"
-  mkdir -p "$sizedir" || fail "cannot create $sizedir"
-  printf '%s\n' allowed > "$sizedir/$id" || fail "cannot write the size allowance of $id"
-  echo "flucastr-scope: the person allows $id past the size limit (8 product files, 300 product lines)"
   exit 0
 fi
 
@@ -479,8 +466,14 @@ gather_files() {
   for name in "${children[@]}"; do collect_paths "$name" "$name/"; done
 }
 
+# B169.3: the project records of the root, root-relative: BACKLOG.md, AGENTS.md and docs/**. Their edits never block: `after` lists them.
+is_record() {
+  case "$1" in BACKLOG.md|AGENTS.md|docs/*) return 0 ;; esac
+  return 1
+}
+
 # B119: refuses when the root or a child repository has uncommitted or untracked product changes. Sets nothing; fails with exit 2.
-# Root BACKLOG.md, AGENTS.md and docs/** are skipped, and so are child folders seen from the root.
+# Root records (is_record) are skipped, and so are child folders seen from the root.
 dirty_check() {
   local statfile r prefix e p n=0 i shown="" list=()
   statfile=$(mktemp) || fail "cannot create a temporary file to read git status"
@@ -492,7 +485,7 @@ dirty_check() {
     while IFS= read -r -d '' e; do
       p=${e:3}
       if [ "$r" = . ]; then
-        case "$p" in BACKLOG.md|AGENTS.md|docs/*) continue ;; esac
+        is_record "$p" && continue
         [ -n "${child_set[${p%/}]:-}" ] && continue
       fi
       list+=("$prefix$p")
@@ -713,8 +706,6 @@ if [ "$mode" = before ]; then
   rm -f -- "$markdir/$id" || fail "cannot remove the validated mark for $id"
   rm -f -- "$checkdir/$id.files" || fail "cannot remove the check-run files of $id"
   rm -f -- "$checkdir/$id.replaced" || fail "cannot remove the replaced checks of $id"
-  rm -f -- "$sizedir/$id" || fail "cannot remove the size allowance of $id"
-  rm -f -- "$reviewdir/$id" || fail "cannot remove the review mark of $id"
   echo "flucastr-scope: recorded $count path(s) for $id"
   # B125.1: after the record is saved, a verified failure of this subtask (its mark, or a report of it that is blocked or has a
   # Result: fail) makes the next builder the retry one. Only prints; the exit code stays 0.
@@ -795,11 +786,15 @@ if [ -f "$checkdir/$id.files" ]; then
 fi
 
 violations=()
+records=()
 for p in "${changed[@]}"; do
   allowed "$p" && continue
   [ -n "${ran[$p]:-}" ] && [ "${ran[$p]}" = "${cur[$p]:-}" ] && continue
+  # B169.3: a changed project record is listed, never a violation; a handoff in docs/handoffs/ is not one (B131.1 judges it).
+  if is_record "$p" && [[ $p != docs/handoffs/* ]]; then records+=("$p"); continue; fi
   violations+=("$p")
 done
+for p in "${records[@]}"; do echo "record changed, not refused: $p"; done
 
 # B165.2 restore: a path can be put back from git only when it is not a secret and no state is a link.
 restorable() {  # $1 path, $2 recorded state: absent, a blob hash or link:<hash>
@@ -925,17 +920,18 @@ if [ "$report_status" = completed ] && [ "$report_fails" -gt 0 ]; then
 fi
 echo "flucastr-scope: ${#changed[@]} change(s), all within Areas for $id"
 
-# B131.2: the size of one handoff's product changes. More than 8 files or 300 lines is refused, unless `allow` ran for this ID.
+# B131.2, B169.9: the size of one handoff's product changes. More than 8 files or 300 lines is a large delivery, never a refusal.
 size_files_max=8
 size_lines_max=300
 
 # B131.2: counts the product files of the changes (not check-run files) and their added and deleted lines, from the recorded
-# contents to the current ones. A symlink on either side and a binary file are 0 lines. Exits 2 when a recorded blob is missing.
-# Sets size_files and size_lines.
+# contents to the current ones. A symlink on either side and a binary file are 0 lines. When a recorded blob is missing or git
+# cannot compare, it sets size_measured to 0 and stops (B169.9). Sets size_files, size_lines and size_measured.
 product_size() {
   local p ost nst a d b num empty=""
   size_files=0
   size_lines=0
+  size_measured=1
   for p in "${changed[@]}"; do
     [ -n "${ran[$p]:-}" ] && [ "${ran[$p]}" = "${cur[$p]:-}" ] && continue
     is_product "$p" || continue
@@ -945,14 +941,14 @@ product_size() {
     ost=${old[$p]:-absent}
     nst=${cur[$p]:-absent}
     case "$ost $nst" in link:*|*" link:"*) continue ;; esac
-    if [ -z "$empty" ]; then empty=$(git hash-object -w --stdin < /dev/null) || fail "cannot write the empty blob"; fi
+    if [ -z "$empty" ]; then empty=$(git hash-object -w --stdin < /dev/null) || { size_measured=0; return 0; }; fi
     for b in "$ost" "$nst"; do
       [ "$b" = absent ] && continue
-      git cat-file -e "$b" 2> /dev/null || fail "the recorded contents of $p are not in git; nothing is accepted"
+      git cat-file -e "$b" 2> /dev/null || { size_measured=0; return 0; }
     done
     [ "$ost" = absent ] && ost=$empty
     [ "$nst" = absent ] && nst=$empty
-    num=$(git diff --numstat --no-ext-diff --no-textconv "$ost" "$nst") || fail "cannot compare the contents of $p"
+    num=$(git diff --numstat --no-ext-diff --no-textconv "$ost" "$nst") || { size_measured=0; return 0; }
     a=""
     d=""
     read -r a d _ <<< "$num"
@@ -962,15 +958,12 @@ product_size() {
   done
 }
 
-# B131.2: after a 0 verdict, more than the limit exits 1 unless `allow` ran for this ID; the report keeps its record.
+# B169.9: after a 0 verdict, a large delivery is printed and never refused; the exit status is unchanged.
 product_size
-if [ "$size_files" -gt "$size_files_max" ] || [ "$size_lines" -gt "$size_lines_max" ]; then
-  if [ -f "$sizedir/$id" ]; then
-    echo "flucastr-scope: allowed by the person: $size_files product file(s) and $size_lines product line(s) changed for $id (limit $size_files_max files and $size_lines_max lines)"
-  else
-    echo "flucastr-scope: over the limit: $size_files product file(s) and $size_lines product line(s) changed for $id; the limit is $size_files_max files and $size_lines_max lines. Split the rest into handoffs before delegating. Only the person allows more, in a terminal: $self_dir/flucastr-handoff allow $id. Nothing is accepted."
-    exit 1
-  fi
+if [ "$size_measured" -eq 0 ]; then
+  echo "flucastr-scope: size not measured for $id"
+elif [ "$size_files" -gt "$size_files_max" ] || [ "$size_lines" -gt "$size_lines_max" ]; then
+  echo "flucastr-scope: large delivery, not refused: $size_files product file(s) and $size_lines product line(s) changed for $id (limit $size_files_max files and $size_lines_max lines)"
 fi
 
 # Advisory only, after a 0 verdict: flucastr-quality output; its exit status is ignored.
@@ -982,7 +975,7 @@ quality_advisories() {
     return 0
   fi
   "$q" duplicates "$id"
-  echo "quality mutate: not run here (run: flucastr-quality mutate $id)"
+  echo "quality mutate: optional (run: flucastr-quality mutate $id)"
 }
 mkdir -p "$collecteddir" && : > "$collecteddir/$id" || fail "cannot record $id as collected; nothing is accepted"
 quality_advisories

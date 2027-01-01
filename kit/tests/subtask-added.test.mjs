@@ -20,12 +20,7 @@ const run = (script, args, cwd) => {
   return { code: r.status, out: `${r.stdout}${r.stderr}` };
 };
 const scope = (repo, ...args) => run(scopePath, args, repo);
-// B146.1: accept needs flucastr-quality mutate's mark on the current changes; no test command here, so mutate says "not run".
-const accept = (repo, id) => {
-  const m = spawnSync('node', [join(kit, 'bin/flucastr-quality'), 'mutate', id], { cwd: repo, env, encoding: 'utf8' });
-  assert.ok(existsSync(join(repo, '.git/flucastr-quality', id)), `mutate must write its review mark: ${m.stdout}${m.stderr}`);
-  return run(handoffPath, ['accept', id], repo);
-};
+const accept = (repo, id) => run(handoffPath, ['accept', id], repo);
 
 const newRepo = (name) => {
   const repo = mkdtempSync(join(sandbox, `${name}-`));

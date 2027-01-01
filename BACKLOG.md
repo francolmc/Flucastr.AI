@@ -8,7 +8,9 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
   - [x] B169.7 Borrar archivos ya cerrados y que el cierre no los vuelva a acumular → menos de 170 archivos versionados, pruebas del kit en verde y sin enlaces rotos
   - [x] B169.1 Un solo freno: tras dos fallos el líder para, explica y propone dividir, sin comandos para la persona → prueba que repite las secuencias de B65; los frenos por conteo ya no están
   - [x] B169.2 Cada encargo pide una sola cosa en lenguaje claro y el reintento conoce el informe anterior → prueba: un encargo de 4 escenarios se rechaza y el reintento nombra el informe anterior (datos ficticios)
-  - [ ] B169.3 Aceptar con las pruebas del proyecto y lo encargado; anotar en el backlog o la ficha no lo rompe → prueba con registros editados durante la construcción
+  - [x] B169.3 Anotar en el backlog o la ficha durante la construcción no rechaza la entrega → prueba con registros editados durante la construcción
+  - [x] B169.8 Aceptar sin exigir la revisión de mutaciones, que queda opcional → prueba: aceptar sin haberla corrido
+  - [x] B169.9 El tope de tamaño avisa y no rechaza; fuera el comando de terminal → prueba con una entrega grande ficticia
   - [ ] B169.4 Lo visual: una captura y decide la persona, sin comparaciones exhaustivas → una revisión real en Don Financio
   - [ ] B169.5 Memoria corta: la ficha y el contexto del proyecto se reescriben, con tope → prueba con una ficha que lo supera
   - [ ] B169.6 Quitar las reglas y piezas que no se usen → pruebas del kit y medida antes y después

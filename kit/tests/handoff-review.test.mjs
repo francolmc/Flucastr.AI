@@ -4,8 +4,8 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 
-// B146.1: `flucastr-handoff accept` refuses a handoff whose `flucastr-quality mutate` has not run on the current changes;
-// changes to *.md or docs/ files do not move the review. Temporary git repositories only; no model.
+// B169.8: `flucastr-handoff accept` does not require `flucastr-quality mutate`; mutate stays optional and writes no mark.
+// Temporary git repositories only; no model.
 const root = resolve(new URL('../..', import.meta.url).pathname);
 const bin = join(root, 'kit/bin');
 
@@ -29,7 +29,6 @@ const run = (command, args, repo) => {
   return { code: r.status, out: `${r.stdout}${r.stderr}` };
 };
 const handoff = (repo, ...args) => run('bash', [join(bin, 'flucastr-handoff'), ...args], repo);
-const scope = (repo, ...args) => run('bash', [join(bin, 'flucastr-scope'), ...args], repo);
 const quality = (repo, ...args) => run('node', [join(bin, 'flucastr-quality'), ...args], repo);
 const gitPath = (repo, path) => resolve(repo, git(repo, 'rev-parse', '--git-path', path).trim());
 const recordPath = (repo) => gitPath(repo, 'flucastr-scope/T1.2');
@@ -44,14 +43,14 @@ const handoffText = [
 ].join('\n');
 const reportText = '# T1.2 Report\n\n**Status:** completed\n\n## Evidence\n- Scenario: fixture\n  - Result: pass - fixture ok\n';
 
-// A fixture repository with a Tests: line in AGENTS.md unless `agents` says otherwise, and the handoff written (not yet prepared).
-const makeRepo = ({ agents = 'Tests: true\n' } = {}) => {
+// A fixture repository with a Tests: line in AGENTS.md, and the handoff written (not yet prepared).
+const makeRepo = () => {
   const repo = mkdtempSync(join(sandbox, 'repo-'));
   git(repo, 'init', '-q');
   git(repo, 'config', 'user.email', 'fixture@example.invalid');
   git(repo, 'config', 'user.name', 'fixture');
   write(repo, '.git/flucastr-last-task', 'T1\n');
-  write(repo, 'AGENTS.md', `# Fixture\n\n${agents}`);
+  write(repo, 'AGENTS.md', '# Fixture\n\nTests: true\n');
   write(repo, 'src/a.js', 'const total = 1 + 2;\n');
   write(repo, 'src/a.md', 'notes\n');
   write(repo, 'docs/guide.txt', 'guide\n');
@@ -62,97 +61,35 @@ const makeRepo = ({ agents = 'Tests: true\n' } = {}) => {
 };
 
 // Prepared: the record is taken, then the builder changes a code line and writes a completed report.
-const prepared = (options) => {
-  const repo = makeRepo(options);
+const prepared = () => {
+  const repo = makeRepo();
   assert.equal(handoff(repo, 'prepare', 'T1.2').code, 0);
   write(repo, 'src/a.js', 'const total = 1 + 3;\n');
   write(repo, 'docs/handoffs/T1.2.report.md', reportText);
   return repo;
 };
 
-// Scenario 1: accept without mutate refuses, names the mutate command, keeps the record, marks nothing.
+// Scenario 1: accept without mutate exits 0, marks the handoff and clears the record.
 {
   const repo = prepared();
-  const r = handoff(repo, 'accept', 'T1.2');
-  assert.equal(r.code, 2, r.out);
-  assert.match(r.out, /not accepted: .*flucastr-quality mutate T1\.2/);
-  assert.ok(existsSync(recordPath(repo)), 'a refused accept keeps the record');
-  assert.ok(!existsSync(validatedPath(repo)), 'a refused accept is not marked validated');
-  assert.equal(quality(repo, 'reviewed', 'T1.2').code, 1, 'reviewed is 1 with no mark');
-}
-
-// Scenario 2: mutate, then accept exits 0; the mark is written and accept marks and clears.
-{
-  const repo = prepared();
-  const m = quality(repo, 'mutate', 'T1.2');
-  assert.equal(m.code, 0, m.out);
-  assert.match(m.out, /1 mutant\(s\)/);
-  assert.ok(existsSync(reviewPath(repo)), 'mutate writes the review mark');
-  assert.equal(quality(repo, 'reviewed', 'T1.2').code, 0, 'reviewed is 0 right after mutate');
   const r = handoff(repo, 'accept', 'T1.2');
   assert.equal(r.code, 0, r.out);
   assert.ok(existsSync(validatedPath(repo)), 'accept marks the handoff validated');
   assert.ok(!existsSync(recordPath(repo)), 'accept clears the record');
 }
 
-// Scenario 3: a non-doc changed file that changes again after mutate refuses; a new mutate reviews it again.
+// Scenario 2: mutate reports as before and writes no mark; reviewed is no longer a command (a usage error).
 {
   const repo = prepared();
-  assert.equal(quality(repo, 'mutate', 'T1.2').code, 0);
-  write(repo, 'src/a.js', 'const total = 1 + 4;\n');
-  assert.equal(quality(repo, 'reviewed', 'T1.2').code, 1, 'reviewed is 1 after the code changed again');
-  const refused = handoff(repo, 'accept', 'T1.2');
-  assert.equal(refused.code, 2, refused.out);
-  assert.match(refused.out, /not accepted: .*flucastr-quality mutate T1\.2/);
-  assert.ok(!existsSync(validatedPath(repo)), 'a refused accept is not marked validated');
-  assert.equal(quality(repo, 'mutate', 'T1.2').code, 0);
-  assert.equal(handoff(repo, 'accept', 'T1.2').code, 0, 'accept passes after mutate reviews the new change');
-}
-
-// Scenario 3b: after mutate, only a *.md file and a docs/ file change; accept still passes.
-{
-  const repo = prepared();
-  assert.equal(quality(repo, 'mutate', 'T1.2').code, 0);
-  write(repo, 'src/a.md', 'notes edited after the review\n');
-  write(repo, 'docs/guide.txt', 'guide edited after the review\n');
-  assert.equal(quality(repo, 'reviewed', 'T1.2').code, 0, 'md and docs changes do not move the review');
-  const r = handoff(repo, 'accept', 'T1.2');
-  assert.equal(r.code, 0, r.out);
-  assert.ok(existsSync(validatedPath(repo)), 'accept marks the handoff validated');
-}
-
-// Scenario 4: no Tests: line, or a failing baseline: mutate prints "not run" and accept is allowed.
-for (const agents of ['No test command here.\n', 'Tests: false\n']) {
-  const repo = prepared({ agents });
   const m = quality(repo, 'mutate', 'T1.2');
-  assert.equal(m.code, 2, m.out);
-  assert.match(m.out, /quality mutate: not run/);
-  assert.ok(existsSync(reviewPath(repo)), 'a "not run" result still writes the review mark');
-  const r = handoff(repo, 'accept', 'T1.2');
-  assert.equal(r.code, 0, `${agents.trim()}: ${r.out}`);
-  assert.ok(existsSync(validatedPath(repo)), 'accept marks the handoff validated');
-}
-
-// Scenario 5: mutate ran, then clear and a new prepare: accept refuses, since clear removed the mark.
-{
-  const repo = prepared();
-  assert.equal(quality(repo, 'mutate', 'T1.2').code, 0);
-  assert.equal(scope(repo, 'clear', 'T1.2').code, 0);
-  assert.ok(!existsSync(reviewPath(repo)), 'clear removes the review mark');
-  assert.equal(handoff(repo, 'prepare', 'T1.2').code, 0);
-  const r = handoff(repo, 'accept', 'T1.2');
+  assert.equal(m.code, 0, m.out);
+  assert.match(m.out, /quality mutate: 1 mutant\(s\)/);
+  assert.ok(!existsSync(reviewPath(repo)), 'mutate writes no review mark');
+  const r = quality(repo, 'reviewed', 'T1.2');
   assert.equal(r.code, 2, r.out);
-  assert.ok(!existsSync(validatedPath(repo)), 'a refused accept is not marked validated');
-}
-
-// Scenario 6: mutate without a record is not verified and writes no mark.
-{
-  const repo = makeRepo();
-  const m = quality(repo, 'mutate', 'T1.2');
-  assert.equal(m.code, 2, m.out);
-  assert.ok(!existsSync(reviewPath(repo)), 'a mutate that cannot verify writes no mark');
+  assert.match(r.out, /usage: flucastr-quality duplicates <ID> \| mutate <ID>/);
 }
 
 rmSync(sandbox, { recursive: true, force: true });
 
-console.log('handoff review: accept requires a mutate mark on the current changes; md and docs changes do not move it; clear removes it; in temporary repositories, passed');
+console.log('handoff review: accept passes without mutate; mutate writes no mark and reviewed is a usage error; in temporary repositories, passed');
