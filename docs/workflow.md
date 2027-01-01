@@ -8,7 +8,7 @@ Mapa del diseño. Los diagramas son una **representación**, no instrucciones ni
 
 *Última actualización: 2027-01-01.* Este proyecto desarrolla el kit **usando** el kit. Lo cerrado, con su comprobación y límites, está en `Done` de `BACKLOG.md` y en [`backlog-archive.md`](backlog-archive.md).
 
-- **B169 (2027-01-01), primero:** recortar el kit en seis entregas, cada una analizada con la persona; en curso B169.7, ya borrados 208 archivos cerrados y pendiente el cambio en `close` ([ficha](tasks/B169.md)). B165 sigue abierta detrás.
+- **B169 (2027-01-01), primero:** recortar el kit en seis entregas, cada una analizada con la persona; B169.7 hecha (208 archivos cerrados borrados; `close` borra la ficha guardada en git), sigue analizar B169.1 ([ficha](tasks/B169.md)). B165 sigue abierta detrás.
 - B165.1–B165.3 (2026-12-31): tres paradas vistas en B40 de Don Financio corregidas, en `main` e instaladas; sin modelo real ([ficha](tasks/B165.md)). El uso real mostró otra: el freno contaba una comparación aceptada como falta de avance (B165.4, corregida e instalada), y el reintento real pasó. Falta más uso y congelar la 1.0.
 - El kit instalado coincide con el repo (comparado el 2026-12-31); falta verlo en una revisión de salud real.
 - B168 (2026-12-30): tras 3 encargos sin cambio de producto aceptado, el kit obliga a recortar; lo ajeno a la comprobación se anota; el planner de Pi usa `gpt-6.1-sol`. Sin ver en uso real.
@@ -66,7 +66,7 @@ Verde: existe y se mantiene. Amarillo: existe y lo estamos mejorando. Azul: nuev
 | 4 Builder ejecuta | Lee el repo salvo secretos, backlog y otros handoffs, y declara qué miró, reutilizó y preservó (B72, B73). Tras un fallo comprobado, el reintento usa un modelo más capaz (B125). |
 | 5 Informe | Sección Existing obligatoria y menos de 2.500 bytes. Nadie comprueba que Existing sea veraz. |
 | 6 Validación del planner | `flucastr-scope` comprueba por git que los cambios caen en Areas (también en repos hijos); al aceptar corre `## Check` y `Tests:`, congelados antes de construir (B122), y limita tamaño y número de encargos (B117, B120, B131). `flucastr-quality` avisa de duplicados y mutaciones que sobreviven, y `accept` exige haber corrido la de mutaciones (B146). No juzga el contenido dentro de Areas. |
-| 7 Cierre y contexto | `flucastr-handoff close` borra encargos e informes y archiva fichas sin código (B121). El informe final anota los tropiezos (B130; solo instrucción). |
+| 7 Cierre y contexto | `flucastr-handoff close` borra encargos, informes y la ficha ya guardada en git (B121, B169.7). El informe final anota los tropiezos (B130; solo instrucción). |
 | 8 Bloqueo e interrupción | `builder-blockers.md`: handoff e informe se quedan mientras la tarea siga abierta y el reintento usa ID nuevo (B68). Máximo 3 encargos por subtarea y 16 no aceptados por tarea (B145, B158.1); en el tope, el aviso sale al arrancar (B164). Tras 3 seguidos sin cambio de producto aceptado, `prepare` rechaza (B168). |
 | 9 Instalación y lanzadores | Fallos reproducidos y corregidos con destinos ficticios (B62–B67, B70, B74). |
 | 10 Comprobar el flujo | `flow-walkthrough` recorre el lanzador real con herramientas falsas en los tres arneses (B75). Sesiones reales: B69, B81 (18 de 18 reutilizan), B84 (16 de 16 en cadena) B126 (24 de 24; casos fáciles) y B151 (planner, 12 corridas). |

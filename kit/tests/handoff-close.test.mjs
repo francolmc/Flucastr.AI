@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 
@@ -61,6 +61,13 @@ const makeRepo = ({ backlogText = backlog(), archive, files = [] } = {}) => {
   return repo;
 };
 
+const commit = (repo) => {
+  for (const args of [['add', '-A'], ['-c', 'user.name=t', '-c', 'user.email=t@t.invalid', 'commit', '-qm', 'x']]) {
+    const r = spawnSync('git', args, { cwd: repo, env, encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+  }
+};
+
 const ALL_B1 = ['B1.md', 'B1.report.md', 'B1.2b.md', 'B1.2b.report.md', 'B1.10.md', 'B1a.md'];
 const OTHERS = ['B10.md', 'B2.md'];
 
@@ -97,17 +104,38 @@ try {
     }
   }
 
-  // Sheet: the closed task's sheet is archived after its handoffs are deleted, with the archive line in stdout.
+  // Sheet (B169.7): deleted with its folder when git can give it back; other tasks' sheets stay.
   {
-    const repo = makeRepo({ backlogText: backlog({ done: ['- [x] B1 Primera tarea; docs/tasks/B1.md'] }), files: ['B1.md'] });
+    const repo = makeRepo({ backlogText: backlog({ done: ['- [x] B1 Primera tarea'] }), files: ['B1.md'] });
     write(repo, 'docs/tasks/B1.md', '# B1\n');
+    write(repo, 'docs/tasks/B1/shot.png', 'png\n');
+    write(repo, 'docs/tasks/B10.md', '# B10\n');
+    commit(repo);
     const r = run(repo, 'close', 'B1');
     assert.equal(r.code, 0, r.out);
-    assert.ok(r.stdout.split('\n').includes('move docs/tasks/B1.md -> docs/archive/tasks/B1.md'), r.stdout);
-    assert.ok(existsSync(join(repo, 'docs/archive/tasks/B1.md')), 'the sheet is archived');
-    assert.ok(!existsSync(join(repo, 'docs/tasks/B1.md')), 'the sheet left docs/tasks');
-    assert.match(readFileSync(join(repo, 'BACKLOG.md'), 'utf8'), /docs\/archive\/tasks\/B1\.md/);
-    assert.deepEqual(handoffsOf(repo), []);
+    for (const path of ['docs/tasks/B1.md', 'docs/tasks/B1']) {
+      assert.ok(!existsSync(join(repo, path)), `${path} must be deleted`);
+      assert.ok(r.stdout.split('\n').includes(`delete ${path}`), r.stdout);
+    }
+    assert.ok(existsSync(join(repo, 'docs/tasks/B10.md')), 'another sheet stays');
+    assert.ok(!existsSync(join(repo, 'docs/archive')), 'nothing is archived');
+  }
+
+  // Sheet not recoverable from git: untracked, changed after the commit, or with an ignored file in its folder.
+  for (const [label, prepare] of [
+    ['untracked', (repo) => write(repo, 'docs/tasks/B1.md', '# B1\n')],
+    ['changed', (repo) => { write(repo, 'docs/tasks/B1.md', '# B1\n'); commit(repo); write(repo, 'docs/tasks/B1.md', '# B1\nnew\n'); }],
+    ['ignored file', (repo) => {
+      write(repo, '.gitignore', '*.log\n'); write(repo, 'docs/tasks/B1.md', '# B1\n'); commit(repo);
+      write(repo, 'docs/tasks/B1/run.log', 'log\n');
+    }],
+  ]) {
+    const repo = makeRepo({ backlogText: backlog({ done: ['- [x] B1 Primera tarea'] }), files: ['B1.md'] });
+    prepare(repo);
+    const r = run(repo, 'close', 'B1');
+    assert.equal(r.code, 0, `${label}: ${r.out}`);
+    assert.ok(existsSync(join(repo, 'docs/tasks/B1.md')), `${label}: the sheet stays`);
+    assert.match(r.stdout, /^keep docs\/tasks\/B1\.md.*not saved in git/m, label);
   }
 
   // Won't: a task line under Won't closes it, with or without [ ].

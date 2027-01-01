@@ -25,7 +25,6 @@
 | broken-link | Fix the target or remove the link. |
 | missing-path | Find where the file went and fix the reference; ask if unclear. |
 | doc-stale | Review the document against the code. |
-| sheet-not-archived | Run `bin/flucastr-archive`; no approval needed. |
 | large-file | Before commit, ignore it or keep it out; never rewrite history. |
 | kit-missing, no-git, workspace-children | Report; confirm membership and roles before recording them (`health.md`). |
 

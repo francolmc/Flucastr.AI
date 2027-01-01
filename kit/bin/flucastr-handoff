@@ -8,7 +8,7 @@
 #   flucastr-handoff recheck <ID>   replace the frozen ## Check with the handoff's current one; the same as flucastr-scope recheck (B122.3)
 #   flucastr-handoff extend <TASK>  the person's terminal only: raise the task's handoff cap by 8 (flucastr-scope extend; B117)
 #   flucastr-handoff allow <ID>     the person's terminal only, after a record: let this handoff pass the 8 files / 300 lines limit (flucastr-scope allow; B131.2)
-#   flucastr-handoff close <TASK>   delete the handoffs and reports of a closed task, say which, keep the rest, then archive closed sheets (B121.2, B121.3)
+#   flucastr-handoff close <TASK>   delete the handoffs, reports and sheet of a closed task, say which, keep the rest (B121.2, B169.7)
 #   flucastr-handoff restore <ID> '<command>'  put back the changes outside Areas that the command reproduces, then check again (flucastr-scope restore; B165.2)
 #
 # Exit codes: 2 for bad usage or a handoff not ready (no record is written); otherwise the exit of the
@@ -180,10 +180,25 @@ close() {
       fi
     done
   fi
+  # B169.7: the sheet (and its folder) is deleted, not archived, and only when git can give it back:
+  # any untracked, ignored or changed file keeps both.
+  local sheets=() path pending
+  for path in "docs/tasks/$id.md" "docs/tasks/$id"; do
+    [ -e "$path" ] && sheets+=("$path")
+  done
+  if [ ${#sheets[@]} -gt 0 ]; then
+    if pending=$(git status --porcelain --ignored --untracked-files=all -- "${sheets[@]}") && [ -z "$pending" ]; then
+      for path in "${sheets[@]}"; do
+        rm -r -- "$path" || { echo "flucastr-handoff: cannot delete $path" >&2; exit 1; }
+        echo "delete $path"
+        count=$((count + 1))
+      done
+    else
+      echo "keep ${sheets[*]}: not saved in git; after the person commits it, run close again"
+      return 0
+    fi
+  fi
   [ "$count" -gt 0 ] || echo "nothing to delete"
-  # Archives the task sheets of closed entries (B121.3); runs from the script's own folder, its exit is ours.
-  (cd -- "$(dirname -- "$self")" && ./flucastr-archive "$top")
-  exit $?
 }
 
 case "$mode" in

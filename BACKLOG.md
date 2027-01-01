@@ -5,7 +5,7 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 ## Must
 
 - [ ] B169 Recortar el kit: lleva el control sin trabar; cada entrega se analiza juntos y elimina lo que reemplaza → tres tareas pequeñas de Don Financio, cada una en 1–2 intentos, menos de US$1 estimado y sin paradas del kit
-  - [ ] B169.7 Borrar archivos ya cerrados y que el cierre no los vuelva a acumular → menos de 170 archivos versionados, pruebas del kit en verde y sin enlaces rotos
+  - [x] B169.7 Borrar archivos ya cerrados y que el cierre no los vuelva a acumular → menos de 170 archivos versionados, pruebas del kit en verde y sin enlaces rotos
   - [ ] B169.1 Un solo freno: tras dos fallos el líder para, explica y propone dividir, sin comandos para la persona → prueba que repite las secuencias de B65; los frenos por conteo ya no están
   - [ ] B169.2 Cada encargo pide una sola cosa en lenguaje claro y el reintento conoce el informe anterior → prueba del encargo y del reintento
   - [ ] B169.3 Aceptar con las pruebas del proyecto y lo encargado; anotar en el backlog o la ficha no lo rompe → prueba con registros editados durante la construcción

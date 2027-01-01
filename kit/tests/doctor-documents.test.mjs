@@ -125,7 +125,7 @@ const CASES = [
       'BACKLOG.md': '# B\n\n## Done\n\n- [x] B7 algo; docs/tasks/B7.md\n',
       'docs/tasks/B7.md': '# B7\n\n## Estado\n\n- En curso\n',
     }),
-    expected: ['sheet-not-archived docs/tasks', 'task-sheet-open docs/tasks/B7.md'],
+    expected: ['task-sheet-open docs/tasks/B7.md'],
   },
   {
     name: 'done task sheet closed',
@@ -134,7 +134,7 @@ const CASES = [
       'BACKLOG.md': '# B\n\n## Done\n\n- [x] B7 algo; docs/tasks/B7.md\n',
       'docs/tasks/B7.md': '# B7\n\n## State\n**Cerrada el 25-12-2026.**\n',
     }),
-    expected: ['sheet-not-archived docs/tasks'],
+    expected: [],
   },
   {
     name: 'open Must entry with a done subtask and no sheet',
@@ -308,7 +308,7 @@ const CASES = [
       'docs/backlog-archive.md': '# Archivo\n\n- [x] B1 uno; docs/tasks/B1.md\n',
       'docs/tasks/B1.md': '# B1\n',
     }),
-    expected: ['sheet-not-archived docs/tasks'],
+    expected: [],
   },
   {
     name: 'task sheet whose entry is still in BACKLOG under Done',
@@ -318,7 +318,7 @@ const CASES = [
       'docs/backlog-archive.md': '# Archivo\n\n- [x] B1 uno; docs/tasks/B1.md\n',
       'docs/tasks/B1.md': '# B1\n',
     }),
-    expected: ['sheet-not-archived docs/tasks'],
+    expected: [],
   },
   {
     name: 'task sheet kept quiet by an open line in BACKLOG',
@@ -405,7 +405,7 @@ try {
   // Directive wiring: the doctor table lists the document ids, documents.md holds its block.
   const kitFile = (rel) => readFileSync(join(kit, rel), 'utf8');
   const doctorTable = kitFile('directives/doctor.md');
-  for (const id of ['done-overflow', 'task-sheet-open', 'task-without-sheet', 'broken-link', 'missing-path', 'doc-stale', 'sheet-not-archived', 'large-file']) {
+  for (const id of ['done-overflow', 'task-sheet-open', 'task-without-sheet', 'broken-link', 'missing-path', 'doc-stale', 'large-file']) {
     assert.match(doctorTable, new RegExp(`^\\| ${id} \\|`, 'm'), `doctor.md lists ${id}`);
   }
   const documents = kitFile('directives/documents.md');

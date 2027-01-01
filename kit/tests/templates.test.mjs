@@ -21,7 +21,7 @@ for (const template of map.values()) {
 }
 
 // Documents named by agents and directives must be mapped or explicitly exempt.
-const exempt = new Set(['docs/archive/tasks/<ID>.md', 'docs/proyecto.md']);
+const exempt = new Set(['docs/proyecto.md']);
 const isExempt = (name) => exempt.has(name) || name.endsWith('.report.md');
 const docPattern = /(?:docs\/[A-Za-z0-9_./<>-]+\.md|\bBACKLOG\.md|\bAGENTS\.md)/g;
 const sources = ['agents', 'directives'].flatMap((dir) =>
