@@ -20,9 +20,10 @@
 # B139.1: `before` also writes its ID to the git file flucastr-builder (replacing the earlier one); the builder write guard reads it
 # for builder subagents, which have no FLUCASTR_BUILDER_ID. `clear <ID>` removes it only when it holds that ID.
 # B173.1: a report with `**Status:** handover` (work left for a fresh builder) is not a failed attempt when it has no Result: fail.
-# `failure_brake` skips its ledger ID; `before` takes the baseline line of the newest report of the same subtask from that
-# handed-over ID's frozen check, instead of running the tests on its partial work; `after` exits 0, logs `handover` and, from the
-# second handover of a subtask, warns to split it. With Result: fail it is refused like completed; `validated` still refuses it.
+# `failure_brake` skips its ledger ID; `after` exits 0, logs `handover` and, from the second handover of a subtask, warns to
+# split it. With Result: fail it is refused like completed; `validated` still refuses it.
+# B182: when an unaccepted attempt of the same subtask (handover, blocked or interrupted) froze a passing Tests: baseline,
+# `before` keeps it instead of running the tests on its partial work.
 # B125.1: a verified failure of a subtask (task_of) is marked in flucastr-failed/<task>: a failing frozen check in `validated` and an
 # out-of-Areas change in `after` write it; a validated mark of the task removes it; `clear` keeps it. After the record is saved, `before`
 # prints `retry after a verified failure of <task>` when that mark exists or a report of the task (docs/handoffs/*.report.md) says
@@ -265,29 +266,18 @@ is_handover() {
   [ "$report_status" = handover ] && [ "$report_fails" -eq 0 ]
 }
 
-# B173.1: the newest report (by modification time, as flucastr-handoff picks a previous report) of another handoff of $id's subtask.
-# When it is a handover and its frozen check has a baseline line, sets handover_from to its ID and handover_baseline to that value;
-# otherwise handover_from stays empty. The tests of the partial work are then not the baseline of $id.
-handover_baseline() {
-  local f rbase line best=""
-  handover_from=""
+# B173.1, B182: another attempt of $id's subtask that still has its frozen check was not accepted (accept clears it), so the
+# tests its partial work broke are not the baseline of $id. When one froze baseline 0, sets kept_from to its ID, else empty.
+kept_baseline() {
+  local f fid
+  kept_from=""
   shopt -s nullglob
-  for f in docs/handoffs/*.report.md; do
-    rbase=${f##*/}
-    rbase=${rbase%.report.md}
-    [ "$rbase" != "$id" ] && [ "$(task_of "$rbase")" = "$(task_of "$id")" ] || continue
-    if [ -z "$best" ] || [ "$f" -nt "$best" ]; then best=$f; fi
+  for f in "$checkdir"/*; do
+    fid=${f##*/}
+    [ "$fid" != "$id" ] && [ "$(task_of "$fid")" = "$(task_of "$id")" ] || continue
+    if grep -qx $'baseline\t0' "$f"; then kept_from=$fid; fi
   done
   shopt -u nullglob
-  [ -n "$best" ] || return 0
-  rbase=${best##*/}
-  rbase=${rbase%.report.md}
-  is_handover "$rbase" || return 0
-  [ -f "$checkdir/$rbase" ] || return 0
-  line=$(grep -E '^baseline'$'\t' "$checkdir/$rbase" | tail -n 1) || true
-  [ -n "$line" ] || return 0
-  handover_baseline=${line#*$'\t'}
-  handover_from=$rbase
 }
 
 # B169.1: the only brake on retries. The handoffs of this subtask not accepted since its last accepted one are counted by
@@ -712,11 +702,11 @@ if [ "$mode" = before ]; then
   if [ "$check_present" = 1 ]; then
     tests_command
     if [ -n "$tests_cmd" ]; then
-      # B173.1: after a handover, the handed-over subtask's frozen baseline stands; its partial work does not become the baseline.
-      handover_baseline
-      if [ -n "$handover_from" ]; then
-        baseline_code=$handover_baseline
-        echo "flucastr-scope: the baseline of $handover_from (handover) is kept: exit $baseline_code"
+      # B182: a passing baseline of an unaccepted attempt stands; its partial work does not become the baseline.
+      kept_baseline
+      if [ -n "$kept_from" ]; then
+        baseline_code=0
+        echo "flucastr-scope: the baseline of $kept_from (not accepted) is kept: exit 0"
       else
         run_baseline
         gather_files
