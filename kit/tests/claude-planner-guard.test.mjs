@@ -124,7 +124,8 @@ try {
   delete guardEnv.CLAUDE_PROJECT_DIR;
   delete guardEnv.FLUCASTR_BUILDER_ID;
   const runBuilderGuard = (event) => run('bash', ['-c', builderSubagentCommand], { input: JSON.stringify({ cwd: subagentRepo, ...event }), env: guardEnv });
-  assert.equal(runBuilderGuard({ tool_name: 'Write', tool_input: { file_path: join(subagentRepo, 'README.md') }, agent_type: 'flucastr-builder' }).status, 2);
+  assert.equal(runBuilderGuard({ tool_name: 'Write', tool_input: { file_path: join(subagentRepo, 'BACKLOG.md') }, agent_type: 'flucastr-builder' }).status, 2, 'a planner record outside Areas is denied');
+  assert.equal(runBuilderGuard({ tool_name: 'Write', tool_input: { file_path: join(subagentRepo, 'README.md') }, agent_type: 'flucastr-builder' }).status, 0, 'an ordinary file outside Areas is allowed');
   assert.equal(runBuilderGuard({ tool_name: 'Write', tool_input: { file_path: join(subagentRepo, 'src/a.txt') }, agent_type: 'flucastr-builder' }).status, 0);
   assert.equal(runBuilderGuard({ tool_name: 'Write', tool_input: { file_path: join(subagentRepo, 'README.md') } }).status, 0, 'the planner (no agent_type) is not judged');
   assert.ok(claudeArgs.includes('--model') && claudeArgs.includes('model-x'));

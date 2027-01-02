@@ -79,6 +79,17 @@ const makeRepo = ({ areas = defaultAreas, handoff } = {}) => {
 };
 const recordPath = (repo) => gitPath(repo, 'flucastr-scope/T1.2');
 const markPath = (repo) => gitPath(repo, 'flucastr-validated/T1.2');
+// A child repository with its own .git and one committed file (B171.3: a repository of its own).
+const addChild = (repo, name = 'child') => {
+  const child = join(repo, name);
+  mkdirSync(child);
+  git(child, 'init', '-q');
+  git(child, 'config', 'user.email', 'fixture@example.invalid');
+  git(child, 'config', 'user.name', 'fixture');
+  write(child, 'x.txt', 'c1\n');
+  git(child, 'add', '-A');
+  git(child, 'commit', '-q', '-m', 'child fixture');
+};
 
 try {
   // Prepare: size limit, usage, and the State warning.
@@ -89,12 +100,47 @@ try {
     assert.ok(existsSync(recordPath(repo)), 'prepare must write the scope record');
     assert.match(r.out, /foreground/);
     assert.match(r.out, /never poll/);
+    assert.doesNotMatch(r.out, /warning/, 'a handoff under 3000 bytes in one repository prints no warning');
   }
   {
+    // B171.3: 3000 bytes or more warns, and goes on: the handoff is recorded.
     const repo = makeRepo({ handoff: sized(3000) });
     const r = run(repo, 'prepare', 'T1.2');
-    assert.equal(r.code, 2, r.out);
-    assert.ok(!existsSync(recordPath(repo)), 'a 3000-byte handoff must write no record');
+    assert.equal(r.code, 0, r.out);
+    assert.match(r.out, /flucastr-handoff: warning: docs\/handoffs\/T1\.2\.md is 3000 bytes; at least 3000 bytes/);
+    assert.ok(existsSync(recordPath(repo)), 'a 3000-byte handoff must still be recorded');
+  }
+  {
+    // B171.3: Areas in the root and in a child warn, naming both, and exit 0; Areas in one child alone print no such warning.
+    const repo = makeRepo({ areas: '- `src/a.txt`\n- `child/x.txt`' });
+    addChild(repo);
+    const r = run(repo, 'prepare', 'T1.2');
+    assert.equal(r.code, 0, r.out);
+    assert.match(r.out, /flucastr-handoff: warning: docs\/handoffs\/T1\.2\.md has Areas in 2 repositories \(root, child\)/);
+    assert.ok(existsSync(recordPath(repo)), 'a handoff across two repositories is still recorded');
+  }
+  {
+    const repo = makeRepo({ areas: '- `child/x.txt`' });
+    addChild(repo);
+    const r = run(repo, 'prepare', 'T1.2');
+    assert.equal(r.code, 0, r.out);
+    assert.doesNotMatch(r.out, /Areas in/, 'Areas in one child repository print no warning');
+  }
+  {
+    // B171.3: two child repositories, with no root path, warn naming both.
+    const repo = makeRepo({ areas: '- `child/x.txt`\n- `other/y.txt`' });
+    addChild(repo);
+    addChild(repo, 'other');
+    const r = run(repo, 'prepare', 'T1.2');
+    assert.equal(r.code, 0, r.out);
+    assert.match(r.out, /flucastr-handoff: warning: docs\/handoffs\/T1\.2\.md has Areas in 2 repositories \(child, other\)/);
+  }
+  {
+    const repo = makeRepo({ areas: '- `child`\n- `child/x.txt`' });
+    addChild(repo);
+    const r = run(repo, 'prepare', 'T1.2');
+    assert.equal(r.code, 0, r.out);
+    assert.doesNotMatch(r.out, /Areas in/, 'two paths of one child repository are one repository');
   }
   {
     const repo = makeRepo({ handoff: null });

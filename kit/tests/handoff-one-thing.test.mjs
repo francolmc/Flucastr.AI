@@ -82,22 +82,33 @@ const handoffOf = (repo, id) => readFileSync(join(repo, `docs/handoffs/${id}.md`
 const count = (text, needle) => text.split(needle).length - 1;
 
 try {
-  // One result: more than 3 scenarios is refused with nothing recorded; 3 passes, and Areas, Check and Notes items are not counted.
+  // B171.3: more than 3 scenarios warns, records and exits 0; 3 prints no warning; Areas, Check and Notes items are not counted.
   {
     const repo = makeRepo('B1.2', handoffText('B1.2', ['1', '2', '3', '4']));
     const r = run(repo, 'prepare', 'B1.2');
-    assert.equal(r.code, 2, r.out);
-    assert.match(r.out, /4 items under ## Scenarios; at most 3/);
-    assert.match(r.out, /Split it into subtasks without merging scenarios/);
-    assert.ok(!existsSync(recordPath(repo, 'B1.2')), 'a refused handoff must write no record');
-    assert.equal(handoffOf(repo, 'B1.2'), handoffText('B1.2', ['1', '2', '3', '4']), 'a refused handoff must not change');
+    assert.equal(r.code, 0, r.out);
+    assert.match(r.out, /flucastr-handoff: warning: docs\/handoffs\/B1\.2\.md has 4 items under ## Scenarios; at most 3/);
+    assert.match(r.out, /Consider splitting it into subtasks without merging scenarios/);
+    assert.ok(existsSync(recordPath(repo, 'B1.2')), 'a handoff with 4 scenarios is still recorded');
+    assert.equal(handoffOf(repo, 'B1.2'), handoffText('B1.2', ['1', '2', '3', '4']), 'a first try gets no change from the warning');
   }
   {
     const repo = makeRepo('B1.2', handoffText('B1.2', ['1', '2', '3']));
     const r = run(repo, 'prepare', 'B1.2');
     assert.equal(r.code, 0, r.out);
+    assert.doesNotMatch(r.out, /warning/, 'a 3-scenario handoff prints no warning');
     assert.ok(existsSync(recordPath(repo, 'B1.2')), 'a 3-scenario handoff must be recorded');
     assert.ok(!handoffOf(repo, 'B1.2').includes('## Previous report'), 'a first try gets no previous report');
+  }
+  {
+    // B171.3: a handoff without ## Check is still refused, with exit 2 and nothing recorded.
+    const text = handoffText('B1.2').replace('## Check\n- none — docs only\n\n', '');
+    const repo = makeRepo('B1.2', text);
+    const r = run(repo, 'prepare', 'B1.2');
+    assert.equal(r.code, 2, r.out);
+    assert.match(r.out, /has no ## Check section/);
+    assert.ok(!existsSync(recordPath(repo, 'B1.2')), 'a handoff without Check must write no record');
+    assert.equal(handoffOf(repo, 'B1.2'), text, 'a refused handoff must not change');
   }
 
   // Previous report: a retry (B1.1b) names the newest report of B1.1 or B1.1a, once, at the end of the handoff.
@@ -150,17 +161,18 @@ try {
     assert.equal(handoffOf(own, 'B1.1'), handoffText('B1.1'), 'B1.1 gets nothing');
   }
   {
-    // The added section counts toward the 3000-byte limit: 2990 bytes without it, over 3000 with it; nothing is recorded or added.
+    // B171.3: the added section counts toward the 3000-byte limit: 2990 bytes without it, over 3000 with it. That warns, and goes on:
+    // the handoff is recorded and the section is still added.
     const base = handoffText('B1.1b');
     const padded = base + 'x'.repeat(2990 - Buffer.byteLength(base));
     assert.equal(Buffer.byteLength(padded), 2990);
     const repo = makeRepo('B1.1b', padded);
     write(repo, 'docs/handoffs/B1.1.report.md', reportText('B1.1'));
     const r = run(repo, 'prepare', 'B1.1b');
-    assert.equal(r.code, 2, r.out);
-    assert.match(r.out, /at least 3000 bytes/);
-    assert.ok(!existsSync(recordPath(repo, 'B1.1b')), 'a refused handoff must write no record');
-    assert.equal(handoffOf(repo, 'B1.1b'), padded, 'a refused handoff must not gain the section');
+    assert.equal(r.code, 0, r.out);
+    assert.match(r.out, /warning: docs\/handoffs\/B1\.1b\.md is 3\d{3} bytes; at least 3000 bytes/);
+    assert.ok(existsSync(recordPath(repo, 'B1.1b')), 'a long handoff is still recorded');
+    assert.ok(handoffOf(repo, 'B1.1b').endsWith('\n## Previous report\ndocs/handoffs/B1.1.report.md\n'), 'the section is still added');
   }
 } finally {
   rmSync(sandbox, { recursive: true, force: true });

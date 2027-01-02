@@ -22,4 +22,4 @@
 §G7 Batch independent reads and commands in one step.
 - §G18 When a task closes, suggest a new session.
 
-§G8 Start every new document from its template in `{{KIT}}/templates/`: `BACKLOG.md` → `backlog.md`, `AGENTS.md` → `agents.md`, `docs/project.md` → `project.md`, `docs/tasks/<ID>.md` → `task.md`, `docs/handoffs/<ID>.md` → `handoff.md`, `docs/memory.md` → `memory.md`, `docs/backlog-archive.md` → `backlog-archive.md`.
+§G8 Start every new document from its template in `{{KIT}}/templates/`: `BACKLOG.md` → `backlog.md`, `AGENTS.md` → `agents.md`, `docs/project.md` → `project.md`, `docs/tasks/<ID>.md` → `task.md`, `docs/handoffs/<ID>.md` → `handoff.md`, `docs/memory.md` → `memory.md`, `docs/backlog-archive.md` → `backlog-archive.md`, `docs/research/<ID>.md` → `research.md`.

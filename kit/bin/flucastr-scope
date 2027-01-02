@@ -3,7 +3,7 @@
 #
 # Usage:
 #   flucastr-scope before <ID>   record the state of every file in the repository, and freeze the handoff's ## Check (B122.1)
-#   flucastr-scope after <ID>    compare with that record; fail on changes outside Areas
+#   flucastr-scope after <ID> ['why']  compare with that record; fail on changes outside Areas, unless a non-blank why keeps them (B171.1)
 #   flucastr-scope clear <ID>    remove that record (and its frozen check, check-run files) so the planner can take it again
 #   flucastr-scope validated <ID> run the frozen check and mark a completed handoff only if it passes (B122.2); the mark stores its .md hash
 #   flucastr-scope recheck <ID>  replace the frozen ## Check with the handoff's current one; the baseline stays, and only the handoff's snapshot line follows (B122.2, B122.3a)
@@ -35,6 +35,11 @@
 # prints `record changed, not refused: <path>` for each one, and exits as the product changes alone decide. A record in Areas is
 # allowed and not printed.
 #
+# B171.1: `after <ID> 'why'` keeps each change outside Areas when the why is not blank: it prints
+# `flucastr-scope: accepted outside Areas: <path> — why` and runs the later checks (Areas, report verdict, size), which decide the exit.
+# Without a why (or a blank one), the change is refused as before (exit 1, `out of scope:`, the failure mark). A secret-named path or a
+# path under docs/handoffs/ is refused even with a why: exit 1, named, nothing accepted.
+#
 # B122.2: `validated` runs the frozen check from the root, stopping at the first failing command; it refuses (exit 2, no mark,
 # record kept) with the command, its exit status and the last 20 output lines. A `tests` line whose baseline was 0 must pass now;
 # a nonzero baseline does not block. A `none` line is printed as not verified and marks the handoff. A handoff with `## Check`
@@ -56,7 +61,7 @@
 # Each handoff recorded by `before` adds one line `<ID> <state of its .md>` to the ledger of its task (the leading letters and
 # digits of the ID) in the git directory (flucastr-handoffs/<task>); `validated` appends ` ok` to it (B145).
 # B169.1: `before` refuses a third handoff of a subtask (the ID without the letters after its last digit) with two not accepted
-# since its last accepted one (exit 2, nothing recorded). The way out is a split the person agrees to, never a command of theirs.
+# since its last accepted one (exit 2, nothing recorded). B171.4: the third try is the planner's (finish or split), never a command of the person.
 # Nothing else counts handoffs. A recorded ID with an unchanged .md passes.
 # B119: `before` refuses an ID of another task (not the last task recorded, in flucastr-last-task) while product changes are
 # uncommitted in the root or a child repository (exit 2, nothing recorded). Root BACKLOG.md, AGENTS.md and docs/** do not count.
@@ -78,6 +83,7 @@ fail() { echo "flucastr-scope: not verified: $*" >&2; exit 2; }
 self=$(readlink -f -- "$0" 2>/dev/null) || self=$0
 
 restore_command=
+why=
 if [ $# -eq 3 ] && [ "$1" = restore ]; then
   # B165.2: the command that regenerates the change; it runs from the root.
   mode=restore
@@ -85,11 +91,18 @@ if [ $# -eq 3 ] && [ "$1" = restore ]; then
   restore_command=$3
   [[ $id =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || fail "invalid handoff ID: $id"
   [ -n "${restore_command//[[:space:]]/}" ] || fail "restore needs the command that regenerates the change"
+elif [ $# -eq 3 ] && [ "$1" = after ]; then
+  # B171.1: the reason that keeps changes outside Areas; a blank one is no reason.
+  mode=after
+  id=$2
+  why=$3
+  [[ $id =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || fail "invalid handoff ID: $id"
 else
-  [ $# -eq 2 ] || fail "usage: flucastr-scope before|after|clear|validated|recheck <ID>, or restore <ID> '<command>'"
+  usage="usage: flucastr-scope before|after|clear|validated|recheck <ID>, after <ID> 'why', or restore <ID> '<command>'"
+  [ $# -eq 2 ] || fail "$usage"
   mode=$1
   id=$2
-  case "$mode" in before|after|clear|validated|recheck) ;; *) fail "usage: flucastr-scope before|after|clear|validated|recheck <ID>, or restore <ID> '<command>'" ;; esac
+  case "$mode" in before|after|clear|validated|recheck) ;; *) fail "$usage" ;; esac
   [[ $id =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || fail "invalid handoff ID: $id"
 fi
 
@@ -255,7 +268,7 @@ failure_brake() {
     tried+="${tried:+, }$lid"
     n=$((n + 1))
   done < "$ledger"
-  [ "$n" -lt 2 ] || fail "subtask $key failed twice ($tried); $id is refused and nothing is recorded. Stop: tell the person in plain words what failed each time, propose how to split what is missing into smaller subtasks (or one more try, as a new subtask), and wait for their yes or no. With their yes, write the new subtask lines in BACKLOG.md and hand off one. Never ask them to run a command."
+  [ "$n" -lt 2 ] || fail "subtask $key failed twice ($tried); $id is refused and nothing is recorded. The third try is yours: finish what is missing yourself when it is a small change, or split it once into smaller subtasks in BACKLOG.md. If that fails, stop: tell the person in plain words what failed each time, propose what to do and wait for their yes or no. Never ask them to run a command."
 }
 
 # B165.1: sets pending_id to the last handoff of $id's task ledger that `after` collected (its mark), is not a subtask of $id's
@@ -888,12 +901,27 @@ if [ "$mode" = restore ]; then
   exec "$self" after "$id"
 fi
 
+# B171.1: a change outside Areas is kept by a non-blank why, except a secret-named path or one under docs/handoffs/, never kept.
 if [ ${#violations[@]} -gt 0 ]; then
-  for p in "${violations[@]}"; do echo "out of scope: $p"; done
-  echo "flucastr-scope: ${#violations[@]} change(s) outside Areas for $id"
-  echo "flucastr-scope: if a command regenerates them, run: $self_dir/flucastr-handoff restore $id '<command>'"
-  mark_failed
-  exit 1
+  why_given=0
+  [ -n "${why//[[:space:]]/}" ] && why_given=1
+  refused=()
+  for p in "${violations[@]}"; do
+    if is_secret "$p" || [[ $p == docs/handoffs/* ]]; then refused+=("$p"); fi
+  done
+  if [ "$why_given" = 0 ] || [ ${#refused[@]} -gt 0 ]; then
+    for p in "${violations[@]}"; do echo "out of scope: $p"; done
+    echo "flucastr-scope: ${#violations[@]} change(s) outside Areas for $id"
+    if [ ${#refused[@]} -gt 0 ]; then
+      echo "flucastr-scope: refused, not accepted even with a why (secret or handoff file): $(join_paths "${refused[@]}")"
+    else
+      echo "flucastr-scope: to keep them, run: $self_dir/flucastr-handoff accept $id '<why>'"
+      echo "flucastr-scope: if a command regenerates them, run: $self_dir/flucastr-handoff restore $id '<command>'"
+    fi
+    mark_failed
+    exit 1
+  fi
+  for p in "${violations[@]}"; do echo "flucastr-scope: accepted outside Areas: $p — $why"; done
 fi
 
 # B131.1: after the out-of-scope check, the Areas must be those `before` recorded (its copy of the handoff): docs/handoffs/ may be

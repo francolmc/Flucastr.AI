@@ -53,7 +53,7 @@ const accept = (repo, id, file) => {
 const refused = (repo, id, key, tried) => {
   const r = prepare(repo, id);
   assert.equal(r.code, 2, `${id} must be refused: ${r.out}`);
-  for (const phrase of [`subtask ${key} failed twice (${tried})`, 'in plain words', 'wait for their yes or no', 'Never ask them to run a command']) {
+  for (const phrase of [`subtask ${key} failed twice (${tried})`, 'The third try is yours', 'split it once', 'in plain words', 'wait for their yes or no', 'Never ask them to run a command']) {
     assert.ok(r.out.includes(phrase), `missing "${phrase}": ${r.out}`);
   }
   assert.equal(existsSync(join(repo, '.git/flucastr-scope', id)), false, 'a refused before must not record');

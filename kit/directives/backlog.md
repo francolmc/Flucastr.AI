@@ -58,3 +58,4 @@
   - §K46 Never reorder without the person's yes.
 - §K19 **Truth:** the backlog reflects real state.
   - §K47 If something changed outside the planner, fix the backlog before continuing.
+- §K48 **Missing information:** when a task lacks information it needs, research it at this stage: write `docs/research/<ID>.md` from `{{KIT}}/templates/research.md`, link it from the task sheet (create the sheet if missing) and name it in the handoff's Notes when the builder needs it.
