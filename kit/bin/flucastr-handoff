@@ -6,7 +6,7 @@
 #   flucastr-handoff collect <ID>   show the report, the scope result, and git status and diff per repository
 #   flucastr-handoff accept <ID>    after a 0 scope result, run flucastr-scope validated (it runs the frozen check, B122.2), then clear; a failing check keeps the record
 #   flucastr-handoff recheck <ID>   replace the frozen ## Check with the handoff's current one; the same as flucastr-scope recheck (B122.3)
-#   flucastr-handoff close <TASK>   delete the handoffs, reports and sheet of a closed task, say which, keep the rest (B121.2, B169.7)
+#   flucastr-handoff close <TASK>   delete the handoffs, reports, captures under evidence/ and sheet of a closed task, say which, keep the rest (B121.2, B169.7, B169.12)
 #   flucastr-handoff restore <ID> '<command>'  put back the changes outside Areas that the command reproduces, then check again (flucastr-scope restore; B165.2)
 #
 # Exit codes: 2 for bad usage or a handoff not ready (no record is written); otherwise the exit of the
@@ -174,7 +174,7 @@ in_file() {
   return 1
 }
 
-# Deletes the handoffs and reports of a closed task (B121.2). Closed: its own line under Done or Won't
+# Deletes the handoffs, reports and captures (evidence/<ID> folders, B169.12) of a closed task (B121.2). Closed: its own line under Done or Won't
 # in BACKLOG.md, or its [x] line in docs/backlog-archive.md, and no line of it or of a subtask under Must,
 # Should or Could. Reads no handoff contents; symlinks and other files are kept and listed.
 close() {
@@ -203,6 +203,27 @@ close() {
         echo "keep $dir/$name"
       fi
     done
+  fi
+  # B169.12: the captures go with the handoffs: folders docs/handoffs/evidence/<ID> (or <ID>.<sub>, <ID>b).
+  # Nothing is followed through a symbolic link: a linked docs/handoffs or evidence keeps them all, a link
+  # inside a folder keeps that folder, and a link named like the task is kept.
+  local evdir="$dir/evidence" capdel="^${id}([.][0-9]+)*[A-Za-z]*$" cpath capname
+  if [ -e "$evdir" ] || [ -L "$evdir" ]; then
+    if [ -L "$dir" ] || [ -L "$evdir" ]; then
+      echo "keep $evdir: a symbolic link is not followed; its captures stay"
+    else
+      for cpath in "$evdir"/* "$evdir"/.[!.]*; do
+        [ -e "$cpath" ] || [ -L "$cpath" ] || continue
+        capname=${cpath#"$evdir"/}
+        if [[ $capname =~ $capdel ]] && [ -d "$cpath" ] && [ ! -L "$cpath" ] && [ -z "$(find "$cpath" -type l -print -quit)" ]; then
+          rm -r -- "$cpath" || { echo "flucastr-handoff: cannot delete $cpath" >&2; exit 1; }
+          echo "delete $evdir/$capname"
+          count=$((count + 1))
+        elif [[ $capname =~ $capdel || $capname == "$id"[!0-9]* ]]; then
+          echo "keep $evdir/$capname"
+        fi
+      done
+    fi
   fi
   # B169.7: the sheet (and its folder) is deleted, not archived, and only when git can give it back:
   # any untracked, ignored or changed file keeps both.

@@ -65,7 +65,7 @@ Cada tarea aprobada pasa por estas etapas:
 2. **Repositorio, base y rama.** Antes del primer cambio, confirma el repositorio y la base, y crea una rama `feature/`, `fix/` o `chore/` con `git switch -c`.
 3. **Encargo.** Escribe `docs/handoffs/<ID>.md`, de menos de 3 KB: objetivo, áreas que se pueden tocar, escenarios Given/When/Then, comprobaciones y notas ([formato](kit/directives/handoff.md)).
 4. **Builder.** Lee el encargo, cambia solo sus áreas, ejecuta los escenarios y escribe `docs/handoffs/<ID>.report.md` con una sección `Existing` obligatoria.
-5. **Validación.** El planner usa `flucastr-handoff prepare`, `collect` y `accept`. `flucastr-scope` comprueba por Git que los cambios caen en las áreas; la comprobación queda congelada antes de construir; `flucastr-quality` busca duplicados y mutaciones que sobreviven. Un informe `completed` es lo que declara el builder, no una validación.
+5. **Validación.** El planner usa `flucastr-handoff prepare`, `collect` y `accept`. `flucastr-scope` comprueba por Git que los cambios caen en las áreas; la comprobación queda congelada antes de construir. Un informe `completed` es lo que declara el builder, no una validación.
 6. **Cierre.** La tarea pasa a `Done` con `[x]`, su resultado y sus límites. Después, `flucastr-handoff close <TASK>` borra sus encargos e informes.
 
 Si algo falla, el planner sigue mientras cada intento tenga una causa nueva. Si la misma causa vuelve a fallar tras un arreglo real, marca la tarea como bloqueada, termina lo independiente y dice qué falta ([autonomía](kit/directives/autonomy.md)). Si una subtarea falla dos veces, el planner se detiene, explica qué pasó y propone cómo dividirla.

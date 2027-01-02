@@ -36,7 +36,7 @@
 - §R50 The builder does not compare: its handoff asks for code and tests, with no visual comparison, captures or criteria table.
 - §R44 It makes no unapproved visual changes.
 
-§R12 After accepting the delivery, take one capture of each changed screen, at the reference's size.
+§R12 After accepting the delivery, take one capture of each changed screen, at the reference's size; the captures and the program that takes them go under `docs/handoffs/evidence/<ID>/`.
 - §R51 In one message give each screen, the path of its reference and of its capture as plain text, never as an image or a link (a terminal shows only the label), and ask what to fix or whether it is fine; the person decides.
 - §R36 Do not close before that answer; after a fix, show a new capture of that screen only.
 - §R52 Add sizes or states only if the person asks.

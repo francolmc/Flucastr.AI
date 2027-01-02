@@ -9,6 +9,10 @@ const agent = readFileSync(resolve(root, 'kit/agents/planner.md'), 'utf8');
 assert.doesNotMatch(agent, /repeat confirmed decisions without approval only when decision, scope and context match/i);
 assert.doesNotMatch(agent, /repeat all confirmed decisions without approval/i);
 
+// B169.11: the commit and the base confirmation are asked together, under the rule that asks for the commit.
+const directive = readFileSync(resolve(root, 'kit/directives/planner.md'), 'utf8');
+assert.match(directive, /§P8 [^\n]*ask the person to commit first;\n  - §P49 [^\n]*base[^\n]*same question/);
+
 // Deterministic discovery model: exact documented identity/role is reusable; all drift asks.
 const recorded = { path: 'child', name: 'service', role: 'API' };
 const reusable = (candidate, documented) =>
