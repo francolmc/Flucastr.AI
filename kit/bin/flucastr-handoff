@@ -76,7 +76,7 @@ previous_report() {
 
 prepare() {
   [ -f "$handoff" ] || fail "$handoff not found"
-  local size total task taskfile tsize items previous lead="" section="" extra=0
+  local size total items previous lead="" section="" extra=0
   # B169.2: one handoff asks for one result; more than 3 scenarios is split into subtasks, never merged.
   items=$(scenario_items "$handoff")
   [ "$items" -le 3 ] || fail "$handoff has $items items under ## Scenarios; at most 3 per handoff. Split it into subtasks without merging scenarios. Nothing is recorded."
@@ -95,15 +95,6 @@ prepare() {
   # B122.1: every delegated handoff names its check; flucastr-scope before reads and freezes it.
   grep -Eq '^##[[:space:]]+Check[[:space:]]*$' "$handoff" ||
     fail "$handoff has no ## Check section; add it: lines - \`<command>\` for each check, or - none — <reason>. Nothing is recorded."
-  # The task of an ID: its leading letters and digits (B113.2 -> B113).
-  if [[ $id =~ ^([A-Za-z]+[0-9]+) ]]; then task=${BASH_REMATCH[1]}; else task=$id; fi
-  taskfile="docs/tasks/$task.md"
-  if [ -f "$taskfile" ]; then
-    tsize=$(wc -c < "$taskfile")
-    if [ "$tsize" -gt 6000 ]; then
-      echo "flucastr-handoff: $taskfile is $tsize bytes, over 6000: rewrite its State shorter."
-    fi
-  fi
   # B169.2: the frozen copy (flucastr-scope before) has the previous report, so it is added before the record.
   if [ "$extra" -gt 0 ]; then
     printf '%s' "$section" >> "$handoff" || fail "cannot add the previous report to $handoff"
