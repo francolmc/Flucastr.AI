@@ -120,6 +120,8 @@ builderrec=$(git rev-parse --git-path flucastr-builder) || fail "cannot locate t
 # B165.1: the handoffs that `after` passed and `validated` has not accepted yet.
 collecteddir=$(git rev-parse --git-path flucastr-collected) || fail "cannot locate the git directory"
 self_dir=$(dirname -- "$self")
+# B172.2: one line in the local audit log (flucastr-audit), called from the root; its output and exit code are never used.
+audit() { "$self_dir/flucastr-audit" "$@" > /dev/null 2>&1; return 0; }
 
 # B131.2: a secret-named path (*.env, *.env.*, *.pem, *.key) is never stored in git objects; its hash is computed without -w.
 is_secret() {
@@ -519,7 +521,7 @@ mark_failed() {
 # the runs change are recorded with their state in flucastr-check/<ID>.files (earlier runs' entries stay unless changed again).
 # Refuses (exit 2, nothing marked) on a failing command or on the tests when their baseline was 0; a nonzero baseline does not block.
 run_frozen() {
-  local frozen=$1 kind val tests="" base="" none="" p st rst rp i line tmpout tmprec failed=""
+  local frozen=$1 kind val tests="" base="" none="" p st rst rp i line tmpout tmprec failed="" failed_label=""
   local -a cmds=() labels=() changes=()
   local -A pre=() touched=() seen=()
   while IFS=$'\t' read -r kind val || [ -n "$kind" ]; do
@@ -552,6 +554,7 @@ run_frozen() {
       echo "flucastr-scope: ${labels[i]} \`${cmds[i]}\` exit $run_code; last output:"
       tail -n 20 "$tmpout"
       failed=1
+      failed_label=${labels[i]}
       break
     fi
   done
@@ -578,6 +581,7 @@ run_frozen() {
   rm -f -- "$tmpout"
   if [ -n "$failed" ]; then
     mark_failed
+    if [ "$failed_label" = tests ]; then audit reject "$id" tests-failed; else audit reject "$id" check-failed; fi
     fail "the check of $id failed, so it is not marked; the record is kept"
   fi
 }
@@ -591,6 +595,8 @@ if [ "$mode" = validated ]; then
   [ -f "$handoff" ] || fail "$handoff not found"
   [ -f "$report" ] || fail "$report not found"
   parse_report "$report"
+  # B172.2: the cause of the refusal below. `after` already logs a blocked report; one with no readable status counts as blocked here.
+  if [ -z "$report_status" ]; then audit reject "$id" blocked; elif [ "$report_fails" -gt 0 ]; then audit reject "$id" report-fail; fi
   [ "$report_fails" -eq 0 ] || fail "$report has $report_fails scenario(s) with Result: fail; it is not marked"
   [ "$report_status" = completed ] || fail "$report does not say completed; it is not marked"
   # B131.3: the task's subtasks that BACKLOG.md has now and the record of its first handoff does not; listed, never refused.
@@ -705,6 +711,7 @@ if [ "$mode" = before ]; then
   # B117: the handoff joins its task's ledger once for this state of its .md.
   if [ ! -f "$ledgerdir/$ctask" ] || ! grep -qxF -- "$id $now" "$ledgerdir/$ctask"; then
     mkdir -p "$ledgerdir" && printf '%s %s\n' "$id" "$now" >> "$ledgerdir/$ctask" || fail "cannot record $id in the handoff ledger of $ctask"
+    audit prepare "$id"
   fi
   # B131.3: the subtask IDs of the task as BACKLOG.md has them at its first recorded handoff; an existing file is never rewritten.
   if [ -f BACKLOG.md ] && [ ! -f "$subdir/$ctask" ]; then
@@ -919,6 +926,7 @@ if [ ${#violations[@]} -gt 0 ]; then
       echo "flucastr-scope: if a command regenerates them, run: $self_dir/flucastr-handoff restore $id '<command>'"
     fi
     mark_failed
+    audit reject "$id" out-of-scope
     exit 1
   fi
   for p in "${violations[@]}"; do echo "flucastr-scope: accepted outside Areas: $p — $why"; done
@@ -943,8 +951,11 @@ fi
 # A report that says completed while a scenario has Result: fail is not a pass: not verified.
 parse_report "$report"
 if [ "$report_status" = completed ] && [ "$report_fails" -gt 0 ]; then
+  audit reject "$id" report-fail
   fail "$report says completed but has $report_fails scenario(s) with Result: fail; its Status must be blocked"
 fi
+# B172.2: a blocked report is logged here, since `collect` shows it and the planner normally never accepts it.
+[ "$report_status" != blocked ] || audit reject "$id" blocked
 echo "flucastr-scope: ${#changed[@]} change(s), all within Areas for $id"
 
 # B131.2, B169.9: the size of one handoff's product changes. More than 8 files or 300 lines is a large delivery, never a refusal.

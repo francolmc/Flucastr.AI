@@ -22,7 +22,7 @@ Se cumple cuando una tarea pequeña real termina en 1–2 intentos, por menos de
 | 9 Compactación | Solo un aviso | Guardar el estado y compactar | B173 |
 | 10 Calidad | Pruebas del proyecto al aceptar | Mutación, complejidad, buenas prácticas | B176 |
 | 11 Seguridad | No leer secretos | OWASP Top 10 vigente en cada tarea | B175 |
-| 12 Auditoría y costos | Costo por tarea | Promedio por sesión, últimas 10, registro de resultados | B172 |
+| 12 Auditoría y costos | Costo por tarea y por sesión, últimas 10, registro de resultados | — | B172 |
 | 13 Adopción | Doctor de solo lectura | Proyecto nuevo, con código y con kit antiguo; versión registrada | B178 |
 | 14 Documentos | Todos, incluida la investigación | — | — |
 | 15 Entornos | Solo la regla de acordar Docker | Levantar y bajar todo con un comando | B181 |
@@ -51,7 +51,7 @@ Donde las notas chocaban entre sí o con lo que se midió. Formato: decisión �
 ## Detalle por tarea
 
 - **B171 Flujo y límites (hecho, 2027-01-01).** Fuera de lo encargado se acepta con motivo; encargo grande, con muchos escenarios o de dos repositorios avisa; investigación en `docs/research/<ID>.md`.
-- **B172 Auditoría y costos.** Promedio por sesión y últimas 10 contra ese promedio, en `flucastr-usage`. Una línea por intento en `~/.flucastr/audit/`. Con eso: aceptadas al primer intento, causas de rechazo y costo por tarea aceptada. Va antes que lo demás para comparar antes y después.
+- **B172 Auditoría y costos (hecho, 2027-01-02).** Promedio por sesión y últimas 10 contra ese promedio, en `flucastr-usage`. Una línea por intento en `~/.flucastr/audit/`. Con eso: aceptadas al primer intento, causas de rechazo y costo por tarea aceptada.
 - **B173 Contexto.** Antes de compactar quedan guardados decisiones, estado y pendientes. El builder, al llegar al umbral, deja hecho, pendiente y comprobado para uno limpio; el relevo no cuenta como intento fallido. En Claude Code falta saber si el kit puede ver el contexto del builder mientras trabaja: se investiga primero.
 - **B174 Scripts.** `flucastr-handoff new <ID>` desde la plantilla; `flucastr-capture` con el Playwright del proyecto; línea `Evals:` en `AGENTS.md`, que se corre al aceptar igual que `Tests:`.
 - **B175 Seguridad.** Guía corta con OWASP Top 10 vigente. En cada tarea el planner anota qué puntos aplican o por qué ninguno; solo esos van al encargo, con una prueba cuando se pueda.

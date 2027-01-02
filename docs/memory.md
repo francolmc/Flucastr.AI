@@ -25,3 +25,4 @@
 - 2026-12-30 [friction] [learning] Antes de reinstalar el kit, mirar si hay una sesión abierta que lo use (`pgrep -x pi`): los scripts cambian bajo ella (B168).
 - 2026-12-31 [friction] [learning] Un freno corregido se comprueba con la secuencia real completa: pedir solo «aceptar antes» no bastaba, porque el último reintento traía solo pruebas (B165).
 - 2027-01-01 [friction] [learning] Al cambiar la conducta de un guard, buscar todas las pruebas que exigen la anterior y ponerlas en Areas: dos quedaron fuera y costaron un encargo más (B171.2).
+- 2027-01-02 [friction] [learning] Datos ficticios no prueban el formato real: el consumo de builders de Pi daba cero con las pruebas en verde; antes de encargar, mirar los nombres de campos de un registro real (B172).

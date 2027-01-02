@@ -10,20 +10,33 @@
 // (yes: [x] under ## Done; no: listed otherwise; -: not listed). A bad line is skipped. Claude messages and Codex token counts are counted once.
 // input = uncached input + cache writes; cached = cache reads. Cost is the log's figure when it has one; otherwise
 // an estimate at standard rates from kit/prices.conf (FLUCASTR_PRICES overrides the file). A model with no row, or
-// a bad line for it, has no estimate. Pi subagent records are run totals and are never estimated.
+// a bad line for it, has no estimate. Pi subagent records are run totals and are never estimated; a Pi session with child
+// files counts those files instead, so its subagent records are skipped. A Pi entry id counts once per session.
 // Work signals set the planner's task: the leading letters and digits of the ID (B25.1a -> B25). Only planner tool calls count:
 // a real `flucastr-handoff prepare|collect|accept|recheck <ID>` or `flucastr-scope before <ID>` command (at a command start,
 // after && || ; | a newline, do or then; behind bash/node, a path or a quoted executable); a Write/Edit of docs/handoffs/<ID>.md
 // (Codex: apply_patch Add/Update File); `git switch -c` or `checkout -b` to fix|feature|chore|docs/<id>-... Reads, quoted text,
 // heredoc bodies and tool output do not. `flucastr-handoff close <ID>` ends its task after its own step, when it is the current one.
-// Builder use goes to the planner's last task. handoffs counts prepare and before only.
+// Builder use goes to the planner's last task at its time; Pi child-file tool calls never change it. handoffs counts prepare and before only.
+// Sessions (all history, not only the window): a Pi session file with its child files, a Claude Code planner file with its subagents folder,
+// or a Codex planner rollout (payload.id) with the builders whose payload.parent_thread_id chain ends there, or at a
+// parent that is not among the folder's rollouts. Each session with usage counts once. The sessions section prints the
+// average per session, the 10 newest sessions against it and the average of those 10; cost averages use complete-cost sessions only.
+// Attempts (B172.3, after the sessions section): the folder's audit log from flucastr-audit, all history, whatever the window.
+// Its file is FLUCASTR_AUDIT_DIR, else ${FLUCASTR_HOME:-$HOME/.flucastr}/audit, named by the sha256 of the real folder path;
+// bad lines are skipped. A subtask is the handoff ID without its trailing retry letters (B1.2a -> B1.2); it is accepted at
+// first try only with one handoff ID, an accept and no reject. A rejection counts once per handoff ID and cause. Close lines
+// name tasks and are not attempts. The section also prints the cost per accepted task: the average over the done tasks
+// (yes in BACKLOG.md or the archive) whose cost is complete, with how many of them had one; its cost uses all history.
 
-import { readdirSync, readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { readdirSync, readFileSync, realpathSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const DAY = 86400000;
+const ESTIMATE_NOTE = 'note: cost without a log figure is an estimate at standard rates, not an invoice.';
 const USAGE = 'usage: flucastr-usage [--since YYYY-MM-DD] [folder]';
 const ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 const HANDOFF_VERBS = new Set(['prepare', 'collect', 'accept', 'recheck']);
@@ -304,6 +317,95 @@ function acceptedStates(folder) {
   return states;
 }
 
+// Attempts (B172.3). Audit lines are the valid ones of the folder's audit file; bad lines are skipped, none when there is no file.
+const AUDIT_EVENTS = ['prepare', 'accept', 'close', 'reject'];
+const AUDIT_CAUSES = ['check-failed', 'tests-failed', 'out-of-scope', 'blocked', 'report-fail'];
+const realPath = (p) => {
+  try {
+    return realpathSync(p);
+  } catch {
+    return p;
+  }
+};
+function auditLines(folder, env) {
+  const dir = env.FLUCASTR_AUDIT_DIR || path.join(env.FLUCASTR_HOME || path.join(os.homedir(), '.flucastr'), 'audit');
+  const file = path.join(dir, `${createHash('sha256').update(realPath(folder)).digest('hex')}.jsonl`);
+  let text;
+  try {
+    text = readFileSync(file, 'utf8');
+  } catch {
+    return [];
+  }
+  const lines = [];
+  for (const raw of text.split('\n')) {
+    let rec;
+    try {
+      rec = JSON.parse(raw);
+    } catch {
+      continue;
+    }
+    const valid = rec !== null && typeof rec === 'object' && AUDIT_EVENTS.includes(rec.event)
+      && typeof rec.id === 'string' && ID_RE.test(rec.id) && (rec.event !== 'reject' || AUDIT_CAUSES.includes(rec.cause));
+    if (valid) lines.push(rec);
+  }
+  return lines;
+}
+
+// Subtasks: the handoff IDs without their trailing retry letters (B1.2a -> B1.2). Close lines name tasks, so they are skipped.
+function attemptSummary(lines) {
+  const subtasks = new Map();
+  const rejections = new Map();
+  for (const rec of lines) {
+    if (rec.event === 'close') continue;
+    const subtask = rec.id.replace(/(?<=\d)[a-z]+$/, '');
+    if (!subtasks.has(subtask)) subtasks.set(subtask, { task: taskOf(subtask), ids: new Set(), accepted: false, rejected: false });
+    const s = subtasks.get(subtask);
+    s.ids.add(rec.id);
+    if (rec.event === 'accept') s.accepted = true;
+    if (rec.event === 'reject') {
+      s.rejected = true;
+      rejections.set(`${rec.id}\u0000${rec.cause}`, { task: taskOf(rec.id), cause: rec.cause });
+    }
+  }
+  return { subtasks: [...subtasks.values()], rejections: [...rejections.values()] };
+}
+
+// first try: one handoff ID, an accept and no reject; after more tries: accepted otherwise; not accepted: no accept.
+const outcomeOf = (s) => (!s.accepted ? 'not accepted' : s.ids.size === 1 && !s.rejected ? 'first try' : 'after more tries');
+
+// The mean cost of the done tasks with complete cost; the count of done tasks includes those without one.
+function costPerAccepted(accepted, historyCost) {
+  const done = [...accepted].filter(([, state]) => state === 'yes').map(([task]) => task);
+  const known = done.map((task) => historyCost.get(task)).filter((c) => c && c.n > 0 && !c.missing);
+  const mean = known.length ? known.reduce((sum, c) => sum + c.sum, 0) / known.length : null;
+  return `cost per accepted task: ${mean === null ? '-' : mean.toFixed(4)} (cost known in ${known.length} of ${done.length} tasks)`;
+}
+
+// The attempts section lines. historyCost is each task's cost over all history.
+function attemptLines(audit, accepted, historyCost) {
+  const { subtasks, rejections } = attemptSummary(audit);
+  const lines = ['attempts (audit log, all history)'];
+  if (subtasks.length === 0) {
+    lines.push('no attempts recorded');
+  } else {
+    const count = (kind) => subtasks.filter((s) => outcomeOf(s) === kind).length;
+    const causes = AUDIT_CAUSES.map((cause) => [cause, rejections.filter((r) => r.cause === cause).length])
+      .filter(([, n]) => n > 0)
+      .map(([cause, n]) => `${cause} ${n}`);
+    lines.push(`subtasks: ${subtasks.length} (${count('first try')} accepted at first try, `
+      + `${count('after more tries')} accepted after more tries, ${count('not accepted')} not accepted)`);
+    lines.push(`rejections: ${rejections.length}${causes.length ? ` (${causes.join(', ')})` : ''}`);
+    const rows = [...new Set(subtasks.map((s) => s.task))].sort().map((task) => {
+      const own = subtasks.filter((s) => s.task === task);
+      return [task, own.length, own.filter((s) => outcomeOf(s) === 'first try').length,
+        rejections.filter((r) => r.task === task).length, costText(historyCost.get(task) ?? newCost())];
+    });
+    lines.push(table(['task', 'subtasks', 'first try', 'rejections', 'cost'], rows));
+  }
+  lines.push(costPerAccepted(accepted, historyCost));
+  return lines;
+}
+
 function readJsonl(file) {
   let text;
   try {
@@ -329,6 +431,28 @@ function listJsonl(dir) {
   } catch {
     return [];
   }
+}
+
+// Sorted names in a folder; [] when it is missing or not a folder.
+function entriesOf(dir) {
+  try {
+    return readdirSync(dir).sort();
+  } catch {
+    return [];
+  }
+}
+
+// Child files of a Pi session file: <session>/<runId>/run-<N>/session.jsonl, sorted.
+function piChildFiles(file) {
+  const dir = file.slice(0, -'.jsonl'.length);
+  const out = [];
+  for (const run of entriesOf(dir)) {
+    for (const attempt of entriesOf(path.join(dir, run))) {
+      const folder = path.join(dir, run, attempt);
+      if (/^run-\d+$/.test(attempt) && entriesOf(folder).includes('session.jsonl')) out.push(path.join(folder, 'session.jsonl'));
+    }
+  }
+  return out;
 }
 
 function listRollouts(dir, out = []) {
@@ -416,9 +540,19 @@ function collect(folder, env) {
   };
   const costOf = (u) => (typeof u.cost?.total === 'number' ? u.cost.total : null);
 
-  // Pi: sessions/--<folder without leading / and / as ->--/*.jsonl
+  // Pi: sessions/--<folder without leading / and / as ->--/*.jsonl (planner), and its child files (builder calls).
+  // An entry id counts once per session: a record that repeats one already counted is skipped.
   const piDir = env.PI_CODING_AGENT_DIR || path.join(home, '.pi', 'agent');
   for (const file of listJsonl(path.join(piDir, 'sessions', `--${folder.slice(1).replaceAll('/', '-')}--`))) {
+    const session = `Pi\u0000${file}`;
+    const children = piChildFiles(file);
+    const ids = new Set();
+    const fresh = (rec) => {
+      if (typeof rec.id !== 'string') return true;
+      if (ids.has(rec.id)) return false;
+      ids.add(rec.id);
+      return true;
+    };
     let lastT = null;
     let model = '-';
     for (const rec of readJsonl(file)) {
@@ -426,6 +560,7 @@ function collect(folder, env) {
       const own = toMs(rec.timestamp ?? rec.message?.timestamp);
       if (own !== null) lastT = own;
       const t = lastT ?? 0;
+      if (!fresh(rec)) continue;
       const msg = rec.message;
       if (rec.type === 'message' && msg?.role === 'assistant') {
         if (msg.model) model = msg.model;
@@ -434,29 +569,55 @@ function collect(folder, env) {
         }
         const u = msg.usage;
         if (u) {
-          usage({ tool: 'Pi', role: 'planner', step: true, model: msg.model ?? model, t,
+          usage({ tool: 'Pi', role: 'planner', step: true, model: msg.model ?? model, t, session,
             plain: num(u.input), write5m: num(u.cacheWrite), write1h: 0, cached: num(u.cacheRead), output: num(u.output),
             cost: costOf(u) });
         }
-      } else if (rec.type === 'usage' && rec.kind === 'subagent' && rec.usage) {
+      } else if (rec.type === 'usage' && rec.kind === 'subagent' && rec.usage && children.length === 0) {
         const u = rec.usage;
-        usage({ priced: false, tool: 'Pi', role: 'builder', step: true, model: rec.model ?? model, t,
+        usage({ priced: false, tool: 'Pi', role: 'builder', step: true, model: rec.model ?? model, t, session,
           plain: num(u.input), write5m: num(u.cacheWrite), write1h: 0, cached: num(u.cacheRead), output: num(u.output),
           cost: costOf(u) });
       } else if (rec.type === 'compaction' && rec.usage) {
         const u = rec.usage;
-        usage({ tool: 'Pi', role: 'planner', step: false, model, t,
+        usage({ tool: 'Pi', role: 'planner', step: false, model, t, session,
           plain: num(u.input), write5m: num(u.cacheWrite), write1h: 0, cached: num(u.cacheRead), output: num(u.output),
           cost: costOf(u) });
       }
     }
     flushClose();
+    // child files: each model call is one builder step; their tool calls never set the task
+    for (const childFile of children) {
+      let childT = null;
+      let childModel = '-';
+      for (const rec of readJsonl(childFile)) {
+        const own = toMs(rec.timestamp ?? rec.message?.timestamp);
+        if (own !== null) childT = own;
+        if (!fresh(rec)) continue;
+        const t = childT ?? 0;
+        const msg = rec.message;
+        if (rec.type === 'message' && msg?.role === 'assistant') {
+          if (msg.model) childModel = msg.model;
+          const u = msg.usage;
+          if (u) {
+            usage({ tool: 'Pi', role: 'builder', step: true, model: msg.model ?? childModel, t, session,
+              plain: num(u.input), write5m: num(u.cacheWrite), write1h: 0, cached: num(u.cacheRead), output: num(u.output),
+              cost: costOf(u) });
+          }
+        } else if (rec.type === 'compaction' && rec.usage) {
+          const u = rec.usage;
+          usage({ tool: 'Pi', role: 'builder', step: true, model: childModel, t, session,
+            plain: num(u.input), write5m: num(u.cacheWrite), write1h: 0, cached: num(u.cacheRead), output: num(u.output),
+            cost: costOf(u) });
+        }
+      }
+    }
   }
 
   // Claude Code: projects/<folder with every non-alphanumeric as ->/*.jsonl (planner),
   // and projects/<...>/<session>/subagents/*.jsonl (builder)
   const claudeDir = path.join(env.CLAUDE_CONFIG_DIR || path.join(home, '.claude'), 'projects', folder.replace(/[^A-Za-z0-9]/g, '-'));
-  const claudeFiles = listJsonl(claudeDir).map((file) => ({ file, role: 'planner' }));
+  const claudeFiles = listJsonl(claudeDir).map((file) => ({ file, role: 'planner', session: `Claude Code\u0000${file.slice(0, -'.jsonl'.length)}` }));
   let sessions = [];
   try {
     sessions = readdirSync(claudeDir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort();
@@ -464,10 +625,12 @@ function collect(folder, env) {
     sessions = [];
   }
   for (const session of sessions) {
-    for (const file of listJsonl(path.join(claudeDir, session, 'subagents'))) claudeFiles.push({ file, role: 'builder' });
+    for (const file of listJsonl(path.join(claudeDir, session, 'subagents'))) {
+      claudeFiles.push({ file, role: 'builder', session: `Claude Code\u0000${path.join(claudeDir, session)}` });
+    }
   }
   const seenMessages = new Set();
-  for (const { file, role } of claudeFiles) {
+  for (const { file, role, session } of claudeFiles) {
     let lastT = null;
     for (const rec of readJsonl(file)) {
       flushClose();
@@ -490,18 +653,33 @@ function collect(folder, env) {
       // cache writes: the 1h part from the breakdown, the rest (no breakdown means 5m)
       const creation = num(u.cache_creation_input_tokens);
       const write1h = Math.min(creation, num(u.cache_creation?.ephemeral_1h_input_tokens));
-      usage({ tool: 'Claude Code', role, step: true, model: msg.model ?? '-', t,
+      usage({ tool: 'Claude Code', role, step: true, model: msg.model ?? '-', t, session,
         plain: num(u.input_tokens), write5m: creation - write1h, write1h, cached: num(u.cache_read_input_tokens),
         output: num(u.output_tokens), cost: null });
     }
     flushClose();
   }
 
-  // Codex: sessions/**/rollout-*.jsonl, kept when session_meta cwd is the folder; thread_source subagent = builder
+  // Codex: sessions/**/rollout-*.jsonl, kept when session_meta cwd is the folder; thread_source subagent = builder.
+  // A rollout's session is the end of its payload.parent_thread_id chain: a planner, or a parent outside the folder.
+  const rollouts = [];
   for (const file of listRollouts(path.join(env.CODEX_HOME || path.join(home, '.codex'), 'sessions'))) {
     const records = readJsonl(file);
     const meta = records.find((rec) => rec.type === 'session_meta')?.payload;
-    if (!meta || meta.cwd !== folder) continue;
+    if (meta && meta.cwd === folder) rollouts.push({ file, records, meta });
+  }
+  const parentOf = new Map(rollouts.filter(({ meta }) => meta.id !== undefined).map(({ meta }) => [meta.id, meta.parent_thread_id]));
+  const rootOf = (id) => {
+    const seen = new Set();
+    while (parentOf.get(id) && !seen.has(id)) {
+      seen.add(id);
+      id = parentOf.get(id);
+    }
+    return id;
+  };
+  for (const { file, records, meta } of rollouts) {
+    const start = meta.id ?? meta.parent_thread_id;
+    const session = `Codex\u0000${start === undefined ? file : rootOf(start)}`;
     const role = meta.thread_source === 'subagent' ? 'builder' : 'planner';
     let model = '-';
     let lastT = null;
@@ -523,7 +701,7 @@ function collect(folder, env) {
       const u = payload.info.last_token_usage;
       if (u && !duplicate) {
         const cached = num(u.cached_input_tokens);
-        usage({ tool: 'Codex', role, step: true, model, t,
+        usage({ tool: 'Codex', role, step: true, model, t, session,
           plain: Math.max(0, num(u.input_tokens) - cached), write5m: 0, write1h: 0, cached, output: num(u.output_tokens),
           cost: null });
       }
@@ -551,7 +729,43 @@ function table(header, rows) {
   return all.map((row) => row.map((cell, i) => String(cell).padEnd(widths[i])).join('  ').trimEnd()).join('\n');
 }
 
-function report(events, folder, since, sinceLabel) {
+const sessionDate = (t) => (Number.isFinite(t) && Math.abs(t) <= 8.64e15 ? new Date(t).toISOString().slice(0, 10) : '-');
+// Signed percentage of value against base, one decimal; '-' when either is missing or base is 0.
+function signed(value, base) {
+  if (!Number.isFinite(value) || !Number.isFinite(base) || base === 0) return '-';
+  const pct = Math.round(((value - base) / base) * 1000) / 10;
+  return `${pct > 0 ? '+' : ''}${pct.toFixed(1)}%`;
+}
+// Mean cost of the sessions whose cost is complete, with how many there were; null when none.
+function costAverage(list) {
+  const known = list.filter((s) => !s.cost.missing);
+  if (known.length === 0) return null;
+  return { value: known.reduce((sum, s) => sum + s.cost.sum, 0) / known.length, n: known.length };
+}
+
+// Sessions section: the average per session, the 10 newest sessions (newest first) against it, and the average of those.
+function sessionLines(sessions) {
+  const list = [...sessions.values()].sort((a, b) => (b.first - a.first) || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+  const tokensAvg = list.reduce((sum, s) => sum + s.tokens, 0) / list.length;
+  const costAvg = costAverage(list);
+  const shown = list.slice(0, 10);
+  const shownTokens = shown.reduce((sum, s) => sum + s.tokens, 0) / shown.length;
+  const shownCost = costAverage(shown);
+  const rows = shown.map((s) => [
+    sessionDate(s.first), s.tool, k(s.tokens), s.cost.missing ? '-' : s.cost.sum.toFixed(4),
+    signed(s.tokens, tokensAvg), s.cost.missing ? '-' : signed(s.cost.sum, costAvg?.value),
+  ]);
+  return [
+    `average per session (${list.length} sessions): ${k(tokensAvg)} tokens, cost ${costAvg ? costAvg.value.toFixed(4) : '-'} `
+      + `(cost known in ${costAvg?.n ?? 0} of ${list.length} sessions)`,
+    table(['date', 'tool', 'tokens', 'cost', 'tokens vs average', 'cost vs average'], rows),
+    `last ${shown.length} average: ${k(shownTokens)} tokens (${signed(shownTokens, tokensAvg)} against the average per session), `
+      + `cost ${shownCost ? shownCost.value.toFixed(4) : '-'} (${signed(shownCost?.value, costAvg?.value)}; `
+      + `cost known in ${shownCost?.n ?? 0} of ${shown.length} sessions)`,
+  ];
+}
+
+function report(events, folder, since, sinceLabel, audit) {
   events.sort((a, b) => (a.t - b.t) || (a.seq - b.seq));
   const accepted = acceptedStates(folder);
   const rows = new Map();
@@ -566,6 +780,9 @@ function report(events, folder, since, sinceLabel) {
   let contextSum = 0;
   let usageCount = 0;
   let estimated = false;
+  let historyEstimated = false;
+  const sessions = new Map();
+  const historyCost = new Map();
   for (const e of events) {
     if (e.kind === 'mention') {
       if (e.close) {
@@ -576,6 +793,15 @@ function report(events, folder, since, sinceLabel) {
       if (e.handoff && e.t >= since) handoffs.set(e.handoff, e.task);
       continue;
     }
+    // sessions use all history, so they are counted before the window check
+    historyEstimated = historyEstimated || e.estimated;
+    const session = sessions.get(e.session) ?? { key: e.session, tool: e.tool, first: e.t, tokens: 0, cost: newCost() };
+    sessions.set(e.session, session);
+    session.tokens += e.input + e.cached + e.output;
+    addCost(session.cost, e.cost);
+    // the attempts section's cost per task uses all history, so it is counted before the window check
+    if (!historyCost.has(current)) historyCost.set(current, newCost());
+    addCost(historyCost.get(current), e.cost);
     if (e.t < since) continue;
     usageCount += 1;
     estimated = estimated || e.estimated;
@@ -601,7 +827,17 @@ function report(events, folder, since, sinceLabel) {
       }
     }
   }
-  if (usageCount === 0) return 'no usage found';
+  if (usageCount === 0) {
+    if (sessions.size === 0) return 'no usage found';
+    return [
+      `Usage for ${folder}, since ${sinceLabel}`,
+      'no usage in the window',
+      '',
+      ...sessionLines(sessions),
+      ...attemptLines(audit, accepted, historyCost),
+      ...(historyEstimated ? [ESTIMATE_NOTE] : []),
+    ].join('\n');
+  }
   for (const task of handoffs.values()) taskRow(task).handoffs += 1;
 
   const byKey = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
@@ -620,10 +856,13 @@ function report(events, folder, since, sinceLabel) {
     '',
     `planner steps per handoff: ${handoffs.size ? (plannerSteps / handoffs.size).toFixed(2) : '-'}`,
     `average context per planner step: ${plannerSteps ? k(contextSum / plannerSteps) : '-'}`,
-    'note: a Pi builder row counts one per run, not per model call.',
-    ...(estimated ? ['note: cost without a log figure is an estimate at standard rates, not an invoice.'] : []),
+    '',
+    ...sessionLines(sessions),
+    ...attemptLines(audit, accepted, historyCost),
+    'note: a Pi builder row counts one per child-file model call, or one per run total when the session has no child files.',
+    ...(estimated ? [ESTIMATE_NOTE] : []),
   ].join('\n');
 }
 
 const { since, sinceLabel, folder } = parseArgs(process.argv.slice(2));
-process.stdout.write(`${report(collect(folder, process.env), folder, since, sinceLabel)}\n`);
+process.stdout.write(`${report(collect(folder, process.env), folder, since, sinceLabel, auditLines(folder, process.env))}\n`);

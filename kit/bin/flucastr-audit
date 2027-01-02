@@ -1,0 +1,77 @@
+#!/usr/bin/env node
+// Local record of the handoff attempts of one project (B172.2): one JSON line per prepare, accept, close or reject.
+//
+// Usage: flucastr-audit prepare|accept <ID>, close <TASK>, or reject <ID> <cause>
+//   cause: check-failed | tests-failed | out-of-scope | blocked | report-fail
+//   The line has t (ISO UTC), task (the leading letters and digits of the ID, B172 for B172.2), id and event; reject adds cause.
+//
+// Folder: FLUCASTR_AUDIT_DIR if set; else ${FLUCASTR_HOME:-$HOME/.flucastr}/audit, only when this script's own kit folder is
+// ${FLUCASTR_HOME:-$HOME/.flucastr}/kit; else nothing is written. One file per project root, <sha256 of the root path>.jsonl;
+// folder mode 0700, file 0600. Never writes text, paths, commands or output.
+// Prints nothing. Exit 0 when written or not written by design, 1 when a write failed, 2 for bad usage. Its callers ignore the code.
+
+'use strict';
+const crypto = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const events = ['prepare', 'accept', 'close', 'reject'];
+const causes = ['check-failed', 'tests-failed', 'out-of-scope', 'blocked', 'report-fail'];
+const usage = 'usage: flucastr-audit prepare|accept <ID>, close <TASK>, or reject <ID> <cause>';
+
+const [event, id, cause, ...extra] = process.argv.slice(2);
+const wellFormed =
+  events.includes(event) &&
+  typeof id === 'string' &&
+  /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(id) &&
+  extra.length === 0 &&
+  (event === 'reject' ? causes.includes(cause) : cause === undefined);
+if (!wellFormed) {
+  process.stderr.write(`${usage}\n`);
+  process.exit(2);
+}
+
+const home = process.env.FLUCASTR_HOME || (process.env.HOME ? path.join(process.env.HOME, '.flucastr') : '');
+
+// The real path of $1, or its resolved path when it does not exist.
+function real(p) {
+  try {
+    return fs.realpathSync(p);
+  } catch {
+    return path.resolve(p);
+  }
+}
+
+// The folder to write to, or '' when nothing is written. __dirname is the real folder of this script.
+function auditFolder() {
+  if (process.env.FLUCASTR_AUDIT_DIR) return process.env.FLUCASTR_AUDIT_DIR;
+  if (!home) return '';
+  return real(path.dirname(__dirname)) === real(path.join(home, 'kit')) ? path.join(home, 'audit') : '';
+}
+
+function record() {
+  const folder = auditFolder();
+  if (!folder) return 0;
+  const task = /^[A-Za-z]+[0-9]+/.exec(id)?.[0] ?? id;
+  const line = { t: new Date().toISOString(), task, id, event };
+  if (event === 'reject') line.cause = cause;
+  const root = process.cwd();
+  const file = path.join(folder, `${crypto.createHash('sha256').update(root).digest('hex')}.jsonl`);
+  try {
+    fs.mkdirSync(folder, { recursive: true, mode: 0o700 });
+    fs.chmodSync(folder, 0o700);
+    const flags = fs.constants.O_WRONLY | fs.constants.O_APPEND | fs.constants.O_CREAT | (fs.constants.O_NOFOLLOW || 0);
+    const fd = fs.openSync(file, flags, 0o600);
+    try {
+      fs.fchmodSync(fd, 0o600);
+      fs.writeSync(fd, `${JSON.stringify(line)}\n`);
+    } finally {
+      fs.closeSync(fd);
+    }
+    return 0;
+  } catch {
+    return 1;
+  }
+}
+
+process.exitCode = record();
