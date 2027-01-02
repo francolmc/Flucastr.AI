@@ -54,7 +54,7 @@ Comandos de apoyo, en `~/.flucastr/kit/bin/` y sin enlazar en el `PATH`. El plan
 
 - `flucastr-state`: estado de Git. El planner lo lee al arrancar.
 - `flucastr-doctor [--docs] [carpeta]`: diagnóstico de solo lectura de los archivos de control.
-- `flucastr-usage [--since fecha] [carpeta]`: tokens y costo estimado por tarea.
+- `flucastr-usage [--since fecha] [carpeta]`: tokens y costo estimado por tarea y por sesión, aceptadas al primer intento y causas de rechazo.
 - `flucastr-handoff close <TASK>`: borra encargos e informes de una tarea cerrada y su ficha, si ya está guardada en git.
 
 ## Cómo funciona

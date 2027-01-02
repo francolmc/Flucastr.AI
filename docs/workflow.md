@@ -6,12 +6,12 @@ Mapa del diseño. Los diagramas son una **representación**, no instrucciones ni
 
 ## Dónde estamos (leer primero)
 
-*Última actualización: 2027-01-01.* Este proyecto desarrolla el kit **usando** el kit. Lo cerrado, con su comprobación y límites, está en [`backlog-archive.md`](backlog-archive.md).
+*Última actualización: 2027-01-02.* Este proyecto desarrolla el kit **usando** el kit. Lo cerrado, con su comprobación y límites, está en [`backlog-archive.md`](backlog-archive.md).
 
-- **Ahora (2027-01-01): construir la 1.0 según [`definition.md`](definition.md)**, escrita con las notas de la persona. Hecha B171 (límites que avisan, tres intentos, plantilla de investigación): pruebas del kit, sin modelo real, **sin instalar**. Sigue B172; después B173 a B178 y, al final, uso real (B165).
+- **Ahora (2027-01-02): construir la 1.0 según [`definition.md`](definition.md)**, escrita con las notas de la persona. Hechas B171 (instalada) y B172 (auditoría y costos, **sin instalar**): pruebas del kit y una lectura de los registros reales. Referencia antes de B173: US$0,84 por sesión en promedio, US$2,42 las últimas 10 y US$1,01 por tarea aceptada (estimados). Siguen B173 a B178 y, al final, uso real (B165).
 - B169 (recorte del kit): todo en `main` e instalado; 76 pruebas, sin modelo real. Solo B169.4 se vio en uso real. Su comprobación, tres tareas pequeñas de Don Financio, es ahora la de B165.
 - B165.1–B165.3 (2026-12-31): tres paradas vistas en B40 de Don Financio corregidas, en `main` e instaladas; sin modelo real ([ficha](tasks/B165.md)). El uso real mostró otra: el freno contaba una comparación aceptada como falta de avance (B165.4, corregida e instalada), y el reintento real pasó. En pausa hasta tener B171–B178.
-- El kit instalado coincide con el repo (comparado el 2027-01-01). Falta verlo en una revisión de salud real.
+- El kit instalado tiene los scripts de `main` (comparado el 2027-01-02). Falta verlo en una revisión de salud real.
 - B168 (2026-12-30): lo ajeno a la comprobación se anota; el planner de Pi usa `terra` de nuevo. Su freno de 3 encargos se quitó en B169.1.
 - Con modelo real (B151, planner de Claude, datos ficticios): cierre y retomar 3 de 3; fallo ajeno 3 de 3 en lo principal; consultar antes de cambiar 2 de 3; tras ajustar la regla, 3 de 3 (B154).
 - Sin modelo real: subtareas antes del encargo (B120), doctor (B140).

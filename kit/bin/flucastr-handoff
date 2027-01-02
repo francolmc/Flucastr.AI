@@ -21,6 +21,8 @@ fail() { echo "flucastr-handoff: not ready: $*" >&2; exit 2; }
 # Resolved before `cd`, so a relative $0 still works; the scope script is the one next to this file.
 self=$(readlink -f -- "$0" 2>/dev/null) || self=$0
 scope="$(dirname -- "$self")/flucastr-scope"
+# B172.2: one line in the local audit log (flucastr-audit), called from the root; its output and exit code are never used.
+audit() { "$(dirname -- "$self")/flucastr-audit" "$@" > /dev/null 2>&1; return 0; }
 
 usage="usage: flucastr-handoff prepare|collect|accept|close <ID> (accept takes an optional 'why'), or recheck <ID>, or restore <ID> '<command>'"
 { [ $# -eq 2 ] || { { [ "${1:-}" = restore ] || [ "${1:-}" = accept ]; } && [ $# -eq 3 ]; }; } || fail "$usage"
@@ -180,6 +182,7 @@ accept() {
   "$scope" after "$id" "$third" || exit $?
   "$scope" validated "$id" || exit $?
   "$scope" clear "$id" || exit $?
+  audit accept "$id"
   echo "flucastr-handoff: accepted $id"
   exit 0
 }
@@ -274,10 +277,12 @@ close() {
       done
     else
       echo "keep ${sheets[*]}: not saved in git; after the person commits it, run close again"
+      [ "$count" -eq 0 ] || audit close "$id"
       return 0
     fi
   fi
   [ "$count" -gt 0 ] || echo "nothing to delete"
+  audit close "$id"
 }
 
 case "$mode" in
