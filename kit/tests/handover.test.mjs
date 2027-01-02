@@ -123,26 +123,30 @@ try {
     rmSync(repo, { recursive: true, force: true });
   }
 
-  // Given tests pass before B1.1 and fail after its partial work, When B1.1a is prepared after that handover, Then its frozen
-  // baseline is the one of B1.1 and validated of B1.1a refuses the failing tests. Control: a blocked B1.1 gives no kept baseline.
-  for (const [name, status, kept, code] of [['handover', HANDOVER, '0', 2], ['blocked', '**Status:** blocked', '1', 0]]) {
-    const repo = newRepo(`baseline-${name}`, 'Tests: `grep -qx a src/a.txt`\n');
+  // Given tests pass before B1.1 and fail after its partial work, When B1.1a is prepared after a handover, a block or an attempt
+  // with no report (B182), Then its frozen baseline is the one of B1.1 and validated of B1.1a refuses the failing tests.
+  // Control: tests already failing before B1.1 still do not block.
+  for (const [name, status, first, code] of [
+    ['handover', HANDOVER, 'a', 2], ['blocked', '**Status:** blocked', 'a', 2], ['no-report', null, 'a', 2], ['red-before', '**Status:** blocked', 'x', 0],
+  ]) {
+    const repo = newRepo(`baseline-${name}`, `Tests: \`grep -qx ${first} src/a.txt\`\n`);
     handoff(repo, 'B1.1', CHECK_TRUE);
     const b1 = before(repo, 'B1.1');
     assert.equal(b1.code, 0, b1.out);
-    assert.ok(b1.out.includes('the tests pass before the change (exit 0)'), b1.out);
     writeFileSync(join(repo, 'src/a.txt'), 'broken\n');
-    report(repo, 'B1.1', status);
-    assert.equal(after(repo, 'B1.1').code, 0, `${name}: after of B1.1`);
+    if (status) {
+      report(repo, 'B1.1', status);
+      assert.equal(after(repo, 'B1.1').code, 0, `${name}: after of B1.1`);
+    }
     handoff(repo, 'B1.1a', CHECK_TRUE);
     const b2 = before(repo, 'B1.1a');
     assert.equal(b2.code, 0, b2.out);
-    assert.equal(frozenBaseline(repo, 'B1.1a'), kept, `${name}: the frozen baseline of B1.1a`);
-    assert.equal(b2.out.includes('the baseline of B1.1 (handover) is kept: exit 0'), name === 'handover', b2.out);
+    assert.equal(frozenBaseline(repo, 'B1.1a'), code === 2 ? '0' : '1', `${name}: the frozen baseline of B1.1a`);
+    assert.equal(b2.out.includes('the baseline of B1.1 (not accepted) is kept: exit 0'), code === 2, b2.out);
     report(repo, 'B1.1a', '**Status:** completed\n\n- Scenario: x\n  - Result: pass');
     const v = validated(repo, 'B1.1a');
     assert.equal(v.code, code, `${name}: validated of B1.1a\n${v.out}`);
-    if (name === 'handover') assert.match(v.out, /grep -qx a src\/a\.txt` exit 1/);
+    if (code === 2) assert.match(v.out, /grep -qx a src\/a\.txt` exit 1/);
     rmSync(repo, { recursive: true, force: true });
   }
 
@@ -180,4 +184,4 @@ try {
   rmSync(sandbox, { recursive: true, force: true });
 }
 
-console.log('handover: a handover is not a failed attempt; a failing handover counts; the frozen baseline carries over; usage counts it (temporary repositories only)');
+console.log('handover: a handover is not a failed attempt; a failing handover counts; a passing baseline carries over to the next attempt; usage counts it (temporary repositories only)');
