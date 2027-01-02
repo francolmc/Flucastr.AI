@@ -26,7 +26,7 @@
 ## The handoff is the boundary
 
 §M5 The builder receives its handoff and may read the repository, but never secrets, the backlog, other handoffs or the planner's conversation.
-- §M17 It writes only in Areas.
+- §M17 It changes files in Areas; `accept` stops on a change outside them until the planner keeps it with a reason (`handoff.md` H24).
 - §M18 A handoff must therefore be small and state intent, decisions, acceptance and what exists to preserve.
 
 ## Models

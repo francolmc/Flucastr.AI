@@ -1,6 +1,6 @@
 # Flucastr.AI
 
-Flucastr es un harness que se lanza desde la terminal y abre Claude Code, Codex o Pi ya configurado con los agentes del proyecto. Un **planner** lleva el backlog, entiende lo que pides y propone tareas; un **builder** ejecuta cada encargo solo dentro de las áreas autorizadas y devuelve un informe. El objetivo es trabajo comprobado, con límites explícitos.
+Flucastr es un harness que se lanza desde la terminal y abre Claude Code, Codex o Pi ya configurado con los agentes del proyecto. Un **planner** lleva el backlog, entiende lo que pides y propone tareas; un **builder** ejecuta cada encargo dentro de sus áreas autorizadas y devuelve un informe; lo que salga de ellas se detiene al validar. El objetivo es trabajo comprobado, con límites explícitos.
 
 Este repositorio es el kit y también el control de su propio desarrollo. Detalle y decisiones: [docs/project.md](docs/project.md). Mapa del diseño: [docs/workflow.md](docs/workflow.md).
 
@@ -63,14 +63,14 @@ Cada tarea aprobada pasa por estas etapas:
 
 1. **Entender y acordar.** El planner confirma alcance y decisiones necesarias ([planner](kit/directives/planner.md)).
 2. **Repositorio, base y rama.** Antes del primer cambio, confirma el repositorio y la base, y crea una rama `feature/`, `fix/` o `chore/` con `git switch -c`.
-3. **Encargo.** Escribe `docs/handoffs/<ID>.md`, de menos de 3 KB: objetivo, áreas que se pueden tocar, escenarios Given/When/Then, comprobaciones y notas ([formato](kit/directives/handoff.md)).
-4. **Builder.** Lee el encargo, cambia solo sus áreas, ejecuta los escenarios y escribe `docs/handoffs/<ID>.report.md` con una sección `Existing` obligatoria.
-5. **Validación.** El planner usa `flucastr-handoff prepare`, `collect` y `accept`. `flucastr-scope` comprueba por Git que los cambios caen en las áreas; la comprobación queda congelada antes de construir. Un informe `completed` es lo que declara el builder, no una validación.
+3. **Encargo.** Escribe `docs/handoffs/<ID>.md`, de menos de 3 KB (`prepare` avisa desde 3.000 bytes): objetivo, áreas que se pueden tocar, escenarios Given/When/Then, comprobaciones y notas ([formato](kit/directives/handoff.md)). Si falta información, investígala antes en `docs/research/<ID>.md`, con la [plantilla](kit/templates/research.md).
+4. **Builder.** Lee el encargo, cambia sus áreas, ejecuta los escenarios y escribe `docs/handoffs/<ID>.report.md` con una sección `Existing` obligatoria.
+5. **Validación.** El planner usa `flucastr-handoff prepare`, `collect` y `accept`. `flucastr-scope` comprueba por Git que los cambios caen en las áreas; la comprobación queda congelada antes de construir. Un cambio fuera de las áreas no se impide al escribirse: `accept` se detiene hasta que el planner lo conserve con un motivo o el builder lo deshaga. Un informe `completed` es lo que declara el builder, no una validación.
 6. **Cierre.** La tarea pasa a `Done` con `[x]`, su resultado y sus límites. Después, `flucastr-handoff close <TASK>` borra sus encargos e informes.
 
-Si algo falla, el planner sigue mientras cada intento tenga una causa nueva. Si la misma causa vuelve a fallar tras un arreglo real, marca la tarea como bloqueada, termina lo independiente y dice qué falta ([autonomía](kit/directives/autonomy.md)). Si una subtarea falla dos veces, el planner se detiene, explica qué pasó y propone cómo dividirla.
+Si algo falla, el planner sigue mientras cada intento tenga una causa nueva. Si la misma causa vuelve a fallar tras un arreglo real, marca la tarea como bloqueada, termina lo independiente y dice qué falta ([autonomía](kit/directives/autonomy.md)). Una subtarea tiene tres intentos: el builder, un builder de reintento y el propio planner, que termina lo que falta o la divide. Si eso también falla, se detiene, explica qué pasó y propone qué hacer.
 
-Con una tarea ya aprobada, el planner se detiene a preguntarte ante algo destructivo o irreversible, secretos, seguridad o dinero, efectos fuera del proyecto, un cambio de lo que pediste, un problema sin más hipótesis que probar o una subtarea que falló dos veces. También consulta lo que solo tú puedes aprobar (diferencias visuales, redacción o comportamiento; en modo directo decide las dos últimas) y te pide hacer commit si hay cambios de otra tarea sin guardar.
+Con una tarea ya aprobada, el planner se detiene a preguntarte ante algo destructivo o irreversible, secretos, seguridad o dinero, efectos fuera del proyecto, un cambio de lo que pediste, un problema sin más hipótesis que probar o una subtarea que agotó sus tres intentos. También consulta lo que solo tú puedes aprobar (diferencias visuales, redacción o comportamiento; en modo directo decide las dos últimas) y te pide hacer commit si hay cambios de otra tarea sin guardar.
 
 ## Cómo toma las decisiones
 
@@ -128,9 +128,10 @@ flowchart TD
     mala -->|"no"| causa["Investiga la causa antes de cambiar código"]
     causa --> hipotesis{"¿Queda una hipótesis nueva?"}
     hipotesis -->|"no"| bloqueada["Marca el bloqueo, termina lo independiente<br/>y te dice qué falta"]
-    hipotesis -->|"sí"| cupo{"¿Ya falló dos veces<br/>esta subtarea?"}
+    hipotesis -->|"sí"| cupo{"¿Ya falló dos veces<br/>el builder?"}
     cupo -->|"no"| reintenta["Reintenta atacando esa causa"]
-    cupo -->|"sí"| divide["Se detiene, explica y propone<br/>cómo dividirla"]
+    cupo -->|"sí"| propio2["El planner termina lo que falta<br/>o la divide"]
+    propio2 -->|"vuelve a fallar"| para["Se detiene, explica y propone<br/>qué hacer"]
 ```
 
 Tras tres arreglos fallidos deja de parchear y cambia de enfoque.
@@ -142,6 +143,7 @@ Tras tres arreglos fallidos deja de parchear y cambia de enfoque.
 - **No es un sandbox.** Los guards del planner y del builder evitan errores accidentales. No cubren el shell ni todas las formas de acceder a secretos. En proyectos sensibles, usa permisos y aislamiento externos.
 - **Los modelos pueden no seguir las instrucciones.** Las pruebas del kit son deterministas y no usan modelo. El comportamiento con modelo real se probó en pocas sesiones; lo no demostrado está en [docs/workflow.md](docs/workflow.md).
 - **Codex** omite sus hooks hasta que los apruebas con `/hooks`. En Codex, el builder lanzado a mano no tiene guard de escritura.
+- **Lo que sí frena:** para el builder, secretos, `.git`, registros del planner y rutas fuera del proyecto. Al validar, un check fallido, una tercera entrega de una subtarea y cambios de producto sin guardar de otra tarea. Tamaño, número de escenarios y varios repositorios solo avisan.
 - **Verificado solo en Linux y WSL.**
 - **Lo instalado no se actualiza solo.** Una sesión abierta antes de reinstalar conserva las reglas anteriores.
 

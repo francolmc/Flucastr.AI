@@ -77,7 +77,8 @@ try {
   assert.equal(builderArgs.some((arg) => arg.startsWith('agents.')), false, 'Codex builder defines no agent descriptions');
 
   // B149.3: the apply_patch hook from the launcher, run as Codex runs it, in a temporary repository with a builder
-  // record and handoff. Outside the Areas it exits 2; inside it exits 0; a planner event (no agent_type) exits 0.
+  // record and handoff. A planner record outside the Areas exits 2; inside it exits 0; an ordinary file outside the
+  // Areas exits 0 (B171.2); a planner event (no agent_type) exits 0.
   const patchRepo = join(temp, 'patch repo');
   mkdirSync(join(patchRepo, 'src'), { recursive: true });
   mkdirSync(join(patchRepo, 'docs/handoffs'), { recursive: true });
@@ -94,11 +95,13 @@ try {
     return run(patchArgv[0], patchArgv.slice(1), { input: JSON.stringify(event), env: patchEnv });
   };
   const insidePatch = '*** Begin Patch\n*** Update File: src/a.txt\n@@\n-a\n+b\n*** End Patch';
-  const outsidePatch = '*** Begin Patch\n*** Add File: README.md\n+ok\n*** End Patch';
+  const outsidePatch = '*** Begin Patch\n*** Add File: BACKLOG.md\n+ok\n*** End Patch';
+  const ordinaryPatch = '*** Begin Patch\n*** Add File: README.md\n+ok\n*** End Patch';
   assert.equal(patchCli(insidePatch).status, 0, 'inside the Areas must be allowed');
+  assert.equal(patchCli(ordinaryPatch).status, 0, 'an ordinary file outside the Areas must be allowed');
   const patchDenied = patchCli(outsidePatch);
   assert.equal(patchDenied.status, 2, patchDenied.stderr);
-  assert.match(patchDenied.stderr, /outside the Areas of B149\.3/);
+  assert.match(patchDenied.stderr, /planner record outside the Areas of B149\.3/);
   assert.equal(patchCli(outsidePatch, null).status, 0, 'the planner (no agent_type) is not judged');
 
   const noNodeBin = join(temp, 'without node');

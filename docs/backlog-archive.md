@@ -4,6 +4,11 @@ Las fichas y notas de tareas cerradas se borraron el 2027-01-01 (B169.7): se lee
 
 ## Done
 
+- [x] B168 Entregas cortas (B168.1–B168.3): tras 3 encargos sin cambio de producto aceptado el kit rechaza el siguiente, lo ajeno a la comprobación se anota y no se persigue, y el planner de Pi usa `gpt-6.1-sol` → 78 archivos de prueba del kit; repositorios temporales, sin modelo real; instalado el 2026-12-30, sin ver en uso
+- [x] B167 README: qué es Flucastr, cómo se instala y usa, y diagramas de cómo decide (B167.1–B167.2) → enlaces, rutas, instalación en carpetas temporales, 3 diagramas analizados y aprobación de la persona usuaria; sin modelo real
+- [x] B166 Modo directo: «toma <ID> en modo directo» aprueba la tarea y no consulta hasta el final, salvo lo que sigue deteniendo (B166.1–B166.2) → todas las pruebas del kit, datos ficticios; sin modelo real; rige al reinstalar; contexto en `docs/project.md`
+- [x] B158 Menos paradas que requieren a la persona (B158.1–B158.6): tope 16 sin pedir comandos, notas viejas, mutaciones que solo informan, frenar solo lo que protege algo, petición literal y hacer desde aquí lo posible → pruebas del kit; sin modelo real; rige al reinstalar; uso real y congelar pasan a B165; contexto en `docs/project.md` y `docs/memory.md`
+- [x] B160 El planner hace solo cambios de hasta 100 líneas en 4 archivos (cambio pequeño) → pruebas del kit; sin modelo real; rige al reinstalar
 - [x] B164 Al retomar una tarea en el tope, el kit avisa al planner con el comando y no pide ampliar en el chat (B164.1) → pruebas del kit con datos ficticios y, reinstalado, una corrida real en Pi que avisó el tope con el comando
 - [x] B157 El kit frena ramas y encargos solo por Git, no por fichas; `✅` solo con subtareas hechas (B157.1–B157.2) → todas las pruebas del kit, datos ficticios; sin modelo real; rige al reinstalar; contexto en `docs/project.md` y `docs/memory.md`
 - [x] B156 Al llegar al tope de encargos, el planner ofrece cerrar, recortar o ampliar, da el comando y no pide autorizar en el chat (B156.1) → 77 archivos de prueba del kit sin fallos y borrar la regla hace fallar `rules.test.mjs`; no prueba que un modelo la cumpla; rige al reinstalar; sin contexto nuevo para `docs/project.md`
@@ -188,6 +193,16 @@ Las fichas y notas de tareas cerradas se borraron el 2027-01-01 (B169.7): se lee
 - [x] B99 Todo documento del kit parte de una plantilla; corregida la de handoff
 
 ## Won't
+
+Retiradas el 2027-01-01 al ordenar el backlog para la 1.0:
+
+- [ ] B169 Recortar el kit — entregada (B169.1–B169.12, en `main`); su comprobación real no se hizo y es la misma de B165
+- [ ] B147 Relevo del builder — dentro de B173
+- [ ] B170 La revisión de mutaciones no deja procesos encendidos — la revisión se quitó (B169.10)
+- [ ] B152 GitHub: impedir el merge sin las pruebas en verde — no compensa la espera en cada PR; las pruebas ya corren en cada uno
+- [ ] B159 Cada rechazo dice cómo salir — dentro de B169.1
+- [ ] B161 Editar registros no hace fallar `accept` — dentro de B169.3
+- [ ] B162 Revisar y quitar reglas — dentro de B169.6
 
 Retiradas del backlog el 26-12-2026 a pedido de la persona: canceladas, superadas (B56–B58 por B113, B9 por B90, B32 por B115) o sin caso real. Los IDs no se reutilizan.
 

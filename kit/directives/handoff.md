@@ -1,7 +1,7 @@
 # Handoff directive
 
 §H1 Work passes between planner and builder only as files.
-- §H24 The builder reads the repository, never the planner's conversation, and writes only in Areas.
+- §H24 The builder reads the repository, never the planner's conversation, and changes files in its Areas; a change outside them is not stopped when written, but `accept` stops on it until the planner keeps it with `accept <ID> '<why>'`.
 
 ## Location and lifecycle
 
@@ -16,15 +16,15 @@
 ## Handoff (planner → builder)
 
 §H5 Sections, in this order, as full sentences with no abbreviations or arrows.
-- §H29 Keep it under 3 KB: `prepare` refuses 3,000 bytes or more; split the work into subtasks, never compress it.
+- §H29 Keep it under 3 KB: `prepare` warns at 3,000 bytes or more; split the work into subtasks, never compress it.
 
 - §H6 `# <ID> <title>`
 - §H7 **Goal:** one sentence saying what to build.
 - §H53 **Request:** the person's own words about this work, verbatim and in their language, never summarized or translated; if they do not fit, put them verbatim in the task sheet and name it here.
   - §H54 A Scenario that contradicts them is reported, not built.
-- §H8 **Areas:** the only files or folders the builder may change, one per line as `` - `path` `` with nothing else on the line.
+- §H8 **Areas:** the files or folders the builder is allowed to change, one per line as `` - `path` `` with nothing else on the line.
   - §H30 It may read the rest of the repository, never secrets.
-- §H9 **Scenarios:** one to three, all of that one result, each in this form:
+- §H9 **Scenarios:** one to three (`prepare` warns over 3), all of that one result, each in this form:
   - §H10 **Given** the starting state, **When** the action, **Then** the observable result.
   - §H11 Each scenario must be checkable by running something or reading a file; a scenario that cannot be checked is rewritten.
 - §H12 **`## Check`:** one ``- `<command>` `` per line, or one ``- none — <reason>``; `prepare` refuses it when missing, empty or malformed.

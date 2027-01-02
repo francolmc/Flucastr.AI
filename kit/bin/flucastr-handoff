@@ -2,18 +2,19 @@
 # The planner's wrapper around flucastr-scope for one handoff (B113.2).
 #
 # Usage:
-#   flucastr-handoff prepare <ID>   check its size and its ## Scenarios count, require its ## Check section, add ## Previous report on a retry, and record its Areas and check (flucastr-scope before; B122.1, B169.2)
+#   flucastr-handoff prepare <ID>   warn about its size, its ## Scenarios count and Areas in two repositories, require its ## Check section, add ## Previous report on a retry, and record its Areas and check (flucastr-scope before; B122.1, B169.2, B171.3)
 #   flucastr-handoff collect <ID>   show the report, the scope result, and git status and diff per repository
-#   flucastr-handoff accept <ID>    after a 0 scope result, run flucastr-scope validated (it runs the frozen check, B122.2), then clear; a failing check keeps the record
+#   flucastr-handoff accept <ID> ['why']  run flucastr-scope after with the why (B171.1), then validated (it runs the frozen check, B122.2), then clear; a failing check keeps the record.
+#                                  A non-blank why keeps ordinary changes outside Areas; without one they are refused (exit 1).
 #   flucastr-handoff recheck <ID>   replace the frozen ## Check with the handoff's current one; the same as flucastr-scope recheck (B122.3)
 #   flucastr-handoff close <TASK>   delete the handoffs, reports, captures under evidence/ and sheet of a closed task, say which, keep the rest (B121.2, B169.7, B169.12)
 #   flucastr-handoff restore <ID> '<command>'  put back the changes outside Areas that the command reproduces, then check again (flucastr-scope restore; B165.2)
 #
 # Exit codes: 2 for bad usage or a handoff not ready (no record is written); otherwise the exit of the
 # flucastr-scope step that decided it. Never a pass for a failing step.
-# Limits: prepare refuses a handoff of 3000 bytes or more (the ## Previous report it adds counts), one with more than 3 items
-# under `## Scenarios` (B169.2), and one without a `## Check` heading (B122.1); flucastr-scope before refuses an empty or
-# malformed one. A failing Tests: baseline is recorded, not refused. accept (after) prints a large delivery notice for more
+# Limits: prepare only warns, and goes on, for a handoff of 3000 bytes or more (the ## Previous report it adds counts), one
+# with more than 3 items under `## Scenarios` (B169.2), or Areas in two or more repositories (B171.3); it refuses one
+# without a `## Check` heading (B122.1). flucastr-scope before refuses an empty or malformed one. A failing Tests: baseline is recorded, not refused. accept (after) prints a large delivery notice for more
 # than 8 product files or 300 product lines; it never refuses them (B169.9).
 
 fail() { echo "flucastr-handoff: not ready: $*" >&2; exit 2; }
@@ -21,11 +22,12 @@ fail() { echo "flucastr-handoff: not ready: $*" >&2; exit 2; }
 self=$(readlink -f -- "$0" 2>/dev/null) || self=$0
 scope="$(dirname -- "$self")/flucastr-scope"
 
-usage="usage: flucastr-handoff prepare|collect|accept|close <ID>, or recheck <ID>, or restore <ID> '<command>'"
-{ [ $# -eq 2 ] || { [ "${1:-}" = restore ] && [ $# -eq 3 ]; }; } || fail "$usage"
+usage="usage: flucastr-handoff prepare|collect|accept|close <ID> (accept takes an optional 'why'), or recheck <ID>, or restore <ID> '<command>'"
+{ [ $# -eq 2 ] || { { [ "${1:-}" = restore ] || [ "${1:-}" = accept ]; } && [ $# -eq 3 ]; }; } || fail "$usage"
 mode=$1
 id=$2
-restore_cmd=${3-}
+# The third argument: the command of restore, or the why of accept (B171.1); empty when absent.
+third=${3-}
 case "$mode" in prepare | collect | accept | recheck | close | restore) ;; *) fail "$usage" ;; esac
 [[ $id =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || fail "invalid handoff ID: $id"
 [ -x "$scope" ] || fail "flucastr-scope not found next to this script"
@@ -74,12 +76,29 @@ previous_report() {
   return 0
 }
 
+# B171.3: the repositories of the ## Areas paths of the file $1, each once: "." for the root, else the child folder's name.
+areas_repos() {
+  local line a first c r insec=0 found=() re='^- `([^`]+)`[[:space:]]*$'
+  while IFS= read -r line || [ -n "$line" ]; do
+    if [[ $line == "## "* ]]; then
+      insec=0
+      [[ $line =~ ^##[[:space:]]+Areas[[:space:]]*$ ]] && insec=1
+      continue
+    fi
+    [ "$insec" -eq 1 ] && [[ $line =~ $re ]] || continue
+    a=${BASH_REMATCH[1]}
+    first=${a%%/*}
+    r=.
+    for c in "${repos[@]:1}"; do [ "$c" = "$first" ] && r=$c; done
+    case " ${found[*]} " in *" $r "*) ;; *) found+=("$r") ;; esac
+  done < "$1"
+  for r in "${found[@]}"; do echo "$r"; done
+  return 0
+}
+
 prepare() {
   [ -f "$handoff" ] || fail "$handoff not found"
-  local size total items previous lead="" section="" extra=0
-  # B169.2: one handoff asks for one result; more than 3 scenarios is split into subtasks, never merged.
-  items=$(scenario_items "$handoff")
-  [ "$items" -le 3 ] || fail "$handoff has $items items under ## Scenarios; at most 3 per handoff. Split it into subtasks without merging scenarios. Nothing is recorded."
+  local size total items previous lead="" section="" extra=0 areas_in=() names="" sep="" r
   # B169.2: a retry reads its previous report, named once at the end of the handoff; a section the planner wrote stays.
   previous=$(previous_report)
   if [ -n "$previous" ] && ! grep -Eq '^##[[:space:]]+Previous report[[:space:]]*$' "$handoff"; then
@@ -89,12 +108,26 @@ prepare() {
   fi
   size=$(wc -c < "$handoff") || fail "cannot measure $handoff"
   total=$((size + extra))
-  if [ "$total" -ge 3000 ]; then
-    fail "$handoff is $total bytes; at least 3000 bytes is not delegated. Split it into subtasks; never compress it. Nothing is recorded."
-  fi
   # B122.1: every delegated handoff names its check; flucastr-scope before reads and freezes it.
   grep -Eq '^##[[:space:]]+Check[[:space:]]*$' "$handoff" ||
     fail "$handoff has no ## Check section; add it: lines - \`<command>\` for each check, or - none — <reason>. Nothing is recorded."
+  # B171.3: these are warnings for the planner, never a refusal: the handoff is recorded and prepare goes on.
+  items=$(scenario_items "$handoff")
+  if [ "$items" -gt 3 ]; then
+    echo "flucastr-handoff: warning: $handoff has $items items under ## Scenarios; at most 3 per handoff. Consider splitting it into subtasks without merging scenarios."
+  fi
+  if [ "$total" -ge 3000 ]; then
+    echo "flucastr-handoff: warning: $handoff is $total bytes; at least 3000 bytes. Consider splitting it into subtasks; never compress it."
+  fi
+  mapfile -t areas_in < <(areas_repos "$handoff")
+  if [ "${#areas_in[@]}" -ge 2 ]; then
+    for r in "${areas_in[@]}"; do
+      [ "$r" = . ] && r=root
+      names+="$sep$r"
+      sep=", "
+    done
+    echo "flucastr-handoff: warning: $handoff has Areas in ${#areas_in[@]} repositories ($names); check that one handoff needs all of them."
+  fi
   # B169.2: the frozen copy (flucastr-scope before) has the previous report, so it is added before the record.
   if [ "$extra" -gt 0 ]; then
     printf '%s' "$section" >> "$handoff" || fail "cannot add the previous report to $handoff"
@@ -143,7 +176,8 @@ collect() {
 
 accept() {
   # validated alone does not check Areas, so the scope check runs first (see the B113.2 report's Deviations).
-  "$scope" after "$id" || exit $?
+  # B171.1: its why keeps ordinary changes outside Areas; a blank or missing one refuses them as before.
+  "$scope" after "$id" "$third" || exit $?
   "$scope" validated "$id" || exit $?
   "$scope" clear "$id" || exit $?
   echo "flucastr-handoff: accepted $id"
@@ -252,6 +286,6 @@ case "$mode" in
   accept) accept ;;
   recheck) "$scope" recheck "$id" || exit $? ;;
   close) close ;;
-  restore) "$scope" restore "$id" "$restore_cmd" || exit $? ;;
+  restore) "$scope" restore "$id" "$third" || exit $? ;;
 esac
 exit 0

@@ -20,6 +20,14 @@ for (const template of map.values()) {
   assert.ok(existsSync(join(kit, 'templates', template)), `template missing from kit/templates: ${template}`);
 }
 
+// Research documents: the map sends them to the research template, which holds the parts a research document needs.
+assert.equal(map.get('docs/research/<ID>.md'), 'research.md', 'rule §G8 must map docs/research/<ID>.md to research.md');
+const research = read('templates/research.md');
+for (const heading of ['## Question', '## Findings', '## Options', '## Recommendation', '## Open points']) {
+  assert.ok(research.includes(`\n${heading}\n`), `templates/research.md lacks section ${heading}`);
+}
+assert.match(research, /## Findings\n<[^\n]*source/, 'templates/research.md Findings must ask for each source');
+
 // Documents named by agents and directives must be mapped or explicitly exempt.
 const exempt = new Set(['docs/proyecto.md']);
 const isExempt = (name) => exempt.has(name) || name.endsWith('.report.md');

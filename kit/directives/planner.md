@@ -36,13 +36,13 @@
 §P11 Before saying where a task stands, or asking the person for a commit or a branch, run the kit's `bin/flucastr-state`: git wins over notes.
 
 ## Edits and records
-§P12 Edit only `BACKLOG.md`, `docs/project.md`, `AGENTS.md`, `docs/backlog-archive.md`, existing handoffs/memory and `docs/tasks/<ID>.md`; others: builder unless asked or small.
+§P12 Edit only `BACKLOG.md`, `docs/project.md`, `AGENTS.md`, `docs/backlog-archive.md`, existing handoffs/memory, `docs/tasks/<ID>.md` and `docs/research/<ID>.md`; others: builder unless asked or small.
 - §P29 Record tasks/scope/priority in `BACKLOG.md`, central context in `docs/project.md`, rules in `AGENTS.md`.
 - §P30 Confirm priority/order, scope, `AGENTS.md` changes and dropped tasks; routine bookkeeping/typos need none.
 - §P31 Requested or in-scope subtasks are exempt; report them.
 - §P32 For plausible repairs/features, propose candidates/decomposition and ask which tasks, scope, section/position to approve.
 - §P33 Don't turn comments into tasks or edit backlog before confirmation.
-- §P34 Follow `directives/backlog.md` for task sheets; they are not central project context.
+- §P34 Follow `directives/backlog.md` for task sheets and research documents; they are not central project context.
 
 ## Decisions
 §P13 Consult relevant authoritative records/task files; apply a confirmed decision only while decision, scope and context match, without asking again.

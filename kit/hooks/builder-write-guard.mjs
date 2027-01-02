@@ -1,7 +1,13 @@
 #!/usr/bin/env node
-// Builder write guard: denies file-editing tools that touch paths outside the
-// handoff's Areas. Accident guard only: it does not cover shell commands and it is
-// not a sandbox. No dependencies beyond Node.
+// Builder write guard: an accident guard for file-editing tools. B171.2: a write inside the
+// repository is allowed, including an ordinary project file outside the handoff's Areas. It is
+// denied when: the path is outside the repository and the temporary folder; it is inside any
+// .git folder (even when listed in Areas); it is a secret file (*.env, *.env.*, *.pem, *.key;
+// not .env.example) or a planner record (root BACKLOG.md, AGENTS.md, docs/project.md,
+// docs/memory.md, docs/backlog-archive.md, docs/tasks/, docs/handoffs/ except the builder's own
+// report) outside Areas; or the handoff, its Areas or the record is missing or unusable.
+// Accident guard only: it does not cover shell commands and it is not a sandbox. No dependencies
+// beyond Node.
 //
 // B139.1: the handoff ID is FLUCASTR_BUILDER_ID when that variable is defined; otherwise
 // the record that `flucastr-scope before` writes to the git file flucastr-builder. With
@@ -178,9 +184,24 @@ function readAreas(root, id) {
   return areas;
 }
 
+// B171.2: planner records the builder may not write unless listed in Areas (paths relative to the root).
+const PLANNER_FILES = new Set(['BACKLOG.md', 'AGENTS.md', 'docs/project.md', 'docs/memory.md', 'docs/backlog-archive.md']);
+const PLANNER_FOLDERS = ['docs/tasks', 'docs/handoffs'];
+
+const isPlannerRecord = (rel) => PLANNER_FILES.has(rel) || PLANNER_FOLDERS.some((folder) => rel === folder || rel.startsWith(`${folder}/`));
+
+// B171.2: secret files by name; .env.example is the only allowed .env file.
+function isSecretName(name) {
+  const lower = name.toLowerCase();
+  if (lower === '.env.example') return false;
+  return lower.endsWith('.env') || lower.includes('.env.') || lower.endsWith('.pem') || lower.endsWith('.key');
+}
+
 function checkTarget(target, state) {
   if (within(state.realRoot, target)) {
     const rel = relative(state.realRoot, target).split(sep).join('/');
+    // B171.2: a .git folder is denied even when Areas lists it.
+    if (rel.split('/').includes('.git')) deny(`${rel} is inside a .git folder`);
     const id = builderId(state);
     if (typeof id !== 'string' || !ID_PATTERN.test(id)) deny('the builder handoff ID is missing or invalid');
     // The builder's own report is always writable, even when the handoff is unusable,
@@ -188,9 +209,15 @@ function checkTarget(target, state) {
     if (rel === `docs/handoffs/${id}.report.md`) return;
     const areas = readAreas(state.root, id);
     if (areas.some((area) => rel === area || rel.startsWith(`${area}/`))) return;
-    deny(`${rel} is outside the Areas of ${id}`);
+    // B171.2: any other path inside the repository is an ordinary project file, except secrets and planner records.
+    if (isSecretName(rel.split('/').pop())) deny(`${rel} is a secret file outside the Areas of ${id}`);
+    if (isPlannerRecord(rel)) deny(`${rel} is a planner record outside the Areas of ${id}`);
+    return;
   }
-  if (within(state.realTmp, target)) return;
+  if (within(state.realTmp, target)) {
+    if (relative(state.realTmp, target).split(sep).includes('.git')) deny('the path is inside a .git folder');
+    return;
+  }
   deny('the path is outside the repository and the temporary directory');
 }
 

@@ -6,11 +6,12 @@ Mapa del diseño. Los diagramas son una **representación**, no instrucciones ni
 
 ## Dónde estamos (leer primero)
 
-*Última actualización: 2027-01-01.* Este proyecto desarrolla el kit **usando** el kit. Lo cerrado, con su comprobación y límites, está en `Done` de `BACKLOG.md` y en [`backlog-archive.md`](backlog-archive.md).
+*Última actualización: 2027-01-01.* Este proyecto desarrolla el kit **usando** el kit. Lo cerrado, con su comprobación y límites, está en [`backlog-archive.md`](backlog-archive.md).
 
-- **B169 (2027-01-01), primero:** recortar el kit por entregas, cada una analizada con la persona; hechas B169.7 (archivos cerrados borrados) B169.1 (un solo freno: tras dos fallos de una subtarea el líder para y propone dividir; fuera los contadores) B169.2 (máximo 3 escenarios por encargo y el reintento lee el informe anterior) y B169.3, B169.8 y B169.9 (aceptar no lo rompen las anotaciones, ni exige mutaciones ni limita el tamaño); B169.4 (una captura y decide la persona), vista en una revisión real de Don Financio; y B169.5 (aviso de ficha o contexto pasados de tamaño; en `main` e instalada, sin uso real); y B169.6 y B169.10–B169.12 (fuera `dev-events` y `flucastr-quality`, commit y rama en una parada, y el cierre borra las capturas; sin commit ni instalar); las demás instaladas, sin ver en uso real ([ficha](tasks/B169.md)). B165 sigue abierta detrás.
-- B165.1–B165.3 (2026-12-31): tres paradas vistas en B40 de Don Financio corregidas, en `main` e instaladas; sin modelo real ([ficha](tasks/B165.md)). El uso real mostró otra: el freno contaba una comparación aceptada como falta de avance (B165.4, corregida e instalada), y el reintento real pasó. Falta más uso y congelar la 1.0.
-- El kit instalado está atrás del repo: le faltan B169.6 y B169.10–B169.12 (2027-01-01). Falta verlo en una revisión de salud real.
+- **Ahora (2027-01-01): construir la 1.0 según [`definition.md`](definition.md)**, escrita con las notas de la persona. Hecha B171 (límites que avisan, tres intentos, plantilla de investigación): pruebas del kit, sin modelo real, **sin instalar**. Sigue B172; después B173 a B178 y, al final, uso real (B165).
+- B169 (recorte del kit): todo en `main` e instalado; 76 pruebas, sin modelo real. Solo B169.4 se vio en uso real. Su comprobación, tres tareas pequeñas de Don Financio, es ahora la de B165.
+- B165.1–B165.3 (2026-12-31): tres paradas vistas en B40 de Don Financio corregidas, en `main` e instaladas; sin modelo real ([ficha](tasks/B165.md)). El uso real mostró otra: el freno contaba una comparación aceptada como falta de avance (B165.4, corregida e instalada), y el reintento real pasó. En pausa hasta tener B171–B178.
+- El kit instalado coincide con el repo (comparado el 2027-01-01). Falta verlo en una revisión de salud real.
 - B168 (2026-12-30): lo ajeno a la comprobación se anota; el planner de Pi usa `terra` de nuevo. Su freno de 3 encargos se quitó en B169.1.
 - Con modelo real (B151, planner de Claude, datos ficticios): cierre y retomar 3 de 3; fallo ajeno 3 de 3 en lo principal; consultar antes de cambiar 2 de 3; tras ajustar la regla, 3 de 3 (B154).
 - Sin modelo real: subtareas antes del encargo (B120), doctor (B140).
@@ -19,8 +20,8 @@ Mapa del diseño. Los diagramas son una **representación**, no instrucciones ni
 - B166 (2026-12-30): modo directo, «toma <ID> en modo directo». Instalado; sin ver sus límites con modelo real.
 - En observación en Don Financio (Pi): cierre claro y una aprobación por tarea (B104), triage (B110), devolución única del cierre (B111) y consumo por encargo (B113).
 - Costo: B124 no demostró ahorro (B137); en sesiones largas siguen ~110k por llamada. B148 quitó ~5k del arranque de Claude y las relecturas enteras; su efecto en uso real no está medido.
-- El guard de escritura del builder ya actúa cuando el planner lo crea como subagente, en Claude y Pi (B139); no cubre la terminal. En Codex actúa desde B149, probado en sesión real con los hooks aprobados; no cubre el builder lanzado a mano.
-- GitHub corre las pruebas del kit en cada PR (B128), pero nada impide mergear sin esperarlas: es una decisión (B152, en `Won't`), no un pendiente.
+- El guard de escritura del builder (desde B171.2 solo niega fuera del proyecto, `.git`, secretos y registros del planner) ya actúa cuando el planner lo crea como subagente, en Claude y Pi (B139); no cubre la terminal. En Codex actúa desde B149, probado en sesión real con los hooks aprobados; no cubre el builder lanzado a mano.
+- GitHub corre las pruebas del kit en cada PR (B128), pero nada impide mergear sin esperarlas: es una decisión (B152, descartada), no un pendiente.
 
 ### El kit se desarrolla con el kit
 
@@ -61,12 +62,12 @@ Verde: existe y se mantiene. Amarillo: existe y lo estamos mejorando. Azul: nuev
 | --- | --- |
 | 1 Entender y acordar | Instrucciones y pruebas textuales (incluido el triage, B110); no demuestran que un modelo las cumpla. |
 | 2 Repo, base y rama | Pruebas con Git ficticio. `prepare` rechaza otra tarea con código sin commit (B119); una ficha o tarea empezada ya no rechaza ramas ni encargos: solo el código sin commit (B157). Los cambios pequeños no pasan por ese freno. El planner recibe al arrancar el estado de Git si no está en orden (B142); no reconoce integraciones por squash. |
-| 3 Handoff | `prepare` rechaza 3.000 bytes o más y más de 3 escenarios (B169.2); no juzga cuánto trabajo cabe en cada uno. Areas es lo único que se escribe. |
+| 3 Handoff | `prepare` avisa desde 3.000 bytes, con más de 3 escenarios o con Areas en dos repositorios (B171.3); no juzga cuánto trabajo cabe. Sin `## Check` válido lo rechaza. |
 | 4 Builder ejecuta | Lee el repo salvo secretos, backlog y otros handoffs, y declara qué miró, reutilizó y preservó (B72, B73). Tras un fallo comprobado, el reintento usa un modelo más capaz (B125). |
 | 5 Informe | Sección Existing obligatoria y menos de 2.500 bytes. Nadie comprueba que Existing sea veraz. |
-| 6 Validación del planner | `flucastr-scope` comprueba por git que los cambios caen en Areas (también en repos hijos); al aceptar corre `## Check` y `Tests:`, congelados antes de construir (B122), limita los reintentos (B169.1) y solo avisa de una entrega grande. Las anotaciones en registros no rechazan. No juzga el contenido dentro de Areas. |
+| 6 Validación del planner | `flucastr-scope` compara por git los cambios con Areas (también en repos hijos); lo de fuera se acepta con motivo, salvo secretos y encargos (B171.1). Al aceptar corre `## Check` y `Tests:`, congelados antes de construir (B122), y avisa de una entrega grande. Las anotaciones en registros no rechazan. No juzga el contenido. |
 | 7 Cierre y contexto | `flucastr-handoff close` borra encargos, informes, capturas y la ficha ya guardada en git (B121, B169.7, B169.12). El informe final anota los tropiezos (B130; solo instrucción). |
-| 8 Bloqueo e interrupción | `builder-blockers.md`: handoff e informe se quedan mientras la tarea siga abierta y el reintento usa ID nuevo (B68). Con dos encargos sin aceptar de una subtarea, `prepare` rechaza el tercero: el líder explica, propone dividir y espera un sí o no (B169.1). |
+| 8 Bloqueo e interrupción | `builder-blockers.md`: encargo e informe se quedan mientras la tarea siga abierta y el reintento usa ID nuevo (B68). Tres intentos: builder, reintento y planner; `prepare` rechaza el tercer encargo de una subtarea (B171.4). El intento del planner es una instrucción: el kit no lo cuenta. |
 | 9 Instalación y lanzadores | Fallos reproducidos y corregidos con destinos ficticios (B62–B67, B70, B74). |
 | 10 Comprobar el flujo | `flow-walkthrough` recorre el lanzador real con herramientas falsas en los tres arneses (B75). Sesiones reales: B69, B81 (18 de 18 reutilizan), B84 (16 de 16 en cadena) B126 (24 de 24; casos fáciles) y B151 (planner, 12 corridas). |
 | Guard técnico del builder | Guard de escritura de archivos en Claude y Pi, como subagente del planner y con `flucastr <herramienta> builder <ID>` (B139). Como subagente juzga por el último encargo que preparó `prepare`. En Codex, solo como subagente del planner y con los hooks aprobados (B149). La terminal no está cubierta: evaluado en B129. |

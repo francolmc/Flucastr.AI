@@ -11,8 +11,8 @@
 
 §C3 Rules:
 
-- §C4 Touch only the paths listed under **Areas**.
-  - §C21 If the work needs anything else, stop and say so in the report.
+- §C4 Put the work in the paths listed under **Areas**; another ordinary project file may change when the work needs it, but never a planner record (`BACKLOG.md`, `AGENTS.md`, `docs/project.md`, `docs/memory.md`, `docs/backlog-archive.md`, `docs/tasks/`, other `docs/handoffs/` files), a secret file or a `.git` folder.
+  - §C21 If the work needs a protected path or anything outside the repository, stop and say so in the report; if it needs another ordinary project file, change it and say why under Deviations.
 - §C5 A failure you did not cause, outside the handoff: do not fix it; record it under Deviations.
   - §C22 A scenario it breaks still fails.
 - §C6 If any security, scope or authorization doubt arises, stop immediately and report it; do not guess, widen permissions or retry pending clarification.

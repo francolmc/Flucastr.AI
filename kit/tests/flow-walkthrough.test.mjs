@@ -164,8 +164,9 @@ const checkClaudeSubagentGuard = (repo, env) => {
       encoding: 'utf8',
       input: JSON.stringify({ tool_name: 'Write', tool_input: { file_path: join(repo, path) }, cwd: repo, agent_type: 'flucastr-builder' }),
     });
-  const denied = writeAs(OUTSIDE);
-  assert.equal(denied.status, 2, `claude subagent guard must deny ${OUTSIDE} from the record: ${denied.stderr}`);
+  const denied = writeAs('BACKLOG.md');
+  assert.equal(denied.status, 2, `claude subagent guard must deny BACKLOG.md from the record: ${denied.stderr}`);
+  assert.equal(writeAs(OUTSIDE).status, 0, `claude subagent guard must allow ${OUTSIDE}, an ordinary file outside Areas, from the record`);
   assert.equal(writeAs(INSIDE).status, 0, `claude subagent guard must allow ${INSIDE} from the record`);
 };
 
@@ -185,8 +186,9 @@ const checkClaudeGuard = (args, repo, env) => {
       encoding: 'utf8',
       input: JSON.stringify({ tool_name: 'Write', tool_input: { file_path: join(repo, path) }, cwd: repo }),
     });
-  const denied = writeTo(OUTSIDE);
-  assert.equal(denied.status, 2, `claude guard must deny ${OUTSIDE}: ${denied.stderr}`);
+  const denied = writeTo('BACKLOG.md');
+  assert.equal(denied.status, 2, `claude guard must deny BACKLOG.md: ${denied.stderr}`);
+  assert.equal(writeTo(OUTSIDE).status, 0, `claude guard must allow ${OUTSIDE}, an ordinary file outside Areas`);
   assert.equal(writeTo(INSIDE).status, 0, `claude guard must allow ${INSIDE}`);
 };
 
@@ -204,7 +206,8 @@ const checkPiGuard = async (args, repo, builderId) => {
   process.chdir(repo);
   process.env.FLUCASTR_BUILDER_ID = builderId;
   try {
-    assert.equal((await toolCall({ toolName: 'write', input: { path: OUTSIDE } }))?.block, true, `pi guard must deny ${OUTSIDE}`);
+    assert.equal((await toolCall({ toolName: 'write', input: { path: 'BACKLOG.md' } }))?.block, true, 'pi guard must deny BACKLOG.md');
+    assert.equal(await toolCall({ toolName: 'write', input: { path: OUTSIDE } }), undefined, `pi guard must allow ${OUTSIDE}, an ordinary file outside Areas`);
     assert.equal(await toolCall({ toolName: 'write', input: { path: INSIDE } }), undefined, `pi guard must allow ${INSIDE}`);
   } finally {
     process.chdir(saved.cwd);
