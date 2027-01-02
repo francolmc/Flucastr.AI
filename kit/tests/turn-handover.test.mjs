@@ -178,7 +178,7 @@ try {
   const claudeSettings = (args) => JSON.parse(args[args.indexOf('--settings') + 1]);
   const planner = claudeSettings(launch(['claude']));
   assert.equal(planner.hooks.Stop[0].hooks[0].type, 'command');
-  assert.match(planner.hooks.Stop[0].hooks[0].command, /^node .*turn-handover\.mjs$/);
+  assert.match(planner.hooks.Stop[0].hooks[0].command, /^node .*turn-handover\.mjs --claude$/, 'B173.5: Claude planner Stop carries --claude');
   assert.equal(planner.hooks.Stop[0].matcher, undefined);
   assert.equal(planner.hooks.PreToolUse[0].matcher, '*', 'existing planner guard stays');
   const builder = claudeSettings(launch(['claude', 'builder', 'B102']));

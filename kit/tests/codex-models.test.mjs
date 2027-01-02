@@ -14,9 +14,9 @@ try {
   assert.deepEqual(row('codex', 'planner'), ['codex', 'planner', 'gpt-6.1-terra', 'high', '100000']);
   assert.deepEqual(row('codex', 'builder'), ['codex', 'builder', 'gpt-6-luna', 'high']);
   assert.deepEqual(row('claude', 'planner'), ['claude', 'planner', 'sonnet', 'high', '150000']);
-  assert.deepEqual(row('claude', 'builder'), ['claude', 'builder', 'haiku', 'high']);
+  assert.deepEqual(row('claude', 'builder'), ['claude', 'builder', 'haiku', 'high', '100000']);
   assert.deepEqual(row('pi', 'planner'), ['pi', 'planner', 'gpt-6.1-terra', 'high', '100000']);
-  assert.deepEqual(row('pi', 'builder'), ['pi', 'builder', 'gpt-6-luna', 'high']);
+  assert.deepEqual(row('pi', 'builder'), ['pi', 'builder', 'gpt-6-luna', 'high', '100000']);
 
   const fakeBin = join(temp, 'fake-bin');
   mkdirSync(fakeBin);

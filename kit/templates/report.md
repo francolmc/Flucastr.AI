@@ -1,10 +1,13 @@
 # <ID> Report
 
-**Status:** completed | blocked | interrupted
-A `fail` result means `blocked`, never `completed`. Fix a wrong check without weakening it; note its failure in Attempts.
+**Status:** completed | blocked | interrupted | handover
+A `fail` result means `blocked`, never `completed`. Fix a wrong check, never weaken it; note it in Attempts.
 
 ## Done
 <Built, or the blocker.>
+
+## Pending
+<Handover only.>
 
 ## Files
 - `<path>` — <created, changed, deleted; or "none">
@@ -22,5 +25,5 @@ A `fail` result means `blocked`, never `completed`. Fix a wrong check without we
   - Result: pass | fail | not run — <outcome; reason if not run>
 
 ## Deviations
-<Differences from the handoff or its design, including what existing code already covers it, and why; or "none".>
+<Differences from the handoff or design, what existing code covers, and why; or "none".>
 Unasked choices: `Ruling: what — why — cost if wrong`.

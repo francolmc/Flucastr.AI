@@ -26,3 +26,4 @@
 - 2026-12-31 [friction] [learning] Un freno corregido se comprueba con la secuencia real completa: pedir solo «aceptar antes» no bastaba, porque el último reintento traía solo pruebas (B165).
 - 2027-01-01 [friction] [learning] Al cambiar la conducta de un guard, buscar todas las pruebas que exigen la anterior y ponerlas en Areas: dos quedaron fuera y costaron un encargo más (B171.2).
 - 2027-01-02 [friction] [learning] Datos ficticios no prueban el formato real: el consumo de builders de Pi daba cero con las pruebas en verde; antes de encargar, mirar los nombres de campos de un registro real (B172).
+- 2027-01-02 [friction] [learning] Una prueba con Pi simulado pasó con un campo de evento inventado (`outcome` en vez de `aborted`): en el encargo, copiar la forma desde los tipos instalados de Pi; y para probar un tope en sesión real, calcularlo contra el tamaño de la tarea (B173).

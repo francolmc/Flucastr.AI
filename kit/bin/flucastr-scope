@@ -19,6 +19,10 @@
 # B131.3: `before` writes the subtask IDs of BACKLOG.md (`<task>.`) once to flucastr-subtasks/<task>; `validated` lists those added since, never refuses.
 # B139.1: `before` also writes its ID to the git file flucastr-builder (replacing the earlier one); the builder write guard reads it
 # for builder subagents, which have no FLUCASTR_BUILDER_ID. `clear <ID>` removes it only when it holds that ID.
+# B173.1: a report with `**Status:** handover` (work left for a fresh builder) is not a failed attempt when it has no Result: fail.
+# `failure_brake` skips its ledger ID; `before` takes the baseline line of the newest report of the same subtask from that
+# handed-over ID's frozen check, instead of running the tests on its partial work; `after` exits 0, logs `handover` and, from the
+# second handover of a subtask, warns to split it. With Result: fail it is refused like completed; `validated` still refuses it.
 # B125.1: a verified failure of a subtask (task_of) is marked in flucastr-failed/<task>: a failing frozen check in `validated` and an
 # out-of-Areas change in `after` write it; a validated mark of the task removes it; `clear` keeps it. After the record is saved, `before`
 # prints `retry after a verified failure of <task>` when that mark exists or a report of the task (docs/handoffs/*.report.md) says
@@ -183,13 +187,13 @@ backlog_subtask_ids() {
   return 0
 }
 
-# Reads a report: sets report_status to completed or blocked (or empty) and report_fails to the count of Result: fail lines.
+# Reads a report: sets report_status to completed, blocked or handover (or empty) and report_fails to the count of Result: fail lines.
 # Markup (**, case) is ignored first. The template's own line `Result: pass | fail | not run` does not match,
-# nor does its Status line `completed | blocked | interrupted`.
+# nor does its Status line `completed | blocked | interrupted | handover`.
 # Any note after the word counts; the unfilled template line has `|` and does not match.
 parse_report() {
   local file=$1 line
-  local status_re='^status:[[:space:]]+(completed|blocked)([^a-z|][^|]*)?$'
+  local status_re='^status:[[:space:]]+(completed|blocked|handover)([^a-z|][^|]*)?$'
   local fail_re='^[[:space:]]*(-[[:space:]]+)?result:[[:space:]]+fail(ed)?([^a-z]|$)'
   report_status=""
   report_fails=0
@@ -255,8 +259,40 @@ read_areas() {
   done < "$file"
 }
 
+# B173.1: succeeds when the report of handoff $1 is a handover with no Result: fail, which is not a failed attempt. Sets the report_* vars.
+is_handover() {
+  parse_report "docs/handoffs/$1.report.md"
+  [ "$report_status" = handover ] && [ "$report_fails" -eq 0 ]
+}
+
+# B173.1: the newest report (by modification time, as flucastr-handoff picks a previous report) of another handoff of $id's subtask.
+# When it is a handover and its frozen check has a baseline line, sets handover_from to its ID and handover_baseline to that value;
+# otherwise handover_from stays empty. The tests of the partial work are then not the baseline of $id.
+handover_baseline() {
+  local f rbase line best=""
+  handover_from=""
+  shopt -s nullglob
+  for f in docs/handoffs/*.report.md; do
+    rbase=${f##*/}
+    rbase=${rbase%.report.md}
+    [ "$rbase" != "$id" ] && [ "$(task_of "$rbase")" = "$(task_of "$id")" ] || continue
+    if [ -z "$best" ] || [ "$f" -nt "$best" ]; then best=$f; fi
+  done
+  shopt -u nullglob
+  [ -n "$best" ] || return 0
+  rbase=${best##*/}
+  rbase=${rbase%.report.md}
+  is_handover "$rbase" || return 0
+  [ -f "$checkdir/$rbase" ] || return 0
+  line=$(grep -E '^baseline'$'\t' "$checkdir/$rbase" | tail -n 1) || true
+  [ -n "$line" ] || return 0
+  handover_baseline=${line#*$'\t'}
+  handover_from=$rbase
+}
+
 # B169.1: the only brake on retries. The handoffs of this subtask not accepted since its last accepted one are counted by
 # distinct ID, leaving out the current one; at two, the third is refused. No count per task, and nothing for the person to run.
+# B173.1: a handed-over ID (is_handover) is not counted.
 failure_brake() {
   local key line lid tried="" n=0 ledger=$ledgerdir/$ctask
   [ -f "$ledger" ] || return 0
@@ -267,6 +303,7 @@ failure_brake() {
     if [[ $line == *" ok" ]]; then tried=""; n=0; continue; fi
     [ "$lid" = "$id" ] && continue
     case ", $tried, " in *", $lid, "*) continue ;; esac
+    is_handover "$lid" && continue
     tried+="${tried:+, }$lid"
     n=$((n + 1))
   done < "$ledger"
@@ -675,8 +712,15 @@ if [ "$mode" = before ]; then
   if [ "$check_present" = 1 ]; then
     tests_command
     if [ -n "$tests_cmd" ]; then
-      run_baseline
-      gather_files
+      # B173.1: after a handover, the handed-over subtask's frozen baseline stands; its partial work does not become the baseline.
+      handover_baseline
+      if [ -n "$handover_from" ]; then
+        baseline_code=$handover_baseline
+        echo "flucastr-scope: the baseline of $handover_from (handover) is kept: exit $baseline_code"
+      else
+        run_baseline
+        gather_files
+      fi
     fi
   fi
   mkdir -p "$snapdir" || fail "cannot create $snapdir"
@@ -950,9 +994,10 @@ fi
 
 # A report that says completed while a scenario has Result: fail is not a pass: not verified.
 parse_report "$report"
-if [ "$report_status" = completed ] && [ "$report_fails" -gt 0 ]; then
+# B173.1: a handover with Result: fail is refused like a completed one.
+if { [ "$report_status" = completed ] || [ "$report_status" = handover ]; } && [ "$report_fails" -gt 0 ]; then
   audit reject "$id" report-fail
-  fail "$report says completed but has $report_fails scenario(s) with Result: fail; its Status must be blocked"
+  fail "$report says $report_status but has $report_fails scenario(s) with Result: fail; its Status must be blocked"
 fi
 # B172.2: a blocked report is logged here, since `collect` shows it and the planner normally never accepts it.
 [ "$report_status" != blocked ] || audit reject "$id" blocked
@@ -1002,6 +1047,29 @@ if [ "$size_measured" -eq 0 ]; then
   echo "flucastr-scope: size not measured for $id"
 elif [ "$size_files" -gt "$size_files_max" ] || [ "$size_lines" -gt "$size_lines_max" ]; then
   echo "flucastr-scope: large delivery, not refused: $size_files product file(s) and $size_lines product line(s) changed for $id (limit $size_files_max files and $size_lines_max lines)"
+fi
+
+# B173.1: a handover is not a failed attempt: logged as a handover, and from the second one of its subtask the split is advised.
+if [ "$report_status" = handover ]; then
+  audit handover "$id"
+  echo "flucastr-scope: $id handed over: not a failed attempt; the next handoff of this subtask needs a new letter"
+  declare -A handed=()
+  handed["$id"]=1
+  handed_ledger=$ledgerdir/$(task_id_of "$id")
+  if [ -f "$handed_ledger" ]; then
+    handed_key=$(task_of "$id")
+    while IFS= read -r line || [ -n "$line" ]; do
+      lid=${line%% *}
+      [ -n "$lid" ] && [ "$(task_of "$lid")" = "$handed_key" ] || continue
+      if [[ $line == *" ok" ]]; then handed=(); continue; fi
+      [ "$lid" = "$id" ] && continue
+      is_handover "$lid" && handed["$lid"]=1
+    done < "$handed_ledger"
+    handed["$id"]=1
+  fi
+  if [ "${#handed[@]}" -ge 2 ]; then
+    echo "flucastr-scope: ${#handed[@]} handovers of $(task_of "$id") without an accepted one: split it into smaller subtasks in BACKLOG.md before another try"
+  fi
 fi
 
 mkdir -p "$collecteddir" && : > "$collecteddir/$id" || fail "cannot record $id as collected; nothing is accepted"

@@ -63,6 +63,12 @@ if [ "$role" = planner ] && [ -z "${FLUCASTR_CONTEXT_WARN:-}" ]; then
   if [ -n "$context_warn" ]; then export FLUCASTR_CONTEXT_WARN="$context_warn"; fi
 fi
 
+# B173.2: the builder's handover token cap from the builder row's fifth column. The person's own value wins.
+if [ -z "${FLUCASTR_BUILDER_CONTEXT:-}" ]; then
+  builder_context="$(conf_field "$tool" builder 5)"
+  if [ -n "$builder_context" ]; then export FLUCASTR_BUILDER_CONTEXT="$builder_context"; fi
+fi
+
 describe() {
   local m="${1:-}" e="${2:-}"
   echo "${m:-the default model}, effort ${e:-default}"
@@ -145,10 +151,29 @@ case "$tool" in
     if [ "$role" = planner ]; then
       command -v node > /dev/null || { echo "flucastr: Node.js is required for the Claude planner guard" >&2; exit 1; }
       hook_command="node $(printf '%q' "$kit/hooks/claude-planner-guard.mjs")"
-      stop_command="node $(printf '%q' "$kit/hooks/turn-handover.mjs")"
+      # B173.5: --claude tells the Stop hook this is the Claude planner (save request and compaction notice); Codex has none.
+      stop_command="node $(printf '%q' "$kit/hooks/turn-handover.mjs") --claude"
+      # B173.5: the PreCompact hook prints the instructions that keep the summary's content.
+      precompact_command="node $(printf '%q' "$kit/hooks/planner-context.mjs")"
+      # B173.5: Claude Code compacts at 60% of its window; the window is the limit / 0.6, never under 100000. The
+      # limit is the person's FLUCASTR_CONTEXT_WARN or the models.conf value (default 100000); 0 turns this off.
+      # Values the person set for either variable win.
+      compact_window="$(node -e '
+        const raw = process.env.FLUCASTR_CONTEXT_WARN;
+        let limit = 100000;
+        if (raw !== undefined && raw.trim() !== "") {
+          const value = Number(raw);
+          if (Number.isFinite(value) && value >= 0) limit = value;
+        }
+        if (limit > 0) process.stdout.write(String(Math.max(100000, Math.round(limit / 0.6))));
+      ')"
+      if [ -z "${CLAUDE_AUTOCOMPACT_PCT_OVERRIDE:-}" ] && [ -n "$compact_window" ]; then export CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=60; fi
+      if [ -z "${CLAUDE_CODE_AUTO_COMPACT_WINDOW:-}" ] && [ -n "$compact_window" ]; then export CLAUDE_CODE_AUTO_COMPACT_WINDOW="$compact_window"; fi
       # B139.1: the builder write guard for builder subagents of this session (--subagent: judged only for their agent_type).
       builder_hook_command="node $(printf '%q' "$kit/hooks/builder-write-guard.mjs") --subagent"
-      settings="$(node -e 'const kit = process.argv[2]; process.stdout.write(JSON.stringify({permissions:{allow:[`Read(//${kit.replace(/^\//, "")}/**)`]},hooks:{PreToolUse:[{matcher:"*",hooks:[{type:"command",command:process.argv[1]}]},{matcher:"Edit|MultiEdit|Write|NotebookEdit",hooks:[{type:"command",command:process.argv[4]}]}],Stop:[{hooks:[{type:"command",command:process.argv[3]}]}]}}))' "$hook_command" "$kit" "$stop_command" "$builder_hook_command")"
+      # B173.3: the builder handover request on PostToolUse (builder subagents of this session, judged by their agent_type).
+      context_hook_command="node $(printf '%q' "$kit/hooks/builder-context.mjs")"
+      settings="$(node -e 'const kit = process.argv[2]; process.stdout.write(JSON.stringify({permissions:{allow:[`Read(//${kit.replace(/^\//, "")}/**)`]},hooks:{PreToolUse:[{matcher:"*",hooks:[{type:"command",command:process.argv[1]}]},{matcher:"Edit|MultiEdit|Write|NotebookEdit",hooks:[{type:"command",command:process.argv[4]}]}],PostToolUse:[{hooks:[{type:"command",command:process.argv[5]}]}],PreCompact:[{hooks:[{type:"command",command:process.argv[6]}]}],Stop:[{hooks:[{type:"command",command:process.argv[3]}]}]}}))' "$hook_command" "$kit" "$stop_command" "$builder_hook_command" "$context_hook_command" "$precompact_command")"
       args+=(--settings "$settings")
       # The builder as an agent of this session: the only way Claude gets its configured effort (B115).
       # Caps: 80 turns here (Claude) and 30 minutes in flucastr-builder.md (Pi, timeoutMs); Codex has none.
@@ -159,7 +184,9 @@ case "$tool" in
     if [ "$role" = builder ]; then
       command -v node > /dev/null || { echo "flucastr: Node.js is required for the Claude builder write guard" >&2; exit 1; }
       hook_command="node $(printf '%q' "$kit/hooks/builder-write-guard.mjs")"
-      settings="$(node -e 'const kit = process.argv[2]; process.stdout.write(JSON.stringify({permissions:{allow:[`Read(//${kit.replace(/^\//, "")}/**)`]},hooks:{PreToolUse:[{matcher:"Edit|MultiEdit|Write|NotebookEdit",hooks:[{type:"command",command:process.argv[1]}]}]}}))' "$hook_command" "$kit")"
+      # B173.3: the handover request on PostToolUse for this builder (manual launch: its own transcript).
+      context_hook_command="node $(printf '%q' "$kit/hooks/builder-context.mjs")"
+      settings="$(node -e 'const kit = process.argv[2]; process.stdout.write(JSON.stringify({permissions:{allow:[`Read(//${kit.replace(/^\//, "")}/**)`]},hooks:{PreToolUse:[{matcher:"Edit|MultiEdit|Write|NotebookEdit",hooks:[{type:"command",command:process.argv[1]}]}],PostToolUse:[{hooks:[{type:"command",command:process.argv[3]}]}]}}))' "$hook_command" "$kit" "$context_hook_command")"
       args+=(--settings "$settings")
       export FLUCASTR_BUILDER_ID="$id"
     fi

@@ -42,7 +42,7 @@
 
 §H16 Fields and order: `templates/report.md`.
 - §H40 Under 2,500 decimal bytes.
-- §H41 State **Status:** completed, blocked or interrupted; never call pending validation passed.
+- §H41 State **Status:** completed, blocked, interrupted or handover; never call pending validation passed. A handover leaves work for a fresh builder, lists it under `## Pending`, and is not a failed attempt unless it has a `Result: fail`.
 - §H42 The builder measures its report with `wc -c` before finishing and keeps it under 2,500 bytes.
 - §H43 The planner measures the report with `wc -c` before validating it; at 2,500 bytes or more, it records the excess as a deviation without truncating, rewriting or validating silently, and goes on.
 

@@ -4,7 +4,7 @@ Reglas: `kit/directives/backlog.md`; qué debe ser el kit y detalle de cada tare
 
 ## Must
 
-- [ ] B173 Contexto: compactar al 60 % o al cerrar, y relevo del builder al 70 % → pruebas sin modelo y una sesión real en Pi
+- [ ] B182 Reintento: las pruebas que dejó rotas un intento bloqueado no cuentan como "ya fallaban antes" → proyecto ficticio donde el reintento no se acepta con esas pruebas fallando
 - [ ] B174 Scripts para lo repetido: crear encargo, capturar pantalla y `Evals:` → pruebas con proyecto ficticio
 - [ ] B175 Seguridad: OWASP Top 10 vigente en cada tarea → prueba de reglas y un encargo de ejemplo
 - [ ] B176 Calidad: mutación y complejidad con herramientas del proyecto → proyecto ficticio con una prueba débil detectada
@@ -26,6 +26,7 @@ Reglas: `kit/directives/backlog.md`; qué debe ser el kit y detalle de cada tare
 
 ## Done
 
+- [x] B173 Contexto (B173.1–B173.6): el planner guarda el estado y compacta (Pi y Claude Code), y el builder pasa el relevo sin contar como fallo → pruebas del kit y sesiones reales en Pi (compactación y relevo vistos) con datos ficticios y topes bajados; en Claude Code solo se vio llegar el aviso al builder; Codex sigue con el aviso; rige al reinstalar; contexto en `docs/project.md` y `docs/memory.md`
 - [x] B172 Auditoría y costos (B172.1–B172.3): promedio por sesión y últimas 10, registro de intentos, aceptadas al primer intento, causas y costo por tarea aceptada; corrige que los builders de Pi no se contaban → pruebas con datos ficticios y una corrida de solo lectura sobre registros reales; el registro empieza al instalar; contexto en `docs/project.md` y `docs/memory.md`
 - [x] B171 Un solo flujo y límites que avisan (B171.1–B171.5): lo escrito fuera de lo encargado se acepta con motivo, los encargos grandes avisan, tres intentos y plantilla de investigación → todas las pruebas del kit, datos ficticios; sin modelo real; rige al reinstalar; contexto en `docs/project.md` y `docs/memory.md`
 Lo cerrado y lo descartado: [`docs/backlog-archive.md`](docs/backlog-archive.md).
