@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 import { execFileSync } from 'node:child_process';
-import { closeSync, existsSync, openSync, readSync, rmSync, statSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { createHash } from 'node:crypto';
+import { closeSync, existsSync, openSync, readSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { startedTasks } from './open-task.mjs';
 // Stop hook for the planner (Claude Code, Codex) and the shared check of the Pi planner extension.
@@ -80,6 +82,58 @@ export function contextNotice(tokens) {
   return `Flucastr: this session resends about ${Math.round(tokens / 1000)}k tokens on every step. When the current task closes, start a new session: the backlog and task sheet keep the state.`;
 }
 
+const isCount = (value) => typeof value === 'number' && Number.isFinite(value);
+
+// B173.5: the Claude planner (its Stop command passes --claude) is compacted by Claude Code at the limit. Before that,
+// at 70% of the limit, it is asked once per session to save its state; a measure under that point re-arms the ask.
+// Its wording says compaction can come during the next step, not when the run ends (SAVE_MESSAGE in planner-context.mjs).
+export const CLAUDE_SAVE_MESSAGE = 'Flucastr: this session is near its context limit. Claude Code compacts it automatically when it reaches the limit, possibly during your next step. Before that, save the decisions, the state and the pending items in the task sheet and the backlog, so the summary and the files keep them. Then end with your handover line (✅, ❓ or ⏳).';
+export const SAVE_SHARE_NUMERATOR = 7;
+export const SAVE_SHARE_DENOMINATOR = 10;
+
+// The notice for the Claude planner: the session will be compacted. Undefined under the limit or with limit 0.
+export function claudeNotice(tokens) {
+  const limit = contextLimit();
+  if (limit === 0 || !isCount(tokens) || tokens < limit) return undefined;
+  return `Flucastr: this session resends about ${Math.round(tokens / 1000)}k tokens on every step; it will be compacted, keeping the decisions, the state and the pending items.`;
+}
+
+// True at 70% of `limit` or over, in integer arithmetic so that the boundary is exact.
+const atSaveShare = (tokens, limit) => tokens * SAVE_SHARE_DENOMINATOR >= limit * SAVE_SHARE_NUMERATOR;
+
+// The marker that remembers "already asked" for this session, under the temp folder; undefined without a session key.
+function saveMarker(event) {
+  const key = typeof event.session_id === 'string' && event.session_id !== '' ? event.session_id : event.transcript_path;
+  if (typeof key !== 'string' || key === '') return undefined;
+  return join(tmpdir(), `flucastr-planner-save-${createHash('sha256').update(key).digest('hex').slice(0, 32)}`);
+}
+
+// A measure under 70% of the limit re-arms the save request for this session. Limit 0 or no count: nothing changes.
+export function rearmSave(event, tokens, limit) {
+  if (limit === 0 || !isCount(tokens) || atSaveShare(tokens, limit)) return;
+  const marker = saveMarker(event);
+  if (marker === undefined) return;
+  try {
+    rmSync(marker, { force: true });
+  } catch {
+    // An unremovable marker keeps the ask off until it can be removed; the session never blocks on it.
+  }
+}
+
+// The save request at 70% of the limit or over: once per session, never with stop_hook_active, limit 0 or without a count.
+// Returns CLAUDE_SAVE_MESSAGE when the reply must be sent back, otherwise undefined.
+export function saveRequest(event, tokens, limit) {
+  if (event.stop_hook_active === true || limit === 0 || !isCount(tokens) || !atSaveShare(tokens, limit)) return undefined;
+  const marker = saveMarker(event);
+  if (marker === undefined) return undefined;
+  try {
+    writeFileSync(marker, '', { flag: 'wx' });
+  } catch {
+    return undefined;
+  }
+  return CLAUDE_SAVE_MESSAGE;
+}
+
 function usageTotal(values) {
   const numbers = values.filter((value) => typeof value === 'number');
   return numbers.length === 0 ? undefined : numbers.reduce((sum, value) => sum + value, 0);
@@ -136,7 +190,11 @@ async function main() {
     return;
   }
   if (!event || typeof event !== 'object') return;
-  const notice = contextNotice(transcriptTokens(event.transcript_path));
+  // B173.5: --claude is added by the launcher to the Claude planner's Stop command only; Codex keeps the notice.
+  const claude = process.argv.includes('--claude');
+  const tokens = transcriptTokens(event.transcript_path);
+  const limit = contextLimit();
+  if (claude) rearmSave(event, tokens, limit);
   // stop_hook_active: never block again, but the notice still shows.
   if (event.stop_hook_active !== true) {
     const message = event.last_assistant_message;
@@ -148,6 +206,15 @@ async function main() {
       }
     }
   }
+  // The handover line comes first; the save request only when the reply is otherwise allowed to end.
+  if (claude) {
+    const save = saveRequest(event, tokens, limit);
+    if (save !== undefined) {
+      process.stdout.write(JSON.stringify({ decision: 'block', reason: save }));
+      return;
+    }
+  }
+  const notice = claude ? claudeNotice(tokens) : contextNotice(tokens);
   if (notice !== undefined) process.stdout.write(JSON.stringify({ systemMessage: notice }));
 }
 

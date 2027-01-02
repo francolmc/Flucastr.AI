@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Local record of the handoff attempts of one project (B172.2): one JSON line per prepare, accept, close or reject.
 //
-// Usage: flucastr-audit prepare|accept <ID>, close <TASK>, or reject <ID> <cause>
+// Usage: flucastr-audit prepare|accept|handover <ID>, close <TASK>, or reject <ID> <cause>
+//   handover (B173.1): a report with Status handover and no Result: fail; not a failed attempt.
 //   cause: check-failed | tests-failed | out-of-scope | blocked | report-fail
 //   The line has t (ISO UTC), task (the leading letters and digits of the ID, B172 for B172.2), id and event; reject adds cause.
 //
@@ -15,9 +16,9 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const events = ['prepare', 'accept', 'close', 'reject'];
+const events = ['prepare', 'accept', 'handover', 'close', 'reject'];
 const causes = ['check-failed', 'tests-failed', 'out-of-scope', 'blocked', 'report-fail'];
-const usage = 'usage: flucastr-audit prepare|accept <ID>, close <TASK>, or reject <ID> <cause>';
+const usage = 'usage: flucastr-audit prepare|accept|handover <ID>, close <TASK>, or reject <ID> <cause>';
 
 const [event, id, cause, ...extra] = process.argv.slice(2);
 const wellFormed =

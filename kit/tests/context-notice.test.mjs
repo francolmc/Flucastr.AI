@@ -88,7 +88,9 @@ try {
   assert.equal(hookRun({ last_assistant_message: 'Done.\n✅ ok', transcript_path: big }).stdout, '', 'default limit 100000: silent for 5500 tokens');
   assert.equal(hookRun({ last_assistant_message: 'Done.\n✅ ok', transcript_path: join(temp, 'gone.jsonl') }, '1000').stdout, '', 'missing transcript: silent');
 
-  // Pi extension: one warning per agent start through ctx.ui.notify, no entries added; ctx without getContextUsage still works.
+  // Pi (B173.4): no "start a new session" notice any more. Over the limit the extension asks for a save instead;
+  // the compaction itself is checked in planner-context-pi.test.mjs.
+  const { SAVE_MESSAGE } = await import(pathToFileURL(join(kit, 'hooks/planner-context.mjs')).href);
   setLimit('1000');
   const extensionModule = await import(pathToFileURL(extension).href);
   const handlers = new Map();
@@ -106,40 +108,26 @@ try {
   };
 
   await startAgent({}, {});
-  const { ctx, notices } = ctxWith(5000);
-  assert.equal(await settle(event('Report.\n✅ Done.'), ctx), undefined, 'notice alone sends nothing back');
-  assert.deepEqual(notices, [[notice(5000), 'warning']], 'warned once with a warning level');
-  assert.equal(await settle(event('Report.\n✅ Done.'), ctx), undefined);
-  assert.equal(notices.length, 1, 'no second warning in the same agent start');
-
-  const sent = await settle(event('Report with evidence.'), ctx);
-  assert.equal(sent.continue, true, 'existing send-back still works');
-  assert.equal(sent.entries.length, 2, 'only the handover entry is added');
-  assert.equal(sent.entries.at(-1).content, HANDOVER_MESSAGE);
-  assert.equal(notices.length, 1);
-
-  await startAgent({}, {});
-  assert.equal(await settle(event('Report.\n✅ Done.'), ctx), undefined);
-  assert.equal(notices.length, 2, 'a new agent start warns again');
+  const over = ctxWith(5000);
+  const asked = await settle(event('Report.\n✅ Done.'), over.ctx);
+  assert.equal(asked?.continue, true, 'over the limit: the save request is sent');
+  assert.equal(asked.entries.at(-1).content, SAVE_MESSAGE);
+  assert.deepEqual(over.notices, [], 'Pi shows no warning');
 
   const under = ctxWith(999);
   await startAgent({}, {});
   assert.equal(await settle(event('Report.\n✅ Done.'), under.ctx), undefined);
-  assert.equal(under.notices.length, 0, 'under the limit: no warning');
-
-  const aborted = ctxWith(5000);
-  assert.equal(await settle(event('Report.\n✅ Done.', 'aborted'), aborted.ctx), undefined);
-  assert.equal(aborted.notices.length, 0, 'aborted: no warning');
+  assert.deepEqual(under.notices, [], 'under the limit: nothing');
 
   const noUsage = ctxWith(undefined);
   assert.equal(await settle(event('Report.\n✅ Done.'), noUsage.ctx), undefined, 'ctx without getContextUsage still works');
-  assert.equal(noUsage.notices.length, 0);
+  assert.deepEqual(noUsage.notices, []);
 
   setLimit('0');
   await startAgent({}, {});
   const disabled = ctxWith(5000);
   assert.equal(await settle(event('Report.\n✅ Done.'), disabled.ctx), undefined);
-  assert.equal(disabled.notices.length, 0, 'limit 0 disables the Pi warning');
+  assert.deepEqual(disabled.notices, [], 'limit 0 disables it');
 
   console.log('B113 context notice checks passed');
 } finally {

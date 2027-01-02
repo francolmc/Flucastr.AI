@@ -56,6 +56,8 @@ Dos agentes con rol acotado, con skills de apoyo (`kit/skills/`, hoy la referenc
 
 El kit no debe disparar el consumo de tokens ni llenar las ventanas de contexto. Cargar poco al inicio y leer lo demás bajo demanda; el builder recibe solo el traspaso y los archivos nombrados. Modelos y esfuerzo por herramienta y rol en `kit/models.conf` (el planner decide con un modelo mayor, el builder ejecuta con uno más barato); topes y archivado de *Done* en `kit/directives/budget.md`. El costo importa (26-12-2026): se mide por tarea aceptada (B123).
 
+**Compactación y relevo (B173):** planner, 60 % o el tope de `models.conf`, guardando antes el estado; builder, 70 % o 100.000 tokens, con informe `handover` que no cuenta como fallo. Codex solo avisa.
+
 ## Herramientas
 
 - Claude Code: `--append-system-prompt`, `--model`, `--effort`. Pi: `--append-system-prompt`, `--model`, `--thinking`, subagentes por extensión. Codex: `-c clave=valor` (`developer_instructions`, `model_reasoning_effort`).

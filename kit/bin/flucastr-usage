@@ -25,7 +25,8 @@
 // Attempts (B172.3, after the sessions section): the folder's audit log from flucastr-audit, all history, whatever the window.
 // Its file is FLUCASTR_AUDIT_DIR, else ${FLUCASTR_HOME:-$HOME/.flucastr}/audit, named by the sha256 of the real folder path;
 // bad lines are skipped. A subtask is the handoff ID without its trailing retry letters (B1.2a -> B1.2); it is accepted at
-// first try only with one handoff ID, an accept and no reject. A rejection counts once per handoff ID and cause. Close lines
+// first try only with one handoff ID, an accept and no reject. B173.1: a handed-over ID (handover line, no Result: fail) is not an
+// attempt: its prepare does not count. A rejection counts once per handoff ID and cause. Close lines
 // name tasks and are not attempts. The section also prints the cost per accepted task: the average over the done tasks
 // (yes in BACKLOG.md or the archive) whose cost is complete, with how many of them had one; its cost uses all history.
 
@@ -318,7 +319,7 @@ function acceptedStates(folder) {
 }
 
 // Attempts (B172.3). Audit lines are the valid ones of the folder's audit file; bad lines are skipped, none when there is no file.
-const AUDIT_EVENTS = ['prepare', 'accept', 'close', 'reject'];
+const AUDIT_EVENTS = ['prepare', 'accept', 'handover', 'close', 'reject'];
 const AUDIT_CAUSES = ['check-failed', 'tests-failed', 'out-of-scope', 'blocked', 'report-fail'];
 const realPath = (p) => {
   try {
@@ -352,11 +353,14 @@ function auditLines(folder, env) {
 }
 
 // Subtasks: the handoff IDs without their trailing retry letters (B1.2a -> B1.2). Close lines name tasks, so they are skipped.
+// B173.1: a handed-over ID (a handover line) is not an attempt: its prepare and its handover do not count, a reject still does.
 function attemptSummary(lines) {
   const subtasks = new Map();
   const rejections = new Map();
+  const handedOver = new Set(lines.filter((rec) => rec.event === 'handover').map((rec) => rec.id));
   for (const rec of lines) {
-    if (rec.event === 'close') continue;
+    if (rec.event === 'close' || rec.event === 'handover') continue;
+    if (rec.event === 'prepare' && handedOver.has(rec.id)) continue;
     const subtask = rec.id.replace(/(?<=\d)[a-z]+$/, '');
     if (!subtasks.has(subtask)) subtasks.set(subtask, { task: taskOf(subtask), ids: new Set(), accepted: false, rejected: false });
     const s = subtasks.get(subtask);

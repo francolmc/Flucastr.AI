@@ -34,3 +34,5 @@
 - §C14 Multi-repository handoff: stay at the main project root, where handoff and report live; Areas are main-root-relative; run each repository command from that repository's directory.
   - §C31 A single repository keeps root-relative behavior.
 - §C15 Reply in the language the person uses; code, file names and this protocol stay in English.
+- §C32 When the kit says the context is near its limit, stop, write the report with Status handover: Done, Pending (what is left, with where it stops) and what was checked; then stop.
+- §C33 When `## Previous report` names a handover report, continue from its Pending without redoing its Done.

@@ -36,8 +36,8 @@
   - §M19 Launchers read it; agent files and directives never name a model.
   - §M20 `-` or a missing line means the tool's own default.
 - §M8 Changing a model or effort means editing that file only.
-- §M9 A planner row may add a fifth column, the token limit of the long-session notice (`context_warn`, B124.1).
-  - §M21 The launcher passes it as `FLUCASTR_CONTEXT_WARN` unless the person already set that variable.
+- §M9 A planner row may add a fifth column, the token limit of the long-session notice (`context_warn`, B124.1). A builder row's fifth column is the token cap of the builder's handover request (`FLUCASTR_BUILDER_CONTEXT`, B173.2); the request fires at that cap or at 70% of the context window, whichever is lower.
+  - §M21 The launcher passes the planner's as `FLUCASTR_CONTEXT_WARN` and the builder's as `FLUCASTR_BUILDER_CONTEXT`, unless the person already set that variable.
 - §M10 The launcher tells each agent which model and effort it runs on, and tells the planner which model the builder runs on, so the planner sizes handoffs for it.
 - §M11 The kit supports Claude Code, Codex and Pi.
 
