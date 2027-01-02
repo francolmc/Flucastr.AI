@@ -126,7 +126,6 @@ try {
   const planner = read('kit/directives/planner.md');
   const autonomy = read('kit/directives/autonomy.md');
   assert.ok(template.includes('Unasked choices: `Ruling: what — why — cost if wrong`.'), 'report template lacks the Ruling line');
-  assert.ok(handoff.includes('`bin/flucastr-quality mutate <ID>`'), 'handoff lacks the quality command');
   assert.ok(!planner.includes('others are builder work unless asked.'), 'planner keeps the replaced phrase');
   assert.ok(autonomy.includes('## Small changes\n'), 'autonomy lacks the Small changes section');
   assert.ok(autonomy.indexOf('## Small changes') < autonomy.indexOf('## Stop and ask only when'), 'Small changes must come before Stop and ask');

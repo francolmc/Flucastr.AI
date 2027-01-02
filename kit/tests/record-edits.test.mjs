@@ -9,7 +9,6 @@ import { dirname, join, resolve } from 'node:path';
 const root = resolve(new URL('../..', import.meta.url).pathname);
 const handoffBin = join(root, 'kit/bin/flucastr-handoff');
 const scopeBin = join(root, 'kit/bin/flucastr-scope');
-const quality = join(root, 'kit/bin/flucastr-quality');
 
 const sandbox = mkdtempSync(join(tmpdir(), 'flucastr-record-edits-test-'));
 const home = join(sandbox, 'home');

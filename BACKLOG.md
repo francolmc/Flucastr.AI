@@ -13,7 +13,10 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
   - [x] B169.9 El tope de tamaño avisa y no rechaza; fuera el comando de terminal → prueba con una entrega grande ficticia
   - [x] B169.4 Lo visual: una captura y decide la persona, sin comparaciones exhaustivas → una revisión real en Don Financio
   - [x] B169.5 Memoria corta: la ficha y el contexto del proyecto se reescriben, con tope que avisa → prueba con una ficha y un `project.md` pasados de tamaño que muestran el aviso (datos ficticios)
-  - [ ] B169.6 Quitar las reglas y piezas que no se usen → pruebas del kit y medida antes y después
+  - [x] B169.6 Quitar el registro de eventos (`dev-events`) → no quedan sus archivos ni su activación y las pruebas pasan
+  - [x] B169.10 Quitar `flucastr-quality` (mutaciones y duplicados) y sus reglas → pruebas en verde, sin referencias y medida antes y después
+  - [x] B169.11 Pedir el commit y la rama en una sola parada → prueba del texto de la regla
+  - [x] B169.12 El cierre borra las capturas de la tarea → prueba con un repositorio temporal
 - [ ] B165 Usar el kit nuevo en Don Financio y Memory-AI, corregir lo que detenga sin motivo y congelar la 1.0 → uso real sin paradas fuera de la lista de B158
   - [x] B165.1 El kit no deja avanzar dejando atrás una subtarea hecha sin aceptar y dice cómo aceptarla → prueba con repositorio temporal
   - [x] B165.2 Lo que regeneran las comprobaciones fuera de las áreas vuelve solo a como estaba y se informa → prueba con un archivo generado versionado
@@ -22,7 +25,6 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Should
 
-- [ ] B170 La revisión de mutaciones no deja procesos encendidos → prueba con un servidor que la revisión arranca y no queda vivo
 
 ## Could
 
@@ -31,6 +33,7 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
 
 ## Won't
 
+- [ ] B170 La revisión de mutaciones no deja procesos encendidos — la revisión se quitó (B169.10)
 - [ ] B152 GitHub: impedir el merge sin las pruebas en verde — no compensa la espera en cada PR; las pruebas ya corren en cada uno
 - [ ] B159 Cada rechazo dice cómo salir — dentro de B169.1
 - [ ] B161 Editar registros no hace fallar `accept` — dentro de B169.3

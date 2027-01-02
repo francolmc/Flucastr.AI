@@ -26,6 +26,7 @@
 §P6 Uncommitted (tracked/untracked) changes travel to the new branch, so nothing is lost:
 - §P7 this task's changes, `BACKLOG.md`, `AGENTS.md` and `docs/**`: take them along and say which;
 - §P8 other product changes: name them and ask the person to commit first;
+  - §P49 if the next branch's base is unconfirmed, ask to confirm it in that same question, so they stop once;
 - §P9 never offer to discard them.
 
 §P10 Never stash, change base, use worktrees or switch to an existing branch.

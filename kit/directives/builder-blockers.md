@@ -29,5 +29,5 @@
 - §X8 While the task stays open, keep its handoff and report in `docs/handoffs/` as evidence and a resume point.
   - §X20 A retry gets a new ID (`B12.1b`); never overwrite the evidence.
 - §X9 When the task moves to `Done` or `Won't`, record what is durable in the task sheet or backlog, then run the kit's `bin/flucastr-handoff close <TASK>`: handoffs and reports are temporary, deleted and never archived.
-  - §X21 Never delete evidence automatically: captures and other files stay and the person decides.
+  - §X21 Never delete evidence while the task is open: captures and other files stay and the person decides; `close` removes the captures under `docs/handoffs/evidence/<ID>/` with the handoffs.
 - §X10 When two handoffs of one task end without validation for the same cause, do not write a third as it is: change the approach or report it as blocked, and record that in the task sheet or backlog.

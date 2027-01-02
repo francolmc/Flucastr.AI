@@ -207,6 +207,68 @@ try {
     assert.ok(r.stdout.includes('nothing to delete'), r.stdout);
   }
 
+  // Captures (B169.12): folders evidence/B7 and evidence/B7.1b are deleted with the closed task, one line each;
+  // evidence/B70 and evidence/B8 are other tasks and stay.
+  {
+    const repo = makeRepo({ backlogText: backlog({ done: ['- [x] B7 Cerrada'] }), files: ['B7.md'] });
+    write(repo, 'docs/handoffs/evidence/B7/shot.png', 'png\n');
+    write(repo, 'docs/handoffs/evidence/B7.1b/shot.png', 'png\n');
+    write(repo, 'docs/handoffs/evidence/B70/shot.png', 'png\n');
+    write(repo, 'docs/handoffs/evidence/B8/shot.png', 'png\n');
+    const r = run(repo, 'close', 'B7');
+    assert.equal(r.code, 0, r.out);
+    const lines = r.stdout.split('\n');
+    assert.ok(lines.includes('delete docs/handoffs/evidence/B7'), r.stdout);
+    assert.ok(lines.includes('delete docs/handoffs/evidence/B7.1b'), r.stdout);
+    assert.ok(!existsSync(join(repo, 'docs/handoffs/evidence/B7')), 'evidence/B7 must be deleted');
+    assert.ok(!existsSync(join(repo, 'docs/handoffs/evidence/B7.1b')), 'evidence/B7.1b must be deleted');
+    assert.ok(existsSync(join(repo, 'docs/handoffs/evidence/B70/shot.png')), 'evidence/B70 stays');
+    assert.ok(existsSync(join(repo, 'docs/handoffs/evidence/B8/shot.png')), 'evidence/B8 stays');
+  }
+
+  // Captures: a symbolic link named like the task stays, outside files stay, and a folder with a link inside stays.
+  {
+    const repo = makeRepo({ backlogText: backlog({ done: ['- [x] B7 Cerrada'] }) });
+    const outside = mkdtempSync(join(sandbox, 'outside-'));
+    writeFileSync(join(outside, 'file.txt'), 'outside\n');
+    write(repo, 'docs/handoffs/evidence/B70/shot.png', 'png\n');
+    write(repo, 'docs/handoffs/evidence/B8/shot.png', 'png\n');
+    write(repo, 'docs/handoffs/evidence/B7.3/shot.png', 'png\n');
+    symlinkSync(join(repo, 'docs/handoffs/evidence/B8'), join(repo, 'docs/handoffs/evidence/B7.3/link'));
+    symlinkSync(outside, join(repo, 'docs/handoffs/evidence/B7.2'));
+    const r = run(repo, 'close', 'B7');
+    assert.equal(r.code, 0, r.out);
+    assert.ok(lstatSync(join(repo, 'docs/handoffs/evidence/B7.2')).isSymbolicLink(), 'the linked B7.2 stays');
+    assert.ok(existsSync(join(outside, 'file.txt')), 'outside files stay');
+    assert.ok(existsSync(join(repo, 'docs/handoffs/evidence/B7.3/shot.png')), 'a folder with a link inside stays');
+    assert.ok(existsSync(join(repo, 'docs/handoffs/evidence/B70/shot.png')), 'evidence/B70 stays');
+    assert.ok(existsSync(join(repo, 'docs/handoffs/evidence/B8/shot.png')), 'evidence/B8 stays');
+    assert.ok(r.stdout.includes('keep docs/handoffs/evidence/B7.2'), r.stdout);
+    assert.ok(r.stdout.includes('keep docs/handoffs/evidence/B7.3'), r.stdout);
+    assert.ok(!r.stdout.includes('delete docs/handoffs/evidence/'), r.stdout);
+  }
+
+  // Captures behind a linked docs/handoffs folder are kept; nothing is deleted through the link.
+  {
+    const repo = makeRepo({ backlogText: backlog({ done: ['- [x] B7 Cerrada'] }) });
+    write(repo, 'outside-handoffs/evidence/B7/shot.png', 'png\n');
+    mkdirSync(join(repo, 'docs'), { recursive: true });
+    symlinkSync(join(repo, 'outside-handoffs'), join(repo, 'docs/handoffs'));
+    const r = run(repo, 'close', 'B7');
+    assert.equal(r.code, 0, r.out);
+    assert.ok(existsSync(join(repo, 'outside-handoffs/evidence/B7/shot.png')), 'the capture behind the link stays');
+    assert.match(r.stdout, /^keep docs\/handoffs\/evidence: a symbolic link/m);
+  }
+
+  // Captures of an open task: nothing is deleted (close refuses first).
+  {
+    const repo = makeRepo({ backlogText: backlog({ must: ['- [ ] B7 Abierta'] }) });
+    write(repo, 'docs/handoffs/evidence/B7/shot.png', 'png\n');
+    const r = run(repo, 'close', 'B7');
+    assert.equal(r.code, 2, r.out);
+    assert.ok(existsSync(join(repo, 'docs/handoffs/evidence/B7/shot.png')), 'the open task keeps its captures');
+  }
+
   // Usage: close needs its ID.
   {
     const repo = makeRepo({ backlogText: backlog({ done: ['- [x] B1 Cerrada'] }), files: ['B1.md'] });

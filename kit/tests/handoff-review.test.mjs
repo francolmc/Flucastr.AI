@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 
-// B169.8: `flucastr-handoff accept` does not require `flucastr-quality mutate`; mutate stays optional and writes no mark.
+// B169.8: `flucastr-handoff accept` passes with no quality step.
 // Temporary git repositories only; no model.
 const root = resolve(new URL('../..', import.meta.url).pathname);
 const bin = join(root, 'kit/bin');
@@ -29,11 +29,9 @@ const run = (command, args, repo) => {
   return { code: r.status, out: `${r.stdout}${r.stderr}` };
 };
 const handoff = (repo, ...args) => run('bash', [join(bin, 'flucastr-handoff'), ...args], repo);
-const quality = (repo, ...args) => run('node', [join(bin, 'flucastr-quality'), ...args], repo);
 const gitPath = (repo, path) => resolve(repo, git(repo, 'rev-parse', '--git-path', path).trim());
 const recordPath = (repo) => gitPath(repo, 'flucastr-scope/T1.2');
 const validatedPath = (repo) => gitPath(repo, 'flucastr-validated/T1.2');
-const reviewPath = (repo) => gitPath(repo, 'flucastr-quality/T1.2');
 
 // Areas hold the code file and its notes, and a docs file; the check is `none` so no test command runs for the handoff.
 const handoffText = [
@@ -69,7 +67,7 @@ const prepared = () => {
   return repo;
 };
 
-// Scenario 1: accept without mutate exits 0, marks the handoff and clears the record.
+// Accept exits 0, marks the handoff and clears the record.
 {
   const repo = prepared();
   const r = handoff(repo, 'accept', 'T1.2');
@@ -78,18 +76,6 @@ const prepared = () => {
   assert.ok(!existsSync(recordPath(repo)), 'accept clears the record');
 }
 
-// Scenario 2: mutate reports as before and writes no mark; reviewed is no longer a command (a usage error).
-{
-  const repo = prepared();
-  const m = quality(repo, 'mutate', 'T1.2');
-  assert.equal(m.code, 0, m.out);
-  assert.match(m.out, /quality mutate: 1 mutant\(s\)/);
-  assert.ok(!existsSync(reviewPath(repo)), 'mutate writes no review mark');
-  const r = quality(repo, 'reviewed', 'T1.2');
-  assert.equal(r.code, 2, r.out);
-  assert.match(r.out, /usage: flucastr-quality duplicates <ID> \| mutate <ID>/);
-}
-
 rmSync(sandbox, { recursive: true, force: true });
 
-console.log('handoff review: accept passes without mutate; mutate writes no mark and reviewed is a usage error; in temporary repositories, passed');
+console.log('handoff review: accept passes and marks the handoff; in temporary repositories, passed');

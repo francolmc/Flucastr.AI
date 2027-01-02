@@ -26,7 +26,7 @@
 #
 # B131.2: `before` keeps the contents of every file (git objects, so the record can be compared later). `after` counts the product
 # files and added+deleted lines changed since then (git diff --numstat between the recorded and the current blobs; a binary or a
-# symlink is 0 lines; a secret-named path, *.env, *.env.*, *.pem or *.key, is 0 lines and its contents are never stored in git). Product files are not tests (flucastr-quality's TEST_DIR and TEST_NAME), *.md, files in a docs/ folder,
+# symlink is 0 lines; a secret-named path, *.env, *.env.*, *.pem or *.key, is 0 lines and its contents are never stored in git). Product files are not tests (re_test_dir and re_test_name), *.md, files in a docs/ folder,
 # *.lock, package-lock.json or *.min.*. More than 8 files or 300 lines is a large delivery (B169.9): `after` prints
 # `flucastr-scope: large delivery, not refused:` with both counts and goes on. A recorded blob missing from git, or git unable to
 # compare, prints `flucastr-scope: size not measured for <ID>` and goes on. The size never refuses.
@@ -35,7 +35,6 @@
 # prints `record changed, not refused: <path>` for each one, and exits as the product changes alone decide. A record in Areas is
 # allowed and not printed.
 #
-# `after` also prints flucastr-quality advisories after a 0 verdict; the exit codes are unchanged.
 # B122.2: `validated` runs the frozen check from the root, stopping at the first failing command; it refuses (exit 2, no mark,
 # record kept) with the command, its exit status and the last 20 output lines. A `tests` line whose baseline was 0 must pass now;
 # a nonzero baseline does not block. A `none` line is printed as not verified and marks the handoff. A handoff with `## Check`
@@ -119,7 +118,7 @@ is_secret() {
 re_test_dir='(^|/)(test|tests|__tests__|spec)/'
 re_test_name='^test_|_test\.|\.(test|spec)\.'
 
-# B131.2: succeeds for a product path: not a test (flucastr-quality's TEST_DIR and TEST_NAME), *.md, *.lock, package-lock.json,
+# B131.2: succeeds for a product path: not a test (re_test_dir and re_test_name), *.md, *.lock, package-lock.json,
 # *.min.*, or a file in a docs/ folder.
 is_product() {
   local p=$1 base=${1##*/}
@@ -317,7 +316,7 @@ check_parse() {
   [ "$nb" -gt 0 ] || fail "## Check of $file is empty: list - \`<command>\` lines, or - none — <reason>. Nothing is recorded."
 }
 
-# B122.1: the project test command: the first `Tests:` or `Pruebas:` line of AGENTS.md at the root, read as flucastr-quality reads it.
+# B122.1: the project test command: the first `Tests:` or `Pruebas:` line of AGENTS.md at the root.
 # Sets tests_cmd (empty when there is none).
 tests_command() {
   local line cmd re='^(Pruebas|Tests):[[:space:]]*(.+)$'
@@ -966,17 +965,5 @@ elif [ "$size_files" -gt "$size_files_max" ] || [ "$size_lines" -gt "$size_lines
   echo "flucastr-scope: large delivery, not refused: $size_files product file(s) and $size_lines product line(s) changed for $id (limit $size_files_max files and $size_lines_max lines)"
 fi
 
-# Advisory only, after a 0 verdict: flucastr-quality output; its exit status is ignored.
-quality_advisories() {
-  local q
-  q="$(dirname -- "$self")/flucastr-quality"
-  if [ ! -f "$q" ]; then
-    echo "quality: flucastr-quality not found next to flucastr-scope; skipped"
-    return 0
-  fi
-  "$q" duplicates "$id"
-  echo "quality mutate: optional (run: flucastr-quality mutate $id)"
-}
 mkdir -p "$collecteddir" && : > "$collecteddir/$id" || fail "cannot record $id as collected; nothing is accepted"
-quality_advisories
 exit 0

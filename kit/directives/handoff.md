@@ -63,6 +63,4 @@
 - §H21 Scope: only the planner runs the kit's `bin/flucastr-handoff` (`delegating.md`), which wraps `flucastr-scope`.
   - §H49 Any result but 0 blocks validation; `flucastr-scope clear <ID>` retakes it.
   - §H50 Never accept a failing fix.
-- §H22 Quality: after a 0 scope result, `bin/flucastr-quality mutate <ID>` is optional and never blocks `accept`; when it runs, cover each survivor or record why.
-  - §H51 Run it in background.
 - §H23 The planner validates one task at a time: it checks the report's evidence against the scenarios, then moves the task to `Done`.

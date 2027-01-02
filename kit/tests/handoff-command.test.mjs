@@ -15,7 +15,7 @@ assert.ok(runningOne > 0, 'delegating.md lacks the section ## Running one');
 assert.equal(delegating.indexOf('\n## ', runningOne + 1), -1, '## Running one must be the last section');
 assert.ok(delegating.slice(runningOne).includes('`bin/flucastr-handoff accept <ID>`'), 'Running one lacks step 4');
 
-// The steps put collect before accept; the mutation review is optional and is not a step.
+// The steps put collect before accept.
 const steps = delegating.slice(runningOne);
 const at = (command) => steps.indexOf(command);
 assert.ok(at('`bin/flucastr-handoff collect <ID>`') < at('`bin/flucastr-handoff accept <ID>`'), 'Running one lacks collect before accept');
