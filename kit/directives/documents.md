@@ -17,7 +17,7 @@
 
 §N10 Update the backlog, task sheets and confirmed facts in `docs/project.md` without asking.
 - §N15 For `README.md`, `AGENTS.md` and declared documents, show the change and wait for a yes.
-- §N16 Never delete information (`close` aside: git keeps it): move history verbatim to `docs/archive/`, asking first (`Done` overflow follows `budget.md`).
+- §N16 Rewrite task sheets and `docs/project.md` to what is current; never pile up history or move it to another folder. Without asking only when the previous version is committed (git keeps it); otherwise ask first (`Done` overflow follows `budget.md`).
 - §N17 Handoffs and reports are not history: `close` deletes them; never archive them.
 - §N18 Rewrite status sections; do not append.
 - §N19 Findings are hints: an optional or planned file is not a fault.

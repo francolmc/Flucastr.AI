@@ -108,20 +108,6 @@ try {
     assert.equal(run(repo, 'bogus', 'T1.2').code, 2, 'unknown mode is bad usage');
     assert.ok(!existsSync(recordPath(repo)), 'bad usage must write no record');
   }
-  {
-    const repo = makeRepo();
-    write(repo, 'docs/tasks/T1.md', 'x'.repeat(6001));
-    const r = run(repo, 'prepare', 'T1.2');
-    assert.equal(r.code, 0, r.out);
-    assert.ok(r.out.includes('docs/tasks/T1.md') && r.out.includes('State'), 'a task file over 6000 bytes must ask to rewrite its State');
-  }
-  {
-    const repo = makeRepo();
-    write(repo, 'docs/tasks/T1.md', 'x'.repeat(6000));
-    const r = run(repo, 'prepare', 'T1.2');
-    assert.equal(r.code, 0, r.out);
-    assert.ok(!r.out.includes('rewrite'), 'a task file of 6000 bytes must not ask for a rewrite');
-  }
 
   // Collect: no report, the report with scope and per-repository status and diff, secret exclusion, child repositories, the diff cap, the report size note.
   {

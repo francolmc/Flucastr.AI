@@ -12,7 +12,7 @@ Reglas: `kit/directives/backlog.md`; mapa: `docs/workflow.md`.
   - [x] B169.8 Aceptar sin exigir la revisión de mutaciones, que queda opcional → prueba: aceptar sin haberla corrido
   - [x] B169.9 El tope de tamaño avisa y no rechaza; fuera el comando de terminal → prueba con una entrega grande ficticia
   - [x] B169.4 Lo visual: una captura y decide la persona, sin comparaciones exhaustivas → una revisión real en Don Financio
-  - [ ] B169.5 Memoria corta: la ficha y el contexto del proyecto se reescriben, con tope que avisa → prueba con una ficha y un `project.md` pasados de tamaño que muestran el aviso (datos ficticios)
+  - [x] B169.5 Memoria corta: la ficha y el contexto del proyecto se reescriben, con tope que avisa → prueba con una ficha y un `project.md` pasados de tamaño que muestran el aviso (datos ficticios)
   - [ ] B169.6 Quitar las reglas y piezas que no se usen → pruebas del kit y medida antes y después
 - [ ] B165 Usar el kit nuevo en Don Financio y Memory-AI, corregir lo que detenga sin motivo y congelar la 1.0 → uso real sin paradas fuera de la lista de B158
   - [x] B165.1 El kit no deja avanzar dejando atrás una subtarea hecha sin aceptar y dice cómo aceptarla → prueba con repositorio temporal
